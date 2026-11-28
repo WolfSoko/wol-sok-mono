@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.195.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.194.0...v74.195.0) (2026-11-28)
+
+### Features
+
+* **bacteria-wars-cinematic:** ✨ add six feature shots of the game and the swarm they are built on ([#3275](https://github.com/WolfSoko/wol-sok-mono/issues/3275)) ([1ba051a](https://github.com/WolfSoko/wol-sok-mono/commit/1ba051ae1890e3d0ae785a68a0b8d8f343b642fd))
+
+### Chore
+
+* **release:** publish ([944f964](https://github.com/WolfSoko/wol-sok-mono/commit/944f964e5d0a65a1a4e7197ba443aa75bddca384))
+
 ## [74.194.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.193.0...v74.194.0) (2026-11-28)
 
 ### Features
