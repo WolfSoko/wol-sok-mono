@@ -445,8 +445,22 @@ function smoothstep(edge0: number, edge1: number, value: number): number {
 function frontGlow(behind: number, geometry: WaveGeometry): number {
   return (
     smoothstep(-geometry.rise, 0, behind) *
-    Math.exp(-Math.max(behind, 0) / geometry.falloff)
+    Math.exp(-Math.max(behind, 0) / geometry.falloff) *
+    turnTaper(behind, geometry)
   );
+}
+
+/**
+ * 1, but for a turning front falling to 0 over the falloff before half a
+ * turn behind it, where its distance wraps around: on a small host the
+ * glow and push have not died out by then and would jump there.
+ */
+function turnTaper(behind: number, geometry: WaveGeometry): number {
+  if (!geometry.turning) {
+    return 1;
+  }
+  const half = geometry.travel / 2;
+  return 1 - smoothstep(half - geometry.falloff, half, behind);
 }
 
 /** whether a sweep went before this one, whose afterglow and echo show */
@@ -510,7 +524,11 @@ export function dotDisplacement(
     return { dx: 0, dy: 0 };
   }
   const scaled = behind / geometry.falloff;
-  const push = geometry.maxPush * scaled * Math.exp(1 - scaled);
+  const push =
+    geometry.maxPush *
+    scaled *
+    Math.exp(1 - scaled) *
+    turnTaper(behind, geometry);
   const { dx, dy } = travelDirection(x, y, geometry);
   return { dx: push * dx, dy: push * dy };
 }

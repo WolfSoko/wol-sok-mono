@@ -492,6 +492,28 @@ describe('wave model', () => {
       });
     });
 
+    it('moves a dot smoothly where its distance wraps at half a turn', () => {
+      // a spacing as wide as the host: the push has not died out by half a turn
+      const small = waveGeometry(40, 40, {
+        dotSpacing: 28,
+        dotSize,
+        sweepMs,
+        origin: 'rotate',
+      });
+      let previous = dotDisplacement(14, 14, sweepMs, small);
+      let previousLight = waveIntensity(14, 14, sweepMs, small);
+      for (let t = sweepMs + 1; t <= 3 * sweepMs; t++) {
+        const push = dotDisplacement(14, 14, t, small);
+        const light = waveIntensity(14, 14, t, small);
+        expect(
+          Math.hypot(push.dx - previous.dx, push.dy - previous.dy)
+        ).toBeLessThan(0.2);
+        expect(Math.abs(light - previousLight)).toBeLessThan(0.05);
+        previous = push;
+        previousLight = light;
+      }
+    });
+
     it('repeats every turn after the first', () => {
       for (const turns of [0.1, 0.4, 0.8]) {
         expect(lit(at(turns), sweepMs * 1.3)).toBeCloseTo(

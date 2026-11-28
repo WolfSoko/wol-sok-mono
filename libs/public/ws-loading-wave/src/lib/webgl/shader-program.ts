@@ -140,7 +140,11 @@ vec2 ws_travelDirection(vec2 p) {
 
 /** the bright part right behind a front: 1 there, dimming behind, 0 ahead */
 float ws_frontGlow(float behind) {
-  return smoothstep(-ws_rise, 0.0, behind) * exp(-max(behind, 0.0) / ws_falloff);
+  // a turning front's glow fades out before half a turn, where behind wraps
+  float taper = ws_turning < 0.5
+    ? 1.0
+    : 1.0 - smoothstep(0.5 * ws_travel - ws_falloff, 0.5 * ws_travel, behind);
+  return smoothstep(-ws_rise, 0.0, behind) * exp(-max(behind, 0.0) / ws_falloff) * taper;
 }
 
 /** what stays lit once the front passed, fading until the next one comes */
