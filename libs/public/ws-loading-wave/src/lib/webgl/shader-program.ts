@@ -95,18 +95,23 @@ float ws_frontPosition(vec2 p) {
   if (ws_turning < 0.5) {
     return length(toPoint);
   }
+  // atan(0, 0) is undefined: a dot right at the centre sits where the turn starts
+  if (toPoint == vec2(0.0)) {
+    return 0.0;
+  }
   return mod(atan(toPoint.x, -toPoint.y), WS_TAU) * ws_arcRadius;
 }
 
 /**
- * a turning front's distance behind it, taken around once a turn went
- * before, so its tail runs on across 12 o'clock; others as they are
+ * a turning front's distance behind it, taken around the circle the short
+ * way once a turn went before (within half a turn behind or ahead), so its
+ * tail runs on across 12 o'clock; others as they are
  */
 float ws_aroundOnce(float behind) {
   if (ws_turning < 0.5 || ws_previousSweep < 0.5) {
     return behind;
   }
-  return mod(behind + ws_rise, ws_travel) - ws_rise;
+  return mod(behind + 0.5 * ws_travel, ws_travel) - 0.5 * ws_travel;
 }
 
 /** how far p lies behind the front: negative ahead of it */
@@ -121,12 +126,15 @@ float ws_behindEcho(vec2 p) {
 
 /**
  * the unit vector the wave runs in at p: away from ws_center, or along a
- * turning front's turn; any way out right at the centre
+ * turning front's turn; none right at the centre
  */
 vec2 ws_travelDirection(vec2 p) {
   vec2 outward = p - ws_center;
   float distance = length(outward);
-  outward = distance > 0.0 ? outward / distance : vec2(1.0, 0.0);
+  if (distance <= 0.0) {
+    return vec2(0.0);
+  }
+  outward /= distance;
   return ws_turning < 0.5 ? outward : vec2(-outward.y, outward.x);
 }
 

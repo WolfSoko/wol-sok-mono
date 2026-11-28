@@ -59,6 +59,11 @@ export class CodeEditorComponent {
     });
   }
 
+  /**
+   * `timeoutSaving` and `_text` are public fields of the wrapper's typings
+   * (ngx-ace-editor-wrapper 9.1.12), not a documented API: its spec pins
+   * what they do, so an upgrade that changes them fails there first.
+   */
   private sendPendingChange(ace: AceEditorDirective): void {
     if (ace.timeoutSaving == null) {
       return;

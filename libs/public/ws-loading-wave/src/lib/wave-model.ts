@@ -206,7 +206,7 @@ function frontCircle(
       return centredCircle(width, height, tail);
     case 'rotate':
       return turningCircle(width, height, dotSpacing);
-    default:
+    case 'left':
       return circleFromLeft(width, height, dotSpacing, frontRoundness, tail);
   }
 }
@@ -365,7 +365,11 @@ export function frontRadius(geometry: WaveGeometry, elapsedMs: number): number {
 }
 
 /** how far the dot lies behind the front: negative ahead of it */
-function distanceBehindFront(
+/**
+ * How far the point lies behind the front: negative ahead of it. Mirrored
+ * by the shaders' `ws_behindFront`.
+ */
+export function behindFront(
   x: number,
   y: number,
   elapsedMs: number,
@@ -388,20 +392,24 @@ function frontPosition(x: number, y: number, geometry: WaveGeometry): number {
   if (!geometry.turning) {
     return Math.hypot(toX, toY);
   }
+  // a dot right at the centre sits where the turn starts, as in the shader
+  if (toX === 0 && toY === 0) {
+    return 0;
+  }
   const turned = Math.atan2(toX, -toY);
   const clockwise = turned < 0 ? turned + 2 * Math.PI : turned;
   return clockwise * geometry.arcRadius;
 }
 
 /**
- * A turning front's distance behind it, taken around the circle once a turn
- * went before: every point lies behind it by less than a turn, and ahead of
- * it only within the rise, so its tail runs on across 12 o'clock.
+ * A turning front's distance behind it, taken around the circle the short
+ * way once a turn went before: within half a turn behind or ahead, so its
+ * tail runs on across 12 o'clock and a point just ahead stays ahead.
  */
-function aroundOnce(behind: number, geometry: WaveGeometry): number {
-  const { travel, rise } = geometry;
-  const shifted = (behind + rise) % travel;
-  return (shifted < 0 ? shifted + travel : shifted) - rise;
+function aroundOnce(behind: number, { travel }: WaveGeometry): number {
+  const half = travel / 2;
+  const shifted = (behind + half) % travel;
+  return (shifted < 0 ? shifted + travel : shifted) - half;
 }
 
 /**
@@ -479,7 +487,7 @@ export function waveIntensity(
   elapsedMs: number,
   geometry: WaveGeometry
 ): number {
-  const behind = distanceBehindFront(x, y, elapsedMs, geometry);
+  const behind = behindFront(x, y, elapsedMs, geometry);
   return Math.max(
     frontGlow(behind, geometry),
     afterglow(behind, geometry, elapsedMs)
@@ -497,7 +505,7 @@ export function dotDisplacement(
   elapsedMs: number,
   geometry: WaveGeometry
 ): Displacement {
-  const behind = distanceBehindFront(x, y, elapsedMs, geometry);
+  const behind = behindFront(x, y, elapsedMs, geometry);
   if (behind <= 0) {
     return { dx: 0, dy: 0 };
   }

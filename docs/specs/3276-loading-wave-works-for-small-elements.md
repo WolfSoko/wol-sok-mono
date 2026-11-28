@@ -78,7 +78,8 @@ rows of dots.
    wholly left of the element. Reason: a ripple from the middle is the
    lib's own look (a ripple through water), and it reads as a spinner on a
    round host. Both renderers and every shader take the centre from the
-   geometry (`ws_center`), so this needs no shader change.
+   geometry (`ws_center`), so `'center'` needs no shader change (`'rotate'`,
+   decision 11, does).
 
    Decision 11 adds `'rotate'`.
 
@@ -132,9 +133,10 @@ rows of dots.
    - With the shader stage that makes 8 GPU waves, the page budget
      (`MAX_GPU_WAVES`).
    - A new "Autoscale" toggle group (`auto`, `off`, `½`) sets `autoscale`
-     to `true`, `false` or `0.5`, and an "Origin" one (`left`, `center`)
-     sets `origin` on the stages and the small elements; the spinners keep
-     their own. Both show in the options JSON.
+     to `true`, `false` or `0.5`, and an "Origin" one (`left`, `center`,
+     `rotate`) sets `origin` on the stages and the small elements; the
+     spinners take theirs from the "Spinner motion" toggle (decision 11).
+     Both show in the options JSON.
 9. **Docs:** the lib's README (options table: `autoscale`, `origin`; a
    "Small elements" and a "Spinner" section), the portfolio's
    `@wolsok/loading-wave` entry and the playground experiment's
@@ -156,7 +158,14 @@ rows of dots.
       across 12 o'clock without a seam.
     - The push and the ripple's refraction follow the way the wave runs
       (the tangent of the turn), and the 2D canvas draws the front as a
-      line from the centre out past the corners.
+      line from the centre out to the farthest corner.
+    - From the second turn on, the distance is taken the short way around
+      (`mod(behind + travel / 2, travel) - travel / 2`): within half a turn
+      behind or ahead, so a point just ahead of the ray stays ahead for
+      the shaders that draw there (found in review; a wrap about the rise
+      cut the spark bolt and the signal trace's head). A dot right at the
+      centre sits where the turn starts (12 o'clock) in both the model and
+      the shader header.
     - The shader contract gets the uniforms `ws_turning` (1 for a turning
       front) and `ws_arcRadius`, and the helpers `ws_frontPosition` and
       `ws_travelDirection`. `ws_behindFront` and `ws_behindEcho` measure
@@ -222,6 +231,17 @@ rows of dots.
     and spinners show a readable dot wave, and the editor opens wide.
     Shader-examples (`nx serve shader-examples-remote`, which has no e2e)
     opens its editor and redraws an edited shader.
+
+13. `origin: 'rotate'`: `waveGeometry` turns on the inscribed circle
+    (`arcRadius`); the light runs clockwise from 12 o'clock with the same
+    angle at every radius; from the second turn on its tail crosses
+    12 o'clock and a point ahead of the ray stays ahead (`behindFront`,
+    mirrored by `ws_behindFront`); a lit dot is pushed along the turn; the
+    2D canvas draws the ray; the WebGL renderer sets `ws_turning` and
+    `ws_arcRadius`; the spinner turns with `{ origin: 'rotate' }`; the
+    playground offers `rotate` and the spinner motion; every built-in
+    shader compiles with the new header (playground e2e) and draws a whole
+    front (seen on SwiftShader).
 
 ## Open questions
 

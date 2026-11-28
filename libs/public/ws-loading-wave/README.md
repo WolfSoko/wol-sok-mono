@@ -90,7 +90,7 @@ bootstrapApplication(AppComponent, {
 | `origin`         | `'left'`       | `'left'`: the front sweeps in from the left. `'center'`: it grows from the host's middle, a ripple. `'rotate'`: it turns around the middle, a radar's sweep |
 | `color`          | host's colour  | any CSS colour, variables included; unset, the dots take the host's `currentColor`                                                                          |
 | `accentColor`    | dots' colour   | any CSS colour for the lit dots and the wave itself                                                                                                         |
-| `sweepMs`        | `1600`         | one sweep of the wave across the element, milliseconds                                                                                                      |
+| `sweepMs`        | `1600`         | one sweep of the wave across the element (or one turn with `'rotate'`), milliseconds                                                                        |
 | `frontRoundness` | `0.5`          | 0 (a straight front) to 1 (a half circle): how far the front's ends lag its middle, as a share of `min(height / 2, width)`; from the `'left'` origin only   |
 | `renderer`       | `'auto'`       | `'auto'`: the shader on a GPU; `'webgl'`: also in software; both fall back to the 2D canvas. `'canvas'`: never WebGL                                        |
 | `shader`         | `rippleShader` | the fragment shader the WebGL renderer draws with, see [Shaders](#shaders)                                                                                  |
@@ -254,34 +254,35 @@ with alpha, not by adding light, and it reads in light and dark themes.
 | `ws_turning`                                     | `float` | 1 for a turning front (`origin: 'rotate'`), else 0                                                     |
 | `ws_arcRadius`                                   | `float` | the radius a turning front's arcs are measured on (the host's inscribed circle), 0 otherwise           |
 | `ws_echoRadius`                                  | `float` | the echo's radius, negative while there is none                                                        |
-| `ws_travel`                                      | `float` | how far the radius grows in one sweep                                                                  |
+| `ws_travel`                                      | `float` | how far the radius grows in one sweep (a whole turn's arc for a turning front)                         |
 | `ws_falloff`, `ws_rise`, `ws_tail`, `ws_maxPush` | `float` | the wave's lengths: dimming behind the front, lighting up ahead of it, the lit tail, the farthest push |
 | `ws_phase`                                       | `float` | the share of the sweep passed, 0 to 1                                                                  |
 | `ws_time`                                        | `float` | seconds since loading started                                                                          |
 | `ws_previousSweep`                               | `float` | 1 once a sweep went before, else 0                                                                     |
 | `ws_wave`                                        | `float` | the wave's strength, 0 to 1 (fades in and out, 0 at rest)                                              |
 
-| Helper                                                                 | Gives                                                                                                               |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `float ws_behindFront(vec2 p)`                                         | how far `p` lies behind the front, negative ahead of it                                                             |
-| `float ws_frontPosition(vec2 p)`                                       | where `p` lies along the front's way: its distance from `ws_center`, or the arc from 12 o'clock for a turning front |
-| `vec2 ws_travelDirection(vec2 p)`                                      | the unit vector the wave runs in at `p`: outward, or along a turning front's turn                                   |
-| `float ws_waveIntensity(vec2 p)`                                       | the wave's light at `p`, 0 to 1, scaled by `ws_wave`                                                                |
-| `float ws_echoGlow(vec2 p)`                                            | the echo's light at `p`                                                                                             |
-| `float ws_behindEcho(vec2 p)`                                          | how far `p` lies behind the echo, far negative while there is none                                                  |
-| `float ws_frontGlow(float behind)`, `float ws_afterglow(float behind)` | the two parts of `ws_waveIntensity`                                                                                 |
-| `vec2 ws_cell(vec2 p)`, `vec2 ws_cellCenter(vec2 cell)`                | the grid cell of `p` and where its dot sits                                                                         |
-| `float ws_dotDisk(vec2 p, vec2 center, float radius)`                  | anti-aliased coverage of a disk                                                                                     |
-| `float ws_segment(vec2 p, vec2 a, vec2 b, float width)`                | anti-aliased coverage of a line                                                                                     |
-| `float ws_segmentDistance(vec2 p, vec2 a, vec2 b)`                     | the distance from `p` to a segment                                                                                  |
-| `float ws_band(float away, float width)`                               | anti-aliased coverage of a band of `width` at `away` from its middle                                                |
-| `float ws_hash(vec2 p)`, `vec2 ws_hash2(vec2 p)`                       | stable pseudo-random numbers in [0, 1), say per cell                                                                |
-| `vec4 ws_ink(float lit)`                                               | the dots' colour mixed towards the accent                                                                           |
+| Helper                                                                 | Gives                                                                                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `float ws_behindFront(vec2 p)`                                         | how far `p` lies behind the front, negative ahead of it (for a turning front, from its second turn on, within half a turn either way) |
+| `float ws_frontPosition(vec2 p)`                                       | where `p` lies along the front's way: its distance from `ws_center`, or the arc from 12 o'clock for a turning front                   |
+| `vec2 ws_travelDirection(vec2 p)`                                      | the unit vector the wave runs in at `p`: outward, or along a turning front's turn                                                     |
+| `float ws_aroundOnce(float behind)`                                    | a turning front's distance behind it taken the short way around once a turn went before; others as they are                           |
+| `float ws_waveIntensity(vec2 p)`                                       | the wave's light at `p`, 0 to 1, scaled by `ws_wave`                                                                                  |
+| `float ws_echoGlow(vec2 p)`                                            | the echo's light at `p`                                                                                                               |
+| `float ws_behindEcho(vec2 p)`                                          | how far `p` lies behind the echo, far negative while there is none                                                                    |
+| `float ws_frontGlow(float behind)`, `float ws_afterglow(float behind)` | the two parts of `ws_waveIntensity`                                                                                                   |
+| `vec2 ws_cell(vec2 p)`, `vec2 ws_cellCenter(vec2 cell)`                | the grid cell of `p` and where its dot sits                                                                                           |
+| `float ws_dotDisk(vec2 p, vec2 center, float radius)`                  | anti-aliased coverage of a disk                                                                                                       |
+| `float ws_segment(vec2 p, vec2 a, vec2 b, float width)`                | anti-aliased coverage of a line                                                                                                       |
+| `float ws_segmentDistance(vec2 p, vec2 a, vec2 b)`                     | the distance from `p` to a segment                                                                                                    |
+| `float ws_band(float away, float width)`                               | anti-aliased coverage of a band of `width` at `away` from its middle                                                                  |
+| `float ws_hash(vec2 p)`, `vec2 ws_hash2(vec2 p)`                       | stable pseudo-random numbers in [0, 1), say per cell                                                                                  |
+| `vec4 ws_ink(float lit)`                                               | the dots' colour mixed towards the accent                                                                                             |
 
 The constants `WS_REST_ALPHA`, `WS_LIT_ALPHA`, `WS_LIT_GROWTH`,
 `WS_FRONT_LINE_ALPHA`, `WS_AFTERGLOW`, `WS_AFTERGLOW_FADE_START` and
-`WS_ECHO_STRENGTH` give the
-dot wave's own look. The built-in shaders' sources are fuller examples.
+`WS_ECHO_STRENGTH` give the dot wave's own look; `WS_TAU` is 2π. The
+built-in shaders' sources are fuller examples.
 
 ## License
 

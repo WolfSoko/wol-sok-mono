@@ -1,5 +1,6 @@
 import {
   AFTERGLOW,
+  behindFront,
   DEFAULT_FRONT_ROUNDNESS,
   MAX_DOTS,
   MIN_DOT_SIZE,
@@ -448,6 +449,47 @@ describe('wave model', () => {
       const tailAcrossTwelve = lit(at(0.995), justAfterTwelve);
       expect(tailAcrossTwelve).toBeGreaterThan(AFTERGLOW + 0.1);
       expect(lit(at(0.5), justAfterTwelve)).toBeLessThan(AFTERGLOW);
+    });
+
+    it('keeps a point ahead of the ray ahead from the second turn on, up to half a turn', () => {
+      // the ray at 3 o'clock on the second turn
+      const t = sweepMs * 1.25;
+      const quarterTurn = turning.travel / 4;
+      const sixOClock = at(0.5);
+      expect(behindFront(sixOClock.x, sixOClock.y, t, turning)).toBeCloseTo(
+        -quarterTurn,
+        6
+      );
+      const twelve = at(0);
+      expect(behindFront(twelve.x, twelve.y, t, turning)).toBeCloseTo(
+        quarterTurn,
+        6
+      );
+      // more than half a turn ahead is less than half a turn behind
+      const tenOClock = at(10 / 12);
+      expect(behindFront(tenOClock.x, tenOClock.y, t, turning)).toBeCloseTo(
+        turning.travel * (1 / 4 + 1 / 6),
+        6
+      );
+    });
+
+    it('leaves the first turn unwrapped: nothing ahead is behind yet', () => {
+      const t = sweepMs * 0.25;
+      const tenOClock = at(10 / 12);
+      expect(behindFront(tenOClock.x, tenOClock.y, t, turning)).toBeLessThan(
+        -turning.travel / 2
+      );
+    });
+
+    it("puts a dot right at the centre at 12 o'clock, unpushed", () => {
+      expect(behindFront(cx, cy, sweepMs / 4, turning)).toBeCloseTo(
+        turning.travel / 4,
+        6
+      );
+      expect(dotDisplacement(cx, cy, sweepMs / 4, turning)).toEqual({
+        dx: 0,
+        dy: 0,
+      });
     });
 
     it('repeats every turn after the first', () => {
