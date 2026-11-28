@@ -65,7 +65,8 @@ rows of dots.
    and is recomputed on every resize. Resolving the colours again on each
    resize would cost a `getComputedStyle` call. The `ws_dotSize` uniform
    of the shader contract stays as it is.
-3. **`origin: 'left' | 'center'`, default `'left'`.**
+3. **`origin: 'left' | 'center' | 'rotate'`, default `'left'`** (`'rotate'`
+   added by decision 11).
    - `'left'`: the 0.0.3 front.
    - `'center'`: the front's circle sits at the host's centre and grows from
      radius 0 until the tail has left the farthest corner
@@ -78,6 +79,8 @@ rows of dots.
    lib's own look (a ripple through water), and it reads as a spinner on a
    round host. Both renderers and every shader take the centre from the
    geometry (`ws_center`), so this needs no shader change.
+
+   Decision 11 adds `'rotate'`.
 
 4. **The canvas follows the host's corners:** `border-radius: inherit` in
    the canvas's style. A rounded button, a chip and a round spinner clip
@@ -138,10 +141,36 @@ rows of dots.
    description (`apps/portfolio/src/app/projects.ts`) name the spinner and
    the small elements. There is no new route, so no sitemap change.
 10. **One PR**, one commit per task of the plan.
+11. **`origin: 'rotate'`, a turning front** (the user's answer to the open
+    question, request 2016: both motions in this PR, the ripple the
+    spinner's default). The front is a ray turning clockwise around the
+    host's middle, from 12 o'clock, once a sweep, like a radar's sweep.
+    - Its position is the arc it has turned on the host's inscribed circle
+      (`arcRadius = max(min(width, height) / 2, dotSpacing)`), and a
+      point's distance behind it is the arc between them on that circle.
+      So the lit wedge has the same angle near and far from the middle,
+      and every length the wave has (rise, falloff, tail, push) keeps its
+      meaning.
+    - From the second turn on the distance is taken around the circle once
+      (`mod(behind + rise, travel) - rise`), so the bright tail runs on
+      across 12 o'clock without a seam.
+    - The push and the ripple's refraction follow the way the wave runs
+      (the tangent of the turn), and the 2D canvas draws the front as a
+      line from the centre out past the corners.
+    - The shader contract gets the uniforms `ws_turning` (1 for a turning
+      front) and `ws_arcRadius`, and the helpers `ws_frontPosition` and
+      `ws_travelDirection`. `ws_behindFront` and `ws_behindEcho` measure
+      the new way, so shaders built on them follow a turning front by
+      themselves. The ripple takes its direction from
+      `ws_travelDirection`; the spark front lays its bolt along the ray.
+    - The spinner keeps the ripple as its default, and
+      `[options]="{ origin: 'rotate' }"` turns its front instead. The
+      playground's Origin toggle offers `rotate`, and a "Spinner motion"
+      toggle (ripple, turn) sets the spinners' origin.
 
 ## Non-goals
 
-- A rotating spinner front, or a determinate (percent) spinner.
+- A determinate (percent) spinner.
 - New shaders. The built-in shaders compile and draw with
   `origin: 'center'`, but were drawn for a front from the left. The one
   exception found in review: `sparkFrontShader` measured its bolt along an
@@ -196,9 +225,8 @@ rows of dots.
 
 ## Open questions
 
-- Is `autoscale: true` the right default? The alternative is `false`
-  (opt-in), which keeps 0.0.3's look everywhere. The proposal takes `true`,
-  since today's look on small hosts is broken anyway.
-- Is a ripple from the centre (decision 3) the spinner the issue means, or
-  a rotating front? The proposal takes the ripple, since it needs no new
-  model or shader code.
+Both are answered:
+
+- `autoscale: true` is the default (request 2013).
+- The spinner gets both motions in this PR: the ripple by default, and a
+  turning front as `origin: 'rotate'` (request 2016, decision 11).

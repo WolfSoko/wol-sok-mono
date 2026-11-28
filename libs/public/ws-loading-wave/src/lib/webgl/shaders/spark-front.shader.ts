@@ -49,7 +49,7 @@ float loopNoise(float t, float period, float frame) {
  * then runs all the way around, where from the left only an arc shows.
  */
 bool frontLoops() {
-  return ws_center.x >= 0.0;
+  return ws_turning < 0.5 && ws_center.x >= 0.0;
 }
 
 /*
@@ -62,10 +62,15 @@ float arcRadius() {
 }
 
 /*
- * Where p lies around the wave's centre, as an arc length on arcRadius().
- * Every point on a line from the centre has the same, so the bolt is one curve.
+ * Where p lies along the bolt: around the wave's centre, as an arc length on
+ * arcRadius(), for a front that grows; out from the centre for one that
+ * turns, whose bolt runs along its ray. Every point the bolt crosses at the
+ * same place has the same, so the bolt is one curve.
  */
-float arcAround(vec2 p) {
+float alongBolt(vec2 p) {
+  if (ws_turning > 0.5) {
+    return length(p - ws_center);
+  }
   return atan(p.y - ws_center.y, p.x - ws_center.x) * arcRadius();
 }
 
@@ -87,13 +92,21 @@ float boltOffset(float arc, float frame) {
   return WANDER_SPACINGS * ws_spacing * (2.0 * wander - 1.0);
 }
 
-/* where the bolt crosses the line from the wave's centre through p */
+/*
+ * Where the bolt crosses the way p lies on: the line from the wave's centre
+ * through p, or for a turning front the circle around the centre through p
+ */
 vec2 boltPointToward(vec2 p, float frame) {
   vec2 fromCenter = p - ws_center;
   float distance = length(fromCenter);
+  float bolt = ws_frontRadius - boltOffset(alongBolt(p), frame);
+  if (ws_turning > 0.5) {
+    float turned = bolt / ws_arcRadius;
+    return ws_center + distance * vec2(sin(turned), -cos(turned));
+  }
   // a dot right at a looping front's centre points nowhere: take any way out
   vec2 outward = distance > 0.0 ? fromCenter / distance : vec2(1.0, 0.0);
-  return ws_center + outward * (ws_frontRadius - boltOffset(arcAround(p), frame));
+  return ws_center + outward * bolt;
 }
 
 /*
@@ -111,7 +124,7 @@ vec4 wsShade(vec2 point) {
 
   // the bolt: its core measured across it, so its steep stretches keep their
   // width; its glow along the front, so a sharp bend throws no smear
-  float arc = arcAround(point);
+  float arc = alongBolt(point);
   float offset = boltOffset(arc, frame);
   float slope = boltOffset(arc + 0.5, frame) - boltOffset(arc - 0.5, frame);
   float along = abs(ws_behindFront(point) - offset);

@@ -18,6 +18,8 @@ export const STANDARD_UNIFORMS = [
   'ws_color',
   'ws_accent',
   'ws_center',
+  'ws_turning',
+  'ws_arcRadius',
   'ws_frontRadius',
   'ws_echoRadius',
   'ws_travel',
@@ -60,6 +62,8 @@ uniform float ws_dotSize;
 uniform vec4 ws_color;
 uniform vec4 ws_accent;
 uniform vec2 ws_center;
+uniform float ws_turning;
+uniform float ws_arcRadius;
 uniform float ws_frontRadius;
 uniform float ws_echoRadius;
 uniform float ws_travel;
@@ -80,15 +84,50 @@ const float WS_FRONT_LINE_ALPHA = 0.14;
 const float WS_AFTERGLOW = 0.45;
 const float WS_AFTERGLOW_FADE_START = 0.45;
 const float WS_ECHO_STRENGTH = 0.4;
+const float WS_TAU = 6.28318530718;
+
+/**
+ * where p lies along the front's way: its distance from ws_center, or for a
+ * turning front the arc from 12 o'clock to it, clockwise, on ws_arcRadius
+ */
+float ws_frontPosition(vec2 p) {
+  vec2 toPoint = p - ws_center;
+  if (ws_turning < 0.5) {
+    return length(toPoint);
+  }
+  return mod(atan(toPoint.x, -toPoint.y), WS_TAU) * ws_arcRadius;
+}
+
+/**
+ * a turning front's distance behind it, taken around once a turn went
+ * before, so its tail runs on across 12 o'clock; others as they are
+ */
+float ws_aroundOnce(float behind) {
+  if (ws_turning < 0.5 || ws_previousSweep < 0.5) {
+    return behind;
+  }
+  return mod(behind + ws_rise, ws_travel) - ws_rise;
+}
 
 /** how far p lies behind the front: negative ahead of it */
 float ws_behindFront(vec2 p) {
-  return ws_frontRadius - length(p - ws_center);
+  return ws_aroundOnce(ws_frontRadius - ws_frontPosition(p));
 }
 
 /** how far p lies behind the echo; far ahead of it while there is none */
 float ws_behindEcho(vec2 p) {
-  return ws_echoRadius < 0.0 ? -1.0e6 : ws_echoRadius - length(p - ws_center);
+  return ws_echoRadius < 0.0 ? -1.0e6 : ws_aroundOnce(ws_echoRadius - ws_frontPosition(p));
+}
+
+/**
+ * the unit vector the wave runs in at p: away from ws_center, or along a
+ * turning front's turn; any way out right at the centre
+ */
+vec2 ws_travelDirection(vec2 p) {
+  vec2 outward = p - ws_center;
+  float distance = length(outward);
+  outward = distance > 0.0 ? outward / distance : vec2(1.0, 0.0);
+  return ws_turning < 0.5 ? outward : vec2(-outward.y, outward.x);
 }
 
 /** the bright part right behind a front: 1 there, dimming behind, 0 ahead */

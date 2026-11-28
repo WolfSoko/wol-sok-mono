@@ -32,6 +32,12 @@ describe('shader header constants', () => {
     expect(glslConstant(name)).toBe(value);
   });
 
+  it("turns a front clockwise from 12 o'clock, as the model does", () => {
+    // GLSL's atan(y, x) with y = dx and x = -dy: 0 at 12 o'clock, a quarter turn at 3
+    expect(WAVE_SHADER_HEADER).toContain('atan(toPoint.x, -toPoint.y)');
+    expect(glslConstant('WS_TAU')).toBeCloseTo(2 * Math.PI, 9);
+  });
+
   it('holds no interpolation, so a bundler can drop unused shaders', () => {
     expect(WAVE_SHADER_HEADER).not.toContain('${');
   });

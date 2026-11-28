@@ -9,6 +9,13 @@
  * ripple from a stone dropped there. Its radius grows at an even speed, so
  * the front sweeps across until the lit tail behind it has left the element
  * at every row, then starts again.
+ *
+ * From the `'rotate'` origin the front is a ray turning clockwise around the
+ * element's middle, from 12 o'clock, once a sweep. Its "radius" is then the
+ * arc it has turned, measured on the element's inscribed circle
+ * (`arcRadius`), and a point's distance behind it the arc between them on
+ * that circle: the lit wedge has the same angle near and far from the
+ * middle, and from the second turn on its tail runs on across 12 o'clock.
  * Every length is in CSS pixels, every time in milliseconds.
  */
 
@@ -65,9 +72,10 @@ export type Autoscale = boolean | number;
 
 /**
  * Where the wave comes from: `'left'` sweeps it across from the left edge,
- * `'center'` lets it grow from the element's middle.
+ * `'center'` lets it grow from the element's middle, `'rotate'` turns it
+ * around the middle like a radar's sweep.
  */
-export type WaveOrigin = 'left' | 'center';
+export type WaveOrigin = 'left' | 'center' | 'rotate';
 
 /** where the wave comes from when nothing says otherwise */
 export const DEFAULT_ORIGIN: WaveOrigin = 'left';
@@ -94,6 +102,13 @@ export interface WaveGeometry {
   readonly endRadius: number;
   /** how far the front's radius grows in one sweep */
   readonly travel: number;
+  /** whether the front is a ray turning around the centre (`'rotate'`) */
+  readonly turning: boolean;
+  /**
+   * the radius a turning front's arcs are measured on, the element's
+   * inscribed circle; 0 for the radial fronts
+   */
+  readonly arcRadius: number;
   /** distance behind the front over which a dot dims to 1/e */
   readonly falloff: number;
   /** distance ahead of the front over which a dot lights up */
@@ -146,10 +161,13 @@ export function waveGeometry(
   const grid = scaledGrid(width, height, askedSpacing, askedSize, autoscale);
   const dotSpacing = spacingWithinDotLimit(width, height, grid.dotSpacing);
   const tail = TAIL_SPACINGS * dotSpacing;
-  const circle =
-    origin === 'center'
-      ? centredCircle(width, height, tail)
-      : circleFromLeft(width, height, dotSpacing, frontRoundness, tail);
+  const circle = frontCircle(origin, {
+    width,
+    height,
+    dotSpacing,
+    frontRoundness,
+    tail,
+  });
   return {
     width,
     height,
@@ -167,8 +185,31 @@ export function waveGeometry(
 
 type FrontCircle = Pick<
   WaveGeometry,
-  'centerX' | 'centerY' | 'startRadius' | 'endRadius'
+  'centerX' | 'centerY' | 'startRadius' | 'endRadius' | 'turning' | 'arcRadius'
 >;
+
+interface FrontCircleParams {
+  readonly width: number;
+  readonly height: number;
+  readonly dotSpacing: number;
+  readonly frontRoundness: number;
+  readonly tail: number;
+}
+
+/** the circle the front runs on, for each origin */
+function frontCircle(
+  origin: WaveOrigin,
+  { width, height, dotSpacing, frontRoundness, tail }: FrontCircleParams
+): FrontCircle {
+  switch (origin) {
+    case 'center':
+      return centredCircle(width, height, tail);
+    case 'rotate':
+      return turningCircle(width, height, dotSpacing);
+    default:
+      return circleFromLeft(width, height, dotSpacing, frontRoundness, tail);
+  }
+}
 
 /**
  * The circle left of the element: its arc touches the left edge at
@@ -187,6 +228,8 @@ function circleFromLeft(
     centerY: height / 2,
     startRadius: distance,
     endRadius: Math.hypot(distance + width + tail, height / 2),
+    turning: false,
+    arcRadius: 0,
   };
 }
 
@@ -201,6 +244,28 @@ function centredCircle(
     centerY: height / 2,
     startRadius: 0,
     endRadius: Math.hypot(width / 2, height / 2) + tail,
+    turning: false,
+    arcRadius: 0,
+  };
+}
+
+/**
+ * A ray turning once around the element's middle: its arcs are measured on
+ * the inscribed circle, at least a dot spacing wide on an empty element.
+ */
+function turningCircle(
+  width: number,
+  height: number,
+  dotSpacing: number
+): FrontCircle {
+  const arcRadius = Math.max(Math.min(width, height) / 2, dotSpacing);
+  return {
+    centerX: width / 2,
+    centerY: height / 2,
+    startRadius: 0,
+    endRadius: 2 * Math.PI * arcRadius,
+    turning: true,
+    arcRadius,
   };
 }
 
@@ -306,8 +371,58 @@ function distanceBehindFront(
   elapsedMs: number,
   geometry: WaveGeometry
 ): number {
-  const fromCenter = Math.hypot(x - geometry.centerX, y - geometry.centerY);
-  return frontRadius(geometry, elapsedMs) - fromCenter;
+  const behind =
+    frontRadius(geometry, elapsedMs) - frontPosition(x, y, geometry);
+  return geometry.turning && hasPreviousSweep(geometry, elapsedMs)
+    ? aroundOnce(behind, geometry)
+    : behind;
+}
+
+/**
+ * Where a point lies along the front's way: its distance from the centre,
+ * or for a turning front the arc from 12 o'clock to it, clockwise.
+ */
+function frontPosition(x: number, y: number, geometry: WaveGeometry): number {
+  const toX = x - geometry.centerX;
+  const toY = y - geometry.centerY;
+  if (!geometry.turning) {
+    return Math.hypot(toX, toY);
+  }
+  const turned = Math.atan2(toX, -toY);
+  const clockwise = turned < 0 ? turned + 2 * Math.PI : turned;
+  return clockwise * geometry.arcRadius;
+}
+
+/**
+ * A turning front's distance behind it, taken around the circle once a turn
+ * went before: every point lies behind it by less than a turn, and ahead of
+ * it only within the rise, so its tail runs on across 12 o'clock.
+ */
+function aroundOnce(behind: number, geometry: WaveGeometry): number {
+  const { travel, rise } = geometry;
+  const shifted = (behind + rise) % travel;
+  return (shifted < 0 ? shifted + travel : shifted) - rise;
+}
+
+/**
+ * The direction the wave runs in at a point, as a unit vector: away from the
+ * centre, or for a turning front along the turn; none right at the centre.
+ */
+function travelDirection(
+  x: number,
+  y: number,
+  geometry: WaveGeometry
+): Displacement {
+  const toX = x - geometry.centerX;
+  const toY = y - geometry.centerY;
+  const length = Math.hypot(toX, toY);
+  // a dot right at a centred front's middle has no way out
+  if (length === 0) {
+    return { dx: 0, dy: 0 };
+  }
+  return geometry.turning
+    ? { dx: -toY / length, dy: toX / length }
+    : { dx: toX / length, dy: toY / length };
 }
 
 function smoothstep(edge0: number, edge1: number, value: number): number {
@@ -372,8 +487,9 @@ export function waveIntensity(
 }
 
 /**
- * How far the wave pushes the dot at `(x, y)` away from the circle's centre:
- * nothing at rest, most at one falloff behind the front.
+ * How far the wave pushes the dot at `(x, y)` along the wave's way (away
+ * from the circle's centre, or along a turning front's turn): nothing at
+ * rest, most at one falloff behind the front.
  */
 export function dotDisplacement(
   x: number,
@@ -387,14 +503,8 @@ export function dotDisplacement(
   }
   const scaled = behind / geometry.falloff;
   const push = geometry.maxPush * scaled * Math.exp(1 - scaled);
-  const toX = x - geometry.centerX;
-  const toY = y - geometry.centerY;
-  const length = Math.hypot(toX, toY);
-  // a dot right at a centred front's middle has no way out
-  if (length === 0) {
-    return { dx: 0, dy: 0 };
-  }
-  return { dx: (push * toX) / length, dy: (push * toY) / length };
+  const { dx, dy } = travelDirection(x, y, geometry);
+  return { dx: push * dx, dy: push * dy };
 }
 
 /** the centres of the grid's dots, row by row, each centred in its cell */

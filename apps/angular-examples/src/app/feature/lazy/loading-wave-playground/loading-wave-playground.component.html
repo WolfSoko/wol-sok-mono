@@ -62,6 +62,21 @@
       >
         <mat-button-toggle value="left">left</mat-button-toggle>
         <mat-button-toggle value="center">center</mat-button-toggle>
+        <mat-button-toggle value="rotate">rotate</mat-button-toggle>
+      </mat-button-toggle-group>
+    </section>
+
+    <section>
+      <h3 class="mat-subtitle-2">Spinner motion</h3>
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        aria-label="how the spinners move"
+        data-testid="spinner-motion"
+        [value]="spinnerMotion()"
+        (change)="spinnerMotion.set($event.value)"
+      >
+        <mat-button-toggle value="center">ripple</mat-button-toggle>
+        <mat-button-toggle value="rotate">turn</mat-button-toggle>
       </mat-button-toggle-group>
     </section>
 

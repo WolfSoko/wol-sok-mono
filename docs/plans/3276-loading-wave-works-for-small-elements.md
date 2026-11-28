@@ -96,3 +96,20 @@ start at `libs/public/ws-loading-wave/src/lib/` unless they start with
   with the growth and its reason in the PR.
 - Write acceptance points 1 to 12, each with its result, into the PR
   description.
+
+### Task 9: `origin: 'rotate'` (spec decision 11, added after request 2016)
+
+- Files: `wave-model.ts` (`turning`, `arcRadius`, the turning circle, the
+  position along the front, the wrap across 12 o'clock, the travel
+  direction), `canvas-wave-renderer.ts` (the ray),
+  `webgl/shader-program.ts` (`ws_turning`, `ws_arcRadius`,
+  `ws_frontPosition`, `ws_travelDirection`, the wrap),
+  `webgl/webgl-wave-renderer.ts`, the ripple and the spark-front shaders,
+  the playground (`rotate` in Origin, a Spinner motion toggle), the
+  README, and the specs of each.
+- Tests: the turning geometry, the clockwise light with the same angle at
+  every radius, the tail across 12 o'clock, a push along the turn, the ray
+  on the canvas, the uniforms, the spinner and the playground toggles. The
+  playground e2e compiles every built-in shader with the new header on
+  SwiftShader.
+- Commit: `feat(ws-loading-wave): let the wave's front turn around the host's middle`.

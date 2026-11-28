@@ -409,6 +409,75 @@ describe('wave model', () => {
     });
   });
 
+  describe("origin 'rotate'", () => {
+    const turning = waveGeometry(80, 60, {
+      dotSpacing: 8,
+      dotSize,
+      sweepMs,
+      origin: 'rotate',
+    });
+    const { centerX: cx, centerY: cy } = turning;
+    /** the point `radius` from the centre at `turns` of a turn clockwise from 12 o'clock */
+    const at = (turns: number, radius = 20) => ({
+      x: cx + radius * Math.sin(2 * Math.PI * turns),
+      y: cy - radius * Math.cos(2 * Math.PI * turns),
+    });
+    const lit = (point: { x: number; y: number }, elapsedMs: number) =>
+      waveIntensity(point.x, point.y, elapsedMs, turning);
+
+    it("turns once a sweep around the host's middle, measured on its inscribed circle", () => {
+      expect(turning.turning).toBe(true);
+      expect([cx, cy]).toEqual([40, 30]);
+      expect(turning.arcRadius).toBe(30);
+      expect(turning.startRadius).toBe(0);
+      expect(turning.travel).toBeCloseTo(2 * Math.PI * 30, 9);
+    });
+
+    it("lights clockwise from 12 o'clock, the same angle at every radius", () => {
+      const quarter = sweepMs / 4;
+      // just behind the ray at 3 o'clock, near and far from the centre
+      expect(lit(at(0.24, 10), quarter)).toBeGreaterThan(0.5);
+      expect(lit(at(0.24, 25), quarter)).toBeGreaterThan(0.5);
+      // not yet reached on the first turn
+      expect(lit(at(0.5), quarter)).toBe(0);
+      expect(lit(at(0.9), quarter)).toBe(0);
+    });
+
+    it("carries its bright tail across 12 o'clock from the second turn on", () => {
+      const justAfterTwelve = sweepMs + sweepMs * 0.01;
+      const tailAcrossTwelve = lit(at(0.995), justAfterTwelve);
+      expect(tailAcrossTwelve).toBeGreaterThan(AFTERGLOW + 0.1);
+      expect(lit(at(0.5), justAfterTwelve)).toBeLessThan(AFTERGLOW);
+    });
+
+    it('repeats every turn after the first', () => {
+      for (const turns of [0.1, 0.4, 0.8]) {
+        expect(lit(at(turns), sweepMs * 1.3)).toBeCloseTo(
+          lit(at(turns), sweepMs * 2.3),
+          9
+        );
+      }
+    });
+
+    it('pushes lit dots along the turn, not away from the centre', () => {
+      const quarter = sweepMs / 4;
+      const threeOClock = at(0.24);
+      const { dx, dy } = dotDisplacement(
+        threeOClock.x,
+        threeOClock.y,
+        quarter,
+        turning
+      );
+      expect(dy).toBeGreaterThan(0);
+      expect(Math.abs(dx)).toBeLessThan(Math.abs(dy) / 5);
+    });
+
+    it('turns nothing for the radial origins', () => {
+      expect(geometry.turning).toBe(false);
+      expect(geometry.arcRadius).toBe(0);
+    });
+  });
+
   describe('dotCenters', () => {
     it('lays a grid centred in the spacing cells, covering the element', () => {
       const centers = dotCenters(

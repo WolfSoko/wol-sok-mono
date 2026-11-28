@@ -34,6 +34,7 @@ function recordingContext() {
     clearRect: jest.fn(),
     beginPath: jest.fn(),
     moveTo: jest.fn(),
+    lineTo: jest.fn(),
     fill: jest.fn(),
     stroke: jest.fn(() => strokes.push(pen.globalAlpha)),
     arc: jest.fn((x: number, y: number, radius: number) =>
@@ -125,6 +126,23 @@ describe('CanvasWaveRenderer', () => {
       0,
       2 * Math.PI
     );
+  });
+
+  it('draws a turning front as a line from the centre out past the corners', () => {
+    const { renderer, context } = setUp();
+    const turning = waveGeometry(60, 40, {
+      dotSpacing: 8,
+      dotSize: 2,
+      sweepMs: 1000,
+      origin: 'rotate',
+    });
+    renderer.resize(turning, 2);
+    // a quarter turn: the ray points to 3 o'clock
+    renderer.draw({ elapsedMs: 250, wave: 1, dots: 1 });
+    expect(context.moveTo).toHaveBeenLastCalledWith(30, 20);
+    const [x, y] = context.lineTo.mock.lastCall ?? [];
+    expect(x).toBeGreaterThanOrEqual(30 + Math.hypot(30, 20) - 1e-9);
+    expect(y).toBeCloseTo(20, 9);
   });
 
   it('fades the whole grid with the dots opacity', () => {

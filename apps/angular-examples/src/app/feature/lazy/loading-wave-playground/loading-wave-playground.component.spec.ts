@@ -172,6 +172,15 @@ describe('LoadingWavePlaygroundComponent', () => {
     );
   });
 
+  it('offers every origin, rotate included', async () => {
+    const { fixture } = await render();
+    const values = fixture.debugElement
+      .query(By.css('[data-testid="origin"]'))
+      .queryAll(By.css('mat-button-toggle'))
+      .map((toggle) => toggle.componentInstance.value);
+    expect(values).toEqual(['left', 'center', 'rotate']);
+  });
+
   it('offers autoscale on, off and halved', async () => {
     const { fixture } = await render();
     expect(
@@ -222,8 +231,14 @@ describe('LoadingWavePlaygroundComponent', () => {
       expect(spinner.options()).toEqual(
         expect.objectContaining({ autoscale: 0.5, renderer: 'auto' })
       );
-      // the spinner's own ripple wins over the stages' origin
-      expect(spinner.options()?.origin).toBeUndefined();
+      // the spinners move as the spinner motion says, not as the stages
+      expect(spinner.options()?.origin).toBe('center');
+    }
+
+    pickToggle(fixture, 'spinner-motion', 'rotate');
+    await fixture.whenStable();
+    for (const spinner of spinners()) {
+      expect(spinner.options()?.origin).toBe('rotate');
     }
 
     fixture.debugElement

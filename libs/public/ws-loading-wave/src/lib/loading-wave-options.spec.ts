@@ -108,6 +108,16 @@ describe('loading wave options', () => {
     expect(resolveLoadingWaveOptions(withoutAutoscale).autoscale).toBe(true);
   });
 
+  it.each(['left', 'center', 'rotate'] as const)(
+    'keeps the origin %p',
+    (origin) => {
+      expect(
+        resolveLoadingWaveOptions(DEFAULT_LOADING_WAVE_OPTIONS, { origin })
+          .origin
+      ).toBe(origin);
+    }
+  );
+
   it("fills the origin of defaults built without it with 'left'", () => {
     const { origin, ...withoutOrigin } = DEFAULT_LOADING_WAVE_OPTIONS;
     expect(origin).toBe('left');

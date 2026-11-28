@@ -236,6 +236,30 @@ describe('WebGlWaveRenderer', () => {
       }
       expect(uniformValues.get('ws_spacing')).toEqual([20]);
       expect(uniformValues.get('ws_dotSize')).toEqual([2]);
+      expect(uniformValues.get('ws_turning')).toEqual([0]);
+      expect(uniformValues.get('ws_arcRadius')).toEqual([0]);
+    });
+
+    it('tells the shader that a front turns, and on which radius', () => {
+      const { create, uniformValues } = setUp({}, shader);
+      const renderer = create();
+      renderer.resize(
+        waveGeometry(80, 60, {
+          dotSpacing: 8,
+          dotSize: 2,
+          sweepMs: 1000,
+          origin: 'rotate',
+        }),
+        1
+      );
+      renderer.draw({ elapsedMs: 250, wave: 1, dots: 1 });
+      expect(uniformValues.get('ws_turning')).toEqual([1]);
+      expect(uniformValues.get('ws_arcRadius')).toEqual([30]);
+      expect(uniformValues.get('ws_center')).toEqual([40, 30]);
+      expect(uniformValues.get('ws_frontRadius')?.[0]).toBeCloseTo(
+        (2 * Math.PI * 30) / 4,
+        6
+      );
     });
 
     it('gives time, phase and pixel size, and the accent where the look has one', () => {

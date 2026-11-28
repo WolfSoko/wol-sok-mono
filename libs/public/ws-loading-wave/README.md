@@ -81,19 +81,19 @@ bootstrapApplication(AppComponent, {
 });
 ```
 
-| Option           | Default        | What it does                                                                                                                                              |
-| ---------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `afterLoading`   | `'hide'`       | `'hide'`: dots and wave fade out, the canvas goes. `'keep'`: the wave fades out, the dots stay.                                                           |
-| `dotSpacing`     | `28`           | distance between two dots, CSS pixels                                                                                                                     |
-| `dotSize`        | `1.5`          | diameter of a dot at rest, CSS pixels                                                                                                                     |
-| `autoscale`      | `true`         | `true`: a finer grid on small hosts, see [Small elements](#small-elements). A number: spacing and dot size times it. `false`: as set                      |
-| `origin`         | `'left'`       | `'left'`: the front sweeps in from the left. `'center'`: it grows from the host's middle, a ripple                                                        |
-| `color`          | host's colour  | any CSS colour, variables included; unset, the dots take the host's `currentColor`                                                                        |
-| `accentColor`    | dots' colour   | any CSS colour for the lit dots and the wave itself                                                                                                       |
-| `sweepMs`        | `1600`         | one sweep of the wave across the element, milliseconds                                                                                                    |
-| `frontRoundness` | `0.5`          | 0 (a straight front) to 1 (a half circle): how far the front's ends lag its middle, as a share of `min(height / 2, width)`; from the `'left'` origin only |
-| `renderer`       | `'auto'`       | `'auto'`: the shader on a GPU; `'webgl'`: also in software; both fall back to the 2D canvas. `'canvas'`: never WebGL                                      |
-| `shader`         | `rippleShader` | the fragment shader the WebGL renderer draws with, see [Shaders](#shaders)                                                                                |
+| Option           | Default        | What it does                                                                                                                                                |
+| ---------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `afterLoading`   | `'hide'`       | `'hide'`: dots and wave fade out, the canvas goes. `'keep'`: the wave fades out, the dots stay.                                                             |
+| `dotSpacing`     | `28`           | distance between two dots, CSS pixels                                                                                                                       |
+| `dotSize`        | `1.5`          | diameter of a dot at rest, CSS pixels                                                                                                                       |
+| `autoscale`      | `true`         | `true`: a finer grid on small hosts, see [Small elements](#small-elements). A number: spacing and dot size times it. `false`: as set                        |
+| `origin`         | `'left'`       | `'left'`: the front sweeps in from the left. `'center'`: it grows from the host's middle, a ripple. `'rotate'`: it turns around the middle, a radar's sweep |
+| `color`          | host's colour  | any CSS colour, variables included; unset, the dots take the host's `currentColor`                                                                          |
+| `accentColor`    | dots' colour   | any CSS colour for the lit dots and the wave itself                                                                                                         |
+| `sweepMs`        | `1600`         | one sweep of the wave across the element, milliseconds                                                                                                      |
+| `frontRoundness` | `0.5`          | 0 (a straight front) to 1 (a half circle): how far the front's ends lag its middle, as a share of `min(height / 2, width)`; from the `'left'` origin only   |
+| `renderer`       | `'auto'`       | `'auto'`: the shader on a GPU; `'webgl'`: also in software; both fall back to the 2D canvas. `'canvas'`: never WebGL                                        |
+| `shader`         | `rippleShader` | the fragment shader the WebGL renderer draws with, see [Shaders](#shaders)                                                                                  |
 
 Before 0.0.2 the front was nearly straight on a wide host; `frontRoundness:
 0.05` gives about that look again.
@@ -131,8 +131,9 @@ and `origin` too.
 
 `<ws-loading-wave-spinner>` is a round loading spinner in the same style: a
 dish of dots that a ripple from its middle lights again and again
-(`origin: 'center'`, a sweep of 1.2 s). It spins while it is there, so show
-it with `@if`:
+(`origin: 'center'`, a sweep of 1.2 s), or a front that turns around its
+middle with `[options]="{ origin: 'rotate' }"`. It spins while it is there,
+so show it with `@if`:
 
 ```ts
 import { LoadingWaveSpinnerComponent } from '@wolsok/loading-wave';
@@ -248,8 +249,10 @@ with alpha, not by adding light, and it reads in light and dark themes.
 | `ws_dotSize`                                     | `float` | a resting dot's diameter in use (scaled with the spacing)                                              |
 | `ws_color`                                       | `vec4`  | the dots' colour, straight RGBA 0 to 1                                                                 |
 | `ws_accent`                                      | `vec4`  | the accent colour (the dots' colour when unset)                                                        |
-| `ws_center`                                      | `vec2`  | the centre of the front's circle (left of the host, or its middle with `origin: 'center'`)             |
-| `ws_frontRadius`                                 | `float` | the front's radius now                                                                                 |
+| `ws_center`                                      | `vec2`  | the centre of the front's circle (left of the host, or its middle with `'center'` and `'rotate'`)      |
+| `ws_frontRadius`                                 | `float` | the front's radius now; for a turning front the arc it has turned on `ws_arcRadius`                    |
+| `ws_turning`                                     | `float` | 1 for a turning front (`origin: 'rotate'`), else 0                                                     |
+| `ws_arcRadius`                                   | `float` | the radius a turning front's arcs are measured on (the host's inscribed circle), 0 otherwise           |
 | `ws_echoRadius`                                  | `float` | the echo's radius, negative while there is none                                                        |
 | `ws_travel`                                      | `float` | how far the radius grows in one sweep                                                                  |
 | `ws_falloff`, `ws_rise`, `ws_tail`, `ws_maxPush` | `float` | the wave's lengths: dimming behind the front, lighting up ahead of it, the lit tail, the farthest push |
@@ -258,20 +261,22 @@ with alpha, not by adding light, and it reads in light and dark themes.
 | `ws_previousSweep`                               | `float` | 1 once a sweep went before, else 0                                                                     |
 | `ws_wave`                                        | `float` | the wave's strength, 0 to 1 (fades in and out, 0 at rest)                                              |
 
-| Helper                                                                 | Gives                                                                |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `float ws_behindFront(vec2 p)`                                         | how far `p` lies behind the front, negative ahead of it              |
-| `float ws_waveIntensity(vec2 p)`                                       | the wave's light at `p`, 0 to 1, scaled by `ws_wave`                 |
-| `float ws_echoGlow(vec2 p)`                                            | the echo's light at `p`                                              |
-| `float ws_behindEcho(vec2 p)`                                          | how far `p` lies behind the echo, far negative while there is none   |
-| `float ws_frontGlow(float behind)`, `float ws_afterglow(float behind)` | the two parts of `ws_waveIntensity`                                  |
-| `vec2 ws_cell(vec2 p)`, `vec2 ws_cellCenter(vec2 cell)`                | the grid cell of `p` and where its dot sits                          |
-| `float ws_dotDisk(vec2 p, vec2 center, float radius)`                  | anti-aliased coverage of a disk                                      |
-| `float ws_segment(vec2 p, vec2 a, vec2 b, float width)`                | anti-aliased coverage of a line                                      |
-| `float ws_segmentDistance(vec2 p, vec2 a, vec2 b)`                     | the distance from `p` to a segment                                   |
-| `float ws_band(float away, float width)`                               | anti-aliased coverage of a band of `width` at `away` from its middle |
-| `float ws_hash(vec2 p)`, `vec2 ws_hash2(vec2 p)`                       | stable pseudo-random numbers in [0, 1), say per cell                 |
-| `vec4 ws_ink(float lit)`                                               | the dots' colour mixed towards the accent                            |
+| Helper                                                                 | Gives                                                                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `float ws_behindFront(vec2 p)`                                         | how far `p` lies behind the front, negative ahead of it                                                             |
+| `float ws_frontPosition(vec2 p)`                                       | where `p` lies along the front's way: its distance from `ws_center`, or the arc from 12 o'clock for a turning front |
+| `vec2 ws_travelDirection(vec2 p)`                                      | the unit vector the wave runs in at `p`: outward, or along a turning front's turn                                   |
+| `float ws_waveIntensity(vec2 p)`                                       | the wave's light at `p`, 0 to 1, scaled by `ws_wave`                                                                |
+| `float ws_echoGlow(vec2 p)`                                            | the echo's light at `p`                                                                                             |
+| `float ws_behindEcho(vec2 p)`                                          | how far `p` lies behind the echo, far negative while there is none                                                  |
+| `float ws_frontGlow(float behind)`, `float ws_afterglow(float behind)` | the two parts of `ws_waveIntensity`                                                                                 |
+| `vec2 ws_cell(vec2 p)`, `vec2 ws_cellCenter(vec2 cell)`                | the grid cell of `p` and where its dot sits                                                                         |
+| `float ws_dotDisk(vec2 p, vec2 center, float radius)`                  | anti-aliased coverage of a disk                                                                                     |
+| `float ws_segment(vec2 p, vec2 a, vec2 b, float width)`                | anti-aliased coverage of a line                                                                                     |
+| `float ws_segmentDistance(vec2 p, vec2 a, vec2 b)`                     | the distance from `p` to a segment                                                                                  |
+| `float ws_band(float away, float width)`                               | anti-aliased coverage of a band of `width` at `away` from its middle                                                |
+| `float ws_hash(vec2 p)`, `vec2 ws_hash2(vec2 p)`                       | stable pseudo-random numbers in [0, 1), say per cell                                                                |
+| `vec4 ws_ink(float lit)`                                               | the dots' colour mixed towards the accent                                                                           |
 
 The constants `WS_REST_ALPHA`, `WS_LIT_ALPHA`, `WS_LIT_GROWTH`,
 `WS_FRONT_LINE_ALPHA`, `WS_AFTERGLOW`, `WS_AFTERGLOW_FADE_START` and

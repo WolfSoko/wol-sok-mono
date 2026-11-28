@@ -70,6 +70,9 @@ const AUTOSCALE_CHOICES: readonly AutoscaleChoice[] = [
   { label: '½', value: 0.5 },
 ];
 
+/** a spinner's motion: the ripple (its default) or a turning front */
+type SpinnerMotion = Extract<LoadingWaveOptions['origin'], 'center' | 'rotate'>;
+
 /** the spinners shown, by diameter in CSS pixels */
 const SPINNER_DIAMETERS = [24, 40, 64] as const;
 
@@ -204,12 +207,11 @@ export class LoadingWavePlaygroundComponent {
     renderer: 'auto',
     shader: this.shader(),
   }));
-  /** the small elements' options, but each spinner keeps its own origin */
+  /** how the spinners move: a ripple from the middle or a turning front */
+  public readonly spinnerMotion = signal<SpinnerMotion>('center');
+  /** the small elements' options, with the spinners' own motion */
   protected readonly spinnerOptions = computed<Partial<LoadingWaveOptions>>(
-    () => {
-      const { origin: _stagesOrigin, ...options } = this.smallOptions();
-      return options;
-    }
+    () => ({ ...this.smallOptions(), origin: this.spinnerMotion() })
   );
   /** shown to copy into provideLoadingWave or [wsLoadingWaveOptions] */
   protected readonly optionsJson = computed(() =>

@@ -171,6 +171,8 @@ export class WebGlWaveRenderer implements WaveRenderer {
     setColor(gl, locations.ws_color, look.color);
     setColor(gl, locations.ws_accent, look.accent ?? look.color);
     gl.uniform2f(locations.ws_center, geometry.centerX, geometry.centerY);
+    gl.uniform1f(locations.ws_turning, geometry.turning ? 1 : 0);
+    gl.uniform1f(locations.ws_arcRadius, geometry.arcRadius);
     gl.uniform1f(
       locations.ws_frontRadius,
       frontRadius(geometry, frame.elapsedMs)

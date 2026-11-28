@@ -108,6 +108,14 @@ describe('LoadingWaveSpinnerComponent', () => {
     });
   });
 
+  it('turns its front around the middle with origin rotate', async () => {
+    const { wave, host, set } = await setUp();
+    await set(() => host.options.set({ origin: 'rotate' }));
+    expect(wave().wsLoadingWaveOptions()).toEqual(
+      expect.objectContaining({ origin: 'rotate', sweepMs: 1200 })
+    );
+  });
+
   it('stops and frees its wave once it is gone', async () => {
     const { renderers, host, set } = await setUp();
     expect(renderers).toHaveLength(1);

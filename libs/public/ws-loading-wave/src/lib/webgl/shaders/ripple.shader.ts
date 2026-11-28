@@ -31,12 +31,6 @@ float rippleSlope(vec2 p, vec2 direction) {
   return 0.5 * (rippleHeight(p + direction) - rippleHeight(p - direction));
 }
 
-/* the unit vector from the wave's centre towards p */
-vec2 outwardAt(vec2 p) {
-  vec2 outward = p - ws_center;
-  return outward / max(length(outward), 1.0e-3);
-}
-
 vec4 wsShade(vec2 point) {
   vec3 color = vec3(0.0);
   float alpha = 0.0;
@@ -49,7 +43,7 @@ vec4 wsShade(vec2 point) {
       if (any(lessThan(center, vec2(0.0))) || any(greaterThanEqual(center, ws_size))) {
         continue;
       }
-      vec2 direction = outwardAt(center);
+      vec2 direction = ws_travelDirection(center);
       float crest = clamp(rippleHeight(center), 0.0, 1.0);
       float lit = clamp(max(crest, ws_waveIntensity(center)), 0.0, 1.0);
       // seen through the ripple's slope, the dot shifts
@@ -88,7 +82,7 @@ vec4 wsShade(vec2 point) {
     }
   }
   // the water: a faint body and a glossy sheen where a crest's slope faces the light
-  vec2 direction = outwardAt(point);
+  vec2 direction = ws_travelDirection(point);
   float height = rippleHeight(point);
   float slope = rippleSlope(point, direction) * ws_falloff;
   vec3 surface = normalize(vec3(-direction * slope * 0.8, 1.0));
