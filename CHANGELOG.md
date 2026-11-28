@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.196.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.195.0...v74.196.0) (2026-11-28)
+
+### Features
+
+* **ws-loading-wave:** loading wave on small elements, a ripple and turning spinner, and the code editor in the playground ([#3288](https://github.com/WolfSoko/wol-sok-mono/issues/3288)) ([c90c085](https://github.com/WolfSoko/wol-sok-mono/commit/c90c08547e3149465da930b625d9d2172769885d)), references [#3276](https://github.com/WolfSoko/wol-sok-mono/issues/3276) [#3276](https://github.com/WolfSoko/wol-sok-mono/issues/3276)
+
+### Chore
+
+* **release:** publish ([223ee0b](https://github.com/WolfSoko/wol-sok-mono/commit/223ee0bafff41119f86d60fd766d3ca3b3000fa5))
+
 ## [74.195.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.194.0...v74.195.0) (2026-11-28)
 
 ### Features
