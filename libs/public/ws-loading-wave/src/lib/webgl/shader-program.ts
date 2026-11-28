@@ -18,6 +18,8 @@ export const STANDARD_UNIFORMS = [
   'ws_color',
   'ws_accent',
   'ws_center',
+  'ws_turning',
+  'ws_arcRadius',
   'ws_frontRadius',
   'ws_echoRadius',
   'ws_travel',
@@ -60,6 +62,8 @@ uniform float ws_dotSize;
 uniform vec4 ws_color;
 uniform vec4 ws_accent;
 uniform vec2 ws_center;
+uniform float ws_turning;
+uniform float ws_arcRadius;
 uniform float ws_frontRadius;
 uniform float ws_echoRadius;
 uniform float ws_travel;
@@ -80,20 +84,67 @@ const float WS_FRONT_LINE_ALPHA = 0.14;
 const float WS_AFTERGLOW = 0.45;
 const float WS_AFTERGLOW_FADE_START = 0.45;
 const float WS_ECHO_STRENGTH = 0.4;
+const float WS_TAU = 6.28318530718;
+
+/**
+ * where p lies along the front's way: its distance from ws_center, or for a
+ * turning front the arc from 12 o'clock to it, clockwise, on ws_arcRadius
+ */
+float ws_frontPosition(vec2 p) {
+  vec2 toPoint = p - ws_center;
+  if (ws_turning < 0.5) {
+    return length(toPoint);
+  }
+  // atan(0, 0) is undefined: a dot right at the centre sits where the turn starts
+  if (toPoint == vec2(0.0)) {
+    return 0.0;
+  }
+  return mod(atan(toPoint.x, -toPoint.y), WS_TAU) * ws_arcRadius;
+}
+
+/**
+ * a turning front's distance behind it, taken around the circle the short
+ * way once a turn went before (within half a turn behind or ahead), so its
+ * tail runs on across 12 o'clock; others as they are
+ */
+float ws_aroundOnce(float behind) {
+  if (ws_turning < 0.5 || ws_previousSweep < 0.5) {
+    return behind;
+  }
+  return mod(behind + 0.5 * ws_travel, ws_travel) - 0.5 * ws_travel;
+}
 
 /** how far p lies behind the front: negative ahead of it */
 float ws_behindFront(vec2 p) {
-  return ws_frontRadius - length(p - ws_center);
+  return ws_aroundOnce(ws_frontRadius - ws_frontPosition(p));
 }
 
 /** how far p lies behind the echo; far ahead of it while there is none */
 float ws_behindEcho(vec2 p) {
-  return ws_echoRadius < 0.0 ? -1.0e6 : ws_echoRadius - length(p - ws_center);
+  return ws_echoRadius < 0.0 ? -1.0e6 : ws_aroundOnce(ws_echoRadius - ws_frontPosition(p));
+}
+
+/**
+ * the unit vector the wave runs in at p: away from ws_center, or along a
+ * turning front's turn; none right at the centre
+ */
+vec2 ws_travelDirection(vec2 p) {
+  vec2 outward = p - ws_center;
+  float distance = length(outward);
+  if (distance <= 0.0) {
+    return vec2(0.0);
+  }
+  outward /= distance;
+  return ws_turning < 0.5 ? outward : vec2(-outward.y, outward.x);
 }
 
 /** the bright part right behind a front: 1 there, dimming behind, 0 ahead */
 float ws_frontGlow(float behind) {
-  return smoothstep(-ws_rise, 0.0, behind) * exp(-max(behind, 0.0) / ws_falloff);
+  // a turning front's glow fades out before half a turn, where behind wraps
+  float taper = ws_turning < 0.5
+    ? 1.0
+    : 1.0 - smoothstep(0.5 * ws_travel - ws_falloff, 0.5 * ws_travel, behind);
+  return smoothstep(-ws_rise, 0.0, behind) * exp(-max(behind, 0.0) / ws_falloff) * taper;
 }
 
 /** what stays lit once the front passed, fading until the next one comes */

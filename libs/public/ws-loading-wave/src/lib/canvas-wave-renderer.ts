@@ -101,7 +101,7 @@ export class CanvasWaveRenderer implements WaveRenderer {
   /** draws every dot at rest in one path, returns the lit ones */
   private drawRestingDots(geometry: WaveGeometry, frame: WaveFrame): LitDot[] {
     const { context } = this;
-    const radius = this.look.dotSize / 2;
+    const radius = geometry.dotSize / 2;
     const lit: LitDot[] = [];
     context.globalAlpha = dotsOpacity(frame, this.look.color) * REST_ALPHA;
     context.beginPath();
@@ -128,7 +128,7 @@ export class CanvasWaveRenderer implements WaveRenderer {
     litDots: LitDot[]
   ): void {
     const { context } = this;
-    const restRadius = this.look.dotSize / 2;
+    const restRadius = geometry.dotSize / 2;
     const { color, accent = color } = this.look;
     for (const { center, intensity } of litDots) {
       if (accent !== color) {
@@ -167,15 +167,36 @@ export class CanvasWaveRenderer implements WaveRenderer {
       frame.dots * (accent.alpha ?? 1) * frame.wave * FRONT_LINE_ALPHA;
     context.lineWidth = 1 / this.pixelRatio;
     context.beginPath();
-    context.arc(
-      geometry.centerX,
-      geometry.centerY,
-      frontRadius(geometry, frame.elapsedMs),
-      -Math.PI / 2,
-      Math.PI / 2
-    );
+    if (geometry.turning) {
+      traceTurningFront(context, geometry, frame.elapsedMs);
+    } else {
+      // the whole circle: from the left, its left half lies outside the canvas
+      context.arc(
+        geometry.centerX,
+        geometry.centerY,
+        frontRadius(geometry, frame.elapsedMs),
+        0,
+        2 * Math.PI
+      );
+    }
     context.stroke();
   }
+}
+
+/** a turning front's ray, from the centre out past the farthest corner */
+function traceTurningFront(
+  context: CanvasRenderingContext2D,
+  geometry: WaveGeometry,
+  elapsedMs: number
+): void {
+  const { centerX, centerY, width, height, arcRadius } = geometry;
+  const turned = frontRadius(geometry, elapsedMs) / arcRadius;
+  const reach = Math.hypot(width / 2, height / 2);
+  context.moveTo(centerX, centerY);
+  context.lineTo(
+    centerX + reach * Math.sin(turned),
+    centerY - reach * Math.cos(turned)
+  );
 }
 
 /** the colours' own opacity `share` of the way from `from` to `to` */
