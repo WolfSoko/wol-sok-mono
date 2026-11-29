@@ -26,7 +26,9 @@
   },
   "sandbox": {
     "network": {
-      "allowedDomains": ["www.google-analytics.com"]
+      "allowedDomains": [
+        "www.google-analytics.com"
+      ]
     }
   },
   "permissions": {
@@ -36,7 +38,20 @@
       "Bash(gh issue create --title * --body-file *)",
       "Bash(gh issue edit *)",
       "Bash(gh issue comment * --body-file *)",
-      "Bash(gh issue delete * --yes)"
+      "Bash(gh issue delete * --yes)",
+      "Bash(gh api -X DELETE repos/{owner}/{repo}/issues/*/labels/*)",
+      "Bash(gh api -X POST repos/{owner}/{repo}/issues/*/labels -f *)",
+      "Bash(gh api -X POST repos/{owner}/{repo}/issues/*/comments -F body=@-*)",
+      "Bash(gh api -X POST repos/{owner}/{repo}/pulls -f base=* -F body=@-*)",
+      "Bash(gh api -X POST repos/{owner}/{repo}/issues -f title=* -F body=@-*)",
+      "Bash(gh api -X PATCH repos/{owner}/{repo}/issues/* -f state=closed -f state_reason=not_planned)",
+      "Bash(gh api -X PUT repos/*/pulls/*/merge *)",
+      "Bash(gh api -X PUT repos/*/pulls/*/merge)",
+      "mcp__claude_ai_Google_Drive__search_files",
+      "mcp__claude_ai_Google_Drive__list_recent_files",
+      "mcp__claude_ai_Google_Drive__get_file_metadata",
+      "mcp__claude_ai_Google_Drive__read_file_content",
+      "mcp__claude_ai_Google_Drive__create_file"
     ]
   }
 }
