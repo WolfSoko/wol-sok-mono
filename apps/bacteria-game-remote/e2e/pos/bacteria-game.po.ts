@@ -268,6 +268,17 @@ export class BacteriaGamePo {
     await this.difficultyPicker.getByRole('radio', { name }).click();
   }
 
+  /** A binding's button in Settings -> Controls: `left-boost`, `right-up`. */
+  public binding(id: string): Locator {
+    return this.page.locator(`[data-binding="${id}"]`);
+  }
+
+  /** Rebinds an action in Settings -> Controls to a key. */
+  public async rebind(id: string, key: string): Promise<void> {
+    await this.binding(id).click();
+    await this.page.keyboard.press(key);
+  }
+
   public async pressBoostKey(key: 'Space' | 'Enter'): Promise<void> {
     await this.page.keyboard.press(key);
   }
