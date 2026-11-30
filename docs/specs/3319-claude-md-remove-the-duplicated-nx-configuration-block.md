@@ -24,7 +24,7 @@ The file ends with two copies of the block, identical line by line (`diff` of bo
 ## Acceptance
 
 1. `CLAUDE.md` holds exactly one `<!-- nx configuration start-->` and one `<!-- nx configuration end-->`, start before end, and each of the three Nx headings exactly once, between them.
-2. The diff of `CLAUDE.md` removes only the first copy (its headings, lines, end marker and the blank lines around it) and adds nothing.
+2. The diff of `CLAUDE.md` removes only the first copy (its headings, lines, end marker and the blank line after it) and adds nothing.
 3. `npx nx format:check` passes for `CLAUDE.md`.
 
 ## Open questions
