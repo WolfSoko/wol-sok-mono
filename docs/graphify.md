@@ -1,0 +1,50 @@
+# graphify — code knowledge graph for agents
+
+[graphify](https://github.com/Graphify-Labs/graphify) (PyPI package `graphifyy`, CLI `graphify`) parses the repo with tree-sitter into a knowledge graph that agents query instead of grepping raw files. Code extraction is local and deterministic — no LLM, no API key, nothing leaves the machine.
+
+The setup mirrors the one in pushup-stats-service (its PR #779), added here by [#3318](https://github.com/WolfSoko/wol-sok-mono/issues/3318).
+
+## Setup
+
+```bash
+uv tool install graphifyy     # or: pipx install graphifyy
+graphify update .             # build graphify-out/ for the whole monorepo
+```
+
+`graphify-out/` is **gitignored** (machine-generated). Every clone builds its own graph; a fresh clone has none until `graphify update .` runs. CI and the cloud sessions' setup (`tools/claude-cloud/`) do not install the CLI.
+
+## What is committed
+
+| Path                                   | Purpose                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `.claude/skills/graphify/`             | Project-scoped `/graphify` skill (vendored from the package, version in `.graphify_version`)            |
+| `CLAUDE.md` → `## graphify`            | Query-first rules for every Claude session (kept at the end of the file, where the installer writes it) |
+| `.claude/settings.json` → `PreToolUse` | `graphify hook-guard` nudges toward `graphify query` before `Bash`/`Grep`/`Read`/`Glob` calls           |
+| `.gitignore`                           | `graphify-out/` and `*.graphify-bak`                                                                    |
+
+The hooks only emit a nudge when `graphify-out/graph.json` exists, and are wrapped in `command -v graphify … || true`, so machines and cloud sessions without the CLI see no hook errors. Re-running `graphify claude install` drops that guard again — restore it before committing.
+
+`AGENTS.md`, `.github/copilot-instructions.md` and `.gemini/` are separate files in this repo and carry no graphify rules.
+
+## Usage
+
+```bash
+graphify query "how does a replay get verified on the server?"   # scoped subgraph for a question
+graphify path "GameStateService" "MatchRun"
+graphify explain "intSimulation"
+graphify god-nodes --top 15                                       # architectural hubs
+graphify update .                                                 # after code changes (AST only, incremental)
+```
+
+`graphify-out/GRAPH_REPORT.md` has god nodes, communities and surprising cross-module links for broad architecture reviews; `graph.html` is the interactive view.
+
+## Upgrading
+
+```bash
+uv tool upgrade graphifyy
+graphify install --project && graphify claude install --project
+```
+
+Re-running the installers rewrites the skill, the `## graphify` section in `CLAUDE.md` and the hooks in place; review the diff before committing.
+
+**The vendored skill is locally hardened — an upgrade must keep that.** Upstream templates paste paths, questions, answers and graph labels straight into shell/Python source (command injection via `$(...)` or a stray `'`, and labels can come from cloned third-party repos). Our copy routes every dynamic value through `GRAPHIFY_*` environment variables set via quoted heredoc (see "Safe substitution" at the top of `SKILL.md`), reads the Neo4j password from `NEO4J_PASSWORD` instead of argv, and lets the directed BFS fallback in `references/query.md` follow predecessors too. After an upgrade, re-apply those changes on top of the new upstream files (`git diff` against the previous skill commit shows them), and put the `command -v graphify … || true` guard back on both hooks.
