@@ -188,7 +188,9 @@ content at once and returns a handle:
 | `dispose()`           | removes the canvas and stops every observer at once                                                |
 
 `hooks.onRendererChange(kind)` tells you whenever `activeRenderer()`
-changes. A round spinner like `<ws-loading-wave-spinner>` takes
+changes. An exception your hook throws is reported through the browser's
+`reportError` (the console where that is missing), not thrown on, so it
+never stops the wave from starting or cleaning up. A round spinner like `<ws-loading-wave-spinner>` takes
 `loadingWaveSpinnerOptions(overrides?)` on a round element of your own:
 
 ```ts
