@@ -129,18 +129,15 @@
     "serve-static": {
       "executor": "@nx/web:file-server",
       "defaultConfiguration": "development",
+      "dependsOn": ["build"],
       "options": {
-        "buildTarget": "shader-examples-remote:build",
+        "staticFilePath": "dist/apps/shader-examples-remote",
         "port": 4203,
         "watch": false
       },
       "configurations": {
-        "development": {
-          "buildTarget": "shader-examples-remote:build:development"
-        },
-        "production": {
-          "buildTarget": "shader-examples-remote:build:production"
-        }
+        "development": {},
+        "production": {}
       }
     }
   }
