@@ -67,6 +67,8 @@ export const settings: Translation<typeof en> = {
       '{input}: {action} für {seat}. {otherAction} für {otherSeat} hat jetzt {oldInput}.',
     reserved: '{input} bleibt bei Pause, Vollbild und den Menüs.',
     mouseSteering: 'Maustasten boosten und feuern, steuern können sie nicht.',
+    mouseSwap:
+      '{input} steuert schon, und diese Aktion kann die Maustaste nicht übernehmen.',
     invalid: 'Diese Taste lässt sich nicht belegen.',
     reset: 'Auf Standard zurücksetzen',
     resetDone: 'Die Steuerung ist wieder auf Standard.',

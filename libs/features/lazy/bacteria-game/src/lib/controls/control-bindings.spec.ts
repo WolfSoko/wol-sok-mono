@@ -3,6 +3,7 @@ import {
   CONTROL_ACTIONS,
   DEFAULT_CONTROL_BINDINGS,
   isReservedKey,
+  keyInput,
   mouseInput,
   parseControlBindings,
   rebind,
@@ -62,6 +63,13 @@ describe('control bindings', () => {
     });
   });
 
+  describe('keyInput', () => {
+    it("takes the number pad's Enter for Enter", () => {
+      expect(keyInput('NumpadEnter')).toBe('Enter');
+      expect(keyInput('KeyW')).toBe('KeyW');
+    });
+  });
+
   describe('mouseInput', () => {
     it('names the middle, right, back and forward buttons', () => {
       expect([1, 2, 3, 4].map(mouseInput)).toEqual([
@@ -90,8 +98,9 @@ describe('control bindings', () => {
       }
     });
 
-    it('takes a P that sits on another key of the layout', () => {
-      expect(isReservedKey('p', 'KeyQ')).toBe(true);
+    it('leaves a key free that prints P on another layout: bound keys win', () => {
+      expect(isReservedKey('p', 'KeyR')).toBe(false);
+      expect(isReservedKey('a', 'KeyP')).toBe(true);
     });
 
     it('leaves every other key free', () => {
@@ -183,7 +192,7 @@ describe('control bindings', () => {
 
       expect(rebind(table, { seat: 'left', action: 'boost' }, 'KeyW')).toEqual({
         ok: false,
-        reason: 'mouse-steering',
+        reason: 'mouse-swap',
       });
     });
 
@@ -194,9 +203,11 @@ describe('control bindings', () => {
     });
 
     it('refuses what is no input', () => {
-      expect(
-        rebind(DEFAULT_CONTROL_BINDINGS, { seat: 'left', action: 'up' }, '')
-      ).toEqual({ ok: false, reason: 'invalid' });
+      for (const input of ['', 'Unidentified']) {
+        expect(
+          rebind(DEFAULT_CONTROL_BINDINGS, { seat: 'left', action: 'up' }, input)
+        ).toEqual({ ok: false, reason: 'invalid' });
+      }
     });
   });
 

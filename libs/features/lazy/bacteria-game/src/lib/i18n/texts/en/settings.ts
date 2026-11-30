@@ -66,6 +66,8 @@ export const settings = {
       '{input}: {action} of {seat}. {otherAction} of {otherSeat} took {oldInput}.',
     reserved: '{input} stays with pause, fullscreen and the menus.',
     mouseSteering: 'Mouse buttons boost and fire, they cannot steer.',
+    mouseSwap:
+      '{input} steers already, and its action cannot take this mouse button.',
     invalid: 'That key cannot be bound.',
     reset: 'Reset to defaults',
     resetDone: 'The controls are back to their defaults.',

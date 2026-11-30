@@ -4,6 +4,8 @@ import { FilmScreen } from '../films/film-screen';
 import {
   bindingAt,
   type ControlInput,
+  isNavigationButton,
+  keyInput,
   mouseInput,
 } from '../controls/control-bindings';
 import { ControlBindings } from '../controls/control-bindings.service';
@@ -63,16 +65,19 @@ export class StageInput {
     if (isTypingTarget(event.target) || this.busy.active()) {
       return null;
     }
+    const input = keyInput(event.code);
+    // A bound key wins over F and P, which a layout may print on it.
+    const bound = bindingAt(this.bindings.table(), input) !== null;
     // F is handled here rather than in the store: the fullscreen request has
     // to happen inside the key event, browsers reject it otherwise.
-    if (event.key.toLowerCase() === 'f' && !event.repeat) {
+    if (!bound && event.key.toLowerCase() === 'f' && !event.repeat) {
       this.fullscreen.set(!this.fullscreen.fullscreen());
       return null;
     }
     if (event.key === 'Escape') {
       return 'escape';
     }
-    if (event.key.toLowerCase() === 'p') {
+    if (!bound && event.key.toLowerCase() === 'p') {
       if (!event.repeat) {
         this.gameStateService.togglePause();
       }
@@ -88,7 +93,7 @@ export class StageInput {
     if (
       this.matchUnderway() &&
       !isInteractiveTarget(event.target) &&
-      this.fireBound(event.code, event.repeat)
+      this.fireBound(input, event.repeat)
     ) {
       // Space would scroll the page.
       event.preventDefault();
@@ -96,7 +101,7 @@ export class StageInput {
     }
     // Keys steer by their place on the keyboard, whatever the layout or a
     // held Shift makes of them.
-    this.gameStateService.addKeyPress(event.code);
+    this.gameStateService.addKeyPress(input);
     return null;
   }
 
@@ -109,7 +114,7 @@ export class StageInput {
     if (this.films.keyUp(event)) {
       return;
     }
-    this.gameStateService.removeKeyPress(event.code);
+    this.gameStateService.removeKeyPress(keyInput(event.code));
   }
 
   /**
@@ -256,7 +261,12 @@ export class StageInput {
    */
   private pressMouseButton(event: PointerEvent): void {
     const input = mouseInput(event.button);
-    if (input !== null && this.matchUnderway() && this.fireBound(input)) {
+    if (input === null || !this.matchUnderway() || !this.fireBound(input)) {
+      return;
+    }
+    // Cancelling the back and forward buttons' pointerdown would cancel
+    // their mouseup too, the one event that keeps the page (`mouseUp`).
+    if (!isNavigationButton(input)) {
       event.preventDefault();
     }
   }

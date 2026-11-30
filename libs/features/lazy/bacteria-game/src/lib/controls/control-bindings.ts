@@ -68,11 +68,11 @@ export const DEFAULT_CONTROL_BINDINGS: ControlBindingsTable = {
 };
 
 /**
- * The keys the game answers itself, by `KeyboardEvent.key` in lower case
- * and by code: P pauses, F toggles fullscreen, Escape backs out and Tab
- * moves the focus.
+ * The keys the game answers itself: P pauses, F toggles fullscreen, Escape
+ * backs out and Tab moves the focus - by code, since a bound key wins over
+ * P and F at the stage, and Escape and Tab also by `KeyboardEvent.key`.
  */
-const RESERVED_KEYS: ReadonlySet<string> = new Set(['p', 'f', 'escape', 'tab']);
+const RESERVED_KEYS: ReadonlySet<string> = new Set(['escape', 'tab']);
 const RESERVED_CODES: ReadonlySet<string> = new Set([
   'KeyP',
   'KeyF',
@@ -80,9 +80,17 @@ const RESERVED_CODES: ReadonlySet<string> = new Set([
   'Tab',
 ]);
 
-/** True for a key no action may take, by its `key` or its `code`. */
+/** True for a key no action may take. */
 export function isReservedKey(key: string, code: string): boolean {
   return RESERVED_KEYS.has(key.toLowerCase()) || RESERVED_CODES.has(code);
+}
+
+/**
+ * The input a key's code stands for: the number pad's Enter is Enter, as
+ * both always boosted the right player.
+ */
+export function keyInput(code: string): ControlInput {
+  return code === 'NumpadEnter' ? 'Enter' : code;
 }
 
 const MOUSE_INPUTS: readonly MouseInput[] = [
@@ -97,6 +105,11 @@ export function mouseInput(button: number): MouseInput | null {
   return MOUSE_INPUTS[button - 1] ?? null;
 }
 
+/** True for the back and forward buttons, which browsers navigate with. */
+export function isNavigationButton(input: ControlInput): boolean {
+  return input === 'Mouse3' || input === 'Mouse4';
+}
+
 export function isMouseInput(input: ControlInput): input is MouseInput {
   return (MOUSE_INPUTS as readonly string[]).includes(input);
 }
@@ -109,12 +122,15 @@ export function isSteeringAction(
 
 /** A `KeyboardEvent.code` is a name of letters and digits. */
 const KEY_CODE = /^[A-Za-z][A-Za-z0-9]{0,31}$/;
+/** Codes that name no one key: a key the browser cannot place, Fn. */
+const NO_KEY: ReadonlySet<string> = new Set(['Unidentified', 'Fn', 'FnLock']);
 
 /** True for an input the action may be bound to. */
 function fits(action: ControlAction, input: unknown): input is ControlInput {
   return (
     typeof input === 'string' &&
     KEY_CODE.test(input) &&
+    !NO_KEY.has(input) &&
     !RESERVED_CODES.has(input) &&
     !(isMouseInput(input) && isSteeringAction(action))
   );
@@ -136,7 +152,12 @@ export function bindingAt(
 }
 
 /** Why an input was not bound. */
-export type RebindRefusal = 'reserved' | 'mouse-steering' | 'invalid';
+export type RebindRefusal =
+  | 'reserved'
+  | 'mouse-steering'
+  /** The swap would hand this action's mouse button to a steering action. */
+  | 'mouse-swap'
+  | 'invalid';
 
 export type RebindResult =
   | {
@@ -167,7 +188,7 @@ export function rebind(
   }
   const holder = bindingAt(table, input);
   if (holder !== null && refusalOf(holder.action, previous) !== null) {
-    return { ok: false, reason: 'mouse-steering' };
+    return { ok: false, reason: 'mouse-swap' };
   }
   let next = withBinding(table, slot, input);
   if (holder !== null) {

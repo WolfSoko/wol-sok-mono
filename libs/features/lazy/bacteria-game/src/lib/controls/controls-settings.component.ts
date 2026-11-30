@@ -16,7 +16,9 @@ import {
   type ControlAction,
   type ControlInput,
   DEFAULT_CONTROL_BINDINGS,
+  isNavigationButton,
   isReservedKey,
+  keyInput,
   mouseInput,
   rebind,
   type RebindRefusal,
@@ -36,6 +38,7 @@ const SEAT_NAMES: Readonly<Record<Seat, TranslationKey>> = {
 const REFUSALS: Readonly<Record<RebindRefusal, TranslationKey>> = {
   reserved: 'settings.controls.reserved',
   'mouse-steering': 'settings.controls.mouseSteering',
+  'mouse-swap': 'settings.controls.mouseSwap',
   invalid: 'settings.controls.invalid',
 };
 
@@ -65,6 +68,8 @@ export class ControlsSettingsComponent {
   protected readonly listening = signal<BindingSlot | null>(null);
   /** What the last change did, or why it did not happen. */
   protected readonly note = signal('');
+  /** The code of the key just taken, whose release must not click again. */
+  private takenKey: string | null = null;
 
   /** Each seat with its actions and the inputs they are bound to. */
   protected readonly seats = computed(() => {
@@ -102,8 +107,12 @@ export class ControlsSettingsComponent {
     });
   }
 
-  /** A click on a binding starts listening for it, or stops again. */
-  protected toggle(seat: Seat, action: ControlAction): void {
+  /**
+   * A click on a binding starts listening for it, or stops again. It takes
+   * the focus, which WebKit gives no button on a click, for the keys.
+   */
+  protected toggle(seat: Seat, action: ControlAction, event: Event): void {
+    (event.currentTarget as HTMLElement | null)?.focus();
     this.listening.set(
       this.isListening(seat, action) ? null : { seat, action }
     );
@@ -121,6 +130,7 @@ export class ControlsSettingsComponent {
     }
     // Keep the key from the stage - and Tab, refused below, moves on.
     event.stopPropagation();
+    this.takenKey = event.code;
     if (event.key === 'Tab') {
       this.refuse('reserved', event.code);
       return;
@@ -131,7 +141,19 @@ export class ControlsSettingsComponent {
     } else if (isReservedKey(event.key, event.code)) {
       this.refuse('reserved', event.code);
     } else {
-      this.bind(slot, event.code);
+      this.bind(slot, keyInput(event.code));
+    }
+  }
+
+  /**
+   * The release of the key just taken: Firefox clicks a button on the
+   * release of Space, which would listen again.
+   */
+  protected keyUp(event: KeyboardEvent): void {
+    if (event.code === this.takenKey) {
+      this.takenKey = null;
+      event.preventDefault();
+      event.stopPropagation();
     }
   }
 
@@ -142,7 +164,11 @@ export class ControlsSettingsComponent {
     if (slot === null || input === null) {
       return;
     }
-    event.preventDefault();
+    // The back and forward buttons are kept from the page on their mouseup,
+    // which a cancelled pointerdown would never send.
+    if (!isNavigationButton(input)) {
+      event.preventDefault();
+    }
     this.bind(slot, input);
   }
 

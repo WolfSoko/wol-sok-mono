@@ -286,6 +286,38 @@ describe('StageInput', () => {
       expect(store.snapshot().keysPressed).toEqual([]);
     });
 
+    it("boosts the right player with the number pad's Enter, as before", () => {
+      create();
+      startMatch('two-players');
+
+      input.keyDown(keyEvent('Enter', document.body, false, 'NumpadEnter'));
+
+      expect(boostOf(1)).toBeGreaterThan(0);
+    });
+
+    it('lets a bound key win over the F a layout prints on it', () => {
+      create();
+      fullscreen.fullscreen.set(false);
+      startMatch('two-players');
+
+      // Colemak prints F on the key W A S D's players hold at E.
+      input.keyDown(keyEvent('f', document.body, false, 'KeyE'));
+
+      expect(fullscreen.fullscreen()).toBe(false);
+    });
+
+    it('leaves a bound back button its mouseup, where the page is kept', () => {
+      create();
+      startMatch('two-players');
+      bind('left', 'boost', 'Mouse3');
+      const down = mouse(3, { buttons: 8 });
+
+      input.pointerDown(down);
+
+      expect(boostOf(0)).toBeGreaterThan(0);
+      expect(down.preventDefault).not.toHaveBeenCalled();
+    });
+
     it('fires a boost bound to the right mouse button, without dragging', () => {
       create();
       startMatch('two-players');

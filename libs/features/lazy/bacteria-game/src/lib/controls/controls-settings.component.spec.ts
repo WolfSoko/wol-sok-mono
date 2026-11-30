@@ -117,12 +117,63 @@ describe('ControlsSettingsComponent', () => {
     expect(status()).toBe('F stays with pause, fullscreen and the menus.');
   });
 
-  it('refuses P wherever the layout puts it', async () => {
+  it('refuses the P key, and binds a key that prints P on another layout', async () => {
     const { binding, press } = await render();
 
-    await press('left-boost', 'p', 'KeyR');
-
+    await press('left-boost', 'p', 'KeyP');
     expect(binding('left-boost').textContent?.trim()).toBe('Space');
+
+    await press('left-boost', 'p', 'KeyR');
+    expect(binding('left-boost').textContent?.trim()).toBe('R');
+  });
+
+  it('takes the number pad Enter as Enter', async () => {
+    const { binding, press } = await render();
+
+    await press('left-boost', 'Enter', 'NumpadEnter');
+
+    expect(binding('left-boost').textContent?.trim()).toBe('Enter');
+    expect(binding('right-boost').textContent?.trim()).toBe('Space');
+  });
+
+  it('keeps the release of the key it took from clicking again', async () => {
+    const { binding, press } = await render();
+    await press('left-up', 'i', 'KeyI');
+
+    const release = new KeyboardEvent('keyup', {
+      key: 'i',
+      code: 'KeyI',
+      cancelable: true,
+    });
+    binding('left-up').dispatchEvent(release);
+
+    expect(release.defaultPrevented).toBe(true);
+  });
+
+  it('leaves the back button its mouseup, where it is kept from the page', async () => {
+    const { fixture, binding } = await render();
+    binding('left-weapon').click();
+    await fixture.whenStable();
+
+    const down = new MouseEvent('pointerdown', { button: 3, cancelable: true });
+    binding('left-weapon').dispatchEvent(down);
+    await fixture.whenStable();
+    const up = new MouseEvent('mouseup', { button: 3, cancelable: true });
+    binding('left-weapon').dispatchEvent(up);
+
+    expect(down.defaultPrevented).toBe(false);
+    expect(up.defaultPrevented).toBe(true);
+    expect(binding('left-weapon').textContent?.trim()).toBe(
+      'Back mouse button'
+    );
+  });
+
+  it('takes the focus on a click, as WebKit gives a button none', async () => {
+    const { binding } = await render();
+
+    binding('right-up').click();
+
+    expect(document.activeElement).toBe(binding('right-up'));
   });
 
   it('binds a mouse button to the boost, not to steering', async () => {
