@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.200.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.199.0...v74.200.0) (2026-11-30)
+
+### Features
+
+* **feat-lazy-bacteria-game:** ✨ play the rendered films in the game ([#3313](https://github.com/WolfSoko/wol-sok-mono/issues/3313)) ([1139156](https://github.com/WolfSoko/wol-sok-mono/commit/113915652da35397e2313a7145ca7c95a68bcaec))
+
+### Chore
+
+* **nx:** keep one Nx configuration block in CLAUDE.md ([#3323](https://github.com/WolfSoko/wol-sok-mono/issues/3323)) ([acba12b](https://github.com/WolfSoko/wol-sok-mono/commit/acba12b4f425ec9c2c7375d04f7db97248020ae8)), closes [#3319](https://github.com/WolfSoko/wol-sok-mono/issues/3319), references [#3319](https://github.com/WolfSoko/wol-sok-mono/issues/3319) [#3319](https://github.com/WolfSoko/wol-sok-mono/issues/3319)
+* **release:** publish ([fce1d45](https://github.com/WolfSoko/wol-sok-mono/commit/fce1d45e646cc32ad78319fae4ceaaa97bfde115))
+* **tools:** add graphify code knowledge graph for agent sessions ([#3320](https://github.com/WolfSoko/wol-sok-mono/issues/3320)) ([4fe0cde](https://github.com/WolfSoko/wol-sok-mono/commit/4fe0cdeabb8c485537220f93ba5d4b254fab1a36)), closes [#3318](https://github.com/WolfSoko/wol-sok-mono/issues/3318), references [#3318](https://github.com/WolfSoko/wol-sok-mono/issues/3318)
+
 ## [74.199.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.198.1...v74.199.0) (2026-11-30)
 
 ### Features
