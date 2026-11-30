@@ -1,15 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   type MediaPlayback,
+  setPageHidden,
   stubMediaPlayback,
 } from '../../testing/media-stubs';
 import { I18nService } from '../i18n/i18n.service';
 import { GameSettingsService } from '../settings.service';
 import {
+  FILM_LEAVE_MS,
   FILM_PAUSE_GRACE_MS,
   FilmPlayerComponent,
 } from './film-player.component';
 import {
+  FILM_LENGTH_UNKNOWN_MS,
+  FILM_OVERRUN_MS,
   FILM_SKIP_GUARD_MS,
   FILM_START_TIMEOUT_MS,
   type FilmEnding,
@@ -33,7 +37,12 @@ describe('FilmPlayerComponent', () => {
     endings = [];
   });
 
-  afterEach(() => playback.restore());
+  afterEach(() => {
+    // Before jsdom's own methods are back: a stage that goes lets go of
+    // its film.
+    fixture.destroy();
+    playback.restore();
+  });
 
   /** Asks for a film and renders it; resolves once `play()` was answered. */
   async function show(
@@ -268,6 +277,148 @@ describe('FilmPlayerComponent', () => {
       });
     });
 
+    /** The screen gives a running film its length and a margin. */
+    describe('how long it may run', () => {
+      beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
+      afterEach(() => jest.useRealTimers());
+
+      /** Shows a film whose picture runs and says how long it is. */
+      async function runs(duration: number): Promise<void> {
+        void screen.play('intro').then((ending) => endings.push(ending));
+        fixture.detectChanges();
+        await Promise.resolve();
+        const video = host.querySelector('video');
+        Object.defineProperty(video, 'duration', { value: duration });
+        video?.dispatchEvent(new Event('playing'));
+      }
+
+      /** That much time passes for the film. */
+      async function after(ms: number): Promise<FilmEnding[]> {
+        jest.advanceTimersByTime(ms);
+        await Promise.resolve();
+        return endings;
+      }
+
+      it('is told by the picture: its length, in seconds there', async () => {
+        await runs(13.3);
+
+        expect(await after(13_300 + FILM_OVERRUN_MS - 1)).toEqual([]);
+        expect(await after(1)).toEqual(['failed']);
+      });
+
+      it.each([Number.NaN, Number.POSITIVE_INFINITY])(
+        'is the time of a film of unknown length while the picture says %s',
+        async (duration) => {
+          await runs(duration);
+
+          expect(
+            await after(FILM_LENGTH_UNKNOWN_MS + FILM_OVERRUN_MS - 1)
+          ).toEqual([]);
+          expect(await after(1)).toEqual(['failed']);
+        }
+      );
+    });
+
+    /**
+     * A film that was not seen to its end by the player's choice is asked
+     * for again; the rest of its file is not worth the visitor's data now.
+     */
+    describe('what it still loads', () => {
+      beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
+      afterEach(() => jest.useRealTimers());
+
+      /** Shows a film and waits out the moment a tap does not count yet. */
+      async function shown(
+        id: 'intro' | 'tutorial' = 'intro'
+      ): Promise<HTMLVideoElement> {
+        void screen.play(id).then((ending) => endings.push(ending));
+        fixture.detectChanges();
+        await Promise.resolve();
+        jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+        const video = host.querySelector('video');
+        if (video === null) {
+          throw new Error('no film on the screen');
+        }
+        return video;
+      }
+
+      /** The film has faded from the screen. */
+      function faded(): void {
+        fixture.detectChanges();
+        jest.advanceTimersByTime(FILM_LEAVE_MS);
+      }
+
+      it.each(['failed', 'closed'] as const)(
+        'is let go of once a film that %s has faded, not while it fades',
+        async (ending) => {
+          const video = await shown();
+          const film = screen.showing();
+
+          if (film !== null) {
+            screen.finish(film, ending);
+          }
+          fixture.detectChanges();
+          jest.advanceTimersByTime(FILM_LEAVE_MS - 1);
+
+          // Still its picture: the fade must not show it jump or go dark.
+          expect(playback.load).not.toHaveBeenCalled();
+          expect(video.hasAttribute('src')).toBe(true);
+
+          jest.advanceTimersByTime(1);
+
+          expect(video.hasAttribute('src')).toBe(false);
+          expect(playback.load).toHaveBeenCalledTimes(1);
+          // Its first frame stays, should anything still show it.
+          expect(video.hasAttribute('poster')).toBe(true);
+        }
+      );
+
+      it.each(['watched', 'skipped'] as const)(
+        'loads on after a film the player %s: the browser keeps it for the next time',
+        async (ending) => {
+          const video = await shown();
+          const film = screen.showing();
+
+          if (film !== null) {
+            screen.finish(film, ending);
+          }
+          faded();
+
+          expect(playback.load).not.toHaveBeenCalled();
+          expect(video.hasAttribute('src')).toBe(true);
+        }
+      );
+
+      it('leaves the next film alone that plays in the same picture by then', async () => {
+        const video = await shown('intro');
+
+        // A film closed and the next one asked for before the stage
+        // rendered: the picture stays and takes the next film's file.
+        screen.close();
+        void screen.play('tutorial');
+        fixture.detectChanges();
+        await Promise.resolve();
+        jest.advanceTimersByTime(FILM_LEAVE_MS);
+
+        expect(host.querySelector('video')).toBe(video);
+        expect(video.getAttribute('src')).toContain('/videos/feeding.mp4');
+        expect(playback.load).not.toHaveBeenCalled();
+      });
+
+      it('is let go of at once when the stage goes with a film on it', async () => {
+        const video = await shown();
+
+        fixture.destroy();
+
+        expect(video.hasAttribute('src')).toBe(false);
+        expect(playback.load).toHaveBeenCalledTimes(1);
+
+        jest.advanceTimersByTime(FILM_LEAVE_MS);
+
+        expect(playback.load).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('ends by itself, as watched, when the film is over', async () => {
       const video = await show();
 
@@ -383,17 +534,8 @@ describe('FilmPlayerComponent', () => {
       beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
       afterEach(() => {
         jest.useRealTimers();
-        hide(false);
+        setPageHidden(false);
       });
-
-      /** The page goes to the background, or comes back. */
-      function hide(hidden: boolean): void {
-        Object.defineProperty(document, 'hidden', {
-          value: hidden,
-          configurable: true,
-        });
-        document.dispatchEvent(new Event('visibilitychange'));
-      }
 
       /** Shows a film whose picture runs. */
       async function running(): Promise<HTMLVideoElement> {
@@ -430,12 +572,12 @@ describe('FilmPlayerComponent', () => {
       it('holds the film while the page is hidden and plays on once it is back', async () => {
         await running();
 
-        hide(true);
+        setPageHidden(true);
 
         expect(playback.pause).toHaveBeenCalledTimes(1);
         expect(playback.play).not.toHaveBeenCalled();
 
-        hide(false);
+        setPageHidden(false);
         await graceOver();
 
         expect(playback.play).toHaveBeenCalledTimes(1);
@@ -449,12 +591,12 @@ describe('FilmPlayerComponent', () => {
         // As a phone does: the picture stops first, the page hears of
         // being hidden a moment later.
         stand(video, true);
-        hide(true);
+        setPageHidden(true);
         await graceOver();
 
         expect(screen.showing()?.id).toBe('victory');
 
-        hide(false);
+        setPageHidden(false);
         await graceOver();
 
         expect(playback.play).toHaveBeenCalledTimes(1);
@@ -463,10 +605,10 @@ describe('FilmPlayerComponent', () => {
 
       it('gives the screen back when the film cannot play on, even muted', async () => {
         await running();
-        hide(true);
+        setPageHidden(true);
         playback.failWith('NotAllowedError');
 
-        hide(false);
+        setPageHidden(false);
         await graceOver();
         await Promise.resolve();
 
@@ -520,14 +662,14 @@ describe('FilmPlayerComponent', () => {
       });
 
       it('does not start a film that comes up on a hidden page until it is looked at', async () => {
-        hide(true);
+        setPageHidden(true);
         void screen.play('intro').then((ending) => endings.push(ending));
         fixture.detectChanges();
         await Promise.resolve();
 
         expect(playback.play).not.toHaveBeenCalled();
 
-        hide(false);
+        setPageHidden(false);
 
         expect(playback.play).toHaveBeenCalledTimes(1);
       });

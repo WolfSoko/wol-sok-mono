@@ -1,14 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { stubAnimations } from '../../testing/animation-stubs';
 import { EVOLUTION_STORAGE_KEY, EvolutionService } from '../evolution.service';
 import { FilmScreen } from '../films/film-screen';
-import { PURCHASE_MOMENT_MS, WeaponFilm } from '../films/weapon-film';
+import { WeaponFilm } from '../films/weapon-film';
 import { GameHapticsService } from '../haptics.service';
 import { I18nService } from '../i18n/i18n.service';
 import { DE, EN } from '../i18n/texts/dictionaries';
 import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import { GameSoundService } from '../sound/game-sound.service';
 import { GENES, WEAPONS, lookUp } from '@wolsok/feat-shared-bacteria-engine';
-import { colonyLook } from './colony-preview.component';
+import { colonyLook, ColonyPreviewComponent } from './colony-preview.component';
 import { EvolutionComponent } from './evolution.component';
 import { geneKeys, weaponKeys } from './evolution-look';
 
@@ -187,6 +189,26 @@ describe('EvolutionComponent', () => {
     expect(equip.mock.calls).toEqual([[true], [false]]);
   });
 
+  it('stills the colony’s preview while a film covers the screen', async () => {
+    await open(100);
+    const preview = fixture.debugElement.query(
+      By.directive(ColonyPreviewComponent)
+    ).componentInstance as ColonyPreviewComponent;
+    const screen = TestBed.inject(FilmScreen);
+    screen.attach();
+    expect(preview.covered()).toBe(false);
+
+    void screen.play('phage');
+    await fixture.whenStable();
+
+    expect(preview.covered()).toBe(true);
+
+    screen.close();
+    await fixture.whenStable();
+
+    expect(preview.covered()).toBe(false);
+  });
+
   describe('the film of a bought weapon', () => {
     /** Watches what the screen tells the weapon's film, without playing it. */
     function watchFilm(): jest.SpyInstance {
@@ -195,7 +217,7 @@ describe('EvolutionComponent', () => {
         .mockResolvedValue();
     }
 
-    it('is told once the weapon is bought and its moment has begun', async () => {
+    it('is told once the weapon is bought and its moment has played', async () => {
       await open(2000);
       const evolution = TestBed.inject(EvolutionService);
       const owned: boolean[] = [];
@@ -219,19 +241,50 @@ describe('EvolutionComponent', () => {
       expect(counter()).toBe(String(40 - 14));
     });
 
-    it('is told whether the screen is still open, so it follows the player nowhere else', async () => {
-      await open(2000);
-      const film = watchFilm();
-      await click(
-        weapon('Phage Strike').querySelector<HTMLButtonElement>('.buy')
-      );
-      const onScreen = film.mock.calls[0][1] as () => boolean;
+    /** The screen plays the purchase's moment itself and waits for it. */
+    describe('on a page that animates', () => {
+      let animations: ReturnType<typeof stubAnimations>;
 
-      expect(onScreen()).toBe(true);
+      beforeEach(() => (animations = stubAnimations()));
+      afterEach(() => animations.restore());
 
-      fixture.destroy();
+      /** Buys the phage strike; its strands fly. */
+      async function buy(): Promise<jest.SpyInstance> {
+        await open(2000);
+        const film = watchFilm();
+        await click(
+          weapon('Phage Strike').querySelector<HTMLButtonElement>('.buy')
+        );
+        return film;
+      }
 
-      expect(onScreen()).toBe(false);
+      it('is told only once the light of the landing has faded, not into it', async () => {
+        const film = await buy();
+        const buzz = jest.spyOn(TestBed.inject(GameHapticsService), 'evolve');
+        expect(film).not.toHaveBeenCalled();
+
+        // The strands land: the burst, the glow, the flash and shake.
+        await animations.finish();
+
+        expect(buzz).toHaveBeenCalledTimes(1);
+        expect(animations.running()).toBeGreaterThan(0);
+        expect(film).not.toHaveBeenCalled();
+
+        await animations.finish();
+
+        expect(film).toHaveBeenCalledTimes(1);
+        expect(film).toHaveBeenCalledWith('phage-strike');
+      });
+
+      it('is not told once the screen has closed meanwhile: the film follows the player nowhere else', async () => {
+        const film = await buy();
+        await animations.finish();
+
+        fixture.destroy();
+        await animations.finish();
+
+        expect(film).not.toHaveBeenCalled();
+      });
     });
 
     it('is told of every weapon bought, and decides itself which has a film', async () => {
@@ -277,9 +330,6 @@ describe('EvolutionComponent', () => {
       await click(
         weapon('Phage Strike').querySelector<HTMLButtonElement>('.buy')
       );
-      expect(screen.showing()).toBeNull();
-      await new Promise((resolve) => setTimeout(resolve, PURCHASE_MOMENT_MS));
-      await fixture.whenStable();
 
       expect(screen.showing()?.id).toBe('phage');
     });

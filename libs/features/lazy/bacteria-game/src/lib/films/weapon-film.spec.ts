@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { WEAPONS } from '@wolsok/feat-shared-bacteria-engine';
+import { earnXp } from '../../testing/earn-xp';
 import { settle } from '../../testing/fullscreen-stubs';
 import { stubReducedMotion } from '../../testing/media-stubs';
 import { EVOLUTION_STORAGE_KEY, EvolutionService } from '../evolution.service';
-import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import { FilmScreen } from './film-screen';
 import { FilmSession } from './film-session';
-import { FILM_WEAPON, PURCHASE_MOMENT_MS, WeaponFilm } from './weapon-film';
+import { FILM_WEAPON, WeaponFilm } from './weapon-film';
 
 describe('the weapon with a film', () => {
   it('is the phage strike', () => {
@@ -18,26 +18,18 @@ describe('the weapon with a film', () => {
 describe('WeaponFilm', () => {
   let screen: FilmScreen;
   let film: WeaponFilm;
-  let onScreen: boolean;
 
-  /** A stage with a film player on it, with the Evolution screen open. */
+  /** A stage with a film player on it. */
   function stage(): void {
     TestBed.configureTestingModule({ providers: [FilmScreen, WeaponFilm] });
     screen = TestBed.inject(FilmScreen);
     screen.attach();
     film = TestBed.inject(WeaponFilm);
-    onScreen = true;
   }
 
-  /** The purchase's own moment has played. */
-  async function momentOver(): Promise<void> {
-    jest.advanceTimersByTime(PURCHASE_MOMENT_MS);
-    await settle();
-  }
-
-  /** The weapon was bought and its strands have landed. */
+  /** The weapon was bought and the purchase's own moment has played. */
   function bought(weapon = FILM_WEAPON): Promise<void> {
-    return film.bought(weapon, () => onScreen);
+    return film.bought(weapon);
   }
 
   beforeEach(() => {
@@ -47,16 +39,10 @@ describe('WeaponFilm', () => {
 
   afterEach(() => jest.useRealTimers());
 
-  it('plays once the purchase’s own moment is over, not into it', async () => {
+  it('plays as it is told of the purchase: the screen has let its own moment play', () => {
     stage();
 
     void bought();
-    jest.advanceTimersByTime(PURCHASE_MOMENT_MS - 1);
-    await settle();
-    expect(screen.showing()).toBeNull();
-
-    jest.advanceTimersByTime(1);
-    await settle();
 
     expect(screen.showing()?.id).toBe('phage');
   });
@@ -67,7 +53,7 @@ describe('WeaponFilm', () => {
     void bought().then(() => {
       over = true;
     });
-    await momentOver();
+    await settle();
     expect(over).toBe(false);
 
     screen.close();
@@ -81,8 +67,7 @@ describe('WeaponFilm', () => {
   )('plays nothing for %s', async (weapon) => {
     stage();
 
-    void bought(weapon);
-    await momentOver();
+    await bought(weapon);
 
     expect(screen.showing()).toBeNull();
     expect(TestBed.inject(FilmSession).weaponFilmOffered).toBe(false);
@@ -91,22 +76,10 @@ describe('WeaponFilm', () => {
   it('plays once per visit: a re-buy after a reset of the evolution brings it no second time', async () => {
     stage();
     void bought();
-    await momentOver();
     screen.close();
     await settle();
 
-    void bought();
-    await momentOver();
-
-    expect(screen.showing()).toBeNull();
-  });
-
-  it('does not follow a player who left the Evolution screen during the moment', async () => {
-    stage();
-
-    void bought();
-    onScreen = false;
-    await momentOver();
+    await bought();
 
     expect(screen.showing()).toBeNull();
   });
@@ -115,21 +88,20 @@ describe('WeaponFilm', () => {
     const restore = stubReducedMotion(true);
     stage();
 
-    void bought();
-    await momentOver();
+    await bought();
 
     expect(screen.showing()).toBeNull();
     restore();
   });
 
-  it('leaves a film that shows alone', async () => {
+  it('leaves a film that shows alone, and keeps its turn for a later purchase', async () => {
     stage();
     void screen.play('intro');
 
-    void bought();
-    await momentOver();
+    await bought();
 
     expect(screen.showing()?.id).toBe('intro');
+    expect(TestBed.inject(FilmSession).weaponFilmOffered).toBe(false);
   });
 
   describe('to watch again', () => {
@@ -140,10 +112,7 @@ describe('WeaponFilm', () => {
     });
 
     it('opens with the purchase and closes with the reset that gives the weapon back', () => {
-      localStorage.setItem(
-        PROGRESS_STORAGE_KEY,
-        JSON.stringify({ totals: { matchXp: 5_000 } })
-      );
+      earnXp(5_000);
       stage();
       const evolution = TestBed.inject(EvolutionService);
 

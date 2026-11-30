@@ -5,6 +5,7 @@ import {
   ComponentFixtureAutoDetect,
   TestBed,
 } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Observable, Subject } from 'rxjs';
 import { type ArenaFrame, arenaTheme } from '@wolsok/feat-bacteria-rendering';
@@ -16,7 +17,9 @@ import {
   type FilmEnding,
   FilmScreen,
 } from './films/film-screen';
+import { IntroFilm } from './films/intro-film';
 import { I18nService } from './i18n/i18n.service';
+import { MainMenuComponent } from './menu/main-menu.component';
 import { ProfileGate } from './menu/profile-gate';
 import { SPLASH_ID } from './splash';
 import { PROGRESS_STORAGE_KEY } from './progress.service';
@@ -192,6 +195,27 @@ describe('BacteriaGameComponent', () => {
       expect(splash.classList).toContain('done');
     });
 
+    it('keeps it through the game’s opening: a film that opens the game covers the menu first', async () => {
+      createWithGate();
+      let opened = (): void => undefined;
+      const opening = jest
+        .spyOn(fixture.debugElement.injector.get(IntroFilm), 'opening')
+        .mockReturnValue(new Promise<void>((resolve) => (opened = resolve)));
+      await fixture.whenStable();
+      expect(opening).not.toHaveBeenCalled();
+
+      ready.set(true);
+      await fixture.whenStable();
+
+      expect(opening).toHaveBeenCalledTimes(1);
+      expect(splash.classList).not.toContain('done');
+
+      opened();
+      await fixture.whenStable();
+
+      expect(splash.classList).toContain('done');
+    });
+
     it('holds the menu back behind the profile curtain', async () => {
       createWithGate();
       await fixture.whenStable();
@@ -243,6 +267,23 @@ describe('BacteriaGameComponent', () => {
       expect(setMusic).toHaveBeenLastCalledWith('menu', expect.any(Number));
     });
 
+    it('stills the main menu under a film, and lets it move again after', async () => {
+      const films = await createWithFilms();
+      const menu = fixture.debugElement.query(By.directive(MainMenuComponent))
+        .componentInstance as MainMenuComponent;
+      expect(menu.covered()).toBe(false);
+
+      void films.play('victory');
+      await fixture.whenStable();
+
+      expect(menu.covered()).toBe(true);
+
+      film()?.dispatchEvent(new Event('ended'));
+      await fixture.whenStable();
+
+      expect(menu.covered()).toBe(false);
+    });
+
     it('brings the music back after a film that failed, too', async () => {
       const films = await createWithFilms();
       const setMusic = jest.spyOn(TestBed.inject(GameSoundService), 'setMusic');
@@ -278,7 +319,10 @@ describe('BacteriaGameComponent', () => {
 
     it('keeps the release of the key that skipped a film from the game', async () => {
       const films = await createWithFilms();
-      const released = jest.spyOn(component['stageInput'], 'keyUp');
+      const released = jest.spyOn(
+        TestBed.inject(GameStateService),
+        'removeKeyPress'
+      );
       void films.play('tutorial');
       await new Promise((resolve) => setTimeout(resolve, FILM_SKIP_GUARD_MS));
       component.onKeyDown(keyEvent('Enter', document.body));

@@ -10,13 +10,13 @@ import { StageFullscreen } from '../stage/stage-fullscreen';
 import { GameState, GameStateStore } from '../state/game.states';
 import { LEVELS, replayOf } from '@wolsok/feat-shared-bacteria-engine';
 import { PlayerStore } from '../state/player.store';
+import { earnXp } from '../../testing/earn-xp';
 import {
   settle,
   stubActivation,
   stubFullscreen,
 } from '../../testing/fullscreen-stubs';
 import { type FilmEnding, FilmScreen } from '../films/film-screen';
-import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import { LabPass } from '../guest/lab-pass.service';
 import { GameSoundService } from '../sound/game-sound.service';
 import { PlayFlow } from './play-flow';
@@ -240,10 +240,7 @@ describe('PlayFlow', () => {
     /** The player at the stage has played before: they hold XP. */
     function withXp(): void {
       TestBed.resetTestingModule();
-      localStorage.setItem(
-        PROGRESS_STORAGE_KEY,
-        JSON.stringify({ totals: { matchXp: 10 } })
-      );
+      earnXp(10);
       TestBed.configureTestingModule({ providers: STAGE_PROVIDERS });
       flow = TestBed.inject(PlayFlow);
       store = TestBed.inject(GameStateStore);

@@ -21,6 +21,13 @@ test.use({ serviceWorkers: 'block' });
 /** A film takes this long at most: to start, to play and its margin. */
 const FILM_OVER_MS = 30_000;
 
+/**
+ * How long after the light of a purchase has faded a film would be on the
+ * screen at the latest: the flash through the colony ends a moment after
+ * it, and the film is asked for at once then.
+ */
+const AFTER_MOMENT_MS = 500;
+
 const INTRO_FILE = '**/videos/title-dish.mp4';
 const TUTORIAL_FILE = '**/videos/feeding.mp4';
 const PHAGE_FILE = '**/videos/phage-strike.mp4';
@@ -56,10 +63,10 @@ test.describe('the intro', () => {
   test('should open the game and give way to the main menu by itself', async ({
     page,
   }) => {
-    const po = new BacteriaGamePo(page);
+    const po = new BacteriaGamePo(page, { films: 'all' });
     const intro = page.waitForRequest(INTRO_FILE);
 
-    await po.goto('/', { films: 'all' });
+    await po.goto();
 
     // The film is fetched from the game's own site, with its poster.
     expect(new URL((await intro).url()).pathname).toBe(
@@ -73,8 +80,8 @@ test.describe('the intro', () => {
   });
 
   test('should be skipped with a tap', async ({ page }) => {
-    const po = new BacteriaGamePo(page);
-    await po.goto('/', { films: 'all' });
+    const po = new BacteriaGamePo(page, { films: 'all' });
+    await po.goto();
     // The loading screen hands over to the film - or, without one, to the
     // menu.
     await expect(po.splash).toHaveCount(0, { timeout: FILM_OVER_MS });
@@ -86,8 +93,8 @@ test.describe('the intro', () => {
   });
 
   test('should be skipped with a key', async ({ page }) => {
-    const po = new BacteriaGamePo(page);
-    await po.goto('/', { films: 'all' });
+    const po = new BacteriaGamePo(page, { films: 'all' });
+    await po.goto();
     await expect(po.splash).toHaveCount(0, { timeout: FILM_OVER_MS });
 
     await expect(async () => {
@@ -102,8 +109,8 @@ test.describe('the intro', () => {
   test('should stay away once it is switched off in the settings', async ({
     page,
   }) => {
-    const po = new BacteriaGamePo(page);
-    await po.goto('/', { films: 'all' });
+    const po = new BacteriaGamePo(page, { films: 'all' });
+    await po.goto();
     await expect(po.splash).toHaveCount(0, { timeout: FILM_OVER_MS });
     await po.skipFilm();
 
@@ -123,10 +130,10 @@ test.describe('the intro', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const po = new BacteriaGamePo(page);
+    const po = new BacteriaGamePo(page, { films: 'all' });
     const requests = countRequests(page, INTRO_FILE);
 
-    await po.goto('/', { films: 'all' });
+    await po.goto();
 
     await po.setUp();
     await expect(po.startCta).toBeVisible();
@@ -139,17 +146,18 @@ test.describe('the tutorial', () => {
    * Opens the game for a player it knows to be new: the tutorial is for
    * them, and the game holds nobody up while it does not know yet.
    */
-  async function openAsNewPlayer(po: BacteriaGamePo): Promise<void> {
-    await po.goto('/', { films: 'tutorial' });
+  async function openAsNewPlayer(page: Page): Promise<BacteriaGamePo> {
+    const po = new BacteriaGamePo(page, { films: 'tutorial' });
+    await po.goto();
     await po.whenProfileKnown();
+    return po;
   }
 
   test('should show a new player how to move and eat, then start the first match', async ({
     page,
   }) => {
-    const po = new BacteriaGamePo(page);
     const tutorial = page.waitForRequest(TUTORIAL_FILE);
-    await openAsNewPlayer(po);
+    const po = await openAsNewPlayer(page);
     await po.setUp();
 
     await po.startCta.click();
@@ -164,8 +172,7 @@ test.describe('the tutorial', () => {
   test('should start the first match by itself once the film is over', async ({
     page,
   }) => {
-    const po = new BacteriaGamePo(page);
-    await openAsNewPlayer(po);
+    const po = await openAsNewPlayer(page);
     await po.setUp();
 
     await po.startCta.click();
@@ -174,8 +181,7 @@ test.describe('the tutorial', () => {
   });
 
   test('should hold no later match up', async ({ page }) => {
-    const po = new BacteriaGamePo(page);
-    await openAsNewPlayer(po);
+    const po = await openAsNewPlayer(page);
     await po.startMatch();
     await po.skipFilm();
     await expect(po.boostCta).toBeEnabled({ timeout: FILM_OVER_MS });
@@ -202,9 +208,9 @@ test.describe('without the films', () => {
   test('should open on the main menu and start the first match all the same', async ({
     page,
   }) => {
-    const po = new BacteriaGamePo(page);
+    const po = new BacteriaGamePo(page, { films: 'all' });
 
-    await po.goto('/', { films: 'all' });
+    await po.goto();
     // Known to be new: the tutorial is due, and its file missing too.
     await po.whenProfileKnown();
 
@@ -275,10 +281,10 @@ test.describe('the training', () => {
   test('should play the film before Steer for a player who has played before, and not again before Feed', async ({
     page,
   }) => {
-    const po = new BacteriaGamePo(page);
+    const po = new BacteriaGamePo(page, { films: 'tutorial' });
     await playedBefore(page, 100);
     const tutorial = page.waitForRequest(TUTORIAL_FILE);
-    await po.goto('/', { films: 'tutorial' });
+    await po.goto();
     await openTraining(page);
 
     await startMission(po, page, 'Steer');
@@ -366,8 +372,11 @@ test.describe('the phage strike', () => {
     await expect(
       page.getByRole('button', { name: 'Carry Toxin Bomb into matches' })
     ).toBeVisible();
-    // Past the moment a film would have waited for.
-    await page.waitForTimeout(2_000);
+    // A film waits for the purchase's own moment: the strands, in the
+    // page since the tap, fly, land and burst, and their light fades.
+    const moment = page.locator('feat-lazy-bac-game-evolution .fx > *');
+    await expect(moment).toHaveCount(0);
+    await page.waitForTimeout(AFTER_MOMENT_MS);
     await expect(po.film).toHaveCount(0);
     expect(requests()).toBe(0);
   });

@@ -6,7 +6,7 @@
 </p>
 <p class="missions-film">
   <feat-lazy-bac-game-film-button film="tutorial" />
-  {{ "films.forMissions" | t: filmMissions }}
+  {{ "films.forMissions" | t: filmMissions() }}
 </p>
 <ol class="mission-list">
   @for (each of missions(); track each.id) {

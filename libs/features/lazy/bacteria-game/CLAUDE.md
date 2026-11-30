@@ -666,7 +666,10 @@ play each other.
   film plays: no script bundles them and the service worker does not
   cache them. `filmSources` is the one place that builds their URLs:
   relative on the game's site, from `GAME_SITE_URL` inside the showcase
-  (`onGameSite()`).
+  (`onGameSite()`). The remote's `src/films.spec.ts` holds the catalog
+  against that folder: every film's picture and poster is there, and no
+  file besides. The catalog keeps no length: the player reads it off the
+  picture.
 - **Every film fails open.** `FilmScreen` (stage-level) shows one film at
   a time and resolves `play()` with how it ended, never rejecting; a
   caller goes on alike after every ending: `watched`, `skipped` (the
@@ -677,21 +680,25 @@ play each other.
   deadlines (not started within `FILM_START_TIMEOUT_MS`, still showing
   `FILM_OVERRUN_MS` past its length, no player on the stage) end a film as
   `failed`, so nothing waits for a film for good and the game's music,
-  silent while `showing()` is set, always comes back. Never await
+  silent while `showing()` is set, always comes back. The length is the
+  picture's own (`FilmPicture.lengthMs`, the `<video>`'s `duration`), and
+  `FILM_LENGTH_UNKNOWN_MS` where it does not tell. Never await
   anything of a film but `play()`, and after it check that the stage is
   still there (`DestroyRef.destroyed`): the promise also resolves as the
   stage goes, while the root services a start would use live on. A
   `<video>` plays off the page's thread and needs it to start, and the
   game blocks that thread for seconds as it boots: so a deadline is
-  counted in short steps (`FILM_DEADLINE_STEP_MS`), not at all while the
-  page is hidden, and asks the player how far the picture is
-  (`FilmProgress`) before it gives a film up, rather than trusting that
-  the `playing` event came in time.
+  counted in short steps (`FILM_DEADLINE_STEP_MS`) and asks the player
+  how far the picture is (`FilmProgress`) before it gives a film up,
+  rather than trusting that the `playing` event came in time. On a hidden
+  page the deadline stops, with no timer left running, and goes on with
+  what was left of it once the page is back.
 - `FilmPlayerComponent` is the one `<video>`: sound where the browser
   allows it, muted after a `NotAllowedError` (the intro in a tab that had
   no gesture yet), at the volume `filmVolume` reads from the sound
-  settings. A tap anywhere skips, and Escape, Enter and Space through
-  `FilmScreen.keyDown`, which the stage asks before `StageInput`; in the
+  settings (`soundSettingsOf`, as the game's own sound). A tap anywhere
+  skips, and Escape, Enter and Space through `FilmScreen.keyDown`, which
+  `StageInput` asks before anything else, as it does `keyUp`; in the
   browser's own fullscreen that Escape never reaches the page, so the
   stage's `onFullscreenChange` skips the film instead
   (`FilmScreen.escape`) and does nothing else. For `FILM_SKIP_GUARD_MS`
@@ -702,32 +709,51 @@ play each other.
   holds the film (paused by the browser or by the player component) and
   plays on when it is back; a pause while the page stays visible
   (a call, headphones pulled, a media key) ends the film as `closed`
-  after `FILM_PAUSE_GRACE_MS`.
+  after `FILM_PAUSE_GRACE_MS`. A film that ended as `failed` or `closed`
+  stops loading its file once it has faded (`FILM_LEAVE_MS`, which the
+  stylesheet takes from the component); one the player watched or skipped
+  loads on, so the browser's cache has it whole the next time. What only
+  moves to be looked at holds still under a film: the main menu's cell
+  and the Evolution screen's preview take `covered` and draw a frame the
+  moment the film leaves.
 - When each plays is a service of its own: `IntroFilm` (the game's own
-  site only, once per page visit, setting `introFilm`; the loading screen
-  stays until the player is rendered over the menu, then fades out over
-  the film's poster, its first frame), `TutorialFilm` (once per device,
-  `tutorialFilmSeen`: before `steer` or `feed`, `TUTORIAL_MISSIONS`,
+  site only, once per page visit, setting `introFilm`; the stage calls
+  `opening()` once the profile is known and takes the loading screen away
+  when it resolves: at once without a film, else once the player is
+  rendered over the menu, so the screen fades out over the film's poster,
+  its first frame), `TutorialFilm` (once per device, `tutorialFilmSeen`;
+  `beforeMatch({ kind, mission })` holds the whole rule, which
+  `PlayFlow.startOnTap` takes as the start's prelude: in the modes of
+  `TUTORIAL_KINDS`, before `steer` or `feed`, `TUTORIAL_MISSIONS`,
   whatever the player's XP, and before a player without XP's first
   campaign, free-play or training match; a failed film is not offered
   again that visit, `FilmSession`; the training's mission list offers it
   above its rows), `VictoryFilm` (a first win read from the medallions,
   so once per player on any device) and `WeaponFilm` (the Evolution
-  screen tells it of every weapon bought; the phage strike's film follows
-  `PURCHASE_MOMENT_MS` after the strands land, once per page visit, so a
-  re-buy after a reset brings it again on a later visit and nothing is
-  stored for it). With reduced motion no film starts by itself; one asked
-  for with a film button plays.
+  screen tells it of every weapon bought, once the purchase's own moment
+  is over - the light of the landing faded, `Landing.faded` of
+  `evolution-fx.ts`, and the flash gone through the colony - and only
+  while the screen is still open; the phage strike's film plays once per
+  page visit, so a re-buy after a reset brings it again on a later visit
+  and nothing is stored for it). With reduced motion no film starts by
+  itself: the four ask `FilmScreen.canStartUnasked()`; one asked for with
+  a film button goes straight to `play()` and plays.
 - The films send no statistics. What they store on the device (the two
   settings) and that they load from the game's server is in the privacy
   page, sections 2 and 3.
-- Specs stub playback with `stubMediaPlayback` and the motion query with
-  `stubReducedMotion` (`src/testing/media-stubs.ts`); a stage without the
-  player's template shows no film, so the flows' specs start matches as
-  before. A spec of a component that holds a film button provides
-  `FilmScreen` (and `VictoryFilm`, `WeaponFilm` for the list). The e2e
-  page object's `goto()` seeds the device settings so no film starts by
-  itself (`{ films: 'tutorial' | 'all' }` opts back in);
+- Specs stub playback with `stubMediaPlayback`, the motion query with
+  `stubReducedMotion` and a page in the background with `setPageHidden`,
+  which tells the page as a browser does (`src/testing/media-stubs.ts`);
+  `stubReducedMotion` and `stubTouch` share one `matchMedia` stand-in
+  (`media-query-stub.ts`), so neither undoes the other. `stubAnimations`
+  (`animation-stubs.ts`) lets a spec end the Web Animations a purchase
+  waits for. A stage without the player's template shows no film, so the
+  flows' specs start matches as before. A spec of a component that holds
+  a film button provides `FilmScreen` (and `VictoryFilm`, `WeaponFilm`
+  for the list). The e2e page object takes the films a device may start
+  by itself as its second argument (`new BacteriaGamePo(page, { films:
+  'tutorial' | 'all' })`, none unless told) and stores the settings
+  before the device's first visit;
   `e2e/films.spec.ts` covers the films so that each test holds whether
   the browser can decode H.264 or not, and with the files blocked. The
   tutorial before a level is for a player the game knows to be new: its
@@ -829,9 +855,10 @@ play each other.
   and buzz, the result screen's ways on). They depend downwards only:
   `MatchEnd` and `OnlineFlow` on `PlayFlow`, `PlayFlow` on `HudState` and
   the stage services, never back. The films' services (`films/`, see
-  "Films") sit below the flows too: `PlayFlow` asks `TutorialFilm`,
-  `MatchEnd` asks `VictoryFilm`, the Evolution screen tells `WeaponFilm`,
-  and none of them knows the flows. A start that has to wait for the clear
+  "Films") sit below the flows too: the stage asks `IntroFilm` as it
+  opens, `PlayFlow` asks `TutorialFilm`, `MatchEnd` asks `VictoryFilm`,
+  the Evolution screen tells `WeaponFilm`, `StageInput` hands the keys to
+  `FilmScreen` first, and none of them knows the flows. A start that has to wait for the clear
   arena listens to `PlayFlow.arenaCleared$` rather than reaching into the
   reset.
 - What the next match is and what follows from it live in one pure

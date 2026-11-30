@@ -9,7 +9,7 @@ export interface Box {
 }
 
 /**
- * Which of the game's films a visit may start by itself: `none` of them,
+ * Which of the game's films a device may start by itself: `none` of them,
  * the `tutorial` before the training's first missions and a new player's
  * first match, or `all` - the intro at the start as well, as on a device
  * that has never opened the game. The film of a bought weapon is no part
@@ -17,13 +17,24 @@ export interface Box {
  */
 export type OwnFilms = 'none' | 'tutorial' | 'all';
 
+/** The device a test plays on. */
+export interface Device {
+  /**
+   * The films it may start by itself - `none` unless told: a film at the
+   * start and before the first match would stand between nearly every
+   * test and the menu it is about, and the browsers differ in whether
+   * they can play one at all.
+   */
+  readonly films?: OwnFilms;
+}
+
 /** Where the game keeps the device's settings. */
 const SETTINGS_KEY = 'bacteria-game.settings';
 
 /**
- * The device settings a visit starts with, by the films it may start by
- * itself: the intro switched off, the tutorial already shown. A device
- * that plays them `all` starts with nothing stored.
+ * The settings a device starts with, by the films it may start by itself:
+ * the intro switched off, the tutorial already shown. A device that plays
+ * them `all` starts with nothing stored.
  */
 const FILM_SETTINGS: Readonly<Record<OwnFilms, object | null>> = {
   none: { introFilm: false, tutorialFilmSeen: true },
@@ -80,10 +91,16 @@ export class BacteriaGamePo {
   /** The film on the stage's screen, while one shows. */
   public readonly film: Locator;
   public readonly skipFilmCta: Locator;
-  /** True once the films' device settings are seeded for this page. */
-  private filmsSettled = false;
+  /** The films the device may start by itself. */
+  private readonly films: OwnFilms;
+  /** The device's settings, stored before its first visit. */
+  private deviceSetUp: Promise<void> | null = null;
 
-  constructor(private readonly page: Page) {
+  constructor(
+    private readonly page: Page,
+    { films = 'none' }: Device = {}
+  ) {
+    this.films = films;
     this.playArea = page.locator('.stage .arena-canvas');
     this.playCta = page.getByRole('button', { name: /New game/ });
     this.startCta = page.getByRole('button', { name: /^Start / });
@@ -126,28 +143,25 @@ export class BacteriaGamePo {
   }
 
   /**
-   * Opens the game on a device that starts none of its films by itself,
-   * unless told otherwise: a film at the start and before the first match
-   * would stand between nearly every test and the menu it is about, and
-   * the browsers differ in whether they can play one at all. The settings
-   * are seeded only where the device stores none yet, so what a test
-   * changes survives a reload, and every later navigation of the page
-   * starts the same way.
+   * Opens the game on the test's device ({@link Device}), whose settings
+   * are stored before its first visit.
    */
-  public async goto(
-    path = '/',
-    { films = 'none' }: { films?: OwnFilms } = {}
-  ): Promise<void> {
-    await this.settleFilms(films);
+  public async goto(path = '/'): Promise<void> {
+    this.deviceSetUp ??= this.setUpDevice();
+    await this.deviceSetUp;
     await this.page.goto(path);
   }
 
-  private async settleFilms(films: OwnFilms): Promise<void> {
-    const settings = FILM_SETTINGS[films];
-    if (this.filmsSettled || settings === null) {
+  /**
+   * Stores the settings the device starts with. Only where it stores none
+   * yet, so what a test changes survives a reload, and every later
+   * navigation of the page starts the same way.
+   */
+  private async setUpDevice(): Promise<void> {
+    const settings = FILM_SETTINGS[this.films];
+    if (settings === null) {
       return;
     }
-    this.filmsSettled = true;
     await this.page.addInitScript(
       ([key, stored]) => {
         if (localStorage.getItem(key) === null) {

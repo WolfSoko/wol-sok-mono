@@ -12,11 +12,18 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { GameSettingsService } from '../settings.service';
-import { type FilmProgress, FilmScreen, type FilmShowing } from './film-screen';
+import { soundSettingsOf } from '../sound/game-sound-settings';
+import {
+  type FilmEnding,
+  type FilmProgress,
+  FilmScreen,
+  type FilmShowing,
+} from './film-screen';
 import { filmVolume } from './film-volume';
 
 /** The error a browser refuses playback with while no gesture allows it. */
@@ -29,6 +36,19 @@ const PLAYBACK_REFUSED = 'NotAllowedError';
  */
 export const FILM_PAUSE_GRACE_MS = 300;
 
+/** How long a film fades as it leaves the screen, in ms. */
+export const FILM_LEAVE_MS = 250;
+
+const MS_PER_SECOND = 1_000;
+
+/**
+ * The endings after which a film stops loading its file: it did not play
+ * as it should, or the game took it off the screen, and what is left of
+ * the file would be fetched for nobody. A film the player watched or
+ * skipped loads on: the browser's cache then has it whole the next time.
+ */
+const UNFINISHED: ReadonlySet<FilmEnding> = new Set(['failed', 'closed']);
+
 /**
  * The film on the stage's screen ({@link FilmScreen}): a `<video>` over
  * the whole stage, above everything else on it, with the way to skip it.
@@ -37,7 +57,7 @@ export const FILM_PAUSE_GRACE_MS = 300;
  *   first gesture a browser tab refuses that (an installed app does not):
  *   the film then plays without its sound rather than not at all.
  * - A tap or click anywhere skips it; so do Escape, Enter and Space, which
- *   the stage hands to `FilmScreen.keyDown`. The Skip button takes the
+ *   `StageInput` hands to `FilmScreen.keyDown`. The Skip button takes the
  *   focus while the film shows and the control that had it gets it back
  *   (the CDK's focus trap). For a moment after a film is gone
  *   (`FilmScreen.settling`) a shield keeps taps from what lay under it.
@@ -52,6 +72,9 @@ export const FILM_PAUSE_GRACE_MS = 300;
  *   the page stays visible is the system's or the player's own (a call,
  *   headphones pulled, a media key): resuming would fight it, so the film
  *   gives the screen back instead (`closed`).
+ * - A film that failed or was closed stops loading its file once it has
+ *   faded from the screen; one the player watched or skipped loads on, so
+ *   the browser's cache has it whole the next time.
  */
 @Component({
   selector: 'feat-lazy-bac-game-film-player',
@@ -62,38 +85,44 @@ export const FILM_PAUSE_GRACE_MS = 300;
   host: {
     '(click)': 'skip()',
     '(document:visibilitychange)': 'followVisibility()',
+    '[style.--film-leave]': 'leave',
   },
 })
 export class FilmPlayerComponent {
   protected readonly films = inject(FilmScreen);
-  private readonly settings = inject(GameSettingsService);
+  private readonly sound = soundSettingsOf(inject(GameSettingsService));
   private readonly document = inject(DOCUMENT);
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   /** True once the browser refused the sound of the film on the screen. */
   private readonly soundRefused = signal(false);
   /** The film on the screen and the picture it plays in. */
   private playing: { film: FilmShowing; video: HTMLVideoElement } | null = null;
-  /** True while the film is held because the page is hidden. */
-  private held = false;
   private pauseCheck: ReturnType<typeof setTimeout> | null = null;
 
+  /** The fade of a film that leaves, as the stylesheet takes it. */
+  protected readonly leave = `${FILM_LEAVE_MS}ms`;
+
   /** How loud the films play, from the device's sound settings. */
-  private readonly volume = computed(() =>
-    filmVolume({
-      sound: this.settings.value('sound'),
-      music: this.settings.value('music'),
-      musicVolume: this.settings.value('musicVolume'),
-      effects: this.settings.value('effects'),
-      effectsVolume: this.settings.value('effectsVolume'),
-    })
-  );
+  private readonly volume = computed(() => filmVolume(this.sound));
 
   public constructor() {
-    const detach = this.films.attach(() => this.progress());
+    const detach = this.films.attach({
+      progress: () => this.progress(),
+      lengthMs: () => this.lengthMs(),
+    });
     inject(DestroyRef).onDestroy(() => {
+      // The stage goes, and the picture with it: nothing is left to fade.
+      const left = this.playing?.video;
+      this.playing = null;
       detach();
       this.forgetPause();
+      if (left !== undefined) {
+        stopLoading(left);
+      }
     });
+    this.films.endings
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ ending }) => this.letGo(ending));
     // A film starts once its picture is in the page, and stops as it leaves.
     effect(() => {
       const film = this.films.showing();
@@ -121,6 +150,32 @@ export class FilmPlayerComponent {
     return video.currentTime > 0 && !video.paused ? 'running' : 'loading';
   }
 
+  /** How long the film runs, once its picture has told. */
+  private lengthMs(): number | null {
+    const seconds = this.playing?.video.duration;
+    return seconds !== undefined && Number.isFinite(seconds)
+      ? seconds * MS_PER_SECOND
+      : null;
+  }
+
+  /**
+   * The film on the screen has ended: one that failed or was closed stops
+   * loading. Not before it has faded - the picture would jump back to its
+   * poster under the fade - and not where the next film plays in the same
+   * picture by then.
+   */
+  private letGo(ending: FilmEnding): void {
+    const video = this.playing?.video;
+    if (video === undefined || !UNFINISHED.has(ending)) {
+      return;
+    }
+    setTimeout(() => {
+      if (this.playing?.video !== video) {
+        stopLoading(video);
+      }
+    }, FILM_LEAVE_MS);
+  }
+
   protected skip(): void {
     const film = this.films.showing();
     if (film !== null) {
@@ -138,10 +193,8 @@ export class FilmPlayerComponent {
       return;
     }
     if (this.document.hidden) {
-      this.held = true;
       playing.video.pause();
-    } else if (this.held) {
-      this.held = false;
+    } else {
       void this.play(playing.film, playing.video);
     }
   }
@@ -170,7 +223,6 @@ export class FilmPlayerComponent {
       this.playing?.film === film &&
       video.paused &&
       !video.ended &&
-      !this.held &&
       !this.document.hidden
     );
   }
@@ -189,7 +241,6 @@ export class FilmPlayerComponent {
     if (film === null || video === null) {
       const left = this.playing;
       this.playing = null;
-      this.held = false;
       this.forgetPause();
       // Its sound must not play on while the picture fades.
       left?.video.pause();
@@ -199,8 +250,7 @@ export class FilmPlayerComponent {
     this.soundRefused.set(false);
     setSound(video, this.volume());
     // A film that comes up on a hidden page waits for it to be looked at.
-    this.held = this.document.hidden;
-    if (!this.held) {
+    if (!this.document.hidden) {
       void this.play(film, video);
     }
   }
@@ -228,6 +278,15 @@ export class FilmPlayerComponent {
 function setSound(video: HTMLVideoElement, volume: number): void {
   video.muted = volume === 0;
   video.volume = volume;
+}
+
+/**
+ * Lets a picture go of its file: the browser gives up what it still loads
+ * of it. The picture's poster stays.
+ */
+function stopLoading(video: HTMLVideoElement): void {
+  video.removeAttribute('src');
+  video.load();
 }
 
 function isRefusal(error: unknown): boolean {

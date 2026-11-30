@@ -1,5 +1,4 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { reducedMotionNow } from '@wolsok/feat-bacteria-rendering';
 import type { WeaponId } from '@wolsok/feat-shared-bacteria-engine';
 import { EvolutionService } from '../evolution.service';
 import { FilmScreen } from './film-screen';
@@ -7,14 +6,6 @@ import { FilmSession } from './film-session';
 
 /** The weapon that has a film: the phage strike. */
 export const FILM_WEAPON: WeaponId = 'phage-strike';
-
-/**
- * How long a purchase's own moment plays on before the film, in ms, from
- * the moment its strands of DNA land: the burst of light, the screen's
- * flash and shake and the chime (`evolution-fx.ts`, `GameSound.evolve`).
- * The film covers the screen and brings its own sound.
- */
-export const PURCHASE_MOMENT_MS = 900;
 
 /**
  * The film of the phage strike, played as the player buys the weapon on
@@ -40,31 +31,23 @@ export class WeaponFilm {
   public readonly unlocked = computed(() => this.evolution.owns(FILM_WEAPON));
 
   /**
-   * A weapon was bought and its strands have landed: plays its film, where
-   * it has one that is due, once the purchase's moment is over. `onScreen`
-   * tells whether the screen of the purchase is still open by then: the
-   * film belongs to it and follows the player nowhere else.
+   * A weapon was bought, and the purchase's own moment has played on the
+   * screen it was bought on (`evolution-fx.ts`): plays its film, where it
+   * has one that is due, and resolves once that is over.
    */
-  public async bought(
-    weapon: WeaponId,
-    onScreen: () => boolean
-  ): Promise<void> {
+  public async bought(weapon: WeaponId): Promise<void> {
     if (!this.due(weapon)) {
       return;
     }
     this.session.weaponFilmOffered = true;
-    await new Promise((resolve) => setTimeout(resolve, PURCHASE_MOMENT_MS));
-    if (onScreen()) {
-      await this.films.play('phage');
-    }
+    await this.films.play('phage');
   }
 
   private due(weapon: WeaponId): boolean {
     return (
       weapon === FILM_WEAPON &&
       !this.session.weaponFilmOffered &&
-      this.films.canShow() &&
-      !reducedMotionNow()
+      this.films.canStartUnasked()
     );
   }
 }

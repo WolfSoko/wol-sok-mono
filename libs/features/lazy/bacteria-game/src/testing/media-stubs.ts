@@ -1,13 +1,18 @@
+import { stubMediaQuery } from './media-query-stub';
+
 /**
- * Stand-ins for media playback and the reduced-motion query, for the specs
- * of the films: jsdom has no media pipeline - its `play()` and `pause()`
- * only log "not implemented" - and no `matchMedia`.
+ * Stand-ins for media playback, the reduced-motion query and a page in the
+ * background, for the specs of the films: jsdom has no media pipeline -
+ * its `play()`, `pause()` and `load()` only log "not implemented" - no
+ * `matchMedia`, and its page is never hidden.
  */
 
 /** How the browser answers `play()` in a spec. */
 export interface MediaPlayback {
   readonly play: jest.SpyInstance<Promise<void>, []>;
   readonly pause: jest.SpyInstance<void, []>;
+  /** `load()`, which a picture is told to let go of its file with. */
+  readonly load: jest.SpyInstance<void, []>;
   /**
    * The browser refuses playback with sound from now on, as a tab does
    * before the page's first gesture; a muted picture still plays.
@@ -40,9 +45,13 @@ export function stubMediaPlayback(): MediaPlayback {
   const pause = jest
     .spyOn(HTMLMediaElement.prototype, 'pause')
     .mockImplementation(() => undefined);
+  const load = jest
+    .spyOn(HTMLMediaElement.prototype, 'load')
+    .mockImplementation(() => undefined);
   return {
     play,
     pause,
+    load,
     refuseSound: () => {
       soundRefused = true;
     },
@@ -52,6 +61,7 @@ export function stubMediaPlayback(): MediaPlayback {
     restore: () => {
       play.mockRestore();
       pause.mockRestore();
+      load.mockRestore();
     },
   };
 }
@@ -63,16 +73,21 @@ function playbackError(name: string): Error {
 
 /**
  * Lets the page believe the system asks for less motion, or does not, and
- * returns the way back to a page without `matchMedia`, as jsdom's is.
+ * returns the way back to a page that says nothing of it.
  */
 export function stubReducedMotion(reduce: boolean): () => void {
-  const original = globalThis.matchMedia;
-  globalThis.matchMedia = ((query: string) => ({
-    matches: reduce && query === '(prefers-reduced-motion: reduce)',
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-  })) as unknown as typeof matchMedia;
-  return () => {
-    globalThis.matchMedia = original;
-  };
+  return stubMediaQuery('(prefers-reduced-motion: reduce)', reduce);
+}
+
+/**
+ * The page goes to the background, or comes back, and hears of it as a
+ * browser tells it: `visibilitychange` on the document. A spec that hides
+ * the page shows it again when it is done.
+ */
+export function setPageHidden(hidden: boolean): void {
+  Object.defineProperty(document, 'hidden', {
+    value: hidden,
+    configurable: true,
+  });
+  document.dispatchEvent(new Event('visibilitychange'));
 }

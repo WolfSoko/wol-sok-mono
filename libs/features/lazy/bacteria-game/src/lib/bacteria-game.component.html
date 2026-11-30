@@ -139,6 +139,7 @@
                 [sound]="settings.value('sound')"
                 (newGame)="flow.openNewGame()"
                 [playerColor]="hud.colonyRgb()[0]"
+                [covered]="films.showing() !== null"
                 (continueCampaign)="flow.continueCampaign()"
                 [missionsDone]="progress.missionsDone()"
                 (training)="flow.openTraining()"

@@ -7,6 +7,7 @@ import {
   stubTouch,
 } from '../../testing/fullscreen-stubs';
 import { StageBusy } from '../busy/stage-busy';
+import { FILM_SKIP_GUARD_MS, FilmScreen } from '../films/film-screen';
 import { GameStateService } from '../state/game-state.service';
 import { GameState, GameStateStore } from '../state/game.states';
 import { PlayerService } from '../state/player.service';
@@ -30,7 +31,13 @@ describe('StageInput', () => {
     stubTouch(true);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [StageFullscreen, ArenaStage, StageFrame, StageInput],
+      providers: [
+        StageFullscreen,
+        ArenaStage,
+        StageFrame,
+        StageInput,
+        FilmScreen,
+      ],
     });
     store = TestBed.inject(GameStateStore);
     fullscreen = TestBed.inject(StageFullscreen);
@@ -219,6 +226,73 @@ describe('StageInput', () => {
       jest.spyOn(TestBed.inject(StageBusy), 'active').mockReturnValue(true);
 
       expect(input.keyDown(keyEvent('Escape', document.body))).toBeNull();
+    });
+  });
+
+  /** A film takes every key from the game (`FilmScreen.keyDown`). */
+  describe('while a film shows', () => {
+    let films: FilmScreen;
+
+    /** A film on the stage, past the moment a key does not count yet. */
+    function showFilm(): void {
+      create();
+      films = TestBed.inject(FilmScreen);
+      films.attach();
+      void films.play('tutorial');
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+    }
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('gives Escape to the film, which it skips: the stage backs out of nothing', () => {
+      showFilm();
+
+      expect(input.keyDown(keyEvent('Escape', document.body))).toBeNull();
+
+      expect(films.showing()).toBeNull();
+    });
+
+    it('keeps a second Escape from the stage for a moment after the film', () => {
+      showFilm();
+      input.keyDown(keyEvent('Escape', document.body));
+
+      expect(input.keyDown(keyEvent('Escape', document.body))).toBeNull();
+
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+
+      expect(input.keyDown(keyEvent('Escape', document.body))).toBe('escape');
+    });
+
+    it('keeps every other key from the game, the fullscreen shortcut included', () => {
+      showFilm();
+      fullscreen.fullscreen.set(false);
+
+      input.keyDown(keyEvent('f', document.body));
+      input.keyDown(keyEvent('p', document.body));
+
+      expect(fullscreen.fullscreen()).toBe(false);
+      expect(store.snapshot().keysPressed).toEqual([]);
+      expect(films.showing()).not.toBeNull();
+    });
+
+    it('keeps the release of the key that skipped it from the game, and the next one not', () => {
+      showFilm();
+      const released = jest.spyOn(
+        TestBed.inject(GameStateService),
+        'removeKeyPress'
+      );
+      input.keyDown(keyEvent('Enter', document.body));
+      const release = keyEvent('Enter', document.body);
+
+      input.keyUp(release);
+
+      expect(released).not.toHaveBeenCalled();
+      expect(release.preventDefault).toHaveBeenCalled();
+
+      input.keyUp(keyEvent('Enter', document.body));
+
+      expect(released).toHaveBeenCalledWith('Enter');
     });
   });
 

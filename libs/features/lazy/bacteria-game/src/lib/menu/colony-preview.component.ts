@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   input,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -39,6 +40,7 @@ const PULSE_FILL = rgba([255, 240, 170]);
 const SPIKE_SHADOW = rgba(TOXIC, 0.9);
 /** How long a celebration's flash runs through the colony. */
 const FLARE_MS = 900;
+const MS_PER_SECOND = 1_000;
 
 /** How a loadout makes the colony in the preview look and move. */
 export interface ColonyLook {
@@ -145,6 +147,11 @@ export class ColonyPreviewComponent {
   public readonly color = input.required<Rgb>();
   /** What a screen reader hears of it. */
   public readonly label = input('');
+  /**
+   * True while something opaque lies over the preview - a film: nobody
+   * sees it move, so it holds still until the cover goes.
+   */
+  public readonly covered = input(false);
 
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -199,16 +206,34 @@ export class ColonyPreviewComponent {
         this.runWhenSeen();
       }
     });
+    // A covered preview stops; one uncovered shows where it is by now at
+    // once, not a frame later, and moves on.
+    effect(() => {
+      const covered = this.covered();
+      untracked(() => {
+        if (this.context === null) {
+          return;
+        }
+        if (!covered && this.startMs !== 0 && !this.reducedMotion()) {
+          this.draw((performance.now() - this.startMs) / MS_PER_SECOND);
+        }
+        this.runWhenSeen();
+      });
+    });
   }
 
-  /** A flash of light through the colony - for a purchase. */
-  public celebrate(color: Rgb): void {
+  /**
+   * A flash of light through the colony - for a purchase. Resolves once it
+   * is through, at once where none is played.
+   */
+  public celebrate(color: Rgb): Promise<void> {
     // Still for players who ask for less motion.
     if (this.reducedMotion() || this.startMs === 0) {
-      return;
+      return Promise.resolve();
     }
     this.flareColor = color;
     this.flareAtMs = performance.now() - this.startMs;
+    return new Promise((resolve) => setTimeout(resolve, FLARE_MS));
   }
 
   /** Runs the animation while it can be seen and may move, else stops it. */
@@ -217,6 +242,7 @@ export class ColonyPreviewComponent {
     const runs =
       this.context !== null &&
       this.onScreen &&
+      !this.covered() &&
       !page.hidden &&
       !this.reducedMotion();
     if (!runs) {
@@ -230,7 +256,7 @@ export class ColonyPreviewComponent {
     if (this.startMs === 0) {
       this.startMs = now;
     }
-    this.draw((now - this.startMs) / 1000);
+    this.draw((now - this.startMs) / MS_PER_SECOND);
     this.frame = requestAnimationFrame(this.loop);
   };
 
@@ -266,7 +292,7 @@ export class ColonyPreviewComponent {
     const color = this.color();
     const paint = this.paintFor(color);
     const center = SIZE / 2;
-    const sinceFlare = t * 1000 - this.flareAtMs;
+    const sinceFlare = t * MS_PER_SECOND - this.flareAtMs;
     const flare =
       sinceFlare >= 0 && sinceFlare < FLARE_MS ? 1 - sinceFlare / FLARE_MS : 0;
     cx.clearRect(0, 0, SIZE, SIZE);

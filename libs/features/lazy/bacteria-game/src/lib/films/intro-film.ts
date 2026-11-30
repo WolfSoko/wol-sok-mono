@@ -1,16 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import {
-  afterNextRender,
-  effect,
-  inject,
-  Injectable,
-  Injector,
-  untracked,
-} from '@angular/core';
-import { reducedMotionNow } from '@wolsok/feat-bacteria-rendering';
-import { ProfileGate } from '../menu/profile-gate';
+import { afterNextRender, inject, Injectable, Injector } from '@angular/core';
 import { GameSettingsService } from '../settings.service';
-import { dismissSplash } from '../splash';
 import { onGameSite } from '../support/game-support';
 import { FilmScreen } from './film-screen';
 import { FilmSession } from './film-session';
@@ -28,17 +18,9 @@ export const INTRO_START_TIMEOUT_MS = 3_000;
  * "starts the app"), once per visit of the page, while the device setting
  * `introFilm` is on and the system does not ask for less motion.
  *
- * It takes its turn once the player profile is known (`ProfileGate`), as
- * the menu does. The loading screen stays until the film's player is
- * rendered over the menu and then fades out over the film's poster - its
- * first frame - and its first moments, so the menu never flashes up
- * between the two. It does not wait for word that the picture runs: that
- * word needs the page's thread, busy as the game starts, while the
- * picture plays on without it - behind the loading screen it would be
- * heard and not seen. A film that fails to start leaves its poster up for
- * {@link INTRO_START_TIMEOUT_MS} at most, then the menu shows. Without a
- * film the loading screen goes as before (#3241). Provided by the stage
- * component, one per stage.
+ * The stage asks for it once the menu may show ({@link opening}) and
+ * takes its loading screen away after it. Provided by the stage component,
+ * one per stage.
  */
 @Injectable()
 export class IntroFilm {
@@ -49,24 +31,33 @@ export class IntroFilm {
   private readonly injector = inject(Injector);
   private readonly onSite = onGameSite();
 
-  public constructor() {
-    const gate = inject(ProfileGate);
-    effect(() => {
-      if (gate.ready()) {
-        untracked(() => this.open());
-      }
-    });
-  }
-
-  /** The menu may show: the film first where it is due, else the menu. */
-  private open(): void {
+  /**
+   * The game opens: plays the film where it is due, and resolves once the
+   * loading screen may go - at once without a film, else once the film's
+   * player is rendered over the menu. The loading screen then fades out
+   * over the film's poster - its first frame - and its first moments, so
+   * the menu never flashes up between the two.
+   *
+   * It does not wait for word that the picture runs: that word needs the
+   * page's thread, busy as the game starts, while the picture plays on
+   * without it - behind the loading screen it would be heard and not
+   * seen. A film that fails to start leaves its poster up for
+   * {@link INTRO_START_TIMEOUT_MS} at most, then the menu shows; one that
+   * is over before the stage rendered it lets the loading screen go too.
+   */
+  public async opening(): Promise<void> {
     const due = this.due();
     this.session.introOffered = true;
-    if (due) {
-      void this.play();
-    } else {
-      dismissSplash(this.document);
+    if (!due) {
+      return;
     }
+    // A tab opened in the background plays nothing: the film waits there,
+    // under the loading screen, for the player to look.
+    await visible(this.document);
+    const over = this.films.play('intro', {
+      startWithinMs: INTRO_START_TIMEOUT_MS,
+    });
+    await Promise.race([over, rendered(this.injector)]);
   }
 
   /**
@@ -80,25 +71,14 @@ export class IntroFilm {
       !this.session.introOffered &&
       this.settings.loaded() &&
       this.settings.value('introFilm') &&
-      !reducedMotionNow()
+      this.films.canStartUnasked()
     );
   }
+}
 
-  private async play(): Promise<void> {
-    // A tab opened in the background plays nothing: the film waits there,
-    // under the loading screen, for the player to look.
-    await visible(this.document);
-    const film = this.films.play('intro', {
-      startWithinMs: INTRO_START_TIMEOUT_MS,
-    });
-    // Not before the player covers the menu: the fade would show it.
-    afterNextRender(() => dismissSplash(this.document), {
-      injector: this.injector,
-    });
-    await film;
-    // Whatever became of that render, the menu must not stay covered.
-    dismissSplash(this.document);
-  }
+/** Resolves once the stage has rendered what it shows now. */
+function rendered(injector: Injector): Promise<void> {
+  return new Promise((resolve) => afterNextRender(resolve, { injector }));
 }
 
 /** Resolves once the page is on the screen - at once where it is already. */

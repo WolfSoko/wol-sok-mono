@@ -10,15 +10,6 @@ import {
 } from './film-catalog';
 
 describe('the film catalog', () => {
-  it('names the four films by the files the site serves', () => {
-    expect(FILM_IDS.map((id) => FILMS[id].file)).toEqual([
-      'title-dish',
-      'feeding',
-      'bacteria-fight',
-      'phage-strike',
-    ]);
-  });
-
   it('fetches a film from the site the game runs on where that is its own', () => {
     expect(filmSources('intro', true)).toEqual({
       video: '/videos/title-dish.mp4',

@@ -2,10 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
 import { keyEvent } from '../../testing/fullscreen-stubs';
 import { GAME_SUPPORT_OPTIONS } from '../../testing/game-support-options';
+import { setPageHidden, stubReducedMotion } from '../../testing/media-stubs';
 import { GAME_SUPPORT } from '../support/game-support';
-import { FILMS } from './film-catalog';
 import {
   FILM_DEADLINE_STEP_MS,
+  FILM_LENGTH_UNKNOWN_MS,
   FILM_OVERRUN_MS,
   FILM_SKIP_GUARD_MS,
   FILM_START_TIMEOUT_MS,
@@ -16,11 +17,20 @@ import {
   type FilmShowing,
 } from './film-screen';
 
+/** How long the film of these specs runs, as its picture tells. */
+const LENGTH_MS = 5_000;
+
 describe('FilmScreen', () => {
   let screen: FilmScreen;
+  /** How far the stage's player says the film is. */
+  let progress: FilmProgress;
+  /** How long it says the film runs, null while it does not tell. */
+  let lengthMs: number | null;
 
   beforeEach(() => {
     jest.useFakeTimers();
+    progress = 'loading';
+    lengthMs = LENGTH_MS;
     TestBed.configureTestingModule({ providers: [FilmScreen] });
     screen = TestBed.inject(FilmScreen);
   });
@@ -32,7 +42,7 @@ describe('FilmScreen', () => {
     showing: FilmShowing;
     endings: FilmEnding[];
   } {
-    screen.attach();
+    screen.attach({ progress: () => progress, lengthMs: () => lengthMs });
     const endings: FilmEnding[] = [];
     void screen.play(id).then((ending) => endings.push(ending));
     const showing = screen.showing();
@@ -170,7 +180,48 @@ describe('FilmScreen', () => {
     jest.advanceTimersByTime(FILM_START_TIMEOUT_MS - 1);
     screen.reportStarted(showing);
 
-    jest.advanceTimersByTime(FILMS.victory.lengthMs + FILM_OVERRUN_MS - 1);
+    jest.advanceTimersByTime(LENGTH_MS + FILM_OVERRUN_MS - 1);
+    expect(screen.showing()).toBe(showing);
+    jest.advanceTimersByTime(1);
+
+    expect(await settled(endings)).toEqual(['failed']);
+  });
+
+  it('takes that length from the picture as it starts, whatever the film', async () => {
+    lengthMs = 13_300;
+    const { showing, endings } = play('intro');
+    screen.reportStarted(showing);
+
+    jest.advanceTimersByTime(13_300 + FILM_OVERRUN_MS - 1);
+    expect(screen.showing()).toBe(showing);
+    jest.advanceTimersByTime(1);
+
+    expect(await settled(endings)).toEqual(['failed']);
+  });
+
+  it('gives a film whose picture does not tell its length a generous one', async () => {
+    lengthMs = null;
+    const { showing, endings } = play();
+    screen.reportStarted(showing);
+
+    jest.advanceTimersByTime(FILM_LENGTH_UNKNOWN_MS + FILM_OVERRUN_MS - 1);
+    expect(screen.showing()).toBe(showing);
+    jest.advanceTimersByTime(1);
+
+    expect(await settled(endings)).toEqual(['failed']);
+  });
+
+  it('takes a player that tells nothing as loading, its film of unknown length', async () => {
+    screen.attach();
+    const endings: FilmEnding[] = [];
+    void screen.play('intro').then((ending) => endings.push(ending));
+    const showing = screen.showing();
+    jest.advanceTimersByTime(FILM_START_TIMEOUT_MS - 1);
+    if (showing !== null) {
+      screen.reportStarted(showing);
+    }
+
+    jest.advanceTimersByTime(FILM_LENGTH_UNKNOWN_MS + FILM_OVERRUN_MS - 1);
     expect(screen.showing()).toBe(showing);
     jest.advanceTimersByTime(1);
 
@@ -182,14 +233,9 @@ describe('FilmScreen', () => {
    * reach the screen after the deadline's timer, which asks the player.
    */
   describe('when the player’s word is late', () => {
-    let progress: FilmProgress;
-
     /** Asks for a film on a stage whose player tells how far it is. */
     function playAsked(id: 'intro' | 'victory'): FilmEnding[] {
-      screen.attach(() => progress);
-      const endings: FilmEnding[] = [];
-      void screen.play(id).then((ending) => endings.push(ending));
-      return endings;
+      return play(id).endings;
     }
 
     it('keeps a film whose picture runs at the deadline to start', async () => {
@@ -207,7 +253,7 @@ describe('FilmScreen', () => {
       const endings = playAsked('victory');
       jest.advanceTimersByTime(FILM_START_TIMEOUT_MS);
 
-      jest.advanceTimersByTime(FILMS.victory.lengthMs + FILM_OVERRUN_MS - 1);
+      jest.advanceTimersByTime(LENGTH_MS + FILM_OVERRUN_MS - 1);
       expect(screen.showing()).not.toBeNull();
       jest.advanceTimersByTime(1);
 
@@ -229,7 +275,7 @@ describe('FilmScreen', () => {
       jest.advanceTimersByTime(FILM_START_TIMEOUT_MS);
       progress = 'over';
 
-      jest.advanceTimersByTime(FILMS.intro.lengthMs + FILM_OVERRUN_MS);
+      jest.advanceTimersByTime(LENGTH_MS + FILM_OVERRUN_MS);
 
       expect(await settled(endings)).toEqual(['watched']);
     });
@@ -247,7 +293,7 @@ describe('FilmScreen', () => {
   it('counts the length from the first start, not from a picture that stalled and went on', () => {
     const { showing } = play('tutorial');
     screen.reportStarted(showing);
-    jest.advanceTimersByTime(FILMS.tutorial.lengthMs);
+    jest.advanceTimersByTime(LENGTH_MS);
 
     screen.reportStarted(showing);
     jest.advanceTimersByTime(FILM_OVERRUN_MS);
@@ -432,27 +478,115 @@ describe('FilmScreen', () => {
 
   /** The player holds the film while the page is hidden. */
   describe('on a hidden page', () => {
-    function hide(hidden: boolean): void {
-      Object.defineProperty(document, 'hidden', {
-        value: hidden,
-        configurable: true,
-      });
-    }
-
-    afterEach(() => hide(false));
+    afterEach(() => setPageHidden(false));
 
     it('counts no deadline: the film waits for the page to be looked at', async () => {
       const { showing, endings } = play();
       jest.advanceTimersByTime(FILM_START_TIMEOUT_MS - 1_000);
-      hide(true);
+      setPageHidden(true);
 
       jest.advanceTimersByTime(60_000);
       expect(screen.showing()).toBe(showing);
 
-      hide(false);
-      jest.advanceTimersByTime(1_000 + FILM_DEADLINE_STEP_MS);
+      setPageHidden(false);
+      jest.advanceTimersByTime(1_000 - 1);
+      expect(screen.showing()).toBe(showing);
+      jest.advanceTimersByTime(1);
 
       expect(await settled(endings)).toEqual(['failed']);
+    });
+
+    it('runs no timer for the film meanwhile', () => {
+      play();
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+      expect(jest.getTimerCount()).toBe(1);
+
+      setPageHidden(true);
+
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('does not count the step a page ran into that was hidden before it was told', async () => {
+      const { showing, endings } = play();
+      jest.advanceTimersByTime(FILM_START_TIMEOUT_MS - FILM_DEADLINE_STEP_MS);
+      Object.defineProperty(document, 'hidden', {
+        value: true,
+        configurable: true,
+      });
+
+      jest.advanceTimersByTime(60_000);
+      expect(screen.showing()).toBe(showing);
+      expect(jest.getTimerCount()).toBe(0);
+
+      setPageHidden(false);
+      jest.advanceTimersByTime(FILM_DEADLINE_STEP_MS);
+
+      expect(await settled(endings)).toEqual(['failed']);
+    });
+
+    it('starts no deadline for a film that comes up there, until the page is looked at', async () => {
+      setPageHidden(true);
+      const { showing, endings } = play();
+
+      jest.advanceTimersByTime(60_000);
+      expect(screen.showing()).toBe(showing);
+
+      setPageHidden(false);
+      jest.advanceTimersByTime(FILM_START_TIMEOUT_MS);
+
+      expect(await settled(endings)).toEqual(['failed']);
+    });
+
+    it('goes on with what was left of a running film’s time', async () => {
+      const { showing, endings } = play();
+      screen.reportStarted(showing);
+      jest.advanceTimersByTime(LENGTH_MS);
+      setPageHidden(true);
+      jest.advanceTimersByTime(60_000);
+
+      setPageHidden(false);
+      jest.advanceTimersByTime(FILM_OVERRUN_MS - 1);
+      expect(screen.showing()).toBe(showing);
+      jest.advanceTimersByTime(1);
+
+      expect(await settled(endings)).toEqual(['failed']);
+    });
+
+    it('listens to the page no longer once the stage is gone', () => {
+      const removed = jest.spyOn(document, 'removeEventListener');
+
+      TestBed.resetTestingModule();
+
+      expect(removed).toHaveBeenCalledWith(
+        'visibilitychange',
+        expect.any(Function)
+      );
+      removed.mockRestore();
+    });
+  });
+
+  describe('a film nobody asked for', () => {
+    it('may start while a film would be shown', () => {
+      screen.attach();
+
+      expect(screen.canStartUnasked()).toBe(true);
+    });
+
+    it('may not without a player, or over another film', () => {
+      expect(screen.canStartUnasked()).toBe(false);
+
+      play();
+
+      expect(screen.canStartUnasked()).toBe(false);
+    });
+
+    it('may not where the system asks for less motion - while one asked for still shows', () => {
+      const restore = stubReducedMotion(true);
+      screen.attach();
+
+      expect(screen.canStartUnasked()).toBe(false);
+      expect(screen.canShow()).toBe(true);
+      restore();
     });
   });
 
@@ -476,6 +610,17 @@ describe('FilmScreen', () => {
     TestBed.resetTestingModule();
 
     expect(await settled(endings)).toEqual(['closed']);
+  });
+
+  it('fails a film asked of a stage that is gone, at once', async () => {
+    screen.attach();
+    TestBed.resetTestingModule();
+    const endings: FilmEnding[] = [];
+
+    void screen.play('intro').then((ending) => endings.push(ending));
+
+    expect(await settled(endings)).toEqual(['failed']);
+    expect(screen.showing()).toBeNull();
   });
 
   describe('the keys', () => {

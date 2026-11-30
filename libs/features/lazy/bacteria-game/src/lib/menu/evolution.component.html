@@ -21,6 +21,7 @@
         [loadout]="evolution.loadout()"
         [color]="color()"
         [label]="'evolution.preview.label' | t"
+        [covered]="films.showing() !== null"
       />
       @if (carried(); as weapon) {
         <span class="carried" [style.--weapon]="weapon.css">

@@ -44,15 +44,10 @@ import { backLabelKey, opensFrom, parentScreen } from './stage-screens';
 import type { MenuScreen, StagePanel } from './stage-screens';
 
 /**
- * The modes whose start may show the tutorial film first (`TutorialFilm`):
- * a match against the computer on a level of the player's choice, or a
- * training mission.
+ * What plays before a match, on the tap that starts it: resolves once the
+ * match may start, null where nothing is due and it starts at once.
  */
-const TUTORIAL_FIRST: ReadonlySet<PlayKind> = new Set([
-  'training',
-  'campaign',
-  'free',
-]);
+type Prelude = () => Promise<unknown> | null;
 
 /**
  * The way through the game on one stage: which menu screen or panel is
@@ -301,9 +296,7 @@ export class PlayFlow {
             return this.startGame();
         }
       },
-      TUTORIAL_FIRST.has(kind)
-        ? { tutorialFor: kind === 'training' ? this.missionId() : null }
-        : {}
+      () => this.tutorialFilm.beforeMatch({ kind, mission: this.missionId() })
     );
   }
 
@@ -407,7 +400,10 @@ export class PlayFlow {
 
   /** Starts a match on the furthest level the campaign ladder has opened. */
   public continueCampaign(): void {
-    this.startOnTap(() => this.playFurthestLevel(), { tutorialFor: null });
+    this.startOnTap(
+      () => this.playFurthestLevel(),
+      () => this.tutorialFilm.beforeMatch({ kind: 'campaign', mission: null })
+    );
   }
 
   /** The campaign's next match, on the furthest level open, at once. */
@@ -576,6 +572,15 @@ export class PlayFlow {
     return this.stageMoves !== moves || this.hud.running() || this.resetting();
   }
 
+  /**
+   * True while the stage is not the player's to start a match on: the work
+   * of an earlier tap waits behind the busy spinner, or a film covers the
+   * menu a tap got through to.
+   */
+  private stageTaken(): boolean {
+    return this.busy.active() || this.films.showing() !== null;
+  }
+
   /** What `declare` comes to, with the declaring note up meanwhile. */
   private async whileDeclaring<T>(declare: () => Promise<T>): Promise<T> {
     this.declaring.set(true);
@@ -606,33 +611,30 @@ export class PlayFlow {
    * itself, the one moment every browser allows it, and the match is set
    * up behind the busy spinner (`StageBusy`), until it runs.
    *
-   * With `tutorialFor` - the training mission the match is played for,
-   * null for a match without one - the tutorial film plays before that
-   * where it is due (`TutorialFilm`), begun on the same tap, and the match
-   * starts however the film ended - unless the stage moved on meanwhile,
-   * as with an online start that came in, or is gone: the player left the
-   * game while the film played.
+   * A `prelude` - the tutorial film, where it is due (`TutorialFilm`) -
+   * plays before that, begun on the same tap, so the browser lets it have
+   * its sound. The match starts however the prelude ended - unless the
+   * stage moved on meanwhile, as with an online start that came in, or is
+   * gone: the player left the game while the film played. The mirror of
+   * the epilogue {@link dissolveArena} takes.
    */
   private startOnTap(
     start: () => void | Promise<void>,
-    { tutorialFor }: { tutorialFor?: MissionId | null } = {}
+    prelude: Prelude | null = null
   ): void {
-    // A tap while busy is dropped, and takes no screen either - as is one
-    // that got through to the menu under a film.
-    if (this.busy.active() || this.films.showing() !== null) {
+    // A tap on a stage that is taken is dropped, and takes no screen
+    // either.
+    if (this.stageTaken()) {
       return;
     }
     this.stageFullscreen.requestNative();
-    const film =
-      tutorialFor === undefined
-        ? null
-        : this.tutorialFilm.beforeMatch(tutorialFor);
-    if (film === null) {
+    const before = prelude?.() ?? null;
+    if (before === null) {
       this.busy.run(start);
       return;
     }
     const moves = this.stageMoves;
-    void film.then(() => {
+    void before.then(() => {
       // The busy indicator, the game's state and its sound outlive the
       // stage: a start after it would play a match nobody sees.
       if (!this.destroyRef.destroyed && !this.movedSince(moves)) {

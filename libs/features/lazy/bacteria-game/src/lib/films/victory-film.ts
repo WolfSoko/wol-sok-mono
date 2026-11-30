@@ -1,5 +1,4 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { reducedMotionNow } from '@wolsok/feat-bacteria-rendering';
 import type {
   MedalAward,
   MedalTier,
@@ -84,15 +83,14 @@ export class VictoryFilm {
   private earned(): boolean {
     const { kind, levelId } = this.store.matchRules();
     return (
-      this.films.canShow() &&
+      this.films.canStartUnasked() &&
       kind === 'vs-computer' &&
       levelId === VICTORY_LEVEL_ID &&
       this.progress.loaded() &&
       isFirstWin(
         this.store.snapshot().earnings?.award ?? null,
         this.levelMedals()
-      ) &&
-      !reducedMotionNow()
+      )
     );
   }
 

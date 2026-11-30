@@ -2,25 +2,21 @@ import {
   createEnvironmentInjector,
   EnvironmentInjector,
   type Provider,
-  signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { settle } from '../../testing/fullscreen-stubs';
 import { GAME_SUPPORT_OPTIONS } from '../../testing/game-support-options';
 import { LateGameStorage } from '../../testing/late-game-storage';
-import { stubReducedMotion } from '../../testing/media-stubs';
-import { ProfileGate } from '../menu/profile-gate';
+import { setPageHidden, stubReducedMotion } from '../../testing/media-stubs';
 import { GameSettingsService } from '../settings.service';
-import { SPLASH_ID } from '../splash';
 import { DeviceStorage } from '../storage/game-storage';
 import { GAME_SUPPORT } from '../support/game-support';
 import { FilmScreen, type FilmShowing } from './film-screen';
 import { INTRO_START_TIMEOUT_MS, IntroFilm } from './intro-film';
 
 describe('IntroFilm', () => {
-  const ready = signal(false);
-  let splash: HTMLElement;
   let screen: FilmScreen;
+  let intro: IntroFilm;
 
   const ON_SITE: Provider = {
     provide: GAME_SUPPORT,
@@ -30,23 +26,24 @@ describe('IntroFilm', () => {
   /** A stage with a film player on it, on the game's own site unless told. */
   function stage(providers: Provider[] = [ON_SITE]): void {
     TestBed.configureTestingModule({
-      providers: [
-        FilmScreen,
-        IntroFilm,
-        { provide: ProfileGate, useValue: { ready } },
-        ...providers,
-      ],
+      providers: [FilmScreen, IntroFilm, ...providers],
     });
     screen = TestBed.inject(FilmScreen);
     screen.attach();
-    TestBed.inject(IntroFilm);
+    intro = TestBed.inject(IntroFilm);
   }
 
-  /** The player profile is known: the menu may show. */
-  async function openGate(): Promise<void> {
-    ready.set(true);
-    TestBed.tick();
+  /**
+   * The game opens: the menu may show. Tells whether the loading screen
+   * may go yet.
+   */
+  async function open(film: IntroFilm = intro): Promise<() => boolean> {
+    let over = false;
+    void film.opening().then(() => {
+      over = true;
+    });
     await settle();
+    return () => over;
   }
 
   /** The film on the screen. */
@@ -58,51 +55,40 @@ describe('IntroFilm', () => {
     return showing;
   }
 
-  function splashGone(): boolean {
-    return splash.classList.contains('done');
-  }
-
   beforeEach(() => {
     jest.useFakeTimers();
     localStorage.clear();
-    ready.set(false);
-    splash = document.createElement('div');
-    splash.id = SPLASH_ID;
-    document.body.append(splash);
   });
 
-  afterEach(() => {
-    jest.useRealTimers();
-    splash.remove();
-  });
+  afterEach(() => jest.useRealTimers());
 
-  it('waits with the loading screen for the player profile', async () => {
+  it('plays nothing before the game opens', async () => {
     stage();
     TestBed.tick();
     await settle();
 
     expect(screen.showing()).toBeNull();
-    expect(splashGone()).toBe(false);
   });
 
-  it('plays once the profile is known, the loading screen going once the stage rendered the film over the menu', async () => {
+  it('plays as the game opens, the loading screen staying until the stage rendered the film over the menu', async () => {
     stage();
 
-    await openGate();
+    const mayGo = await open();
 
     expect(screen.showing()?.id).toBe('intro');
     // Not rendered yet: the fade would show the menu.
-    expect(splashGone()).toBe(false);
+    expect(mayGo()).toBe(false);
 
     TestBed.tick();
+    await settle();
 
-    expect(splashGone()).toBe(true);
+    expect(mayGo()).toBe(true);
     expect(screen.showing()?.id).toBe('intro');
   });
 
   it('gives the film a short time to start, then the menu shows', async () => {
     stage();
-    await openGate();
+    await open();
     TestBed.tick();
 
     jest.advanceTimersByTime(INTRO_START_TIMEOUT_MS - 1);
@@ -114,31 +100,31 @@ describe('IntroFilm', () => {
 
   it('lets the loading screen go when the film is over before the stage rendered it', async () => {
     stage();
-    await openGate();
+    const mayGo = await open();
 
     screen.finish(film(), 'failed');
     await settle();
 
-    expect(splashGone()).toBe(true);
+    expect(mayGo()).toBe(true);
   });
 
-  it('shows the menu at once without a film: inside the showcase', async () => {
+  it('lets the loading screen go at once without a film: inside the showcase', async () => {
     stage([]);
 
-    await openGate();
+    const mayGo = await open();
 
     expect(screen.showing()).toBeNull();
-    expect(splashGone()).toBe(true);
+    expect(mayGo()).toBe(true);
   });
 
-  it('shows the menu at once with the intro switched off', async () => {
+  it('lets it go at once with the intro switched off', async () => {
     stage();
     TestBed.inject(GameSettingsService).set('introFilm', false);
 
-    await openGate();
+    const mayGo = await open();
 
     expect(screen.showing()).toBeNull();
-    expect(splashGone()).toBe(true);
+    expect(mayGo()).toBe(true);
   });
 
   it('plays nothing while the stored settings are unknown: the player may have switched it off', async () => {
@@ -147,20 +133,20 @@ describe('IntroFilm', () => {
       { provide: DeviceStorage, useValue: new LateGameStorage() },
     ]);
 
-    await openGate();
+    const mayGo = await open();
 
     expect(screen.showing()).toBeNull();
-    expect(splashGone()).toBe(true);
+    expect(mayGo()).toBe(true);
   });
 
   it('plays nothing where the system asks for less motion', async () => {
     const restore = stubReducedMotion(true);
     stage();
 
-    await openGate();
+    const mayGo = await open();
 
     expect(screen.showing()).toBeNull();
-    expect(splashGone()).toBe(true);
+    expect(mayGo()).toBe(true);
     restore();
   });
 
@@ -168,28 +154,39 @@ describe('IntroFilm', () => {
     const restore = stubReducedMotion(false);
     stage();
 
-    await openGate();
+    await open();
 
     expect(screen.showing()?.id).toBe('intro');
     restore();
   });
 
-  it('does not play again when another player’s profile has loaded', async () => {
+  it('plays nothing on a stage without a film player, and holds the menu back for none', async () => {
+    TestBed.configureTestingModule({
+      providers: [FilmScreen, IntroFilm, ON_SITE],
+    });
+    screen = TestBed.inject(FilmScreen);
+
+    const mayGo = await open(TestBed.inject(IntroFilm));
+
+    expect(screen.showing()).toBeNull();
+    expect(mayGo()).toBe(true);
+  });
+
+  it('does not play again when the game opens anew: another player’s profile has loaded', async () => {
     stage();
-    await openGate();
+    await open();
     screen.close();
     await settle();
 
-    ready.set(false);
-    TestBed.tick();
-    await openGate();
+    const mayGo = await open();
 
     expect(screen.showing()).toBeNull();
+    expect(mayGo()).toBe(true);
   });
 
   it('plays once per visit of the page, also for a stage built anew', async () => {
     stage();
-    await openGate();
+    await open();
     screen.close();
     await settle();
 
@@ -199,11 +196,10 @@ describe('IntroFilm', () => {
     );
     const nextScreen = next.get(FilmScreen);
     nextScreen.attach();
-    next.get(IntroFilm);
-    TestBed.tick();
-    await settle();
+    const mayGo = await open(next.get(IntroFilm));
 
     expect(nextScreen.showing()).toBeNull();
+    expect(mayGo()).toBe(true);
     next.destroy();
   });
 
@@ -211,36 +207,26 @@ describe('IntroFilm', () => {
     stage();
     const settings = TestBed.inject(GameSettingsService);
     settings.set('introFilm', false);
-    await openGate();
+    await open();
 
     settings.set('introFilm', true);
-    ready.set(false);
-    TestBed.tick();
-    await openGate();
+    await open();
 
     expect(screen.showing()).toBeNull();
   });
 
   describe('in a tab opened in the background', () => {
-    function hide(hidden: boolean): void {
-      Object.defineProperty(document, 'hidden', {
-        value: hidden,
-        configurable: true,
-      });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }
-
-    afterEach(() => hide(false));
+    afterEach(() => setPageHidden(false));
 
     it('waits under the loading screen until the player looks', async () => {
-      hide(true);
+      setPageHidden(true);
       stage();
-      await openGate();
+      const mayGo = await open();
 
       expect(screen.showing()).toBeNull();
-      expect(splashGone()).toBe(false);
+      expect(mayGo()).toBe(false);
 
-      hide(false);
+      setPageHidden(false);
       await settle();
 
       expect(screen.showing()?.id).toBe('intro');

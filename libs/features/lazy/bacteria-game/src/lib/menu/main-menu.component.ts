@@ -142,6 +142,11 @@ export class MainMenuComponent {
   public readonly onlineAvailable = input(false);
   /** The player's colony colour, which lights the bacterium's rim. */
   public readonly playerColor = input<Rgb>(DEFAULT_PLAYER_RGB);
+  /**
+   * True while something opaque lies over the menu - a film: what moves
+   * in it only to be looked at holds still meanwhile.
+   */
+  public readonly covered = input(false);
 
   /** A new game, to set up step by step. */
   public readonly newGame = output<void>();

@@ -20,10 +20,11 @@
   background: #000;
   cursor: pointer;
 
-  // The shield takes the pointer from here on.
+  // The shield takes the pointer from here on. The fade's length is the
+  // component's (`FILM_LEAVE_MS`), which waits for it.
   &.leaving {
     pointer-events: none;
-    animation: leave 250ms ease-in forwards;
+    animation: leave var(--film-leave) ease-in forwards;
   }
 }
 

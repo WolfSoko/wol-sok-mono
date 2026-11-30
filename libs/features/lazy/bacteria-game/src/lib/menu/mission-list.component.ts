@@ -1,12 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   input,
   output,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { FilmButtonComponent } from '../films/film-button.component';
-import { tutorialMissionNumbers } from '../films/tutorial-missions';
+import { isTutorialMission } from '../films/tutorial-missions';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { TranslationKey } from '../i18n/game-texts';
 import { MissionId } from '@wolsok/feat-shared-bacteria-engine';
@@ -47,10 +48,10 @@ export class MissionListComponent {
   public readonly pick = output<MissionId>();
 
   /** The missions the tutorial film belongs to, as the list numbers them. */
-  protected readonly filmMissions = filmMissions();
-}
-
-function filmMissions(): { first: number; second: number } {
-  const [first, second] = tutorialMissionNumbers();
-  return { first, second };
+  protected readonly filmMissions = computed(() => {
+    const [first, second] = this.missions()
+      .filter((mission) => isTutorialMission(mission.id))
+      .map((mission) => mission.number);
+    return { first, second };
+  });
 }

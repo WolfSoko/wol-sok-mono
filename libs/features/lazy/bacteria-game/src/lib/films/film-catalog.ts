@@ -5,8 +5,6 @@ import type { TranslationKey } from '../i18n/game-texts';
 export interface Film {
   /** Its file under {@link FILMS_PATH}, without the ending. */
   readonly file: string;
-  /** How long it runs, in ms. */
-  readonly lengthMs: number;
   /** True where its line of text ({@link filmAbout}) shows over the picture. */
   readonly captioned: boolean;
 }
@@ -23,23 +21,23 @@ export const FILMS = {
    * The logo film: the camera rises over a petri dish until it looks like
    * the app's icon. It opens the game on its own site.
    */
-  intro: { file: 'title-dish', lengthMs: 5_000, captioned: false },
+  intro: { file: 'title-dish', captioned: false },
   /**
    * "Move and eat": a colony follows its crosshair from pellet to pellet
    * and grows. The film of the training's first two missions, and of a
    * new player's first match.
    */
-  tutorial: { file: 'feeding', lengthMs: 5_000, captioned: true },
+  tutorial: { file: 'feeding', captioned: true },
   /**
    * Rod bacteria burst a big coccus inside a blood vessel: the reward for
    * the first win on the level "Bloodstream".
    */
-  victory: { file: 'bacteria-fight', lengthMs: 13_300, captioned: false },
+  victory: { file: 'bacteria-fight', captioned: false },
   /**
    * Phages fall onto a colony, land, and the struck cells burst: the film
    * of the weapon "phage strike", played as the player buys it.
    */
-  phage: { file: 'phage-strike', lengthMs: 5_000, captioned: false },
+  phage: { file: 'phage-strike', captioned: false },
 } as const satisfies Record<string, Film>;
 
 export type FilmId = keyof typeof FILMS;

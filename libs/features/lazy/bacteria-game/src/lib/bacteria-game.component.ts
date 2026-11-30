@@ -51,6 +51,7 @@ import { MyColonyComponent } from './menu/my-colony.component';
 import { NewGameComponent } from './menu/new-game.component';
 import { AchievementsComponent } from './menu/achievements.component';
 import { ProfileComponent } from './menu/profile.component';
+import { ProfileGate } from './menu/profile-gate';
 import { ProfileCurtainComponent } from './menu/profile-curtain.component';
 import { SettingsComponent } from './menu/settings.component';
 import { SwarmComponent } from './menu/swarm.component';
@@ -63,6 +64,7 @@ import { ReplayScreenComponent } from './replays/replay-screen.component';
 import { GameSettingsService } from './settings.service';
 import { SocialNoticesComponent } from './social/social-notices.component';
 import { SocialService } from './social/social.service';
+import { dismissSplash } from './splash';
 import { STAGE_PROVIDERS } from './stage-providers';
 import { levelMusic, type Soundtrack } from '@wolsok/feat-bacteria-sound';
 import { GameSoundService } from './sound/game-sound.service';
@@ -159,7 +161,7 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   private readonly playGamesHandover = inject(PlayGamesHandover);
   protected readonly matchEnd = inject(MatchEnd);
   /** The screen the rendered films play on, over everything else. */
-  private readonly films = inject(FilmScreen);
+  protected readonly films = inject(FilmScreen);
 
   /**
    * The arena on its canvas. A new resolution gets a new canvas - see
@@ -228,8 +230,17 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
     // The site's loading screen stays until the menu shows as stored, so
     // the visitor sees it go straight to the finished menu (#3241) - or to
-    // the film that opens the game on its own site.
-    inject(IntroFilm);
+    // the film that opens the game on its own site, once that covers the
+    // menu.
+    const gate = inject(ProfileGate);
+    const introFilm = inject(IntroFilm);
+    effect(() => {
+      if (gate.ready()) {
+        untracked(
+          () => void introFilm.opening().then(() => dismissSplash(document))
+        );
+      }
+    });
     // A match that starts by itself (the host's online start) takes the
     // screen from a film - which the player then neither saw nor skipped.
     effect(() => {
@@ -335,11 +346,6 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   public onKeyDown(event: KeyboardEvent): void {
-    // While a film shows, and for a moment after, the keys are its own:
-    // Escape skips it.
-    if (this.films.keyDown(event)) {
-      return;
-    }
     if (this.stageInput.keyDown(event) === 'escape') {
       this.onEscape();
     }
@@ -347,11 +353,6 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keyup', ['$event'])
   public onKeyUp(event: KeyboardEvent): void {
-    // The key that skipped a film is let go of: no press of what has the
-    // focus now.
-    if (this.films.keyUp(event)) {
-      return;
-    }
     this.stageInput.keyUp(event);
   }
 
