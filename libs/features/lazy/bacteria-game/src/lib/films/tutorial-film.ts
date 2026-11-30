@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { MissionId } from '@wolsok/feat-shared-bacteria-engine';
-import type { PlayKind } from '../menu/play-modes';
+import type { PlayKind } from '../flow/play-modes';
 import { ProgressService } from '../progress.service';
 import { GameSettingsService } from '../settings.service';
 import { type FilmEnded, FilmScreen } from './film-screen';
