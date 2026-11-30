@@ -46,6 +46,13 @@ Spec: `docs/specs/3314-loading-wave-framework-free-core-usable-without-angular.m
   `dist/libs/public/ws-loading-wave/fesm2022/`: the primary bundle imports
   `@wolsok/loading-wave/core` and has no `class LoadingWave`, the core
   bundle has no `import`.
+- As built: the core sits in `core/src/` (entry `core/src/index.ts`) and
+  the five built-in shaders in `shaders/src/` (entry `shaders/src/index.ts`),
+  not in `src/core/` and `src/shaders.ts`: ng-packagr compiles an entry only
+  from the files below its entry file, and Nx's module boundaries accept a
+  self-import by entry name only from outside an `ng-package.json` folder
+  (spec, decision 6). `tools/angular-examples/check-lazy-shaders.mjs` takes
+  the shaders entry's new path.
 - Commit: `feat(ws-loading-wave): @wolsok/loading-wave/core entry under the Angular wrapper`.
 
 ## 4. Lint rules for the layout

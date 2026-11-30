@@ -66,20 +66,28 @@ Angular and later with it loads the core once.
    the handle from then on. `LOADING_WAVE_ENVIRONMENT` (internal, for the
    specs) becomes an optional token handed to the core as `environment`.
 5. **No double loading, by construction.** ng-packagr keeps an import of
-   another entry by name external, so the primary bundle
-   (`fesm2022/wolsok-loading-wave.mjs`) holds no core code and imports
+   another entry by name external, so the primary entry's modules
+   (`esm2022/`, the build is `ng-packagr-lite`) hold no core code and import
    `@wolsok/loading-wave/core`; a bundler (esbuild, Vite, webpack) then has
    one module for both uses, and in a Native Federation build the core is a
    shared mapping of its own that the shell's import map lists once. Two
    lint rules keep the sources in that shape (`.oxlintrc.json` overrides):
-   - `src/core.ts` and `src/core/**` import no `@angular/*`, nothing of
-     `src/angular/` and no other entry of the package;
-   - `src/index.ts` and `src/angular/**` (specs excepted) import nothing of
-     `src/core/` by a relative path.
+   - `core/src/**` imports no `@angular/*`, no `@wolsok/*` and nothing of
+     `src/angular/` or `shaders/src/`;
+   - `src/**` and `shaders/src/**` (specs excepted) import nothing of
+     `core/src/` by a relative path.
 6. **Layout:** the framework-free sources move from `src/lib/` to
-   `src/core/`, the Angular ones (directive, spinner, the DI part of the
-   options) to `src/angular/`, so the two rules above are folder globs.
-   `loading-wave-options.ts` splits into `core/loading-wave-options.ts`
+   `core/src/` (entry `core/src/index.ts`, beside `core/ng-package.json`),
+   the Angular ones (directive, spinner, the DI part of the options) to
+   `src/angular/`, so the two rules above are folder globs. The secondary
+   entries take Angular's standard layout because ng-packagr compiles an
+   entry only from the files below its entry file, and Nx's
+   `enforce-module-boundaries` accepts an import of the own package's
+   secondary entry by name only where an `ng-package.json` sits above that
+   entry's files. For the same reason the five built-in shaders move with
+   their entry to `shaders/src/` (entry `shaders/src/index.ts`) and take
+   their type from `@wolsok/loading-wave/core`; `rippleShader`, the
+   default, stays in the core. `loading-wave-options.ts` splits into `core/src/loading-wave-options.ts`
    (types, defaults, resolving, spinner options) and
    `angular/provide-loading-wave.ts` (`LOADING_WAVE_OPTIONS`,
    `provideLoadingWave`).
