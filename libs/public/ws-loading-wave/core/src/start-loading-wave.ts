@@ -51,7 +51,7 @@ export function startLoadingWave(
     hooks.environment ?? browserWaveEnvironment(host.ownerDocument),
     (kind) => {
       activeRenderer = kind;
-      hooks.onRendererChange?.(kind);
+      notifyRendererChange(hooks, kind);
     }
   );
   wave.setLoading(true);
@@ -61,6 +61,30 @@ export function startLoadingWave(
     activeRenderer: () => activeRenderer,
     dispose: () => wave.dispose(),
   };
+}
+
+/**
+ * Calls the page's hook; a throw is reported, not passed on, so it never
+ * leaves a canvas, an observer or `aria-busy` behind mid-start or mid-dispose.
+ */
+function notifyRendererChange(
+  hooks: LoadingWaveHooks,
+  kind: WaveRendererKind | null
+): void {
+  try {
+    hooks.onRendererChange?.(kind);
+  } catch (error) {
+    reportHookError(error);
+  }
+}
+
+/** the browser's uncaught-error path (`error` event, error trackers), else the console */
+function reportHookError(error: unknown): void {
+  if (typeof globalThis.reportError === 'function') {
+    globalThis.reportError(error);
+  } else {
+    console.error(error);
+  }
 }
 
 function resolveOptions(options?: Partial<LoadingWaveOptions>) {

@@ -100,6 +100,33 @@ describe('startLoadingWave', () => {
     expect(wave.activeRenderer()).toBeNull();
   });
 
+  it('starts and cleans up although the renderer hook throws', () => {
+    const fake = fakeWaveEnvironment();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const report = jest.fn();
+    const original = globalThis.reportError;
+    globalThis.reportError = report;
+    try {
+      const wave = startLoadingWave(host, undefined, {
+        environment: fake.env,
+        onRendererChange: () => {
+          throw new Error('hook failed');
+        },
+      });
+      expect(wave.activeRenderer()).toBe('webgl');
+      wave.dispose();
+      expect(host.querySelector('canvas')).toBeNull();
+      expect(host.hasAttribute('aria-busy')).toBe(false);
+      expect(host.style.isolation).toBe('');
+      expect(fake.observing()).toBe(0);
+      expect(report).toHaveBeenCalledTimes(2);
+      expect(report).toHaveBeenCalledWith(new Error('hook failed'));
+    } finally {
+      globalThis.reportError = original;
+    }
+  });
+
   it("runs on the host's window without an environment", () => {
     // jsdom draws neither WebGL nor 2D: the wave shows nothing, quietly
     const host = document.createElement('div');

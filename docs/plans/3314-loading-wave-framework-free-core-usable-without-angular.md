@@ -80,5 +80,8 @@ Spec: `docs/specs/3314-loading-wave-framework-free-core-usable-without-angular.m
   (in the background, output to `tmp/`), `npx nx format:check`.
 - Build `angular-examples` (federation): `importmap.json` lists
   `@wolsok/loading-wave/core` once, `check-lazy-shaders` passes.
-- A plain HTML page with an import map onto the built core bundle, opened
-  in Playwright's Chromium: canvas present, no `@angular` request.
+- Bundle the built package's `./core` export into one file with esbuild
+  (the README's command); a plain HTML page maps it in an import map and
+  opens in Playwright's Chromium: canvas present, no `@angular` request.
+  The package's own modules carry extensionless relative imports, so the
+  page cannot map them directly.

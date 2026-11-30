@@ -33,8 +33,12 @@ Angular and later with it loads the core once.
    package of its own: it ships in the same package and release, needs no
    first manual publish or new trusted publisher (open question 4), and
    stays inside the one Nx project with the `published` tag (#3300).
-   Its bundle imports nothing at all; it works with any bundler and in a
-   plain `<script type="module">` through an import map or a CDN's URL.
+   Its modules import nothing outside the entry; it works with any
+   bundler. The published modules (`esm2022/core/`, from
+   `ng-packagr-lite`) import each other by relative paths without a file
+   extension, which a browser does not resolve, so a page without a
+   bundler first bundles the entry into one file (the README's esbuild
+   command) and maps that file in an import map.
 2. **API: one function, `startLoadingWave(host, options?, hooks?)`**,
    returning a `LoadingWaveHandle`:
    - starts the wave on `host` at once (loading), with `options` resolved
@@ -114,8 +118,10 @@ Angular and later with it loads the core once.
 ## Acceptance
 
 1. `@wolsok/loading-wave/core` shows the wave in a page without Angular: a
-   plain HTML page that imports the built core bundle through an import map
-   gets the canvas behind its element, and the browser loads no
+   plain HTML page gets the canvas behind its element when it imports a
+   single file bundled from the built package's `./core` export (esbuild,
+   as the README says) through an import map; that file imports
+   nothing, and the browser loads no
    `@angular/*` module (checked by hand on the built package, noted in the
    PR). The core's specs cover `startLoadingWave` and its handle in jsdom.
 2. The Angular wrapper keeps working: every existing spec of the directive,
