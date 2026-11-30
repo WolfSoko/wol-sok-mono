@@ -13,7 +13,7 @@ import { rgba, WEAPON_COLORS } from '@wolsok/feat-bacteria-rendering';
 import { WeaponStats } from '../colony-stats';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import { weaponKeys } from '../menu/evolution-look';
+import { weaponKeys } from '../colony-colors/evolution-look';
 import { weaponOf } from '@wolsok/feat-shared-bacteria-engine';
 
 /** The weapon button in CSS pixels; its recharge ring runs just outside it. */
