@@ -53,6 +53,9 @@ const UNFINISHED: ReadonlySet<FilmEnding> = new Set(['failed', 'closed']);
  * The film on the stage's screen ({@link FilmScreen}): a `<video>` over
  * the whole stage, above everything else on it, with the way to skip it.
  *
+ * - A film that names a moment for its title
+ *   ({@link FilmShowing.titleFromMs}, the intro) shows the game's name on
+ *   the right of its picture from then on.
  * - It plays with sound wherever the browser lets it. Before the page's
  *   first gesture a browser tab refuses that (an installed app does not):
  *   the film then plays without its sound rather than not at all.
@@ -95,6 +98,11 @@ export class FilmPlayerComponent {
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   /** True once the browser refused the sound of the film on the screen. */
   private readonly soundRefused = signal(false);
+  /**
+   * True once the film on the screen has played to the moment its title
+   * shows ({@link FilmShowing.titleFromMs}).
+   */
+  protected readonly titleShown = signal(false);
   /** The film on the screen and the picture it plays in. */
   private playing: { film: FilmShowing; video: HTMLVideoElement } | null = null;
   private pauseCheck: ReturnType<typeof setTimeout> | null = null;
@@ -200,6 +208,20 @@ export class FilmPlayerComponent {
   }
 
   /**
+   * The picture's clock moved: the film's title shows once it reaches the
+   * title's moment. Read off the picture, not a timer, so a film that
+   * started late or stalled shows it on the same frame.
+   */
+  protected timeUpdate(film: FilmShowing, video: HTMLVideoElement): void {
+    if (
+      film.titleFromMs !== null &&
+      video.currentTime * MS_PER_SECOND >= film.titleFromMs
+    ) {
+      this.titleShown.set(true);
+    }
+  }
+
+  /**
    * The picture was paused. Nothing to do at the film's end, as it leaves
    * the screen or while the page is hidden; any other pause is not the
    * film's own, and ends it unless the page turns out to be hidden.
@@ -245,6 +267,9 @@ export class FilmPlayerComponent {
       // Its sound must not play on while the picture fades.
       left?.video.pause();
       return;
+    }
+    if (this.playing?.film !== film) {
+      this.titleShown.set(false);
     }
     this.playing = { film, video };
     this.soundRefused.set(false);

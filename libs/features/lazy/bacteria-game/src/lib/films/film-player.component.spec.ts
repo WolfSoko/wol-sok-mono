@@ -103,6 +103,71 @@ describe('FilmPlayerComponent', () => {
     expect(host.querySelector('.caption')).toBeNull();
   });
 
+  describe('the game’s name over the intro', () => {
+    /** The picture's clock reaches `seconds`, as the browser reports it. */
+    async function playedTo(
+      video: HTMLVideoElement,
+      seconds: number
+    ): Promise<void> {
+      Object.defineProperty(video, 'currentTime', {
+        value: seconds,
+        configurable: true,
+      });
+      video.dispatchEvent(new Event('timeupdate'));
+      await fixture.whenStable();
+    }
+
+    function title(): HTMLElement | null {
+      return host.querySelector<HTMLElement>('.film-title');
+    }
+
+    it('is laid out with the picture but hidden until the dish has settled', async () => {
+      const video = await show('intro');
+
+      expect(title()?.classList).not.toContain('shown');
+      await playedTo(video, 2.9);
+
+      expect(title()?.classList).not.toContain('shown');
+    });
+
+    it('shows once the picture’s own clock reaches its moment, and stays', async () => {
+      const video = await show('intro');
+
+      await playedTo(video, 3);
+      expect(title()?.classList).toContain('shown');
+      await playedTo(video, 4.5);
+
+      expect(title()?.classList).toContain('shown');
+    });
+
+    it('reads “Bacteria Wars” and is not read out: the film’s dialog has its name', async () => {
+      await show('intro');
+
+      expect(title()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Bacteria Wars'
+      );
+      expect(title()?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('starts hidden again for the next film', async () => {
+      await playedTo(await show('intro'), 4);
+      screen.close();
+      await fixture.whenStable();
+
+      await show('intro');
+
+      expect(title()?.classList).not.toContain('shown');
+    });
+
+    it('is over no other film', async () => {
+      const video = await show('tutorial');
+
+      await playedTo(video, 4);
+
+      expect(title()).toBeNull();
+    });
+  });
+
   describe('the focus', () => {
     let layout: jest.SpyInstance;
 

@@ -1,3 +1,10 @@
+// The films' frame: 1280x720.
+$film-aspect: calc(16 / 9);
+// The game's name as the loading screen and the main menu write it.
+$title-face: 'Bricolage Grotesque', 'Roboto', sans-serif;
+$title-colour: #e8eef5;
+$title-war-colour: #ff7a2e;
+
 // Out of the stage's grid: the film covers the stage itself.
 :host {
   display: contents;
@@ -17,6 +24,8 @@
 
 .film {
   display: grid;
+  // The title is placed and sized against the picture inside it.
+  container-type: size;
   background: #000;
   cursor: pointer;
 
@@ -29,7 +38,8 @@
 }
 
 .picture,
-.caption {
+.caption,
+.frame {
   grid-area: 1 / 1;
   min-width: 0;
   min-height: 0;
@@ -41,6 +51,46 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+// The box the picture fills (`object-fit: contain`): the whole width on
+// a wide stage, the whole height on a tall one.
+.frame {
+  position: relative;
+  place-self: center;
+  width: min(100cqw, 100cqh * $film-aspect);
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+}
+
+// In the right half of the picture, which the intro leaves dark once its
+// dish has settled in the left third.
+.film-title {
+  position: absolute;
+  top: 50%;
+  left: 48%;
+  right: 4%;
+  margin: 0;
+  transform: translateY(-50%);
+  font-family: $title-face;
+  font-weight: 800;
+  font-size: calc(min(100cqw, 100cqh * $film-aspect) * 0.1);
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  text-align: center;
+  color: $title-colour;
+  text-shadow: 0 0 0.4em rgb(0 0 0 / 60%);
+  opacity: 0;
+  transition: opacity 600ms ease-out;
+
+  &.shown {
+    opacity: 1;
+  }
+}
+
+.war {
+  display: block;
+  color: $title-war-colour;
 }
 
 .caption {
@@ -81,5 +131,9 @@
 @media (prefers-reduced-motion: reduce) {
   .film.leaving {
     animation: none;
+  }
+
+  .film-title {
+    transition: none;
   }
 }

@@ -22,7 +22,17 @@
       (pause)="paused(film, video)"
       (ended)="films.finish(film, 'watched')"
       (error)="films.finish(film, 'failed')"
+      (timeupdate)="timeUpdate(film, video)"
     ></video>
+    @if (film.titleFromMs !== null) {
+      <!-- The picture's frame, so the name sits on the picture, not its bars. -->
+      <div class="frame">
+        <!-- The game's name, not a text to translate; the dialog says what plays. -->
+        <p class="film-title" aria-hidden="true" [class.shown]="titleShown()">
+          Bacteria <span class="war">Wars</span>
+        </p>
+      </div>
+    }
     @if (film.captioned) {
       <p class="caption">{{ film.about | t }}</p>
     }
