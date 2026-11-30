@@ -88,7 +88,7 @@ import {
   STEP_LABELS,
   stepsOf,
 } from './play-modes';
-import { ScreenHeaderComponent } from './screen-header.component';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 import type { RankedKind, RankedOffer } from '../ranked/ranked.service';
 
 /**
