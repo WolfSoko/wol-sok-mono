@@ -248,6 +248,55 @@
       }
     },
     {
+      "files": ["libs/public/ws-loading-wave/core/src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@angular/*",
+                  "@wolsok/*",
+                  "**/src/angular/**",
+                  "**/shaders/src/**"
+                ],
+                "message": "@wolsok/loading-wave/core runs without Angular (#3314): it imports no framework and no other entry of the package."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "libs/public/ws-loading-wave/src/**",
+        "libs/public/ws-loading-wave/shaders/src/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/core/src", "**/core/src/**"],
+                "message": "Import the core through '@wolsok/loading-wave/core', never by a relative path: the packaged entry would carry a second copy of it (#3314)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "libs/public/ws-loading-wave/src/**/*.spec.ts",
+        "libs/public/ws-loading-wave/shaders/src/**/*.spec.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
       "files": ["libs/utils/version/**"],
       "rules": {
         "wolsok/no-version-json-read": "off"
