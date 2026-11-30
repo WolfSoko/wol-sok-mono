@@ -1,14 +1,22 @@
 // Keeps the release from deploying apps whose deploy task reads none of the
 // changed files (#2888): Nx counts every target's inputs as affecting, so a
 // lint-only root config (`.oxlintrc.json`, `eslint.config.mjs`) made every
-// app affected.
+// app affected, and so did a change to the root `.gitignore` (#3321).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
+  gitignoreChanges,
   isVersionBumpOnly,
   keepsNxVerdict,
   nxJson,
@@ -19,7 +27,8 @@ import {
 } from './release-affected.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const SCRIPT = join(import.meta.dirname, 'release-affected.mjs');
+const SCRIPT_PATH = 'tools/ci/release-affected.mjs';
+const SCRIPT = join(ROOT, SCRIPT_PATH);
 
 const INPUTS = {
   pacetrainer: ['apps/pacetrainer/src/main.ts', 'firebase.pacetrainer.json'],
@@ -340,6 +349,50 @@ void describe('tsconfigBaseChanges', () => {
   });
 });
 
+void describe('gitignoreChanges', () => {
+  const NOTHING = { changedFiles: [], deletedFiles: [] };
+
+  void it('counts nothing when the ignored files stay the same', () => {
+    assert.deepEqual(gitignoreChanges([], []), NOTHING);
+    assert.deepEqual(
+      gitignoreChanges(['.cursor/rules/a.mdc'], ['.cursor/rules/a.mdc']),
+      NOTHING
+    );
+  });
+
+  // At the head, where Nx reads the inputs, a newly ignored file is gone from
+  // every input set, as a deleted file is.
+  void it('counts a newly ignored file as deleted', () => {
+    assert.deepEqual(
+      gitignoreChanges(
+        ['.cursor/rules/a.mdc'],
+        ['.cursor/rules/a.mdc', 'libs/a/README.md']
+      ),
+      { changedFiles: [], deletedFiles: ['libs/a/README.md'] }
+    );
+  });
+
+  void it('counts a file no longer ignored as changed', () => {
+    assert.deepEqual(gitignoreChanges(['libs/b/LICENSE'], []), {
+      changedFiles: ['libs/b/LICENSE'],
+      deletedFiles: [],
+    });
+  });
+
+  void it('lists each file once, sorted', () => {
+    assert.deepEqual(
+      gitignoreChanges(
+        ['libs/b/x.md', 'libs/a/x.md', 'libs/b/x.md'],
+        ['libs/d/y.md', 'libs/c/y.md', 'libs/d/y.md']
+      ),
+      {
+        changedFiles: ['libs/a/x.md', 'libs/b/x.md'],
+        deletedFiles: ['libs/c/y.md', 'libs/d/y.md'],
+      }
+    );
+  });
+});
+
 void describe('keepsNxVerdict', () => {
   void it('holds for the npm files, nx.json and the root tsconfigs', () => {
     for (const file of [
@@ -384,13 +437,92 @@ void describe('isVersionBumpOnly', () => {
 });
 
 function runScript(...args) {
-  return execFileSync('node', [SCRIPT, ...args], {
-    cwd: ROOT,
+  return runScriptIn(ROOT, ...args);
+}
+
+function runScriptIn(root, ...args) {
+  return execFileSync('node', [join(root, SCRIPT_PATH), ...args], {
+    cwd: root,
     encoding: 'utf8',
+    // No Nx daemon outlives a throwaway worktree.
+    env: { ...process.env, NX_DAEMON: 'false' },
     stdio: ['ignore', 'pipe', 'ignore'],
   })
     .split('\n')
     .filter((line) => line !== '');
+}
+
+function git(args, input) {
+  return execFileSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    input,
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: 'release-affected test',
+      GIT_AUTHOR_EMAIL: 'release-affected@localhost',
+      GIT_COMMITTER_NAME: 'release-affected test',
+      GIT_COMMITTER_EMAIL: 'release-affected@localhost',
+      // A worktree needs the paths only: never fetch Git LFS content.
+      GIT_LFS_SKIP_SMUDGE: '1',
+    },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+}
+
+/**
+ * A commit on top of HEAD whose tree differs only in the root `.gitignore`,
+ * which gains `pattern`: written to the object store, never checked out.
+ */
+function commitAddingToGitignore(pattern) {
+  const gitignore = `${git(['show', 'HEAD:.gitignore'])}${pattern}\n`;
+  const blob = git(['hash-object', '-w', '--stdin'], gitignore).trim();
+  const entries = git(['ls-tree', 'HEAD']);
+  const changed = entries.replace(
+    /^(100644 blob )[0-9a-f]+(\t\.gitignore)$/m,
+    `$1${blob}$2`
+  );
+  assert.notEqual(changed, entries, 'HEAD has no root .gitignore to change');
+  const tree = git(['mktree'], changed).trim();
+  return git([
+    'commit-tree',
+    '--no-gpg-sign',
+    tree,
+    '-p',
+    'HEAD',
+    '-m',
+    'test: change the root .gitignore only',
+  ]).trim();
+}
+
+/**
+ * Hands `run` the script on `HEAD..commit`, run in a worktree of the commit:
+ * CI reads the inputs at the head, where Nx leaves out what it ignores. The
+ * worktree borrows the checkout's `node_modules` and runs the script under
+ * test.
+ */
+function atCommit(commit, run) {
+  const worktree = mkdtempSync(join(tmpdir(), 'release-affected-head-'));
+  try {
+    git(['worktree', 'add', '--detach', worktree, commit]);
+    symlinkSync(join(ROOT, 'node_modules'), join(worktree, 'node_modules'));
+    copyFileSync(SCRIPT, join(worktree, SCRIPT_PATH));
+    return run((...args) =>
+      runScriptIn(worktree, `--base=${commit}~1`, `--head=${commit}`, ...args)
+    );
+  } finally {
+    removeWorktree(worktree);
+  }
+}
+
+/** Removes a test worktree; prunes Git's record of it where that fails. */
+function removeWorktree(worktree) {
+  try {
+    git(['worktree', 'remove', '--force', worktree]);
+  } catch {
+    rmSync(worktree, { recursive: true, force: true });
+    git(['worktree', 'prune']);
+  }
 }
 
 async function taskInputFiles(task) {
@@ -454,6 +586,27 @@ void describe('release-affected on the workspace', () => {
         assert.ok(inputs.includes(file), `${task} misses ${file}`);
       }
     }
+  });
+
+  // See `gitignoreChanges` (#3321).
+  void it('deploys and publishes nothing for a .gitignore pattern ignoring no tracked file', () => {
+    atCommit(commitAddingToGitignore('graphify-out/'), (runAtHead) => {
+      assert.deepEqual(runAtHead('--target=deploy'), []);
+      assert.deepEqual(
+        runAtHead('--target=build', '--projects=tag:published'),
+        []
+      );
+    });
+  });
+
+  void it('publishes the package whose files a .gitignore change ignores', () => {
+    const head = commitAddingToGitignore('/libs/public/spa-cdk-stack/*.md');
+    atCommit(head, (runAtHead) => {
+      assert.deepEqual(
+        runAtHead('--target=build', '--projects=tag:published'),
+        ['spa-cdk-stack']
+      );
+    });
   });
 
   void it('deploys an app whose root Firebase config changed', () => {
