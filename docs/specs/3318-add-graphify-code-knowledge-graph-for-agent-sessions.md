@@ -15,9 +15,9 @@ Claude Code sessions in this repo use [graphify](https://github.com/Graphify-Lab
 
 ## Decisions
 
-1. **Vendor the skill byte for byte from pushup-stats-service**, not from a fresh `graphify install --project`: that copy is graphifyy 0.9.65 with the local shell-injection hardening (every dynamic value through `GRAPHIFY_*` env vars set via quoted heredoc, the Neo4j password from `NEO4J_PASSWORD`, the directed BFS fallback following predecessors). A fresh install would bring back the unpatched upstream templates.
+1. **Vendor the skill byte for byte from pushup-stats-service**, not from a fresh `graphify install --project`: that copy is graphifyy 0.9.65 with the local shell-injection hardening (paths, questions, answers and labels of its main templates through `GRAPHIFY_*` env vars set via quoted heredoc, the Neo4j password from `NEO4J_PASSWORD`, the directed BFS fallback following predecessors). A fresh install would bring back the unpatched upstream templates.
 2. **Hooks guarded with `command -v graphify >/dev/null 2>&1 && graphify hook-guard … || true`**, `timeout: 10`, matcher `Bash|Grep` → `hook-guard search`, `Read|Glob` → `hook-guard read`. They join the existing `hooks` object next to `SessionStart`; nothing else in `.claude/settings.json` changes. Without the CLI each hook exits 0 with no output.
-3. **`## graphify` section at the end of `CLAUDE.md`**, where `graphify claude install` appends it, so a later re-run rewrites it in place instead of adding a second copy. Same rules as pushup-stats-service, with the link to `docs/graphify.md`.
+3. **`## graphify` section at the end of `CLAUDE.md`**, where `graphify claude install` appends it, so a later re-run rewrites it in place instead of adding a second copy. Same rules as pushup-stats-service, adapted: they apply only where the CLI is installed, cloud sessions never install it or build a graph on their own, the query example uses single quotes, and the install hint lives in `docs/graphify.md` with the version pinned to the skill's (0.9.65).
 4. **`docs/graphify.md`** adapted from pushup-stats-service: setup, what is committed, usage with examples from this repo, the upgrade trap (re-running the installers drops the `command -v` guard and the hardening; both must be restored). No size or timing numbers that were measured on the other repo.
 5. **`.gitignore`**: `graphify-out/` and `*.graphify-bak`.
 6. **oxfmt**: the vendored skill files are formatted like every other Markdown file in the repo (`nx format:write`); formatting changes no instruction in them. If oxfmt would change their content meaningfully, they go into `.oxfmtrc.json`'s `ignorePatterns` instead.
@@ -27,7 +27,7 @@ Claude Code sessions in this repo use [graphify](https://github.com/Graphify-Lab
 - A1. With the CLI installed, `graphify update .` builds `graphify-out/` locally and the hooks call `graphify hook-guard search` / `read`.
 - A2. Without the CLI, every hook exits 0 silently (no stdout, no stderr) and sessions work as before.
 - A3. `graphify-out/` (and `*.graphify-bak`) is ignored by git.
-- A4. The vendored skill keeps the hardening: no `$(…)` or `'…'` interpolation of user values; `GRAPHIFY_*` env vars and `NEO4J_PASSWORD` in place; byte-identical to the pushup-stats-service copy apart from formatting.
+- A4. The vendored skill keeps the hardening of pushup-stats-service: `GRAPHIFY_*` env vars and `NEO4J_PASSWORD` in place, byte-identical to that copy. The places that copy still leaves unhardened are named in `docs/graphify.md` and go to a follow-up for both repos, so the copies stay identical.
 - A5. CI is unchanged and green.
 
 ## Open questions

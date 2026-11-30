@@ -7,8 +7,8 @@ The setup mirrors the one in pushup-stats-service (its PR #779), added here by [
 ## Setup
 
 ```bash
-uv tool install graphifyy     # or: pipx install graphifyy
-graphify update .             # build graphify-out/ for the whole monorepo
+uv tool install graphifyy==0.9.65   # or: pipx install graphifyy==0.9.65 (the vendored skill's version)
+graphify update .                    # build graphify-out/ for the whole monorepo
 ```
 
 `graphify-out/` is **gitignored** (machine-generated). Every clone builds its own graph; a fresh clone has none until `graphify update .` runs. CI and the cloud sessions' setup (`tools/claude-cloud/`) do not install the CLI.
@@ -41,10 +41,12 @@ graphify update .                                                 # after code c
 ## Upgrading
 
 ```bash
-uv tool upgrade graphifyy
+uv tool install --force graphifyy==<new version>
 graphify install --project && graphify claude install --project
 ```
 
 Re-running the installers rewrites the skill, the `## graphify` section in `CLAUDE.md` and the hooks in place; review the diff before committing.
 
-**The vendored skill is locally hardened — an upgrade must keep that.** Upstream templates paste paths, questions, answers and graph labels straight into shell/Python source (command injection via `$(...)` or a stray `'`, and labels can come from cloned third-party repos). Our copy routes every dynamic value through `GRAPHIFY_*` environment variables set via quoted heredoc (see "Safe substitution" at the top of `SKILL.md`), reads the Neo4j password from `NEO4J_PASSWORD` instead of argv, and lets the directed BFS fallback in `references/query.md` follow predecessors too. After an upgrade, re-apply those changes on top of the new upstream files (`git diff` against the previous skill commit shows them), and put the `command -v graphify … || true` guard back on both hooks.
+**The vendored skill is locally hardened — an upgrade must keep that.** Upstream templates paste paths, questions, answers and graph labels straight into shell/Python source (command injection via `$(...)` or a stray `'`, and labels can come from cloned third-party repos). Our copy routes paths, questions, answers and node labels in its main templates through `GRAPHIFY_*` environment variables set via quoted heredoc (see "Safe substitution" at the top of `SKILL.md`), reads the Neo4j password from `NEO4J_PASSWORD` instead of argv, and lets the directed BFS fallback in `references/query.md` follow predecessors too. After an upgrade, re-apply those changes on top of the new upstream files (`git diff` against the previous skill commit shows them), put the `command -v graphify … || true` guard back on both hooks, bump the pinned version above and `.graphify_version`, and restore the conditions in the `## graphify` section of `CLAUDE.md`.
+
+**The hardening is not complete yet.** Some places still paste values into commands: the fast path's `graphify query "<question>"`, the community labels inside `python -c "…"`, `--whisper-model`, `graphify clone <url> --branch`, `--obsidian-dir`, the Neo4j/FalkorDB push URI and user, `--correction` and `--budget`. The copy stays byte-identical with pushup-stats-service until both are hardened together; until then, pass such values only from sources you trust.
