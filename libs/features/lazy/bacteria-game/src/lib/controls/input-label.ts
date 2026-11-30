@@ -1,0 +1,91 @@
+import type { TranslationKey } from '../i18n/game-texts';
+import type { ControlInput } from './control-bindings';
+
+/** How a binding's input is shown: a literal text, or a text to translate. */
+export type InputLabel =
+  | { readonly text: string }
+  | { readonly key: TranslationKey };
+
+/**
+ * What the keyboard's layout puts on a key, by `KeyboardEvent.code` - the
+ * map `navigator.keyboard.getLayoutMap()` answers where the browser has it.
+ */
+export type KeyboardLayout = ReadonlyMap<string, string>;
+
+/** The inputs whose name is a word of the active language. */
+const NAMED_INPUTS = [
+  'Space',
+  'Enter',
+  'ShiftLeft',
+  'ShiftRight',
+  'ControlLeft',
+  'ControlRight',
+  'AltLeft',
+  'AltRight',
+  'MetaLeft',
+  'MetaRight',
+  'Backspace',
+  'CapsLock',
+  'Mouse1',
+  'Mouse2',
+  'Mouse3',
+  'Mouse4',
+] as const;
+type NamedInput = (typeof NAMED_INPUTS)[number];
+
+const ARROWS: Readonly<Record<string, string>> = {
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+};
+
+const NUMPAD_SIGNS: Readonly<Record<string, string>> = {
+  Add: '+',
+  Subtract: '-',
+  Multiply: '*',
+  Divide: '/',
+  Decimal: '.',
+  Enter: '↵',
+};
+
+/**
+ * The label of an input: what the layout prints on a key where it is known
+ * ("Z" for `KeyW` on AZERTY), else the key of a US layout, an arrow, "Num 8",
+ * or the translated name of a special key or mouse button. An input none of
+ * these knows shows its code.
+ */
+export function inputLabel(
+  input: ControlInput,
+  layout?: KeyboardLayout
+): InputLabel {
+  if (isNamedInput(input)) {
+    return { key: `controls.keys.${input}` };
+  }
+  const arrow = ARROWS[input];
+  if (arrow !== undefined) {
+    return { text: arrow };
+  }
+  const printed = layout?.get(input);
+  if (printed !== undefined && printed.trim() !== '') {
+    return { text: printed.toUpperCase() };
+  }
+  return { text: fallbackText(input) };
+}
+
+function isNamedInput(input: ControlInput): input is NamedInput {
+  return (NAMED_INPUTS as readonly string[]).includes(input);
+}
+
+/** The label of a key from its code alone, as a US layout prints it. */
+function fallbackText(code: ControlInput): string {
+  const letterOrDigit = /^(?:Key|Digit)(.)$/.exec(code);
+  if (letterOrDigit) {
+    return letterOrDigit[1];
+  }
+  const numpad = /^Numpad(.+)$/.exec(code);
+  if (numpad) {
+    return `Num ${NUMPAD_SIGNS[numpad[1]] ?? numpad[1]}`;
+  }
+  return code;
+}
