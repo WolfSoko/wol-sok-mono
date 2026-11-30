@@ -39,10 +39,16 @@ export class IntroFilm {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly onSite = onGameSite();
+  /**
+   * The opening under way: the film, or the logo page after it, still
+   * holds the loading screen.
+   */
+  private underWay: Promise<void> | null = null;
 
   /**
    * The game opens: takes the site's loading screen away, and plays the
-   * film where it is due. Resolves once the menu shows.
+   * film where it is due. Resolves once the menu shows; asked again before
+   * that, it answers with the same opening.
    *
    * - Without a film the loading screen goes at once.
    * - With one it fades out once the film's player is rendered over the
@@ -60,7 +66,24 @@ export class IntroFilm {
    * {@link INTRO_START_TIMEOUT_MS} at most; one that is over before the
    * stage rendered it turns the loading screen into the logo page at once.
    */
-  public async opening(): Promise<void> {
+  public opening(): Promise<void> {
+    // The game opens again while the intro or its logo page still shows -
+    // the cloud's player came after the menu had shown - and must not take
+    // the loading screen from them.
+    this.underWay ??= this.open().finally(() => (this.underWay = null));
+    return this.underWay;
+  }
+
+  /**
+   * The game takes the screen - a match that started by itself, the Escape
+   * the browser took to leave its fullscreen: the logo page after the
+   * intro goes at once, and the opening is over. Tells whether one showed.
+   */
+  public giveWay(): boolean {
+    return endLogoPage();
+  }
+
+  private async open(): Promise<void> {
     const due = this.due();
     this.session.introOffered = true;
     if (!due) {
@@ -80,15 +103,6 @@ export class IntroFilm {
       return;
     }
     await showLogoPage(this.document);
-  }
-
-  /**
-   * The game takes the screen - a match that started by itself, the Escape
-   * the browser took to leave its fullscreen: the logo page after the
-   * intro goes at once, and the opening is over. Tells whether one showed.
-   */
-  public giveWay(): boolean {
-    return endLogoPage();
   }
 
   /**

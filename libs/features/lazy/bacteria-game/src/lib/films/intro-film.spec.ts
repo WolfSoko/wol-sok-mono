@@ -180,6 +180,27 @@ describe('IntroFilm', () => {
     expect(screen.showing()).toBeNull();
   });
 
+  it('leaves the handover to the opening under way when the game opens again: the cloud’s player came after the menu showed', async () => {
+    stage();
+    const over = await open();
+    TestBed.tick();
+    await settle();
+
+    const again = await open();
+
+    expect(document.getElementById(SPLASH_ID)).toBe(splash);
+    expect(screen.showing()?.id).toBe('intro');
+    expect(again()).toBe(false);
+
+    screen.finish(film(), 'watched');
+    await settle();
+
+    expect(logoPageShown()).toBe(true);
+    await logoPageHeld();
+    expect(over()).toBe(true);
+    expect(again()).toBe(true);
+  });
+
   it('goes straight on when the stage goes during the film', async () => {
     stage();
     const over = await open();

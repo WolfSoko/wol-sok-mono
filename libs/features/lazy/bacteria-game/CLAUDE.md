@@ -726,8 +726,10 @@ play each other.
   moment the film leaves.
 - When each plays is a service of its own: `IntroFilm` (the game's own
   site only, once per page visit, setting `introFilm`; the stage calls
-  `opening()` once the profile is known, and it owns the loading screen
-  from then on (`splash.ts`): without a film it goes at once; with one it
+  `opening()` whenever the profile gate opens - again when the cloud's
+  player comes after the menu showed, when a call while one is under way
+  gets the same opening, so it never takes the loading screen from the
+  intro - and it owns the loading screen from then on (`splash.ts`): without a film it goes at once; with one it
   fades out (`hideSplash`, kept in the page) once the player is rendered
   over the menu, over the film's poster, its first frame, and after a
   `watched`, `skipped` or `failed` film it comes back as the logo page
