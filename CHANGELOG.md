@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.198.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.198.0...v74.198.1) (2026-11-30)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** move play modes, the daily card and the evolution look out of menu/ ([#3312](https://github.com/WolfSoko/wol-sok-mono/issues/3312)) ([2c4e76b](https://github.com/WolfSoko/wol-sok-mono/commit/2c4e76b57f99c59693d33cd9835559aedd4b281f)), references [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301)
+
 ## [74.198.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.197.0...v74.198.0) (2026-11-30)
 
 ### Features
