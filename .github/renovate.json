@@ -20,6 +20,13 @@
       "enabled": false
     },
     {
+      "description": "Cloud Functions 1st gen runs only nodejs22, and the functions' auth delete triggers are 1st gen, so their engine stays on 22 (#3286)",
+      "matchFileNames": ["apps/bacteria-wars-functions/package.json"],
+      "matchDepTypes": ["engines"],
+      "matchPackageNames": ["node"],
+      "enabled": false
+    },
+    {
       "description": "22.0.0-rc.1 imports rxjs/internal/scheduler/* by deep path, which the federation import map does not carry, so the shell fails to bootstrap (#3155)",
       "matchPackageNames": ["@angular/fire"],
       "allowedVersions": "!/^22\\.0\\.0-rc\\.1$/"

@@ -3,9 +3,27 @@ import { join } from 'node:path';
 
 const read = (path: string) =>
   JSON.parse(readFileSync(join(__dirname, path), 'utf8')) as {
+    engines?: Record<string, string>;
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   };
+
+/**
+ * The only Node runtime Cloud Functions 1st gen offers. Firebase deploys the
+ * whole codebase on the runtime of `engines.node`, and the `auth.user()`
+ * create and delete triggers in `main.ts` are 1st-gen functions (2nd gen has
+ * neither), so Google refuses every newer one (`Runtime "nodejs26" is not
+ * supported on GCF Gen1`, #3286).
+ */
+const FIRST_GEN_NODE_RUNTIME = '22';
+
+describe('the deployed runtime', () => {
+  it('is the Node version 1st-gen functions run on', () => {
+    expect(read('../package.json').engines?.['node']).toBe(
+      FIRST_GEN_NODE_RUNTIME
+    );
+  });
+});
 
 describe('the deployed package.json', () => {
   // Cloud Build installs these for the deploy (`npm install --omit dev`):

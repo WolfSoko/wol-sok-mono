@@ -14,7 +14,7 @@ import { RankBadgeComponent } from '../rank/rank-badge.component';
 import { RankStandingComponent } from '../rank/rank-standing.component';
 import { AvatarComponent } from '../social/avatar.component';
 import { SocialService } from '../social/social.service';
-import { AchievementCountComponent } from './achievement-count.component';
+import { AchievementCountComponent } from './kit/achievement-count.component';
 
 /** The picture's width in CSS pixels; `.dish` in the stylesheet fits it. */
 const PICTURE_SIZE = 96;

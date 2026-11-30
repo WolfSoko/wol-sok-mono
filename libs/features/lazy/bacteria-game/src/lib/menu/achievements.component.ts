@@ -18,9 +18,9 @@ import {
 } from '../i18n/game-texts';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import { AchievementCountComponent } from './achievement-count.component';
-import { AchievementIconComponent } from './achievement-icon.component';
-import { ScreenHeaderComponent } from './screen-header.component';
+import { AchievementCountComponent } from './kit/achievement-count.component';
+import { AchievementIconComponent } from './kit/achievement-icon.component';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 
 /**
  * Every achievement of the game, opened from the profile: the earned ones

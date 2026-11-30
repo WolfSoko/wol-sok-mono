@@ -67,28 +67,24 @@ import {
   winRuleOf,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { MedallionComponent } from '../medallion/medallion.component';
-import { geneKeys, weaponKeys } from './evolution-look';
+import { geneKeys, weaponKeys } from '../colony-colors/evolution-look';
 import { LevelMapComponent } from './level-map.component';
 import { MissionListComponent, MissionRow } from './mission-list.component';
 import { LevelPreviewComponent } from './level-preview.component';
 import { LevelPreviewService } from './level-preview.service';
 import { OnlineLobbyComponent } from './online-lobby.component';
 import { IDLE_LOBBY, OnlineLobby } from '../net/online-match.service';
+import type { DailyCard } from '../flow/daily-card';
+import { dailyNoteText, endlessNoteText, levelColors } from './menu-cards';
 import {
-  DailyCard,
-  dailyNoteText,
-  endlessNoteText,
-  levelColors,
-} from './menu-cards';
-import {
-  NewGameEntry,
-  NewGameStep,
+  type NewGameEntry,
+  type NewGameStep,
   PLAY_MODES,
-  PlayKind,
+  type PlayKind,
   STEP_LABELS,
   stepsOf,
-} from './play-modes';
-import { ScreenHeaderComponent } from './screen-header.component';
+} from '../flow/play-modes';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 import type { RankedKind, RankedOffer } from '../ranked/ranked.service';
 
 /**

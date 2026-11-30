@@ -26,7 +26,7 @@ const HOSTING_APPS = readdirSync(WORKSPACE)
 /** The public domain visitors load each Hosting app from. */
 const PUBLIC_URLS: Record<string, string> = {
   'bacteria-game-remote': 'https://bacteria-wars.wolsok.de/',
-  pacetrainer: 'https://pace-trainer.com/',
+  pacetrainer: 'https://pacetrainer.wolsok.de/',
   'rollapolla-analog': 'https://rollapolla.com/',
 };
 

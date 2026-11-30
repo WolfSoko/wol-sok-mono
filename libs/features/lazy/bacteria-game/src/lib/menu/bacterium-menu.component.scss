@@ -3,7 +3,7 @@
 // the parts laid over their lobes. Positions come from BACTERIUM_ANCHORS
 // through inline left/top, so the CSS only centres each part on its point.
 
-@use 'screen';
+@use 'kit/screen';
 
 :host {
   position: relative;

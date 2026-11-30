@@ -26,7 +26,7 @@ import { AdSlotComponent } from '../support/ads/ad-slot.component';
 import { GameAds } from '../support/ads/game-ads.service';
 import { GameSupport } from '../support/game-support.service';
 import { SupportCardComponent } from '../support/support-card.component';
-import { ScreenHeaderComponent } from './screen-header.component';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 
 const { agarDivideFactor, iceStayChance } = ZONE_EFFECTS;
 

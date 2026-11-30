@@ -1,0 +1,182 @@
+# Spec: group the game lib's flat `menu/` folder into one folder per screen with a shared `menu/kit` ([#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301))
+
+## Goal
+
+`libs/features/lazy/bacteria-game/src/lib/menu/` holds 71 source files of
+about a dozen screens side by side, plus the widgets they share. Give every
+screen a folder of its own, put what several screens share into `menu/kit/`,
+and move the non-UI helpers that other folders need out of `menu/`, so the
+folder's boundaries are visible and checked. Structure only: no behaviour,
+text, style or bundle change.
+
+## Non-goals
+
+- No change to what a screen does or shows, and no new lazy chunk per
+  screen (that needs the boundaries first, it is not part of this issue).
+- `storage/` stays where it is ([#3218](https://github.com/WolfSoko/wol-sok-mono/issues/3218) moves it, still `status:idea` with no
+  open PR, so the two do not rewrite the same imports at once).
+- No public API change: nothing in `menu/` is exported from the lib's
+  `index.ts` or an entry point.
+
+## Steps (one PR each, all "Part of #3301")
+
+The issue plans four steps, each its own PR (guideline G9). Step 1 was
+merged in [#3302](https://github.com/WolfSoko/wol-sok-mono/pull/3302) and
+deployed in 74.196.1; step 2 is specified below. After each deployed step
+but the last the issue goes back to `status:create-spec`, and the next
+end-to-end session starts the next step from this spec.
+
+1. **`menu/kit/`**: move `screen-header.component.{ts,scss,spec.ts}`,
+   `_screen.scss`, `dna-helix.component.ts`,
+   `achievement-icon.component.{ts,spec.ts}` and
+   `achievement-count.component.ts` into `menu/kit/`, and rewrite every
+   import, `@use` and comment that names them.
+2. **Helpers out of `menu/`**: `play-modes.ts` to `flow/play-modes.ts`,
+   the `DailyCard` type of `menu-cards.ts` to a file of its own,
+   `flow/daily-card.ts`; `evolution-look.ts` to
+   `colony-colors/evolution-look.ts`. `flow/` and `weapon-pad/` then import
+   no TypeScript from `menu/`, and `state/`, `net/` and `storage/` import
+   none already (see the step-2 decisions below).
+3. **One folder per screen group**: `menu/main/`, `menu/new-game/`,
+   `menu/colony/` (with `bacterium/` below it), `menu/online/`,
+   `menu/profile/`, `menu/friends/`, `menu/achievements/`,
+   `menu/settings/`, `menu/help/`.
+4. **The guard**: a spec (or an oxlint `no-restricted-imports` override)
+   that keeps the direction: screens import `menu/kit` and sibling domain
+   folders, never another screen folder; folders outside `menu/` import only
+   `menu/kit` and the screen components `bacteria-game.component.ts` mounts.
+
+## Decisions
+
+1. **The kit holds exactly the five widgets the issue names.** They are the
+   ones that more than one screen or a folder outside `menu/` uses today:
+   `ScreenHeaderComponent` (most screens, `boards/`, `replays/`),
+   `_screen.scss` (every screen's stylesheet and the stylesheets of the
+   stage, the HUD and the in-match widgets), `DnaHelixComponent`
+   (`dna-counter`, `my-colony`, `evolution`, `winner-info`),
+   `AchievementIconComponent` (`achievements`, `winner-info`) and
+   `AchievementCountComponent` (`achievements`, `profile-card`). Reason:
+   the issue's list; a widget only one screen uses moves with that screen in
+   step 3. The rule, not a count, decides membership in later steps.
+2. **`git mv`, not copy and delete**, so `git log --follow` keeps each
+   file's history.
+3. **`@use 'kit/screen'` keeps the namespace.** Sass names a module after
+   the last segment of its URL, so `@use 'kit/screen'` (and
+   `'../menu/kit/screen'`, `'menu/kit/screen'`) still exposes it as
+   `screen.`; no rule body changes. Inline `styles` that `@use 'screen'`
+   resolve against their component's file, as the stylesheets do:
+   `achievement-count` moves next to `_screen.scss` and keeps its line,
+   `dna-counter` stays and takes `kit/screen`.
+4. **Specs move with their files** and keep their relative imports; the
+   lib's `src/testing/` is untouched (it imports `menu/level-preview.service`,
+   which step 3 moves).
+5. **Comments and docs follow the move**: every comment that names
+   `menu/_screen.scss` (the lib's `bacteria-game.component.scss`,
+   `winner-info/winner.component.scss`, and the functions'
+   `site/layout.ts`) names `menu/kit/_screen.scss`. The root `CLAUDE.md`
+   names the icon component and its spec by file name only, so it stays.
+6. **Proof of "no bundle change"**: the production build of
+   `bacteria-game-remote` before and after the move gives the same script
+   sizes and the same CSS; the differences are only in hashes, minified
+   names, debugIds and map paths. Reason: the issue asks for unchanged
+   budgets, and a move is never byte-identical in this build: chunk hashes
+   and the Sentry debugIds follow the source maps, which name the moved
+   paths, and esbuild may give a local a different minified name. Equal
+   sizes per script (compared as a multiset, since the names carry the
+   hashes) and equal CSS show that no import order and no code changed.
+
+## Acceptance (step 1)
+
+1. `menu/kit/` holds the five widgets (with `screen-header`'s stylesheet and
+   the two specs); none of them is left at `menu/`'s top level.
+2. No source or config file under `apps/`, `libs/` or `tools/`, and no
+   `CLAUDE.md`, imports, `@use`s or names the old paths
+   (`menu/screen-header.component`, `menu/screen`, `menu/_screen.scss`,
+   `menu/dna-helix.component`, `menu/achievement-icon.component`,
+   `menu/achievement-count.component`, or `./`-relative forms of them from
+   inside `menu/`).
+3. `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
+   feat-lazy-bacteria-game` is green.
+4. `npx nx build bacteria-game-remote` is green within its budgets, with the
+   same script sizes and CSS as the build of `main` before the move,
+   differences only in hashes, minified names, debugIds and map paths
+   (Decision 6).
+
+## Decisions (step 2)
+
+7. **`play-modes.ts` moves whole, to `flow/play-modes.ts`.** It holds the
+   play kinds, the steps of a new game, which steps a kind goes through
+   (`stepsOf`) and who plays in it (`opponentOf`), which `flow/play-flow.ts`
+   and `flow/play-kind.ts` decide matches by; its table of names, blurbs
+   and icons (`PLAY_MODES`, `STEP_LABELS`) is the catalog of those same
+   kinds, imports nothing but `state/game.states` and the text keys, and
+   splitting it would leave two files that change together. Only
+   `new-game.component` and its spec import it from `menu/` after the move.
+   `git mv` keeps its history (Decision 2).
+8. **`DailyCard` gets a file of its own, `flow/daily-card.ts`.**
+   `PlayFlow.dailyCard` builds it, `new-game.component` shows it, and
+   `menu-cards.ts` formats its line (`dailyNoteText`). A file of its own
+   keeps `menu-cards.ts` and `new-game.component` from importing all of
+   `play-flow.ts` for a type, and gives `flow/` the
+   definition of what it produces. `dailyNoteText` and the level cards
+   stay in `menu-cards.ts`, which imports the type from `flow/`, the
+   direction the guard of step 4 allows (screens take domain folders).
+9. **`evolution-look.ts` moves to `colony-colors/evolution-look.ts`** as the
+   issue names: it reads only the engine (genes, weapons, `clamp`), the rendering
+   lib's `Rgb` and the text keys, and `weapon-pad/` takes `weaponKeys` from
+   it. Its users in `menu/` (`evolution`, `new-game`, `colony-preview`,
+   `evolution-fx` and the evolution spec) take `../colony-colors/…`. It has
+   no spec of its own; `evolution.component.spec.ts` covers `geneKeys` and
+   `weaponKeys` and keeps running.
+10. **Stylesheets stay out of step 2.** `weapon-pad.component.scss` still
+    `@use`s `../menu/kit/screen`, as do stylesheets in eight other folders
+    outside `menu/` (`boards/`, `boost-pad/`, `colony-colors/`, `guest/`,
+    `rank/`, `replays/`, `social/`, `winner-info/`) and three at the lib's
+    root (`_menu-banner.scss`, the stage's and the HUD's); that is styling, not
+    a TypeScript dependency, and step 1 left the tokens in `menu/kit` on
+    purpose. Whether they move to a lib-level stylesheet is the open
+    question below, decided in step 4's spec update before the guard is
+    written. Step 2's acceptance therefore counts TypeScript imports.
+11. **Docs follow the move**: the lib's `README.md` links
+    `menu/play-modes.ts` and gets `flow/play-modes.ts`.
+
+## Acceptance (step 2)
+
+1. `menu/` holds no `play-modes.ts` and no `evolution-look.ts`, and
+   `menu-cards.ts` no `DailyCard`; `flow/play-modes.ts`,
+   `flow/daily-card.ts` and `colony-colors/evolution-look.ts` hold them.
+2. No TypeScript file in `flow/`, `state/`, `net/`, `storage/` or
+   `weapon-pad/` imports from `menu/` (`grep -rn "/menu/"` over those
+   folders' `.ts` files is empty); the lib's `README.md` names the new path.
+3. `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
+   feat-lazy-bacteria-game` is green.
+4. `npx nx build bacteria-game-remote` is green within its budgets, with the
+   same script sizes and CSS as the build of `main` before the move,
+   differences only in hashes, minified names, debugIds and map paths
+   (Decision 6).
+
+## Acceptance (whole issue, from #3301)
+
+- `menu/` has no source file at its top level except an optional
+  `index.ts` (step 3).
+- No file in `flow/`, `state/`, `net/`, `storage/` or `weapon-pad/`
+  imports from `menu/` (step 2 for TypeScript; `weapon-pad`'s stylesheet
+  follows step 4's decision on where the tokens live).
+- No screen folder imports from another screen folder, checked by a spec or
+  lint override (step 4).
+- Lint, templates, tests, spec typecheck and the game's build green with
+  unchanged budgets (every step).
+
+## Open questions
+
+- Step 4: spec or oxlint override. A spec next to the folder (as the
+  engine's `perf-inputs.spec.ts` checks its inputs) needs no workspace
+  config, while an `.oxlintrc.json` override is an input of every lint.
+  Decided in step 4's spec update.
+- Where the shared tokens live. Besides the screens, the stage, the HUD and
+  the in-match widgets (`hud-bar`, `weapon-pad/`, `boost-pad/`,
+  `winner-info/` and others) `@use` `_screen.scss`, so after step 1 those
+  folders reach `menu/kit` for styling alone. Step 1 keeps the issue's
+  destination; step 4's spec update decides whether the tokens move to a
+  lib-level stylesheet (same `screen.` namespace, no CSS change) before
+  the guard fixes what may import `menu/kit`.
