@@ -194,6 +194,46 @@ describe('the loading screen', () => {
       expect(press('Enter').defaultPrevented).toBe(false);
     });
 
+    describe('while the browser shows the stage on the screen', () => {
+      let stage: HTMLElement;
+
+      beforeEach(() => {
+        stage = document.createElement('div');
+        document.body.append(stage);
+        Object.defineProperty(document, 'fullscreenElement', {
+          value: stage,
+          configurable: true,
+        });
+      });
+
+      afterEach(() => {
+        Reflect.deleteProperty(document, 'fullscreenElement');
+        stage.remove();
+      });
+
+      it('shows inside the stage: nothing outside it is seen above it', () => {
+        logoPage();
+
+        expect(splash.parentElement).toBe(stage);
+        expect(shown()).toBe(true);
+      });
+
+      it('is taken away from there all the same', () => {
+        logoPage();
+
+        jest.advanceTimersByTime(SPLASH_FADE_MS + LOGO_PAGE_HOLD_MS);
+        jest.advanceTimersByTime(SPLASH_FADE_MS);
+
+        expect(document.getElementById(SPLASH_ID)).toBeNull();
+      });
+    });
+
+    it('stays where it is while no stage is on the screen', () => {
+      logoPage();
+
+      expect(splash.parentElement).toBe(document.body);
+    });
+
     it('resolves at once without a loading screen', async () => {
       splash.remove();
 

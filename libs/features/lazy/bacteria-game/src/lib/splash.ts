@@ -1,3 +1,5 @@
+import { fullscreenElementOf } from './fullscreen';
+
 /** The id of the loading screen an app may put into its index.html. */
 export const SPLASH_ID = 'bacteria-game-splash';
 
@@ -49,7 +51,7 @@ export function hideSplash(doc: Document): void {
 
 /**
  * Brings the loading screen back as the logo page (round logo and title,
- * no loading bar), holds it for {@link LOGO_PAGE_HOLD_MS}, then fades it
+ * no loading bar), over the stage the browser shows fullscreen too, holds it for {@link LOGO_PAGE_HOLD_MS}, then fades it
  * out and takes it away. A tap, or Escape, Enter or Space, takes it away
  * at once, after {@link LOGO_PAGE_GUARD_MS}; those keys reach nothing else
  * while it shows - the menu behind it must not be pressed unseen - and
@@ -61,6 +63,7 @@ export function showLogoPage(doc: Document): Promise<void> {
   if (splash == null) {
     return Promise.resolve();
   }
+  overStage(doc, splash);
   splash.classList.add(LOGO_PAGE_CLASS);
   splash.classList.remove(SPLASH_HIDDEN_CLASS);
   return new Promise((resolve) => {
@@ -95,7 +98,9 @@ export function showLogoPage(doc: Document): Promise<void> {
       }
     }
 
-    function onTap(): void {
+    function onTap(event: Event): void {
+      // Over the stage the tap is the logo page's, not the stage's.
+      event.stopPropagation();
       if (!guarded) {
         leave();
       }
@@ -106,6 +111,21 @@ export function showLogoPage(doc: Document): Promise<void> {
     doc.addEventListener('keyup', onKeyUp, true);
     splash.addEventListener('click', onTap);
   });
+}
+
+/**
+ * Moves the loading screen into the element the browser shows on the
+ * screen, where there is one - the stage on a touch device: nothing
+ * outside it is seen above it. Its styles go by its id, so they follow it.
+ * It is laid out there before it fades in, or it would not fade.
+ */
+function overStage(doc: Document, splash: HTMLElement): void {
+  const host = fullscreenElementOf(doc);
+  if (host == null || splash.parentElement === host) {
+    return;
+  }
+  host.append(splash);
+  splash.getBoundingClientRect();
 }
 
 function isLeaveKey(event: KeyboardEvent): boolean {
