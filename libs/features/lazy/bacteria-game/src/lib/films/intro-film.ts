@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, inject, Injectable, Injector } from '@angular/core';
 import { GameSettingsService } from '../settings.service';
+import { dismissSplash, hideSplash, showLogoPage } from '../splash';
 import { onGameSite } from '../support/game-support';
 import { FilmScreen } from './film-screen';
 import { FilmSession } from './film-session';
@@ -8,7 +9,7 @@ import { FilmSession } from './film-session';
 /**
  * How long the intro may take to start, in ms: less than a film the player
  * asked for gets, since the menu waits finished behind the loading screen
- * meanwhile. On a line too slow for that the game opens without it.
+ * meanwhile. On a line too slow for that the logo page follows at once.
  */
 export const INTRO_START_TIMEOUT_MS = 3_000;
 
@@ -16,11 +17,14 @@ export const INTRO_START_TIMEOUT_MS = 3_000;
  * The logo film that opens the game, between the site's loading screen
  * and the main menu: on the game's own site (inside the showcase nobody
  * "starts the app"), once per visit of the page, while the device setting
- * `introFilm` is on and the system does not ask for less motion.
+ * `introFilm` is on and the system does not ask for less motion. After it
+ * the loading screen comes back as the logo page, which hands over to the
+ * menu.
  *
- * The stage asks for it once the menu may show ({@link opening}) and
- * takes its loading screen away after it. Provided by the stage component,
- * one per stage.
+ * The stage asks for it once the menu may show ({@link opening}), which
+ * takes the loading screen away. Provided by the stage component, one per
+ * stage. The intro played from "How to play" is not this: it goes straight
+ * to `FilmScreen` and ends where the player was.
  */
 @Injectable()
 export class IntroFilm {
@@ -32,32 +36,45 @@ export class IntroFilm {
   private readonly onSite = onGameSite();
 
   /**
-   * The game opens: plays the film where it is due, and resolves once the
-   * loading screen may go - at once without a film, else once the film's
-   * player is rendered over the menu. The loading screen then fades out
-   * over the film's poster - its first frame - and its first moments, so
-   * the menu never flashes up between the two.
+   * The game opens: takes the site's loading screen away, and plays the
+   * film where it is due. Resolves once the menu shows.
+   *
+   * - Without a film the loading screen goes at once.
+   * - With one it fades out once the film's player is rendered over the
+   *   menu, over the film's poster - its first frame - and its first
+   *   moments, so the menu never flashes up between the two; it stays in
+   *   the page. Once the film is over - watched, skipped or failed - it
+   *   comes back as the logo page ({@link showLogoPage}), which then
+   *   gives way to the menu. A film the game took away itself (`closed`:
+   *   a match took the screen, the stage went) goes straight on.
    *
    * It does not wait for word that the picture runs: that word needs the
    * page's thread, busy as the game starts, while the picture plays on
    * without it - behind the loading screen it would be heard and not
    * seen. A film that fails to start leaves its poster up for
-   * {@link INTRO_START_TIMEOUT_MS} at most, then the menu shows; one that
-   * is over before the stage rendered it lets the loading screen go too.
+   * {@link INTRO_START_TIMEOUT_MS} at most; one that is over before the
+   * stage rendered it turns the loading screen into the logo page at once.
    */
   public async opening(): Promise<void> {
     const due = this.due();
     this.session.introOffered = true;
     if (!due) {
+      dismissSplash(this.document);
       return;
     }
     // A tab opened in the background plays nothing: the film waits there,
     // under the loading screen, for the player to look.
     await visible(this.document);
-    const over = this.films.play('intro', {
+    const ending = this.films.play('intro', {
       startWithinMs: INTRO_START_TIMEOUT_MS,
     });
-    await Promise.race([over, rendered(this.injector)]);
+    await Promise.race([ending, rendered(this.injector)]);
+    hideSplash(this.document);
+    if ((await ending) === 'closed') {
+      dismissSplash(this.document);
+      return;
+    }
+    await showLogoPage(this.document);
   }
 
   /**

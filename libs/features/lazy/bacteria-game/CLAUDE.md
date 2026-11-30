@@ -712,16 +712,28 @@ play each other.
   after `FILM_PAUSE_GRACE_MS`. A film that ended as `failed` or `closed`
   stops loading its file once it has faded (`FILM_LEAVE_MS`, which the
   stylesheet takes from the component); one the player watched or skipped
-  loads on, so the browser's cache has it whole the next time. What only
+  loads on, so the browser's cache has it whole the next time. A film whose
+  catalog entry names `titleFromMs` (the intro, 3 s) shows the game's name
+  in the right half of its picture once the picture's own clock
+  (`currentTime`, on `timeupdate`) reaches it; the name is placed against
+  the picture's 16:9 frame inside the film's size container, not the
+  stage, so it never lands on the bars. What only
   moves to be looked at holds still under a film: the main menu's cell
   and the Evolution screen's preview take `covered` and draw a frame the
   moment the film leaves.
 - When each plays is a service of its own: `IntroFilm` (the game's own
   site only, once per page visit, setting `introFilm`; the stage calls
-  `opening()` once the profile is known and takes the loading screen away
-  when it resolves: at once without a film, else once the player is
-  rendered over the menu, so the screen fades out over the film's poster,
-  its first frame), `TutorialFilm` (once per device, `tutorialFilmSeen`;
+  `opening()` once the profile is known, and it owns the loading screen
+  from then on (`splash.ts`): without a film it goes at once; with one it
+  fades out (`hideSplash`, kept in the page) once the player is rendered
+  over the menu, over the film's poster, its first frame, and after a
+  `watched`, `skipped` or `failed` film it comes back as the logo page
+  (`showLogoPage`: class `logo-page`, no loading bar, held
+  `LOGO_PAGE_HOLD_MS`, a tap or Escape, Enter, Space after
+  `LOGO_PAGE_GUARD_MS` ends it, and those keys reach nothing else while it
+  shows) before the menu; after a `closed` one it goes at once. The intro
+  played from "How to play" goes straight to `FilmScreen` and ends where
+  the player was), `TutorialFilm` (once per device, `tutorialFilmSeen`;
   `beforeMatch({ kind, mission })` holds the whole rule, which
   `PlayFlow.startOnTap` takes as the start's prelude: in the modes of
   `TUTORIAL_KINDS`, before `steer` or `feed`, `TUTORIAL_MISSIONS`,

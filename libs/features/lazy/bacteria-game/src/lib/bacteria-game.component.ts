@@ -64,7 +64,6 @@ import { ReplayScreenComponent } from './replays/replay-screen.component';
 import { GameSettingsService } from './settings.service';
 import { SocialNoticesComponent } from './social/social-notices.component';
 import { SocialService } from './social/social.service';
-import { dismissSplash } from './splash';
 import { STAGE_PROVIDERS } from './stage-providers';
 import { levelMusic, type Soundtrack } from '@wolsok/feat-bacteria-sound';
 import { GameSoundService } from './sound/game-sound.service';
@@ -230,15 +229,13 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
     // The site's loading screen stays until the menu shows as stored, so
     // the visitor sees it go straight to the finished menu (#3241) - or to
-    // the film that opens the game on its own site, once that covers the
-    // menu.
+    // the film that opens the game on its own site, which hands over to the
+    // logo page after it (`IntroFilm.opening`, which takes the screen away).
     const gate = inject(ProfileGate);
     const introFilm = inject(IntroFilm);
     effect(() => {
       if (gate.ready()) {
-        untracked(
-          () => void introFilm.opening().then(() => dismissSplash(document))
-        );
+        untracked(() => void introFilm.opening());
       }
     });
     // A match that starts by itself (the host's online start) takes the

@@ -195,7 +195,7 @@ describe('BacteriaGameComponent', () => {
       expect(splash.classList).toContain('done');
     });
 
-    it('keeps it through the game’s opening: a film that opens the game covers the menu first', async () => {
+    it('leaves it to the game’s opening: a film that opens the game covers the menu first, the logo page follows', async () => {
       createWithGate();
       let opened = (): void => undefined;
       const opening = jest
@@ -213,7 +213,9 @@ describe('BacteriaGameComponent', () => {
       opened();
       await fixture.whenStable();
 
-      expect(splash.classList).toContain('done');
+      // The opening took it away, or kept it: the stage does neither.
+      expect(splash.classList).not.toContain('done');
+      expect(opening).toHaveBeenCalledTimes(1);
     });
 
     it('holds the menu back behind the profile curtain', async () => {
