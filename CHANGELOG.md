@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.198.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.197.0...v74.198.0) (2026-11-30)
+
+### Features
+
+* **portfolio:** ✨ update the career from the profile of 2026-11-26 ([#3263](https://github.com/WolfSoko/wol-sok-mono/issues/3263)) ([7075a3a](https://github.com/WolfSoko/wol-sok-mono/commit/7075a3aaa015fdbab2c47000721fb0554883a120))
+
+### Bug Fixes
+
+* **bacteria-wars-android:** bump Gradle wrapper to 9.9.3 with its checksum ([#3295](https://github.com/WolfSoko/wol-sok-mono/issues/3295)) ([2d5386c](https://github.com/WolfSoko/wol-sok-mono/commit/2d5386cef910afaebe37307e7b7237b1f14bcdee)), references [#3255](https://github.com/WolfSoko/wol-sok-mono/issues/3255)
+
+### Documentation
+
+* **tools:** refresh architecture diagrams ([#3298](https://github.com/WolfSoko/wol-sok-mono/issues/3298)) ([14bfb22](https://github.com/WolfSoko/wol-sok-mono/commit/14bfb22b34d0b1dc42b0037fe0c1c3e515e16e11))
+
 ## [74.197.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.196.2...v74.197.0) (2026-11-30)
 
 ### Features
