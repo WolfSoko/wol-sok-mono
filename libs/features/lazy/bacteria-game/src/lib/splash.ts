@@ -59,11 +59,14 @@ export function showLogoPage(doc: Document): Promise<void> {
     return Promise.resolve();
   }
   return new Promise((resolve) => {
-    activePage = new LogoPage(doc, splash, () => {
-      activePage = null;
+    const page = new LogoPage(doc, splash, () => {
+      if (activePage === page) {
+        activePage = null;
+      }
       resolve();
     });
-    activePage.show();
+    activePage = page;
+    page.show();
   });
 }
 

@@ -28,10 +28,10 @@ const FILM_OVER_MS = 30_000;
  */
 const AFTER_MOMENT_MS = 500;
 
-/** How long the logo page stays by itself: 0.4 s fade-in and 1.5 s hold. */
-const LOGO_PAGE_STAYS_MS = 1_900;
-
-/** How long the logo page holds once faded in, at the least. */
+/**
+ * How long the logo page holds once faded in: it stays at least this long
+ * by itself, and a tap ends it before.
+ */
 const LOGO_PAGE_HOLD_MS = 1_500;
 
 /**
@@ -182,9 +182,9 @@ test.describe('the intro', () => {
     await page.mouse.click(viewport.width / 2, viewport.height / 2);
 
     await expect(po.splash).toHaveCount(0);
-    // The tap took it away, not its own end.
+    // The tap took it away, well before its own end (after its hold).
     const { shown = 0, gone = Infinity } = await logoPage();
-    expect(gone - shown).toBeLessThan(LOGO_PAGE_STAYS_MS);
+    expect(gone - shown).toBeLessThan(LOGO_PAGE_HOLD_MS);
     await expect(po.playCta).toBeVisible();
   });
 

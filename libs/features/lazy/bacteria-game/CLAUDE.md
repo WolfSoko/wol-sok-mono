@@ -712,7 +712,10 @@ play each other.
   after `FILM_PAUSE_GRACE_MS` - once its picture has run (`playing`): a
   pause before that is part of a start that failed (WebKit pauses a
   picture it cannot play, before or without its error), which the start's
-  deadline ends as `failed`. A film that ended as `failed` or `closed`
+  deadline ends as `failed`. The price: a real pause in the film's first
+  moment (a call, a media key) now waits for that deadline and counts as
+  `failed`, not `closed` (the intro's logo page follows, the tutorial is
+  not offered again that visit). A film that ended as `failed` or `closed`
   stops loading its file once it has faded (`FILM_LEAVE_MS`, which the
   stylesheet takes from the component); one the player watched or skipped
   loads on, so the browser's cache has it whole the next time. A film whose
@@ -726,10 +729,11 @@ play each other.
   moment the film leaves.
 - When each plays is a service of its own: `IntroFilm` (the game's own
   site only, once per page visit, setting `introFilm`; the stage calls
-  `opening()` whenever the profile gate opens - again when the cloud's
-  player comes after the menu showed, when a call while one is under way
-  gets the same opening, so it never takes the loading screen from the
-  intro - and it owns the loading screen from then on (`splash.ts`): without a film it goes at once; with one it
+  `opening()` whenever the profile gate opens, which on a slow start
+  happens twice: on the gate's timeout and when the cloud's player
+  arrives. A call while an opening is under way gets that same opening,
+  so it never takes the loading screen from the intro. `IntroFilm` owns
+  the loading screen from then on (`splash.ts`): without a film it goes at once; with one it
   fades out (`hideSplash`, kept in the page) once the player is rendered
   over the menu, over the film's poster, its first frame, and after a
   `watched`, `skipped` or `failed` film it comes back as the logo page
@@ -740,8 +744,8 @@ play each other.
   while it shows, and it lets go once something else removed or hid the
   splash; `index.html`'s fallback spares a splash with `done` or
   `logo-page`) before the menu; after a `closed` one it goes at once. A
-  match that starts by itself and the browser leaving its fullscreen end
-  the logo page too, as they end a film: the stage calls
+  match that starts by itself, the browser leaving its fullscreen and the
+  stage going end the logo page too, as they end a film: the stage calls
   `IntroFilm.giveWay()` (`endLogoPage`). The intro
   played from "How to play" goes straight to `FilmScreen` and ends where
   the player was), `TutorialFilm` (once per device, `tutorialFilmSeen`;

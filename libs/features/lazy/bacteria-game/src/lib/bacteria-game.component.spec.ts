@@ -366,6 +366,16 @@ describe('BacteriaGameComponent', () => {
         splash.remove();
       });
 
+      it('takes it away as the stage goes: it must not hold the keys over the next page', async () => {
+        await createWithFilms();
+        void showLogoPage(document);
+
+        fixture.destroy();
+
+        expect(splash.classList).toContain('done');
+        expect(endLogoPage()).toBe(false);
+      });
+
       it('lets a match that starts by itself take the screen from it', async () => {
         await createWithFilms();
         void showLogoPage(document);

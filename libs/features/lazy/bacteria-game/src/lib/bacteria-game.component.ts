@@ -268,6 +268,8 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // A logo page must not hold the keys over the page that follows.
+    this.introFilm.giveWay();
     this.gameStateService.leaveOnline();
     this.gameStateService.endSeries();
     this.gameStateService.cleanup();
