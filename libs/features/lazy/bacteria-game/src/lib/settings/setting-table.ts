@@ -20,6 +20,11 @@ import {
   isVaporizeQuality,
   VaporizeQuality,
 } from '../vaporize-effect';
+import {
+  type ControlBindingsTable,
+  DEFAULT_CONTROL_BINDINGS,
+  parseControlBindings,
+} from '../controls/control-bindings';
 
 /** The volume sliders run from 0 to this. */
 export const MAX_VOLUME = 100;
@@ -157,6 +162,15 @@ export const SETTINGS = {
    * game remembers for itself.
    */
   tutorialFilmSeen: flag(false),
+  /**
+   * Which key or mouse button steers, boosts and fires for each seat
+   * (`controls/control-bindings.ts`). Not reported: the statistics take
+   * no keys.
+   */
+  controls: setting<ControlBindingsTable>(
+    DEFAULT_CONTROL_BINDINGS,
+    parseControlBindings
+  ),
 } satisfies SettingTable;
 
 /** Any table of settings, keyed by name. */

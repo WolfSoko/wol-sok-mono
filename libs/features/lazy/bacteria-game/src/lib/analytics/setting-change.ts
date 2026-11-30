@@ -17,7 +17,8 @@ export function settingChange(
   after: StoredDeviceSettings
 ): GameEvents['setting_changed'] | null {
   const spec: { reported?: boolean } = SETTINGS[key];
-  if (!spec.reported) return null;
   const value = after[key] ?? 'auto';
+  // A table of values (the key bindings) is never reported.
+  if (!spec.reported || typeof value === 'object') return null;
   return value === (before[key] ?? 'auto') ? null : { setting: key, value };
 }

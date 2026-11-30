@@ -15,7 +15,9 @@ describe('inputLabel', () => {
 
   it('draws the arrow keys as arrows', () => {
     expect(
-      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].map(inputLabel)
+      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].map((code) =>
+        inputLabel(code)
+      )
     ).toEqual([{ text: '↑' }, { text: '↓' }, { text: '←' }, { text: '→' }]);
   });
 
