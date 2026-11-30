@@ -1,4 +1,4 @@
-import type { LoadingWaveShader } from '../loading-wave-shader';
+import type { LoadingWaveShader } from '@wolsok/loading-wave/core';
 
 /**
  * A printed circuit board: each grid cell leads a copper trace on to the

@@ -1,5 +1,5 @@
-import type { LoadingWaveShader } from './lib/webgl/loading-wave-shader';
-import * as builtIn from './shaders';
+import type { LoadingWaveShader } from '@wolsok/loading-wave/core';
+import * as builtIn from './index';
 
 const shaders = Object.entries(builtIn) as [string, LoadingWaveShader][];
 

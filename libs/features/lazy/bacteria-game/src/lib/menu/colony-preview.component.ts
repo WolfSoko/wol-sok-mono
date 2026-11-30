@@ -24,7 +24,7 @@ import {
   MAX_GENE_LEVEL,
   seeded,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { GENE_COLORS, MAXED_COLOR } from './evolution-look';
+import { GENE_COLORS, MAXED_COLOR } from '../colony-colors/evolution-look';
 
 /** The preview's size in CSS pixels - drawn sharper on dense screens. */
 const SIZE = 320;

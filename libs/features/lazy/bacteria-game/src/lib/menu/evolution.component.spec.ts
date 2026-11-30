@@ -12,7 +12,7 @@ import { GameSoundService } from '../sound/game-sound.service';
 import { GENES, WEAPONS, lookUp } from '@wolsok/feat-shared-bacteria-engine';
 import { colonyLook, ColonyPreviewComponent } from './colony-preview.component';
 import { EvolutionComponent } from './evolution.component';
-import { geneKeys, weaponKeys } from './evolution-look';
+import { geneKeys, weaponKeys } from '../colony-colors/evolution-look';
 
 describe('EvolutionComponent', () => {
   let fixture: ComponentFixture<EvolutionComponent>;

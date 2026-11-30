@@ -7,7 +7,7 @@ Generated from the Nx project graph, the module boundary rules in
 the architecture routine; for the narrative overview see
 [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-**65 projects · 182 internal dependencies · 3 federated remotes**
+**69 projects · 194 internal dependencies · 3 federated remotes**
 
 ## Contents
 
@@ -26,18 +26,18 @@ dependencies).
 ```mermaid
 flowchart TD
   infra["Infrastructure (CDK)<br/>5 projects"]
-  apps["Apps<br/>12 projects"]
-  public["libs/public (published)<br/>3 projects"]
-  features["libs/features<br/>17 projects"]
-  shared["libs/shared<br/>9 projects"]
+  apps["Apps<br/>13 projects"]
+  public["libs/public (published)<br/>4 projects"]
+  features["libs/features<br/>18 projects"]
+  shared["libs/shared<br/>10 projects"]
   utils["libs/utils<br/>9 projects"]
   other["libs (other)<br/>10 projects"]
-  apps -- 17 --> features
+  apps -- 18 --> features
   apps -- 18 --> other
-  apps -- 3 --> public
-  apps -- 18 --> shared
-  apps -- 8 --> utils
-  features -- 28 --> other
+  apps -- 6 --> public
+  apps -- 21 --> shared
+  apps -- 9 --> utils
+  features -- 29 --> other
   features -- 1 --> public
   features -- 4 --> shared
   features -- 14 --> utils
@@ -50,8 +50,8 @@ flowchart TD
   other -- 1 --> features
   other -- 2 --> shared
   other -- 1 --> utils
-  public -- 3 --> other
-  shared -- 9 --> other
+  public -- 4 --> other
+  shared -- 10 --> other
   shared -- 2 --> utils
   utils -- 9 --> other
 ```
@@ -136,6 +136,7 @@ flowchart LR
   bacteria_game_remote --> oxlint_workspace_rules["oxlint-workspace-rules"]
   bacteria_game_remote --> shared_analytics["shared-analytics"]
   bacteria_game_remote --> shared_e2e_server["shared-e2e-server"]
+  bacteria_game_remote --> shared_error_reports["shared-error-reports"]
   bacteria_game_remote --> shared_firebase_emulator["shared-firebase-emulator"]
   bacteria_game_remote --> shared_legal["shared-legal"]
   bacteria_game_remote --> tools_federation["tools-federation"]
@@ -174,6 +175,7 @@ flowchart LR
     angular_examples["angular-examples"]
     bacteria_game_remote["bacteria-game-remote"]
     bacteria_wars_android["bacteria-wars-android"]
+    bacteria_wars_cinematic["bacteria-wars-cinematic"]
     bacteria_wars_functions["bacteria-wars-functions"]
     fourier_analysis_remote["fourier-analysis-remote"]
     nx_aws_cdk_v2_e2e["nx-aws-cdk-v2-e2e"]
@@ -187,6 +189,7 @@ flowchart LR
   subgraph public["libs/public (published)"]
     nx_aws_cdk_v2["nx-aws-cdk-v2"]
     spa_cdk_stack["spa-cdk-stack"]
+    ws_loading_wave["ws-loading-wave"]
     ws_thanos["ws-thanos"]
   end
   subgraph features["libs/features"]
@@ -204,6 +207,7 @@ flowchart LR
     feat_lazy_tf_examples["feat-lazy-tf-examples"]
     feat_lazy_wasm_test["feat-lazy-wasm-test"]
     feat_lazy_web_gl["feat-lazy-web-gl"]
+    feat_shared_bacteria_art["feat-shared-bacteria-art"]
     feat_shared_bacteria_engine["feat-shared-bacteria-engine"]
     feat_shared_reaction_diffusion_kernels["feat-shared-reaction-diffusion-kernels"]
     neural_networks["neural-networks"]
@@ -213,6 +217,7 @@ flowchart LR
     shared_analytics["shared-analytics"]
     shared_data_access["shared-data-access"]
     shared_e2e_server["shared-e2e-server"]
+    shared_error_reports["shared-error-reports"]
     shared_firebase_domain_cdk["shared-firebase-domain-cdk"]
     shared_firebase_emulator["shared-firebase-emulator"]
     shared_legal["shared-legal"]
@@ -257,9 +262,13 @@ flowchart LR
   angular_examples ==> oxlint_workspace_rules
   angular_examples --> shader_examples_remote
   angular_examples --> shared_data_access
+  angular_examples --> shared_e2e_server
+  angular_examples --> shared_error_reports
   angular_examples --> tools_federation
   angular_examples --> ui_kit
+  angular_examples --> utils_version
   angular_examples --> ws_gl
+  angular_examples --> ws_loading_wave
   angular_examples --> ws_thanos
   angular_examples_cdk ==> angular_examples
   angular_examples_cdk ==> oxlint_workspace_rules
@@ -271,6 +280,7 @@ flowchart LR
   bacteria_game_remote ==> oxlint_workspace_rules
   bacteria_game_remote --> shared_analytics
   bacteria_game_remote --> shared_e2e_server
+  bacteria_game_remote --> shared_error_reports
   bacteria_game_remote --> shared_firebase_emulator
   bacteria_game_remote --> shared_legal
   bacteria_game_remote --> tools_federation
@@ -289,6 +299,7 @@ flowchart LR
   feat_bacteria_sound ==> oxlint_workspace_rules
   feat_lazy_bacteria_game --> feat_bacteria_rendering
   feat_lazy_bacteria_game --> feat_bacteria_sound
+  feat_lazy_bacteria_game --> feat_shared_bacteria_art
   feat_lazy_bacteria_game --> feat_shared_bacteria_engine
   feat_lazy_bacteria_game ==> oxlint_workspace_rules
   feat_lazy_bacteria_game --> shared_analytics
@@ -332,6 +343,7 @@ flowchart LR
   feat_lazy_wasm_test --> utils_decorators
   feat_lazy_web_gl ==> oxlint_workspace_rules
   feat_lazy_web_gl --> ui_kit
+  feat_shared_bacteria_art ==> oxlint_workspace_rules
   feat_shared_bacteria_engine ==> oxlint_workspace_rules
   feat_shared_reaction_diffusion_kernels ==> oxlint_workspace_rules
   feat_shared_reaction_diffusion_kernels --> utils_gpu_calc
@@ -368,6 +380,7 @@ flowchart LR
   portfolio --> shared_legal
   portfolio --> shared_theme
   portfolio --> utils_browser_storage
+  portfolio --> ws_loading_wave
   portfolio_cdk ==> oxlint_workspace_rules
   portfolio_cdk ==> portfolio
   portfolio_cdk --> spa_cdk_stack
@@ -378,6 +391,7 @@ flowchart LR
   rollapolla_analog --> shared_legal
   rollapolla_analog --> tools_vite
   rollapolla_analog --> utils_browser_storage
+  rollapolla_analog --> ws_loading_wave
   shader_examples_remote --> feat_api_auth
   shader_examples_remote --> feat_lazy_shader_examples
   shader_examples_remote ==> oxlint_workspace_rules
@@ -390,6 +404,7 @@ flowchart LR
   shared_analytics --> utils_browser_storage
   shared_data_access ==> oxlint_workspace_rules
   shared_e2e_server ==> oxlint_workspace_rules
+  shared_error_reports ==> oxlint_workspace_rules
   shared_firebase_domain_cdk ==> oxlint_workspace_rules
   shared_firebase_emulator ==> oxlint_workspace_rules
   shared_legal ==> oxlint_workspace_rules
@@ -397,6 +412,7 @@ flowchart LR
   shared_theme --> utils_browser_storage
   spa_cdk_stack ==> oxlint_workspace_rules
   test_helper ==> oxlint_workspace_rules
+  tools --> feat_shared_bacteria_art
   tools --> feat_shared_bacteria_engine
   tools ==> oxlint_workspace_rules
   tools --> utils_version
@@ -420,6 +436,7 @@ flowchart LR
   utils_time ==> oxlint_workspace_rules
   utils_version ==> oxlint_workspace_rules
   ws_gl ==> oxlint_workspace_rules
+  ws_loading_wave ==> oxlint_workspace_rules
   ws_thanos ==> oxlint_workspace_rules
   ws_thanos_test_app ==> oxlint_workspace_rules
   ws_thanos_test_app --> shared_e2e_server
@@ -436,23 +453,24 @@ flowchart LR
 
 | Project                                  | Group    | Tags                                    | Fan-in (Ca) | Fan-out (Ce) | Instability |
 | ---------------------------------------- | -------- | --------------------------------------- | ----------- | ------------ | ----------- |
-| `oxlint-workspace-rules`                 | other    | tools                                   | 63          | 0            | 0           |
-| `angular-examples`                       | apps     | app, type:host                          | 3           | 19           | 0.86        |
+| `oxlint-workspace-rules`                 | other    | tools                                   | 66          | 0            | 0           |
+| `angular-examples`                       | apps     | app, type:host                          | 3           | 23           | 0.88        |
+| `bacteria-game-remote`                   | apps     | app, type:firebase, type:remote         | 2           | 11           | 0.85        |
+| `feat-lazy-bacteria-game`                | features | feature:lazy                            | 2           | 11           | 0.85        |
 | `ui-kit`                                 | other    | shared, ui                              | 10          | 3            | 0.23        |
-| `bacteria-game-remote`                   | apps     | app, type:firebase, type:remote         | 2           | 10           | 0.83        |
-| `feat-lazy-bacteria-game`                | features | feature:lazy                            | 2           | 10           | 0.83        |
 | `feat-shared-bacteria-engine`            | features | feat-shared                             | 7           | 1            | 0.13        |
+| `rollapolla-analog`                      | apps     | app, type:firebase                      | 0           | 8            | 1           |
 | `shader-examples-remote`                 | apps     | app, scope:shader-examples, type:remote | 3           | 5            | 0.63        |
 | `utils-browser-storage`                  | utils    | utils                                   | 6           | 2            | 0.25        |
 | `feat-lazy-react-diff`                   | features | feature:lazy                            | 1           | 6            | 0.86        |
 | `fourier-analysis-remote`                | apps     | app, type:remote                        | 3           | 4            | 0.57        |
-| `rollapolla-analog`                      | apps     | app, type:firebase                      | 0           | 7            | 1           |
+| `portfolio`                              | apps     | app, type:portfolio                     | 1           | 6            | 0.86        |
+| `shared-e2e-server`                      | shared   | shared                                  | 6           | 1            | 0.14        |
 | `feat-lazy-some-gpu-calculation`         | features | feature:lazy                            | 1           | 5            | 0.83        |
 | `pacetrainer`                            | apps     | app, type:firebase                      | 0           | 6            | 1           |
-| `portfolio`                              | apps     | app, type:portfolio                     | 1           | 5            | 0.83        |
-| `shared-e2e-server`                      | shared   | shared                                  | 5           | 1            | 0.17        |
 | `spa-cdk-stack`                          | public   | infra-shared, published                 | 5           | 1            | 0.17        |
 | `utils-measure-fps`                      | utils    | utils                                   | 4           | 2            | 0.33        |
+| `utils-version`                          | utils    | infra-shared, utils                     | 5           | 1            | 0.17        |
 | `feat-lazy-gravity-rocks`                | features | feature:lazy                            | 1           | 4            | 0.8         |
 | `feat-lazy-poisson`                      | features | feature:lazy                            | 1           | 4            | 0.8         |
 | `feat-lazy-shader-examples`              | features | feature:lazy                            | 1           | 4            | 0.8         |
@@ -462,27 +480,29 @@ flowchart LR
 | `shared-legal`                           | shared   | shared                                  | 4           | 1            | 0.2         |
 | `tools-federation`                       | other    | tools                                   | 4           | 1            | 0.2         |
 | `utils-operators`                        | utils    | utils                                   | 4           | 1            | 0.2         |
-| `utils-version`                          | utils    | infra-shared, utils                     | 4           | 1            | 0.2         |
 | `bacteria-wars-functions`                | apps     | app, type:firebase, type:functions      | 0           | 4            | 1           |
 | `feat-api-auth`                          | features | api                                     | 3           | 1            | 0.25        |
 | `feat-lazy-tf-examples`                  | features | feature:lazy                            | 1           | 3            | 0.75        |
 | `feat-lazy-wasm-test`                    | features | feature:lazy                            | 1           | 3            | 0.75        |
 | `headline-animation`                     | shared   | shared                                  | 3           | 1            | 0.25        |
+| `tools`                                  | apps     | tools                                   | 0           | 4            | 1           |
 | `utils-gpu-calc`                         | utils    | utils                                   | 3           | 1            | 0.25        |
 | `utils-json`                             | utils    | utils                                   | 3           | 1            | 0.25        |
+| `ws-loading-wave`                        | public   | published, shared, ui                   | 3           | 1            | 0.25        |
 | `ws-thanos`                              | public   | published, shared, ui                   | 3           | 1            | 0.25        |
 | `feat-bacteria-rendering`                | features | feature:game-kit                        | 1           | 2            | 0.67        |
 | `feat-bacteria-sound`                    | features | feature:game-kit                        | 1           | 2            | 0.67        |
 | `feat-lazy-bacteria-wars-admin`          | features | feature:admin                           | 1           | 2            | 0.67        |
 | `feat-lazy-fourier-analysis`             | features | feature:lazy                            | 1           | 2            | 0.67        |
 | `feat-lazy-web-gl`                       | features | feature:lazy                            | 1           | 2            | 0.67        |
+| `feat-shared-bacteria-art`               | features | feat-shared                             | 2           | 1            | 0.33        |
 | `feat-shared-reaction-diffusion-kernels` | features | feat-shared                             | 1           | 2            | 0.67        |
 | `fib-wasm-api`                           | other    | api                                     | 1           | 2            | 0.67        |
 | `math`                                   | utils    | utils                                   | 2           | 1            | 0.33        |
 | `neural-networks`                        | features | feature:lazy                            | 1           | 2            | 0.67        |
+| `shared-error-reports`                   | shared   | shared                                  | 2           | 1            | 0.33        |
 | `shared-firebase-emulator`               | shared   | shared                                  | 2           | 1            | 0.33        |
 | `shared-theme`                           | shared   | shared                                  | 1           | 2            | 0.67        |
-| `tools`                                  | apps     | tools                                   | 0           | 3            | 1           |
 | `tools-relay`                            | other    | tools                                   | 0           | 3            | 1           |
 | `tools-vite`                             | other    | tools                                   | 2           | 1            | 0.33        |
 | `ws-gl`                                  | shared   | shared                                  | 2           | 1            | 0.33        |
@@ -496,6 +516,7 @@ flowchart LR
 | `utils-time`                             | utils    | utils                                   | 1           | 1            | 0.5         |
 | `tools-deploy`                           | other    | tools                                   | 0           | 1            | 1           |
 | `bacteria-wars-android`                  | apps     | type:android                            | 0           | 0            | –           |
+| `bacteria-wars-cinematic`                | apps     | type:blender                            | 0           | 0            | –           |
 
 ## Automated findings
 
@@ -513,7 +534,7 @@ flowchart LR
 - **Layer tags too coarse:** 1 projects in `libs/shared`/`libs/utils` do not carry their layer's tag, so the boundary rules cannot tell a utility from a shared domain lib
   - `shared-firebase-domain-cdk` (missing `shared`)
 - **Libraries with high fan-out (≥ 5):** 4
-  - `feat-lazy-bacteria-game` (10)
+  - `feat-lazy-bacteria-game` (11)
   - `feat-lazy-react-diff` (6)
   - `feat-lazy-some-gpu-calculation` (5)
   - `federation-shared-singletons` (5)

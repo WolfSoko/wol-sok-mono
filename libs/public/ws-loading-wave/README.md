@@ -1,6 +1,6 @@
 # @wolsok/loading-wave
 
-A calm loading effect for Angular: a grid of small dots behind any element,
+A calm loading effect for Angular, and without it: a grid of small dots behind any element,
 crossed again and again by a round wave front that lights the dots it
 passes. It lies in the background, so it shows that something loads without
 pulling the eye away from the content.
@@ -22,6 +22,10 @@ Try it in the [playground](https://angularexamples.wolsok.de/loadingWavePlaygrou
 - **Small elements too:** on a button or a chip the grid gets finer by
   itself, and a round spinner comes in the same style (see
   [Small elements](#small-elements) and [Spinner](#spinner)).
+- **Before Angular too:** the wave itself needs no framework. Start it from
+  `@wolsok/loading-wave/core` on a splash screen while your Angular bundles
+  load; the directive runs on the same core, so the app loads it once (see
+  [Without Angular](#without-angular)).
 - **Polite:** no wave with `prefers-reduced-motion`, paused off screen,
   nothing on the server, `aria-busy` on the host while loading, the canvas
   hidden from assistive technology.
@@ -32,7 +36,9 @@ Try it in the [playground](https://angularexamples.wolsok.de/loadingWavePlaygrou
 npm install @wolsok/loading-wave
 ```
 
-Peer dependency: `@angular/core` 22 (the version it is built with). No other dependency.
+Peer dependencies: `@angular/core` and `@angular/common` 22 (the version it
+is built with), both optional: a page that uses only
+`@wolsok/loading-wave/core` needs no Angular. No other dependency.
 
 ## Use
 
@@ -153,6 +159,130 @@ import { LoadingWaveSpinnerComponent } from '@wolsok/loading-wave';
 
 The app-wide options of `provideLoadingWave` apply to it too, and its dots
 take its `currentColor` unless `color` is set.
+
+## Without Angular
+
+`@wolsok/loading-wave/core` is the wave without any framework: it imports
+nothing, not even Angular. Use it where Angular is not there yet, say on a
+splash screen while the app's bundles download, or in a page without
+Angular at all.
+
+```ts
+import { startLoadingWave } from '@wolsok/loading-wave/core';
+
+const wave = startLoadingWave(document.getElementById('splash')!, {
+  afterLoading: 'hide',
+});
+// … once loaded: the wave fades out and its canvas goes
+wave.setLoading(false);
+```
+
+`startLoadingWave(host, options?, hooks?)` starts the wave behind `host`'s
+content at once and returns a handle:
+
+| Member                | What it does                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `setLoading(loading)` | `false` fades the wave out (`afterLoading` says whether the dots stay), `true` starts it again     |
+| `setOptions(options)` | new [options](#options), laid over the defaults; a new renderer, shader or `afterLoading` restarts |
+| `activeRenderer()`    | `'webgl'`, `'canvas'` or `null`                                                                    |
+| `dispose()`           | removes the canvas and stops every observer at once                                                |
+
+`hooks.onRendererChange(kind)` tells you whenever `activeRenderer()`
+changes. An exception your hook throws is reported through the browser's
+`reportError` (the console where that is missing), not thrown on, so it
+never stops the wave from starting or cleaning up. A round spinner like `<ws-loading-wave-spinner>` takes
+`loadingWaveSpinnerOptions(overrides?)` on a round element of your own:
+
+```ts
+import {
+  loadingWaveSpinnerOptions,
+  startLoadingWave,
+} from '@wolsok/loading-wave/core';
+
+startLoadingWave(spinner, loadingWaveSpinnerOptions({ origin: 'rotate' }));
+```
+
+Give that element `role="progressbar"`, an `aria-label`, a size and
+`border-radius: 50%`, as the component does.
+
+### From a splash screen to the Angular app
+
+Put the splash element into `index.html` beside the app's root, over the
+whole screen (the wave fills its host, so the host needs a size), start
+the wave in `main.ts` and load Angular behind a dynamic `import()`, so the
+splash shows before the Angular bundles arrive:
+
+```html
+<div id="splash"></div>
+<app-root></app-root>
+```
+
+```css
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #0b1020;
+  color: #7dd3fc;
+}
+```
+
+Let `bootstrap.ts` export the promise of `bootstrapApplication(…)`, so
+`main.ts` ends the splash once the app has rendered, not as soon as its
+code has loaded:
+
+```ts
+// bootstrap.ts
+export const appReady = bootstrapApplication(AppComponent, appConfig);
+```
+
+```ts
+// main.ts
+import { startLoadingWave } from '@wolsok/loading-wave/core';
+
+const splash = document.getElementById('splash')!;
+const wave = startLoadingWave(splash, undefined, {
+  // the wave has faded out and removed its canvas
+  onRendererChange: (kind) => kind === null && splash.remove(),
+});
+
+import('./bootstrap')
+  .then(({ appReady }) => appReady)
+  .finally(() => {
+    wave.setLoading(false);
+    // nothing was drawing (no canvas at all): no fade to wait for
+    if (wave.activeRenderer() === null) {
+      splash.remove();
+    }
+  });
+```
+
+Your bundler puts the core into the start chunk; the directive and the
+spinner import the same `@wolsok/loading-wave/core`, so the Angular chunks
+reuse it rather than load a second copy. Take both from the same install
+of the package: a core loaded from a CDN and a directive from your bundle
+would be two copies.
+
+### Without a bundler
+
+The package ships ES modules whose relative imports carry no file
+extension, which a bundler resolves and a browser does not. Bundle the
+core once into a single file and map it in an import map:
+
+```bash
+echo "export * from '@wolsok/loading-wave/core';" |
+  npx esbuild --bundle --format=esm --minify --outfile=loading-wave-core.js
+```
+
+```html
+<script type="importmap">
+  { "imports": { "@wolsok/loading-wave/core": "./loading-wave-core.js" } }
+</script>
+<script type="module">
+  import { startLoadingWave } from '@wolsok/loading-wave/core';
+  startLoadingWave(document.getElementById('splash'));
+</script>
+```
 
 ## Shaders
 

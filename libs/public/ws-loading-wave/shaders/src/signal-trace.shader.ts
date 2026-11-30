@@ -1,4 +1,4 @@
-import type { LoadingWaveShader } from '../loading-wave-shader';
+import type { LoadingWaveShader } from '@wolsok/loading-wave/core';
 
 /**
  * An oscilloscope: the dot grid is the graticule, and up to three digital

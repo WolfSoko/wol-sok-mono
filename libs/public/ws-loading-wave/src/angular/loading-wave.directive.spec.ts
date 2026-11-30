@@ -7,13 +7,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { fakeWaveEnvironment } from './fake-wave-environment.mock';
+import { fakeWaveEnvironment } from '../../core/src/fake-wave-environment.mock';
 import {
   LOADING_WAVE_ENVIRONMENT,
   LoadingWaveDirective,
 } from './loading-wave.directive';
-import { LoadingWaveOptions, provideLoadingWave } from './loading-wave-options';
-import { FADE_MS } from './wave-timeline';
+import type { LoadingWaveOptions } from '@wolsok/loading-wave/core';
+import { provideLoadingWave } from './provide-loading-wave';
+import { FADE_MS } from '../../core/src/wave-timeline';
 
 @Component({
   selector: 'ws-loading-wave-host',
@@ -90,6 +91,32 @@ describe('LoadingWaveDirective', () => {
     // the same options again change nothing
     await set(() => host.options.set({ renderer: 'canvas' }));
     expect(renderers).toHaveLength(2);
+  });
+
+  it('starts with the options set while it was not loading yet', async () => {
+    const { host, set, chooseParams } = await setUp();
+    await set(() => host.options.set({ renderer: 'canvas' }));
+    expect(chooseParams).toEqual([]);
+    await set(() => host.loading.set(true));
+    expect(chooseParams).toHaveLength(1);
+    expect(chooseParams[0].preference).toBe('canvas');
+  });
+
+  it("runs on the host's window without an environment", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: PLATFORM_ID, useValue: 'browser' },
+      ],
+    });
+    const fixture = TestBed.createComponent(HostComponent);
+    await fixture.whenStable();
+    fixture.componentInstance.loading.set(true);
+    await fixture.whenStable();
+    const section = fixture.nativeElement.querySelector('section');
+    // jsdom draws neither WebGL nor 2D: busy, but nothing to show
+    expect(section.getAttribute('aria-busy')).toBe('true');
+    expect(fixture.componentInstance.directive().activeRenderer()).toBeNull();
   });
 
   it('cleans up when the host goes', async () => {

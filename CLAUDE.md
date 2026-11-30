@@ -89,7 +89,7 @@ Long-term, strategic software engineering is required. A change that works but l
 4. **OnPush everywhere** — `changeDetection: ChangeDetectionStrategy.OnPush`
 5. **Angular Material** — use AM components consistently; don't roll custom UI that AM already covers
    - Exception (pacetrainer): the countdown ring (`pace-countdown-circle`) is a custom SVG, since `mat-progress-spinner` has no track ring
-   - Exception (`@wolsok/loading-wave`): its spinner (`ws-loading-wave-spinner`) is the published lib's own, which depends on nothing but `@angular/core`
+   - Exception (`@wolsok/loading-wave`): its spinner (`ws-loading-wave-spinner`) is the published lib's own, which depends on nothing but Angular; the wave itself is its framework-free entry `@wolsok/loading-wave/core` (`core/src`, #3314), which imports nothing, and the directive, the spinner and `/shaders` take it only by that name, never by a relative path (`no-restricted-imports` overrides in `.oxlintrc.json`), so no packaged entry carries a second copy
    - Exception (bacteria game): the stage's busy indicator (`feat-lazy-bac-game-bacteria-spinner`) is plain HTML and CSS, since it must keep moving on the compositor while the work it covers blocks the main thread
 6. **Modern control flow** — `@if`, `@for`, `@switch` (not `*ngIf`, `*ngFor`, `*ngSwitch`)
 7. **2-space indentation**, kebab-case filenames, `*.spec.ts` for tests
