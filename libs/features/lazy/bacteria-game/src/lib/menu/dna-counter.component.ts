@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import { DnaHelixComponent } from './dna-helix.component';
+import { DnaHelixComponent } from './kit/dna-helix.component';
 
 /**
  * The DNA left to spend, in a screen's header: a turning helix, the count
@@ -26,7 +26,7 @@ import { DnaHelixComponent } from './dna-helix.component';
     </span>
   `,
   styles: `
-    @use 'screen';
+    @use 'kit/screen';
 
     :host {
       @include screen.panel;

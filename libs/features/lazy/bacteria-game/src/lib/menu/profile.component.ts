@@ -18,7 +18,7 @@ import { TranslatePipe } from '../i18n/translate.pipe';
 import { MedallionComponent } from '../medallion/medallion.component';
 import { AccountComponent } from './account.component';
 import { ProfileCardComponent } from './profile-card.component';
-import { ScreenHeaderComponent } from './screen-header.component';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 import { ProfileEditorComponent } from '../social/profile-editor.component';
 import { SocialService } from '../social/social.service';
 import {

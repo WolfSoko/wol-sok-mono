@@ -40,7 +40,14 @@ function workspaceFederation(config) {
         // bootstrap, so the secondary was pruned while its import survived and
         // a remote served on its own port failed to bootstrap. Keeping the
         // secondaries of @angular/platform-browser restores it.
-        .patch(['@angular/platform-browser'], {
+        // The same holds for a secondary only a shared bundle imports: the
+        // '@angular/platform-browser/animations' bundle imports
+        // '@angular/animations/browser', which the remote's own code never
+        // imports, so in a remote that shares '@angular/animations'
+        // (shader-examples-remote, for its animation triggers) it was pruned
+        // too (#3287). Where an app does not use a package at all, keepAll
+        // adds none of its secondaries.
+        .patch(['@angular/platform-browser', '@angular/animations'], {
           includeSecondaries: { keepAll: true },
         })
         .get(),
