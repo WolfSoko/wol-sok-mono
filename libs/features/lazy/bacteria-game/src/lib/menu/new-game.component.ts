@@ -77,10 +77,10 @@ import { IDLE_LOBBY, OnlineLobby } from '../net/online-match.service';
 import type { DailyCard } from '../flow/daily-card';
 import { dailyNoteText, endlessNoteText, levelColors } from './menu-cards';
 import {
-  NewGameEntry,
-  NewGameStep,
+  type NewGameEntry,
+  type NewGameStep,
   PLAY_MODES,
-  PlayKind,
+  type PlayKind,
   STEP_LABELS,
   stepsOf,
 } from '../flow/play-modes';

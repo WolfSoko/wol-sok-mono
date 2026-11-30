@@ -20,7 +20,7 @@ import { HudState } from '../hud/hud-state';
 import { LabPass } from '../guest/lab-pass.service';
 import { I18nService } from '../i18n/i18n.service';
 import type { DailyCard } from './daily-card';
-import { NewGameEntry, opponentOf, PlayKind } from './play-modes';
+import { type NewGameEntry, opponentOf, type PlayKind } from './play-modes';
 import { ProgressService } from '../progress.service';
 import { RankedService } from '../ranked/ranked.service';
 import { GameSettingsService } from '../settings.service';

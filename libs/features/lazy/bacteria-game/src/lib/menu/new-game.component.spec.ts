@@ -9,7 +9,7 @@ import {
   provideFakePreviews,
 } from '../../testing/fake-preview-renderer';
 import { NewGameComponent } from './new-game.component';
-import { NewGameEntry } from '../flow/play-modes';
+import type { NewGameEntry } from '../flow/play-modes';
 import type { RankedOffer } from '../ranked/ranked.service';
 
 describe('NewGameComponent', () => {

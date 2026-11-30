@@ -13,7 +13,7 @@ text, style or bundle change.
 
 - No change to what a screen does or shows, and no new lazy chunk per
   screen (that needs the boundaries first, it is not part of this issue).
-- `storage/` stays where it is (#3218 moves it, still `status:idea` with no
+- `storage/` stays where it is ([#3218](https://github.com/WolfSoko/wol-sok-mono/issues/3218) moves it, still `status:idea` with no
   open PR, so the two do not rewrite the same imports at once).
 - No public API change: nothing in `menu/` is exported from the lib's
   `index.ts` or an entry point.
@@ -35,7 +35,8 @@ end-to-end session starts the next step from this spec.
    the `DailyCard` type of `menu-cards.ts` to a file of its own,
    `flow/daily-card.ts`; `evolution-look.ts` to
    `colony-colors/evolution-look.ts`. `flow/` and `weapon-pad/` then import
-   no TypeScript from `menu/` (see the step-2 decisions below).
+   no TypeScript from `menu/`, and `state/`, `net/` and `storage/` import
+   none already (see the step-2 decisions below).
 3. **One folder per screen group**: `menu/main/`, `menu/new-game/`,
    `menu/colony/` (with `bacterium/` below it), `menu/online/`,
    `menu/profile/`, `menu/friends/`, `menu/achievements/`,
@@ -115,22 +116,23 @@ end-to-end session starts the next step from this spec.
 8. **`DailyCard` gets a file of its own, `flow/daily-card.ts`.**
    `PlayFlow.dailyCard` builds it, `new-game.component` shows it, and
    `menu-cards.ts` formats its line (`dailyNoteText`). A file of its own
-   keeps `menu-cards.ts`, `new-game.component` and their specs from
-   importing all of `play-flow.ts` for a type, and gives `flow/` the
+   keeps `menu-cards.ts` and `new-game.component` from importing all of
+   `play-flow.ts` for a type, and gives `flow/` the
    definition of what it produces. `dailyNoteText` and the level cards
    stay in `menu-cards.ts`, which imports the type from `flow/`, the
    direction the guard of step 4 allows (screens take domain folders).
 9. **`evolution-look.ts` moves to `colony-colors/evolution-look.ts`** as the
-   issue names: it reads only the engine's genes and weapons, the rendering
+   issue names: it reads only the engine (genes, weapons, `clamp`), the rendering
    lib's `Rgb` and the text keys, and `weapon-pad/` takes `weaponKeys` from
    it. Its users in `menu/` (`evolution`, `new-game`, `colony-preview`,
    `evolution-fx` and the evolution spec) take `../colony-colors/…`. It has
    no spec of its own; `evolution.component.spec.ts` covers `geneKeys` and
    `weaponKeys` and keeps running.
 10. **Stylesheets stay out of step 2.** `weapon-pad.component.scss` still
-    `@use`s `../menu/kit/screen`, as do the stylesheets of a dozen other
-    folders outside `menu/` (the stage, the HUD, `boost-pad/`,
-    `colony-colors/`, `winner-info/`, `replays/`, …); that is styling, not
+    `@use`s `../menu/kit/screen`, as do stylesheets in eight other folders
+    outside `menu/` (`boards/`, `boost-pad/`, `colony-colors/`, `guest/`,
+    `rank/`, `replays/`, `social/`, `winner-info/`) and three at the lib's
+    root (`_menu-banner.scss`, the stage's and the HUD's); that is styling, not
     a TypeScript dependency, and step 1 left the tokens in `menu/kit` on
     purpose. Whether they move to a lib-level stylesheet is the open
     question below, decided in step 4's spec update before the guard is
