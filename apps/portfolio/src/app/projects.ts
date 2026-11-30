@@ -75,7 +75,7 @@ export const APPS: Project[] = [
     accent: '#38bdf8',
     tech: ['Analog.js', 'Angular', 'Firebase'],
     links: [
-      { label: 'Open', url: 'https://pace-trainer.com/' },
+      { label: 'Open', url: 'https://pacetrainer.wolsok.de/' },
       { label: 'Source', url: `${SOURCE}/apps/pacetrainer` },
     ],
   },

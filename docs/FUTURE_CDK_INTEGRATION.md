@@ -10,6 +10,8 @@ This document outlines the plan for bringing all CDK and AWS deployments under a
 - `fourier-analysis-remote-cdk`
 - `shader-examples-remote-cdk`
 - `bacteria-game-remote-cdk`
+- `pacetrainer-cdk`
+- `portfolio-cdk`
 
 These already use:
 
