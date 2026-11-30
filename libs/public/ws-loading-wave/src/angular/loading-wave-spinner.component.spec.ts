@@ -7,12 +7,12 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { fakeWaveEnvironment } from './fake-wave-environment.mock';
+import { fakeWaveEnvironment } from '../core/fake-wave-environment.mock';
 import {
   LOADING_WAVE_ENVIRONMENT,
   LoadingWaveDirective,
 } from './loading-wave.directive';
-import { LoadingWaveOptions } from './loading-wave-options';
+import { LoadingWaveOptions } from '../core/loading-wave-options';
 import { LoadingWaveSpinnerComponent } from './loading-wave-spinner.component';
 
 @Component({

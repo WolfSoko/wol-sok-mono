@@ -13,14 +13,17 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { LoadingWave } from './loading-wave';
+import { LoadingWave } from '../core/loading-wave';
 import {
-  LOADING_WAVE_OPTIONS,
   LoadingWaveOptions,
   resolveLoadingWaveOptions,
-} from './loading-wave-options';
-import type { WaveRendererKind } from './renderer';
-import { browserWaveEnvironment, WaveEnvironment } from './wave-environment';
+} from '../core/loading-wave-options';
+import type { WaveRendererKind } from '../core/renderer';
+import {
+  browserWaveEnvironment,
+  WaveEnvironment,
+} from '../core/wave-environment';
+import { LOADING_WAVE_OPTIONS } from './provide-loading-wave';
 
 /** the browser APIs the wave runs on; specs replace them */
 export const LOADING_WAVE_ENVIRONMENT = new InjectionToken<WaveEnvironment>(

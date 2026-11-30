@@ -1,4 +1,3 @@
-import { InjectionToken, Provider } from '@angular/core';
 import {
   Autoscale,
   DEFAULT_FRONT_ROUNDNESS,
@@ -88,21 +87,6 @@ export const DEFAULT_LOADING_WAVE_OPTIONS: ResolvedLoadingWaveOptions = {
   shader: rippleShader,
 };
 
-export const LOADING_WAVE_OPTIONS = new InjectionToken<LoadingWaveOptions>(
-  'LOADING_WAVE_OPTIONS',
-  { providedIn: 'root', factory: () => DEFAULT_LOADING_WAVE_OPTIONS }
-);
-
-/** sets app-wide defaults; the directive's own options still win */
-export function provideLoadingWave(
-  options: Partial<LoadingWaveOptions>
-): Provider {
-  return {
-    provide: LOADING_WAVE_OPTIONS,
-    useValue: resolveLoadingWaveOptions(DEFAULT_LOADING_WAVE_OPTIONS, options),
-  };
-}
-
 /**
  * Merges `overrides` into `defaults`, ignoring `undefined` values,
  * replacing sizes, durations and an `autoscale` factor that are no positive
@@ -120,7 +104,7 @@ export function resolveLoadingWaveOptions(
     sweepMs: positiveOr(merged.sweepMs, defaults.sweepMs),
     autoscale: autoscaleOr(merged.autoscale, defaults.autoscale ?? true),
     origin: merged.origin ?? DEFAULT_ORIGIN,
-    // an app's own LOADING_WAVE_OPTIONS may lack the newer options
+    // defaults an app built itself may lack the newer options
     frontRoundness: unitOr(
       merged.frontRoundness,
       defaults.frontRoundness ?? DEFAULT_FRONT_ROUNDNESS

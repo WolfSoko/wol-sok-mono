@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { LoadingWaveDirective } from './loading-wave.directive';
-import { LoadingWaveOptions, withoutUnset } from './loading-wave-options';
+import { LoadingWaveOptions, withoutUnset } from '../core/loading-wave-options';
 
 /** a spinner's size on each side when unset, in CSS pixels */
 const DEFAULT_DIAMETER = 40;
