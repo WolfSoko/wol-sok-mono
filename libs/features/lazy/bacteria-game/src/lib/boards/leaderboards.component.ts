@@ -13,7 +13,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { TranslationKey } from '../i18n/game-texts';
-import { ScreenHeaderComponent } from '../menu/screen-header.component';
+import { ScreenHeaderComponent } from '../menu/kit/screen-header.component';
 import { utcDay } from '@wolsok/feat-shared-bacteria-engine';
 import {
   BOARD_KINDS,

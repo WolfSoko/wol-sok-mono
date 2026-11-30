@@ -30,7 +30,7 @@ import { GameSoundService } from '../sound/game-sound.service';
 import { WeaponDemoComponent } from './weapon-demo.component';
 import { ColonyPreviewComponent } from './colony-preview.component';
 import { DnaCounterComponent } from './dna-counter.component';
-import { DnaHelixComponent } from './dna-helix.component';
+import { DnaHelixComponent } from './kit/dna-helix.component';
 import { celebrate } from './evolution-fx';
 import {
   GENE_COLORS,
@@ -39,7 +39,7 @@ import {
   MAXED_COLOR,
   weaponKeys,
 } from './evolution-look';
-import { ScreenHeaderComponent } from './screen-header.component';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 
 /** The level pips of a gene card. */
 const PIPS = Array.from({ length: MAX_GENE_LEVEL }, (_, index) => index);

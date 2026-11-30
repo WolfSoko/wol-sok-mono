@@ -34,7 +34,7 @@ import { TranslationKey } from '../i18n/game-texts';
 import { GameSettingsService, MAX_VOLUME } from '../settings.service';
 import { GlDebugService } from '../gl-debug/gl-debug.service';
 import { VAPORIZE_DURATIONS, VAPORIZE_QUALITIES } from '../vaporize-effect';
-import { ScreenHeaderComponent } from './screen-header.component';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 
 /**
  * The settings screen: how the arena is drawn and vaporized, sound, music

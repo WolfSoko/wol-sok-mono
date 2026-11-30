@@ -8,7 +8,7 @@ import {
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { FriendsComponent } from '../social/friends.component';
 import { FriendView, SocialService } from '../social/social.service';
-import { ScreenHeaderComponent } from './screen-header.component';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 import { GuestSignInComponent } from '../guest/guest-sign-in.component';
 
 /**
