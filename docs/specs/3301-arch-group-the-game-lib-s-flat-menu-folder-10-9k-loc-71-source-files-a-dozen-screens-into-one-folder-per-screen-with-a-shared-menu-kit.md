@@ -47,13 +47,14 @@ spec.
 
 1. **The kit holds exactly the five widgets the issue names.** They are the
    ones that more than one screen or a folder outside `menu/` uses today:
-   `ScreenHeaderComponent` (11 users, three outside `menu/`), `_screen.scss`
-   (every screen's stylesheet and thirteen outside `menu/`), `DnaHelixComponent`
+   `ScreenHeaderComponent` (most screens, `boards/`, `replays/`),
+   `_screen.scss` (every screen's stylesheet and the stylesheets of the
+   stage, the HUD and the in-match widgets), `DnaHelixComponent`
    (`dna-counter`, `my-colony`, `evolution`, `winner-info`),
    `AchievementIconComponent` (`achievements`, `winner-info`) and
    `AchievementCountComponent` (`achievements`, `profile-card`). Reason:
    the issue's list; a widget only one screen uses moves with that screen in
-   step 3.
+   step 3. The rule, not a count, decides membership in later steps.
 2. **`git mv`, not copy and delete**, so `git log --follow` keeps each
    file's history.
 3. **`@use 'kit/screen'` keeps the namespace.** Sass names a module after
@@ -82,7 +83,8 @@ spec.
 
 1. `menu/kit/` holds the five widgets (with `screen-header`'s stylesheet and
    the two specs); none of them is left at `menu/`'s top level.
-2. No file in the workspace imports, `@use`s or names the old paths
+2. No source or config file under `apps/`, `libs/` or `tools/`, and no
+   `CLAUDE.md`, imports, `@use`s or names the old paths
    (`menu/screen-header.component`, `menu/screen`, `menu/_screen.scss`,
    `menu/dna-helix.component`, `menu/achievement-icon.component`,
    `menu/achievement-count.component`, or `./`-relative forms of them from
@@ -110,3 +112,10 @@ spec.
   engine's `perf-inputs.spec.ts` checks its inputs) needs no workspace
   config, while an `.oxlintrc.json` override is an input of every lint.
   Decided in step 4's spec update.
+- Where the shared tokens live. Besides the screens, the stage, the HUD and
+  the in-match widgets (`hud-bar`, `weapon-pad/`, `boost-pad/`,
+  `winner-info/` and others) `@use` `_screen.scss`, so after step 1 those
+  folders reach `menu/kit` for styling alone. Step 1 keeps the issue's
+  destination; step 4's spec update decides whether the tokens move to a
+  lib-level stylesheet (same `screen.` namespace, no CSS change) before
+  the guard fixes what may import `menu/kit`.

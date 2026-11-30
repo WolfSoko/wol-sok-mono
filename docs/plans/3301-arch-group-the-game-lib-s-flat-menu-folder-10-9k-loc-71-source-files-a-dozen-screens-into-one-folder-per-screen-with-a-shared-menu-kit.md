@@ -43,7 +43,9 @@ Paths below are relative to `libs/features/lazy/bacteria-game/src/lib/`.
 - Comments naming `menu/_screen.scss`: `bacteria-game.component.scss`,
   `winner-info/winner.component.scss`,
   `apps/bacteria-wars-functions/src/site/layout.ts`.
-- `grep` for every old path (spec acceptance 2) comes back empty.
+- `grep` for every old path (spec acceptance 2) over `apps/`, `libs/`, `tools/`
+  and the `CLAUDE.md` files comes back empty (older specs and plans keep
+  their history).
 
 ## 4. Check
 
