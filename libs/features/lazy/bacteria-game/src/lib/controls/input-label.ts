@@ -1,5 +1,10 @@
 import type { TranslationKey } from '../i18n/game-texts';
-import type { ControlInput, SeatBindings } from './control-bindings';
+import { controls } from '../i18n/texts/en/controls';
+import {
+  type ControlInput,
+  DEFAULT_CONTROL_BINDINGS,
+  type SeatBindings,
+} from './control-bindings';
 
 /** How a binding's input is shown: a literal text, or a text to translate. */
 export type InputLabel =
@@ -12,26 +17,12 @@ export type InputLabel =
  */
 export type KeyboardLayout = ReadonlyMap<string, string>;
 
-/** The inputs whose name is a word of the active language. */
-const NAMED_INPUTS = [
-  'Space',
-  'Enter',
-  'ShiftLeft',
-  'ShiftRight',
-  'ControlLeft',
-  'ControlRight',
-  'AltLeft',
-  'AltRight',
-  'MetaLeft',
-  'MetaRight',
-  'Backspace',
-  'CapsLock',
-  'Mouse1',
-  'Mouse2',
-  'Mouse3',
-  'Mouse4',
-] as const;
-type NamedInput = (typeof NAMED_INPUTS)[number];
+/**
+ * The inputs whose name is a word of the active language: those the
+ * texts name (`controls.keys`), the mouse buttons among them.
+ */
+type NamedInput = keyof typeof controls.keys;
+const NAMED_INPUTS: ReadonlySet<string> = new Set(Object.keys(controls.keys));
 
 const ARROWS: Readonly<Record<string, string>> = {
   ArrowUp: '↑',
@@ -74,7 +65,7 @@ export function inputLabel(
 }
 
 function isNamedInput(input: ControlInput): input is NamedInput {
-  return (NAMED_INPUTS as readonly string[]).includes(input);
+  return NAMED_INPUTS.has(input);
 }
 
 /** The label of a key from its code alone, as a US layout prints it. */
@@ -110,9 +101,11 @@ export function steeringText(
   t: (key: TranslationKey) => string,
   arrows: TranslationKey
 ): string {
-  const inputs = [seat.up, seat.left, seat.down, seat.right];
-  if (inputs.join() === 'ArrowUp,ArrowLeft,ArrowDown,ArrowRight') {
+  const order = ['up', 'left', 'down', 'right'] as const;
+  const arrowKeys = DEFAULT_CONTROL_BINDINGS.right;
+  if (order.every((action) => seat[action] === arrowKeys[action])) {
     return t(arrows);
   }
+  const inputs = order.map((action) => seat[action]);
   return inputs.map((input) => inputText(input, layout, t)).join(' ');
 }

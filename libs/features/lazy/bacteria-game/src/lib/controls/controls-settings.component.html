@@ -10,10 +10,10 @@
             mat-stroked-button
             type="button"
             class="input"
-            [class.listening]="isListening(seat.seat, binding.action)"
+            [class.listening]="binding.listening"
             [attr.data-binding]="seat.seat + '-' + binding.action"
-            [attr.aria-pressed]="isListening(seat.seat, binding.action)"
-            [attr.aria-label]="changeLabel(seat.seat, binding.action)"
+            [attr.aria-pressed]="binding.listening"
+            [attr.aria-label]="binding.label"
             (click)="toggle(seat.seat, binding.action, $event)"
             (keydown)="keyDown($event)"
             (keyup)="keyUp($event)"
@@ -22,7 +22,7 @@
             (contextmenu)="keepMouse($event)"
             (blur)="cancel()"
           >
-            @if (isListening(seat.seat, binding.action)) {
+            @if (binding.listening) {
               {{ "settings.controls.listening" | t }}
             } @else {
               <kbd>{{ binding.input }}</kbd>

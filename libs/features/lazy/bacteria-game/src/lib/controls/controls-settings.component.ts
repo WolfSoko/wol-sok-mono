@@ -16,8 +16,7 @@ import {
   type ControlAction,
   type ControlInput,
   DEFAULT_CONTROL_BINDINGS,
-  isNavigationButton,
-  isReservedKey,
+  cancelsOnPointerDown,
   keyInput,
   mouseInput,
   rebind,
@@ -71,18 +70,34 @@ export class ControlsSettingsComponent {
   /** The code of the key just taken, whose release must not click again. */
   private takenKey: string | null = null;
 
-  /** Each seat with its actions and the inputs they are bound to. */
+  /**
+   * Each seat with its actions: the input each is bound to, the button's
+   * name for screen readers, and whether it listens for a new input.
+   */
   protected readonly seats = computed(() => {
     const table = this.settings.value('controls');
-    return SEATS.map((seat) => ({
-      seat,
-      name: SEAT_NAMES[seat],
-      actions: CONTROL_ACTIONS.map((action) => ({
-        action,
-        name: actionKey(action),
-        input: this.text(table[seat][action]),
-      })),
-    }));
+    const listening = this.listening();
+    return SEATS.map((seat) => {
+      const seatName = this.i18n.t(SEAT_NAMES[seat]);
+      return {
+        seat,
+        name: SEAT_NAMES[seat],
+        actions: CONTROL_ACTIONS.map((action) => {
+          const input = this.text(table[seat][action]);
+          return {
+            action,
+            name: actionKey(action),
+            input,
+            listening: listening?.seat === seat && listening.action === action,
+            label: this.i18n.t('settings.controls.change', {
+              action: this.i18n.t(actionKey(action)),
+              seat: seatName,
+              input,
+            }),
+          };
+        }),
+      };
+    });
   });
 
   protected readonly isDefault = computed(() =>
@@ -93,28 +108,15 @@ export class ControlsSettingsComponent {
     this.bindings.loadLayout();
   }
 
-  protected isListening(seat: Seat, action: ControlAction): boolean {
-    const slot = this.listening();
-    return slot?.seat === seat && slot.action === action;
-  }
-
-  /** The binding button's name for screen readers. */
-  protected changeLabel(seat: Seat, action: ControlAction): string {
-    return this.i18n.t('settings.controls.change', {
-      action: this.i18n.t(actionKey(action)),
-      seat: this.i18n.t(SEAT_NAMES[seat]),
-      input: this.text(this.settings.value('controls')[seat][action]),
-    });
-  }
-
   /**
    * A click on a binding starts listening for it, or stops again. It takes
    * the focus, which WebKit gives no button on a click, for the keys.
    */
   protected toggle(seat: Seat, action: ControlAction, event: Event): void {
     (event.currentTarget as HTMLElement | null)?.focus();
+    const slot = this.listening();
     this.listening.set(
-      this.isListening(seat, action) ? null : { seat, action }
+      slot?.seat === seat && slot.action === action ? null : { seat, action }
     );
   }
 
@@ -138,8 +140,6 @@ export class ControlsSettingsComponent {
     event.preventDefault();
     if (event.key === 'Escape') {
       this.cancel();
-    } else if (isReservedKey(event.key, event.code)) {
-      this.refuse('reserved', event.code);
     } else {
       this.bind(slot, keyInput(event.code));
     }
@@ -164,9 +164,7 @@ export class ControlsSettingsComponent {
     if (slot === null || input === null) {
       return;
     }
-    // The back and forward buttons are kept from the page on their mouseup,
-    // which a cancelled pointerdown would never send.
-    if (!isNavigationButton(input)) {
+    if (cancelsOnPointerDown(input)) {
       event.preventDefault();
     }
     this.bind(slot, input);

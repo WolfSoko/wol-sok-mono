@@ -25,7 +25,11 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine';
 import { computed, Injectable, inject, signal, untracked } from '@angular/core';
 import { ControlBindings } from '../controls/control-bindings.service';
-import { steeringSets } from '../controls/seat-input';
+import {
+  seatsOf,
+  type SteeringSet,
+  steeringSets,
+} from '../controls/seat-input';
 import { GameStateStore } from './game.states';
 import { PlayerStore } from './player.store';
 import { injectGameAnalytics } from '../analytics/game-analytics';
@@ -348,36 +352,32 @@ export class PlayerService {
     const humans = this.engine.players.filter((player) =>
       this.engine.isLive(player.id)
     );
-    const lastSeat = untracked(this.keySets).length - 1;
+    const keySets = untracked(this.keySets);
     humans.forEach((human, index) => {
-      // The last human also takes the seats nobody else has.
-      const lastSet = index === humans.length - 1 ? lastSeat : index;
+      const seats = seatsOf(index, humans.length);
       this.engine.setSteering(
         human.id,
-        this.steering(human.id, keysPressed, index, lastSet)
+        this.steering(
+          human.id,
+          keysPressed,
+          seats.map((seat) => keySets[seat])
+        )
       );
     });
   }
 
   /**
-   * A player's stick and the held keys of their seats - `firstSet` to
-   * `lastSet` of the seats' steering sets - summed.
+   * A player's stick and the held keys of their seats' steering sets -
+   * every seat's unless named - summed.
    */
   private steering(
     playerId: number,
     keysPressed: readonly string[],
-    firstSet = 0,
-    lastSet = Number.POSITIVE_INFINITY
+    keySets: readonly SteeringSet[] = Object.values(untracked(this.keySets))
   ): SteeringVector {
-    const keySets = untracked(this.keySets);
     const stick = this.sticks.get(playerId);
     const direction = { x: stick?.x ?? 0, y: stick?.y ?? 0 };
-    for (
-      let set = firstSet;
-      set <= Math.min(lastSet, keySets.length - 1);
-      set++
-    ) {
-      const keySet = keySets[set];
+    for (const keySet of keySets) {
       for (const key of keysPressed) {
         const step = keySet.get(key);
         if (step != null) {

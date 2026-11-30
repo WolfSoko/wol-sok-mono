@@ -23,52 +23,64 @@ const DIRECTIONS: Readonly<Record<SteeringAction, SteeringVector>> = {
 /** A seat's steering inputs, each with the direction it asks for. */
 export type SteeringSet = ReadonlyMap<ControlInput, SteeringVector>;
 
-/** The steering inputs of each seat, in the order of {@link SEATS}. */
+/** The steering inputs of each seat. */
 export function steeringSets(
   table: ControlBindingsTable
-): readonly SteeringSet[] {
-  return SEATS.map(
-    (seat) =>
-      new Map(
-        STEERING_ACTIONS.map((action) => [
-          table[seat][action],
-          DIRECTIONS[action],
-        ])
-      )
-  );
+): Readonly<Record<Seat, SteeringSet>> {
+  const setOf = (seat: Seat): SteeringSet =>
+    new Map(
+      STEERING_ACTIONS.map((action) => [
+        table[seat][action],
+        DIRECTIONS[action],
+      ])
+    );
+  return { left: setOf('left'), right: setOf('right') };
 }
 
 /**
- * The human whose boost or weapon an input fires, null for an input bound
- * to anything else. The seats go to the humans in order; with fewer humans
- * than seats the last human takes the rest, so against the computer the
- * right seat's inputs work as well as the left one's.
+ * The seats a human plays, by their place among `humanCount` humans: the
+ * seats go to the humans in order, and the last human takes the seats past
+ * them, so against the computer the right seat's inputs work as well as
+ * the left one's. The one rule of seats and humans, for the steering and
+ * for {@link firedBy}.
+ */
+export function seatsOf(index: number, humanCount: number): readonly Seat[] {
+  return index === humanCount - 1
+    ? SEATS.slice(index)
+    : SEATS.slice(index, index + 1);
+}
+
+/** What an input fires, and for whom. */
+export interface FiredControl {
+  readonly human: Player;
+  readonly action: 'boost' | 'weapon';
+}
+
+/**
+ * The boost or weapon an input fires and the human it fires for, null for
+ * an input bound to steering or to nothing.
  *
  * Null for a weapon as well when that human carries none, so the input
  * does what it did before there were weapons - only a match against the
  * computer on the ladder or a generated level arms anyone.
  */
-export function humanForInput(
+export function firedBy(
   humans: readonly Player[],
   table: ControlBindingsTable,
-  input: ControlInput,
-  action: 'boost' | 'weapon'
-): Player | null {
+  input: ControlInput
+): FiredControl | null {
   const slot = bindingAt(table, input);
-  if (slot === null || slot.action !== action) {
+  if (slot === null || (slot.action !== 'boost' && slot.action !== 'weapon')) {
     return null;
   }
-  const human = humanAtSeat(humans, slot.seat);
-  if (action === 'weapon' && human?.weapon == null) {
+  const human = humans.find((_, index) =>
+    seatsOf(index, humans.length).includes(slot.seat)
+  );
+  if (
+    human === undefined ||
+    (slot.action === 'weapon' && human.weapon == null)
+  ) {
     return null;
   }
-  return human;
-}
-
-/** The human a seat belongs to - the last human takes the seats past them. */
-function humanAtSeat(humans: readonly Player[], seat: Seat): Player | null {
-  if (humans.length === 0) {
-    return null;
-  }
-  return humans[Math.min(SEATS.indexOf(seat), humans.length - 1)];
+  return { human, action: slot.action };
 }

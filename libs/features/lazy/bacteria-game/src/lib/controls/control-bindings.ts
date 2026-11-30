@@ -69,21 +69,15 @@ export const DEFAULT_CONTROL_BINDINGS: ControlBindingsTable = {
 
 /**
  * The keys the game answers itself: P pauses, F toggles fullscreen, Escape
- * backs out and Tab moves the focus - by code, since a bound key wins over
- * P and F at the stage, and Escape and Tab also by `KeyboardEvent.key`.
+ * backs out and Tab moves the focus. A bound key wins over a P or F the
+ * layout prints on it at the stage.
  */
-const RESERVED_KEYS: ReadonlySet<string> = new Set(['escape', 'tab']);
 const RESERVED_CODES: ReadonlySet<string> = new Set([
   'KeyP',
   'KeyF',
   'Escape',
   'Tab',
 ]);
-
-/** True for a key no action may take. */
-export function isReservedKey(key: string, code: string): boolean {
-  return RESERVED_KEYS.has(key.toLowerCase()) || RESERVED_CODES.has(code);
-}
 
 /**
  * The input a key's code stands for: the number pad's Enter is Enter, as
@@ -105,9 +99,26 @@ export function mouseInput(button: number): MouseInput | null {
   return MOUSE_INPUTS[button - 1] ?? null;
 }
 
-/** True for the back and forward buttons, which browsers navigate with. */
-export function isNavigationButton(input: ControlInput): boolean {
-  return input === 'Mouse3' || input === 'Mouse4';
+/**
+ * True where a mouse button's pointerdown may be cancelled: not for the
+ * back and forward buttons, whose navigation is kept off on their mouseup,
+ * which a cancelled pointerdown would never send.
+ */
+export function cancelsOnPointerDown(input: MouseInput): boolean {
+  return input !== 'Mouse3' && input !== 'Mouse4';
+}
+
+/** The `PointerEvent.buttons` bit of each {@link MouseInput}. */
+const BUTTON_BITS: Readonly<Record<MouseInput, number>> = {
+  Mouse1: 4,
+  Mouse2: 2,
+  Mouse3: 8,
+  Mouse4: 16,
+};
+
+/** True when `buttons` (`PointerEvent.buttons`) holds the input down. */
+export function isHeld(input: MouseInput, buttons: number): boolean {
+  return (buttons & BUTTON_BITS[input]) !== 0;
 }
 
 export function isMouseInput(input: ControlInput): input is MouseInput {

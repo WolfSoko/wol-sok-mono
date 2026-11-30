@@ -20,7 +20,8 @@ interface LayoutSource {
 @Injectable({ providedIn: 'root' })
 export class ControlBindings {
   private readonly current = signal<ControlBindingsTable>(
-    DEFAULT_CONTROL_BINDINGS
+    DEFAULT_CONTROL_BINDINGS,
+    { equal: sameBindings }
   );
   private readonly layoutMap = signal<KeyboardLayout | undefined>(undefined);
   private layoutAsked = false;
@@ -33,9 +34,7 @@ export class ControlBindings {
     this.layoutMap.asReadonly();
 
   public set(table: ControlBindingsTable): void {
-    if (!sameBindings(table, this.current())) {
-      this.current.set(table);
-    }
+    this.current.set(table);
   }
 
   /**

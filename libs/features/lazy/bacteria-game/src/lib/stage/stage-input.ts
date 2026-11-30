@@ -3,13 +3,15 @@ import { StageBusy } from '../busy/stage-busy';
 import { FilmScreen } from '../films/film-screen';
 import {
   bindingAt,
+  cancelsOnPointerDown,
   type ControlInput,
-  isNavigationButton,
+  isHeld,
   keyInput,
+  type MouseInput,
   mouseInput,
 } from '../controls/control-bindings';
 import { ControlBindings } from '../controls/control-bindings.service';
-import { humanForInput } from '../controls/seat-input';
+import { firedBy } from '../controls/seat-input';
 import { SteeringVector } from '@wolsok/feat-shared-bacteria-engine';
 import { GameStateService } from '../state/game-state.service';
 import { GameStateStore, isMatchUnderway } from '../state/game.states';
@@ -145,8 +147,9 @@ export class StageInput {
    * camera over a big map with the first, which lets go of its crosshair.
    */
   public pointerDown(event: PointerEvent): void {
-    if (isOtherMouseButton(event)) {
-      this.pressMouseButton(event);
+    const button = otherMouseButton(event);
+    if (button !== null) {
+      this.pressMouseButton(event, button);
       return;
     }
     const point = this.stage.arenaPoint(event);
@@ -179,8 +182,9 @@ export class StageInput {
 
   public pointerMove(event: PointerEvent): void {
     // A second button pressed while one is held comes as a move.
-    if (isOtherMouseButton(event) && isPressed(event)) {
-      this.pressMouseButton(event);
+    const button = otherMouseButton(event);
+    if (button !== null && isHeld(button, event.buttons ?? 0)) {
+      this.pressMouseButton(event, button);
     }
     const factor = this.pinch.move(event.pointerId, clientPoint(event));
     if (this.pinch.pinches(event.pointerId)) {
@@ -259,14 +263,12 @@ export class StageInput {
    * A mouse button other than the left one, which never drags a crosshair:
    * it fires the boost or weapon it is bound to during a match.
    */
-  private pressMouseButton(event: PointerEvent): void {
-    const input = mouseInput(event.button);
-    if (input === null || !this.matchUnderway() || !this.fireBound(input)) {
-      return;
-    }
-    // Cancelling the back and forward buttons' pointerdown would cancel
-    // their mouseup too, the one event that keeps the page (`mouseUp`).
-    if (!isNavigationButton(input)) {
+  private pressMouseButton(event: PointerEvent, input: MouseInput): void {
+    if (
+      this.matchUnderway() &&
+      this.fireBound(input) &&
+      cancelsOnPointerDown(input)
+    ) {
       event.preventDefault();
     }
   }
@@ -276,42 +278,24 @@ export class StageInput {
    * to one for a human, even for a held key, which fires nothing again.
    */
   private fireBound(input: ControlInput, repeat = false): boolean {
-    const humans = this.stage.humans();
-    const table = this.bindings.table();
-    const boosted = humanForInput(humans, table, input, 'boost');
-    if (boosted !== null) {
-      if (!repeat) {
-        this.boost(boosted.id);
-      }
-      return true;
+    const fired = firedBy(this.stage.humans(), this.bindings.table(), input);
+    if (fired === null) {
+      return false;
     }
-    const armed = humanForInput(humans, table, input, 'weapon');
-    if (armed !== null) {
-      if (!repeat) {
-        this.fireWeapon(armed.id);
+    if (!repeat) {
+      if (fired.action === 'boost') {
+        this.boost(fired.human.id);
+      } else {
+        this.fireWeapon(fired.human.id);
       }
-      return true;
     }
-    return false;
+    return true;
   }
 }
 
-/** The `buttons` bit of each `PointerEvent.button` other than the left one. */
-const BUTTON_BITS: Readonly<Record<number, number>> = {
-  1: 4,
-  2: 2,
-  3: 8,
-  4: 16,
-};
-
-/** True for a mouse's button other than the left one. */
-function isOtherMouseButton(event: PointerEvent): boolean {
-  return event.pointerType === 'mouse' && event.button > 0;
-}
-
-/** True when the button the event is about is held down. */
-function isPressed(event: PointerEvent): boolean {
-  return ((event.buttons ?? 0) & (BUTTON_BITS[event.button] ?? 0)) !== 0;
+/** The mouse button other than the left one a pointer event is about. */
+function otherMouseButton(event: PointerEvent): MouseInput | null {
+  return event.pointerType === 'mouse' ? mouseInput(event.button) : null;
 }
 
 /**

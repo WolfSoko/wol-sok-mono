@@ -18,7 +18,8 @@ export function settingChange(
 ): GameEvents['setting_changed'] | null {
   const spec: { reported?: boolean } = SETTINGS[key];
   const value = after[key] ?? 'auto';
-  // A table of values (the key bindings) is never reported.
+  // The object check only narrows the type: a table of values (the key
+  // bindings) is never marked reported.
   if (!spec.reported || typeof value === 'object') return null;
   return value === (before[key] ?? 'auto') ? null : { setting: key, value };
 }

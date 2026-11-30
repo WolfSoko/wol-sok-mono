@@ -2,7 +2,8 @@ import {
   bindingAt,
   CONTROL_ACTIONS,
   DEFAULT_CONTROL_BINDINGS,
-  isReservedKey,
+  cancelsOnPointerDown,
+  isHeld,
   keyInput,
   mouseInput,
   parseControlBindings,
@@ -86,26 +87,27 @@ describe('control bindings', () => {
     });
   });
 
-  describe('isReservedKey', () => {
-    it('keeps pause, fullscreen, Escape and Tab', () => {
-      for (const [key, code] of [
-        ['p', 'KeyP'],
-        ['F', 'KeyF'],
-        ['Escape', 'Escape'],
-        ['Tab', 'Tab'],
-      ]) {
-        expect(isReservedKey(key, code)).toBe(true);
+  describe('the reserved keys', () => {
+    it('keep pause, fullscreen, Escape and Tab', () => {
+      for (const code of ['KeyP', 'KeyF', 'Escape', 'Tab']) {
+        expect(
+          rebind(DEFAULT_CONTROL_BINDINGS, { seat: 'left', action: 'up' }, code)
+        ).toEqual({ ok: false, reason: 'reserved' });
       }
     });
+  });
 
-    it('leaves a key free that prints P on another layout: bound keys win', () => {
-      expect(isReservedKey('p', 'KeyR')).toBe(false);
-      expect(isReservedKey('a', 'KeyP')).toBe(true);
+  describe('the mouse buttons', () => {
+    it("read as held from the pointer event's buttons", () => {
+      expect(isHeld('Mouse2', 3)).toBe(true);
+      expect(isHeld('Mouse1', 3)).toBe(false);
+      expect(isHeld('Mouse4', 16)).toBe(true);
     });
 
-    it('leaves every other key free', () => {
-      expect(isReservedKey('q', 'KeyQ')).toBe(false);
-      expect(isReservedKey(' ', 'Space')).toBe(false);
+    it('leave the back and forward buttons their pointerdown', () => {
+      expect(cancelsOnPointerDown('Mouse2')).toBe(true);
+      expect(cancelsOnPointerDown('Mouse3')).toBe(false);
+      expect(cancelsOnPointerDown('Mouse4')).toBe(false);
     });
   });
 

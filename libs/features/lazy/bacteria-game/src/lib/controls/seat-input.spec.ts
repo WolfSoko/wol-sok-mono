@@ -1,8 +1,33 @@
-import { createPlayer } from '@wolsok/feat-shared-bacteria-engine';
-import { DEFAULT_CONTROL_BINDINGS, rebind } from './control-bindings';
-import { humanForInput, steeringSets } from './seat-input';
+import { createPlayer, type Player } from '@wolsok/feat-shared-bacteria-engine';
+import {
+  type ControlBindingsTable,
+  DEFAULT_CONTROL_BINDINGS,
+  rebind,
+} from './control-bindings';
+import { firedBy, seatsOf, steeringSets } from './seat-input';
 
-describe('humanForInput', () => {
+describe('seatsOf', () => {
+  it('gives each of two humans their own seat', () => {
+    expect([seatsOf(0, 2), seatsOf(1, 2)]).toEqual([['left'], ['right']]);
+  });
+
+  it('gives a single human both seats', () => {
+    expect(seatsOf(0, 1)).toEqual(['left', 'right']);
+  });
+});
+
+describe('firedBy', () => {
+  /** The human an input fires the action for, null for none. */
+  function humanForInput(
+    humans: readonly Player[],
+    table: ControlBindingsTable,
+    input: string,
+    action: 'boost' | 'weapon'
+  ): Player | null {
+    const fired = firedBy(humans, table, input);
+    return fired?.action === action ? fired.human : null;
+  }
+
   const left = { ...createPlayer({ id: 0 }), weapon: 'toxin-bomb' as const };
   const right = { ...createPlayer({ id: 1 }), weapon: 'cryo-pulse' as const };
   const table = DEFAULT_CONTROL_BINDINGS;
@@ -56,7 +81,9 @@ describe('humanForInput', () => {
 
 describe('steeringSets', () => {
   it('maps each seat’s steering keys to a direction', () => {
-    const [leftSet, rightSet] = steeringSets(DEFAULT_CONTROL_BINDINGS);
+    const { left: leftSet, right: rightSet } = steeringSets(
+      DEFAULT_CONTROL_BINDINGS
+    );
 
     expect(Object.fromEntries(leftSet)).toEqual({
       KeyW: { x: 0, y: -1 },
@@ -73,7 +100,7 @@ describe('steeringSets', () => {
       { seat: 'right', action: 'up' },
       'Numpad8'
     );
-    const [, rightSet] = steeringSets(
+    const { right: rightSet } = steeringSets(
       result.ok ? result.table : DEFAULT_CONTROL_BINDINGS
     );
 
