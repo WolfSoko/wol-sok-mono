@@ -256,10 +256,13 @@
             "patterns": [
               {
                 "group": [
-                  "@angular/*",
-                  "@wolsok/*",
+                  "@angular/**",
+                  "@wolsok/**",
                   "**/src/angular/**",
-                  "**/shaders/src/**"
+                  "**/shaders/src",
+                  "**/shaders/src/**",
+                  "../../src",
+                  "../../src/**"
                 ],
                 "message": "@wolsok/loading-wave/core runs without Angular (#3314): it imports no framework and no other entry of the package."
               }

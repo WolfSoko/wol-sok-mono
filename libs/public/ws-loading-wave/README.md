@@ -205,8 +205,9 @@ Give that element `role="progressbar"`, an `aria-label`, a size and
 
 ### From a splash screen to the Angular app
 
-Put the splash element into `index.html` beside the app's root, start the
-wave in `main.ts` and load Angular behind a dynamic `import()`, so the
+Put the splash element into `index.html` beside the app's root, over the
+whole screen (the wave fills its host, so the host needs a size), start
+the wave in `main.ts` and load Angular behind a dynamic `import()`, so the
 splash shows before the Angular bundles arrive:
 
 ```html
@@ -214,17 +215,44 @@ splash shows before the Angular bundles arrive:
 <app-root></app-root>
 ```
 
+```css
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #0b1020;
+  color: #7dd3fc;
+}
+```
+
+Let `bootstrap.ts` export the promise of `bootstrapApplication(…)`, so
+`main.ts` ends the splash once the app has rendered, not as soon as its
+code has loaded:
+
+```ts
+// bootstrap.ts
+export const appReady = bootstrapApplication(AppComponent, appConfig);
+```
+
 ```ts
 // main.ts
 import { startLoadingWave } from '@wolsok/loading-wave/core';
 
 const splash = document.getElementById('splash')!;
-const wave = startLoadingWave(splash);
-
-import('./bootstrap').then(() => {
-  wave.dispose();
-  splash.remove();
+const wave = startLoadingWave(splash, undefined, {
+  // the wave has faded out and removed its canvas
+  onRendererChange: (kind) => kind === null && splash.remove(),
 });
+
+import('./bootstrap')
+  .then(({ appReady }) => appReady)
+  .finally(() => {
+    wave.setLoading(false);
+    // nothing was drawing (no canvas at all): no fade to wait for
+    if (wave.activeRenderer() === null) {
+      splash.remove();
+    }
+  });
 ```
 
 Your bundler puts the core into the start chunk; the directive and the

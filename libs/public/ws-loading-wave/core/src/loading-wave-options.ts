@@ -138,7 +138,7 @@ function unitOr(value: number | undefined, fallback: number): number {
 }
 
 /** the options without the keys set to `undefined`, which set nothing */
-export function withoutUnset(
+function withoutUnset(
   options: Partial<LoadingWaveOptions>
 ): Partial<LoadingWaveOptions> {
   return Object.fromEntries(
