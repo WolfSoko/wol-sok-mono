@@ -20,20 +20,22 @@ text, style or bundle change.
 
 ## Steps (one PR each, all "Part of #3301")
 
-The issue plans four steps, each its own PR (guideline G9). This session
-delivers step 1; the issue goes back to `status:create-spec` once it is
-deployed, and the next end-to-end session starts the next step from this
-spec.
+The issue plans four steps, each its own PR (guideline G9). Step 1 was
+merged in [#3302](https://github.com/WolfSoko/wol-sok-mono/pull/3302) and
+deployed in 74.196.1; step 2 is specified below. After each deployed step
+but the last the issue goes back to `status:create-spec`, and the next
+end-to-end session starts the next step from this spec.
 
 1. **`menu/kit/`**: move `screen-header.component.{ts,scss,spec.ts}`,
    `_screen.scss`, `dna-helix.component.ts`,
    `achievement-icon.component.{ts,spec.ts}` and
    `achievement-count.component.ts` into `menu/kit/`, and rewrite every
    import, `@use` and comment that names them.
-2. **Helpers out of `menu/`**: `play-modes.ts` (with its spec, if any) and
-   the `DailyCard` type of `menu-cards.ts` to `flow/`; `evolution-look.ts`
-   to `colony-colors/`. `flow/` and `weapon-pad/` then import nothing from
-   `menu/`.
+2. **Helpers out of `menu/`**: `play-modes.ts` to `flow/play-modes.ts`,
+   the `DailyCard` type of `menu-cards.ts` to a file of its own,
+   `flow/daily-card.ts`; `evolution-look.ts` to
+   `colony-colors/evolution-look.ts`. `flow/` and `weapon-pad/` then import
+   no TypeScript from `menu/` (see the step-2 decisions below).
 3. **One folder per screen group**: `menu/main/`, `menu/new-game/`,
    `menu/colony/` (with `bacterium/` below it), `menu/online/`,
    `menu/profile/`, `menu/friends/`, `menu/achievements/`,
@@ -73,11 +75,14 @@ spec.
    `site/layout.ts`) names `menu/kit/_screen.scss`. The root `CLAUDE.md`
    names the icon component and its spec by file name only, so it stays.
 6. **Proof of "no bundle change"**: the production build of
-   `bacteria-game-remote` before and after the move gives the same file
-   names (content hashes) and the same sizes, or, where the only difference
-   is a path embedded in a source map, the same JavaScript and CSS. Reason:
-   the issue asks for unchanged budgets; identical output is the strongest
-   evidence that no import order changed.
+   `bacteria-game-remote` before and after the move gives the same script
+   sizes and the same CSS; the differences are only in hashes, minified
+   names, debugIds and map paths. Reason: the issue asks for unchanged
+   budgets, and a move is never byte-identical in this build: chunk hashes
+   and the Sentry debugIds follow the source maps, which name the moved
+   paths, and esbuild may give a local a different minified name. Equal
+   sizes per script (compared as a multiset, since the names carry the
+   hashes) and equal CSS show that no import order and no code changed.
 
 ## Acceptance (step 1)
 
@@ -91,16 +96,70 @@ spec.
    inside `menu/`).
 3. `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
    feat-lazy-bacteria-game` is green.
-4. `npx nx build bacteria-game-remote` is green within its budgets, and its
-   scripts and styles are byte-identical to the build of `main` before the
-   move (Decision 6).
+4. `npx nx build bacteria-game-remote` is green within its budgets, with the
+   same script sizes and CSS as the build of `main` before the move,
+   differences only in hashes, minified names, debugIds and map paths
+   (Decision 6).
+
+## Decisions (step 2)
+
+7. **`play-modes.ts` moves whole, to `flow/play-modes.ts`.** It holds the
+   play kinds, the steps of a new game, which steps a kind goes through
+   (`stepsOf`) and who plays in it (`opponentOf`), which `flow/play-flow.ts`
+   and `flow/play-kind.ts` decide matches by; its table of names, blurbs
+   and icons (`PLAY_MODES`, `STEP_LABELS`) is the catalog of those same
+   kinds, imports nothing but `state/game.states` and the text keys, and
+   splitting it would leave two files that change together. Only
+   `new-game.component` and its spec import it from `menu/` after the move.
+   `git mv` keeps its history (Decision 2).
+8. **`DailyCard` gets a file of its own, `flow/daily-card.ts`.**
+   `PlayFlow.dailyCard` builds it, `new-game.component` shows it, and
+   `menu-cards.ts` formats its line (`dailyNoteText`). A file of its own
+   keeps `menu-cards.ts`, `new-game.component` and their specs from
+   importing all of `play-flow.ts` for a type, and gives `flow/` the
+   definition of what it produces. `dailyNoteText` and the level cards
+   stay in `menu-cards.ts`, which imports the type from `flow/`, the
+   direction the guard of step 4 allows (screens take domain folders).
+9. **`evolution-look.ts` moves to `colony-colors/evolution-look.ts`** as the
+   issue names: it reads only the engine's genes and weapons, the rendering
+   lib's `Rgb` and the text keys, and `weapon-pad/` takes `weaponKeys` from
+   it. Its users in `menu/` (`evolution`, `new-game`, `colony-preview`,
+   `evolution-fx` and the evolution spec) take `../colony-colors/…`. It has
+   no spec of its own; `evolution.component.spec.ts` covers `geneKeys` and
+   `weaponKeys` and keeps running.
+10. **Stylesheets stay out of step 2.** `weapon-pad.component.scss` still
+    `@use`s `../menu/kit/screen`, as do the stylesheets of a dozen other
+    folders outside `menu/` (the stage, the HUD, `boost-pad/`,
+    `colony-colors/`, `winner-info/`, `replays/`, …); that is styling, not
+    a TypeScript dependency, and step 1 left the tokens in `menu/kit` on
+    purpose. Whether they move to a lib-level stylesheet is the open
+    question below, decided in step 4's spec update before the guard is
+    written. Step 2's acceptance therefore counts TypeScript imports.
+11. **Docs follow the move**: the lib's `README.md` links
+    `menu/play-modes.ts` and gets `flow/play-modes.ts`.
+
+## Acceptance (step 2)
+
+1. `menu/` holds no `play-modes.ts` and no `evolution-look.ts`, and
+   `menu-cards.ts` no `DailyCard`; `flow/play-modes.ts`,
+   `flow/daily-card.ts` and `colony-colors/evolution-look.ts` hold them.
+2. No TypeScript file in `flow/`, `state/`, `net/`, `storage/` or
+   `weapon-pad/` imports from `menu/` (`grep -rn "/menu/"` over those
+   folders' `.ts` files is empty); the lib's `README.md` names the new path.
+3. `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
+   feat-lazy-bacteria-game` is green.
+4. `npx nx build bacteria-game-remote` is green within its budgets, with the
+   same script sizes and CSS as the build of `main` before the move,
+   differences only in hashes, minified names, debugIds and map paths
+   (Decision 6).
 
 ## Acceptance (whole issue, from #3301)
 
 - `menu/` has no source file at its top level except an optional
   `index.ts` (step 3).
 - No file in `flow/`, `state/`, `net/`, `storage/` or `weapon-pad/`
-  imports from `menu/` (step 2).
+  imports from `menu/` (step 2 for TypeScript; `weapon-pad`'s stylesheet
+  follows step 4's decision on where the tokens live).
 - No screen folder imports from another screen folder, checked by a spec or
   lint override (step 4).
 - Lint, templates, tests, spec typecheck and the game's build green with

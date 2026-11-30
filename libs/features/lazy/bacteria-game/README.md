@@ -101,7 +101,7 @@ CSS animation, still for players who ask for less motion):
   More of the colony is to be shaped here in time.
 - **New game** ([`new-game.component.ts`](./src/lib/menu/new-game.component.ts)) -
   a Material stepper that goes through only the steps the mode picked needs
-  ([`play-modes.ts`](./src/lib/menu/play-modes.ts)):
+  ([`play-modes.ts`](./src/lib/flow/play-modes.ts)):
   - _Mode_: a card each for the **training** (missions done), the
     **campaign** (levels open), the **daily
     level** (attempts and streak), the **endless run** (the best one), **free

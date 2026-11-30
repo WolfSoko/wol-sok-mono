@@ -5,7 +5,7 @@ import {
   reducedMotionNow,
 } from '@wolsok/feat-bacteria-rendering';
 import type { Point } from '@wolsok/feat-shared-bacteria-engine';
-import { MAXED_COLOR } from './evolution-look';
+import { MAXED_COLOR } from '../colony-colors/evolution-look';
 
 /**
  * The purchase moment of the Evolution screen, played on the DOM with the
