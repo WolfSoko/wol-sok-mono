@@ -1,4 +1,5 @@
-import { inputLabel, inputText } from './input-label';
+import { DEFAULT_CONTROL_BINDINGS } from './control-bindings';
+import { inputLabel, inputText, steeringText } from './input-label';
 
 describe('inputLabel', () => {
   it('shows a letter or digit key as a US layout prints it', () => {
@@ -54,5 +55,42 @@ describe('inputText', () => {
 
   it('shows a key as printed', () => {
     expect(inputText('KeyW', new Map([['KeyW', 'z']]), t)).toBe('Z');
+  });
+});
+
+describe('steeringText', () => {
+  const t = (key: string) => `<${key}>`;
+
+  it('reads W A S D in that order', () => {
+    expect(
+      steeringText(
+        DEFAULT_CONTROL_BINDINGS.left,
+        undefined,
+        t,
+        'help.keyboard.arrows'
+      )
+    ).toBe('W A S D');
+  });
+
+  it('names the arrow keys in words', () => {
+    expect(
+      steeringText(
+        DEFAULT_CONTROL_BINDINGS.right,
+        undefined,
+        t,
+        'help.keyboard.arrows'
+      )
+    ).toBe('<help.keyboard.arrows>');
+  });
+
+  it('lists rebound keys one by one', () => {
+    expect(
+      steeringText(
+        { ...DEFAULT_CONTROL_BINDINGS.right, up: 'Numpad8' },
+        undefined,
+        t,
+        'help.keyboard.arrows'
+      )
+    ).toBe('Num 8 ← ↓ →');
   });
 });

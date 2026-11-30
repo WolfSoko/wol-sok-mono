@@ -10,13 +10,6 @@ export const controls: Translation<typeof en> = {
     button: 'Boost für {name}',
     recharge: 'Boost lädt auf',
   },
-  weaponKeys: {
-    before: 'Im Match gegen den Computer feuert',
-    e: 'E',
-    or: 'oder die',
-    shift: 'rechte Umschalttaste',
-    after: 'deine Waffe ab.',
-  },
   keys: {
     Space: 'Leertaste',
     Enter: 'Eingabe',

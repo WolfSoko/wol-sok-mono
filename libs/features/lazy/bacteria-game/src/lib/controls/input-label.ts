@@ -1,5 +1,5 @@
 import type { TranslationKey } from '../i18n/game-texts';
-import type { ControlInput } from './control-bindings';
+import type { ControlInput, SeatBindings } from './control-bindings';
 
 /** How a binding's input is shown: a literal text, or a text to translate. */
 export type InputLabel =
@@ -98,4 +98,21 @@ export function inputText(
 ): string {
   const label = inputLabel(input, layout);
   return 'key' in label ? t(label.key) : label.text;
+}
+
+/**
+ * A seat's four steering inputs as one text, in the order of W A S D (up,
+ * left, down, right): the arrows as `arrows`, which names them in words.
+ */
+export function steeringText(
+  seat: SeatBindings,
+  layout: KeyboardLayout | undefined,
+  t: (key: TranslationKey) => string,
+  arrows: TranslationKey
+): string {
+  const inputs = [seat.up, seat.left, seat.down, seat.right];
+  if (inputs.join() === 'ArrowUp,ArrowLeft,ArrowDown,ArrowRight') {
+    return t(arrows);
+  }
+  return inputs.map((input) => inputText(input, layout, t)).join(' ');
 }

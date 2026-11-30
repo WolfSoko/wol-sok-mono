@@ -56,22 +56,20 @@
   </section>
   <section class="screen-section">
     <h3 class="section-title">{{ "help.keyboard.title" | t }}</h3>
+    @for (seat of seatKeys(); track seat.seat) {
+      <p class="seat-keys">
+        {{ "help.keyboard.steers" | t: { name: seat.name } }}
+        <kbd>{{ seat.steer }}</kbd
+        >{{ "help.keyboard.boosts" | t }}
+        <kbd>{{ seat.boost }}</kbd>
+        {{ "help.keyboard.fires" | t }}
+        <kbd>{{ seat.weapon }}</kbd
+        >.
+      </p>
+    }
     <p>
-      {{ "help.keyboard.leftUses" | t: { name: names()[0] } }}
-      <kbd>W A S D</kbd> {{ "help.keyboard.and" | t }}
-      <kbd>{{ "help.keyboard.space" | t }}</kbd>,
-      {{ "help.keyboard.rightUses" | t: { name: names()[1] } }}
-      <kbd>{{ "help.keyboard.arrows" | t }}</kbd>
-      {{ "help.keyboard.and" | t }}
-      <kbd>{{ "help.keyboard.enter" | t }}</kbd>.
-      {{ "help.keyboard.both" | t }}
-    </p>
-    <p class="weapon-keys">
-      {{ "controls.weaponKeys.before" | t }}
-      <kbd>{{ "controls.weaponKeys.e" | t }}</kbd>
-      {{ "controls.weaponKeys.or" | t }}
-      <kbd>{{ "controls.weaponKeys.shift" | t }}</kbd>
-      {{ "controls.weaponKeys.after" | t }}
+      {{ "help.keyboard.both" | t }} {{ "help.keyboard.weapon" | t }}
+      {{ "help.keyboard.change" | t }}
     </p>
     <p>
       <kbd>P</kbd> {{ "help.keyboard.or" | t }} <kbd>Esc</kbd>
