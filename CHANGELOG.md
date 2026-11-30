@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.202.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.201.0...v74.202.0) (2026-11-30)
+
+### Features
+
+* **feat-lazy-bacteria-game:** intro shows the title, then hands over to the logo page ([#3329](https://github.com/WolfSoko/wol-sok-mono/issues/3329)) ([e1d45db](https://github.com/WolfSoko/wol-sok-mono/commit/e1d45dbe02416fa92e8064c29de48fe250a44b62)), closes [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328), references [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328)
+
+### Bug Fixes
+
+* **tools:** count a root .gitignore change as the files it flips in release-affected ([#3325](https://github.com/WolfSoko/wol-sok-mono/issues/3325)) ([4dd9d1a](https://github.com/WolfSoko/wol-sok-mono/commit/4dd9d1a6873e13b263b1eb67c401785a8f9794b4)), closes [#3321](https://github.com/WolfSoko/wol-sok-mono/issues/3321)
+
 ## [74.201.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.200.0...v74.201.0) (2026-11-30)
 
 ### Features
