@@ -12,9 +12,9 @@ cause of the `pacetrainer:deploy` failure, which is outside the repo.
 - `bacteria-wars-functions:deploy`: Renovate's Node update (#3279) raised
   `engines.node` in `apps/bacteria-wars-functions/package.json` from `22` to
   `26`. Firebase deploys the whole `bacteria` codebase on that runtime. The four
-  `auth.user().onDelete` triggers (`countAccount`, `deletePlayerBoards`,
-  `deletePlayerData`, `deletePlayerReplays`) are 1st-gen functions (2nd gen
-  has no auth delete trigger), and Google refuses them:
+  `auth.user()` triggers (`onCreate`: `countAccount`; `onDelete`:
+  `deletePlayerBoards`, `deletePlayerData`, `deletePlayerReplays`) are 1st-gen
+  functions (2nd gen has neither trigger), and Google refuses them:
   `Runtime "nodejs26" is not supported on GCF Gen1`. Per Google's runtime
   table, `nodejs22` is the only Node runtime 1st gen offers (deprecated
   2027-04-30, decommissioned 2027-10-31); `nodejs24` and `nodejs26` (Preview)
