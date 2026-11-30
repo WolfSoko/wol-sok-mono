@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.199.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.198.1...v74.199.0) (2026-11-30)
+
+### Features
+
+* **ws-loading-wave:** framework-free core @wolsok/loading-wave/core under the Angular wrapper ([#3315](https://github.com/WolfSoko/wol-sok-mono/issues/3315)) ([d6398e2](https://github.com/WolfSoko/wol-sok-mono/commit/d6398e2fa01fe2c2384e5fc22746f535b2cef0eb)), references [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314)
+
+### Chore
+
+* **release:** publish ([24110df](https://github.com/WolfSoko/wol-sok-mono/commit/24110df89626fcfdc6392d16031084b37887592f))
+
 ## [74.198.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.198.0...v74.198.1) (2026-11-30)
 
 ### Refactorings
