@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.197.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.196.2...v74.197.0) (2026-11-30)
+
+### Features
+
+* **pacetrainer:** move the public URL to pacetrainer.wolsok.de ([#3309](https://github.com/WolfSoko/wol-sok-mono/issues/3309)) ([c3be271](https://github.com/WolfSoko/wol-sok-mono/commit/c3be271fbd3fd6721c6829e566c8b30b77d8716b)), references [#3286](https://github.com/WolfSoko/wol-sok-mono/issues/3286) [#3286](https://github.com/WolfSoko/wol-sok-mono/issues/3286)
+
 ## [74.196.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.196.1...v74.196.2) (2026-11-30)
 
 ### Bug Fixes
