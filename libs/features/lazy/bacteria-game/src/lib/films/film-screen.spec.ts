@@ -82,6 +82,7 @@ describe('FilmScreen', () => {
       title: 'films.tutorial.title',
       about: 'films.tutorial.about',
       captioned: true,
+      titleFromMs: null,
     });
   });
 

@@ -70,6 +70,11 @@ export interface FilmShowing {
   /** The film in one line, shown over it where `captioned`. */
   readonly about: TranslationKey;
   readonly captioned: boolean;
+  /**
+   * From when the game's name shows on the right of the picture, in ms of
+   * the film's clock; null for never.
+   */
+  readonly titleFromMs: number | null;
 }
 
 /** A film that has left the screen, and how. */
@@ -240,6 +245,7 @@ export class FilmScreen {
       title: filmTitle(id),
       about: filmAbout(id),
       captioned: FILMS[id].captioned,
+      titleFromMs: FILMS[id].titleFromMs,
     };
     // One film at a time: the next that leaves the screen is this one. A
     // stage that goes ends it as `closed` before it completes the endings.

@@ -7,6 +7,12 @@ export interface Film {
   readonly file: string;
   /** True where its line of text ({@link filmAbout}) shows over the picture. */
   readonly captioned: boolean;
+  /**
+   * When the game's name shows on the right of the picture, in ms of the
+   * film's own clock: once what the film shows leaves that side dark.
+   * Null for a film without it.
+   */
+  readonly titleFromMs: number | null;
 }
 
 /**
@@ -19,25 +25,27 @@ export interface Film {
 export const FILMS = {
   /**
    * The logo film: the camera rises over a petri dish until it looks like
-   * the app's icon. It opens the game on its own site.
+   * the app's icon. It opens the game on its own site. From 3 s on the
+   * dish sits in the left third and the right half is dark: the game's
+   * name shows there.
    */
-  intro: { file: 'title-dish', captioned: false },
+  intro: { file: 'title-dish', captioned: false, titleFromMs: 3_000 },
   /**
    * "Move and eat": a colony follows its crosshair from pellet to pellet
    * and grows. The film of the training's first two missions, and of a
    * new player's first match.
    */
-  tutorial: { file: 'feeding', captioned: true },
+  tutorial: { file: 'feeding', captioned: true, titleFromMs: null },
   /**
    * Rod bacteria burst a big coccus inside a blood vessel: the reward for
    * the first win on the level "Bloodstream".
    */
-  victory: { file: 'bacteria-fight', captioned: false },
+  victory: { file: 'bacteria-fight', captioned: false, titleFromMs: null },
   /**
    * Phages fall onto a colony, land, and the struck cells burst: the film
    * of the weapon "phage strike", played as the player buys it.
    */
-  phage: { file: 'phage-strike', captioned: false },
+  phage: { file: 'phage-strike', captioned: false, titleFromMs: null },
 } as const satisfies Record<string, Film>;
 
 export type FilmId = keyof typeof FILMS;
