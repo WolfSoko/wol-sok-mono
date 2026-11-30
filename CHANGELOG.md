@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.196.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.196.0...v74.196.1) (2026-11-30)
+
+### Bug Fixes
+
+* **bacteria-wars-functions:** deploy on nodejs22, the only runtime its 1st-gen auth triggers run on ([#3304](https://github.com/WolfSoko/wol-sok-mono/issues/3304)) ([edbd1bc](https://github.com/WolfSoko/wol-sok-mono/commit/edbd1bcf47cc4caa3277e1d08e23405aa3b584c1)), references [#3286](https://github.com/WolfSoko/wol-sok-mono/issues/3286) [#3279](https://github.com/WolfSoko/wol-sok-mono/issues/3279) [#3286](https://github.com/WolfSoko/wol-sok-mono/issues/3286)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** move the menu's shared widgets into menu/kit ([#3302](https://github.com/WolfSoko/wol-sok-mono/issues/3302)) ([321dee5](https://github.com/WolfSoko/wol-sok-mono/commit/321dee5a143008f29b71b539fc808aa90bb83781)), references [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301) [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301) [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301)
+
 ## [74.196.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.195.0...v74.196.0) (2026-11-28)
 
 ### Features
