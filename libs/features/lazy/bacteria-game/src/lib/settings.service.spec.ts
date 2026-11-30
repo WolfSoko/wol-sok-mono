@@ -11,6 +11,8 @@ import {
   SETTINGS_STORAGE_KEY,
   StoredSettings,
 } from './settings.service';
+import { DEFAULT_CONTROL_BINDINGS } from './controls/control-bindings';
+import { ControlBindings } from './controls/control-bindings.service';
 import { I18nService } from './i18n/i18n.service';
 import { GameStateService } from './state/game-state.service';
 import { MatchRecorder } from './state/match-recorder';
@@ -124,6 +126,26 @@ describe('GameSettingsService', () => {
 
     service.set('musicVolume', 25);
     expect(stored()).toMatchObject({ musicVolume: 25, effectsVolume: 30 });
+  });
+
+  it('hands the stored bindings to the input, and each change', () => {
+    const custom = {
+      ...DEFAULT_CONTROL_BINDINGS,
+      right: { ...DEFAULT_CONTROL_BINDINGS.right, weapon: 'Mouse2' },
+    };
+    localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ controls: custom })
+    );
+    const service = TestBed.inject(GameSettingsService);
+    const bindings = TestBed.inject(ControlBindings);
+
+    expect(bindings.table()).toEqual(custom);
+
+    service.set('controls', DEFAULT_CONTROL_BINDINGS);
+
+    expect(bindings.table()).toEqual(DEFAULT_CONTROL_BINDINGS);
+    expect(stored()['controls']).toEqual(DEFAULT_CONTROL_BINDINGS);
   });
 
   it('follows the browser until the player picks a language, and speaks it', () => {

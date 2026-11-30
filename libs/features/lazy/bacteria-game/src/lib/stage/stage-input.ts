@@ -1,7 +1,17 @@
 import { inject, Injectable } from '@angular/core';
 import { StageBusy } from '../busy/stage-busy';
-import { humanForBoostKey, humanForWeaponKey } from '../colony-stats';
 import { FilmScreen } from '../films/film-screen';
+import {
+  bindingAt,
+  cancelsOnPointerDown,
+  type ControlInput,
+  isHeld,
+  keyInput,
+  type MouseInput,
+  mouseInput,
+} from '../controls/control-bindings';
+import { ControlBindings } from '../controls/control-bindings.service';
+import { firedBy } from '../controls/seat-input';
 import { SteeringVector } from '@wolsok/feat-shared-bacteria-engine';
 import { GameStateService } from '../state/game-state.service';
 import { GameStateStore, isMatchUnderway } from '../state/game.states';
@@ -30,6 +40,7 @@ export class StageInput {
   private readonly playerService = inject(PlayerService);
   private readonly busy = inject(StageBusy);
   private readonly films = inject(FilmScreen);
+  private readonly bindings = inject(ControlBindings);
 
   /** Which crosshair each active pointer is dragging: pointerId -> playerId. */
   private readonly draggedBy = new Map<number, number>();
@@ -56,46 +67,43 @@ export class StageInput {
     if (isTypingTarget(event.target) || this.busy.active()) {
       return null;
     }
+    const input = keyInput(event.code);
+    // A bound key wins over F and P, which a layout may print on it.
+    const bound = bindingAt(this.bindings.table(), input) !== null;
     // F is handled here rather than in the store: the fullscreen request has
     // to happen inside the key event, browsers reject it otherwise.
-    if (event.key.toLowerCase() === 'f' && !event.repeat) {
+    if (!bound && event.key.toLowerCase() === 'f' && !event.repeat) {
       this.fullscreen.set(!this.fullscreen.fullscreen());
       return null;
     }
     if (event.key === 'Escape') {
       return 'escape';
     }
-    // The boost and weapon keys belong to the game only while a match is
+    if (!bound && event.key.toLowerCase() === 'p') {
+      if (!event.repeat) {
+        this.gameStateService.togglePause();
+      }
+      return null;
+    }
+    // The boost and weapon inputs belong to the game only while a match is
     // on, and never while a button has the focus: a keyboard user pressing
     // Enter on "Reset" expects a reset, not a boost. Outside of a match
-    // Space still scrolls. A weapon key counts only for a human who carries
-    // a weapon; anyone else's E or Shift does what it did before.
+    // Space still scrolls. A weapon input counts only for a human who
+    // carries a weapon; anyone else's does what it did before.
     // A countdown counts too: Space must not scroll then, and the boost and
     // the weapon wait for the match to run by themselves.
-    const inMatch =
-      isMatchUnderway(this.store.snapshot().currentState) &&
-      !isInteractiveTarget(event.target);
-    const humans = this.stage.humans();
-    const boosted = inMatch ? humanForBoostKey(humans, event.key) : null;
-    if (boosted != null) {
+    if (
+      this.matchUnderway() &&
+      !isInteractiveTarget(event.target) &&
+      this.fireBound(input, event.repeat)
+    ) {
       // Space would scroll the page.
       event.preventDefault();
-      if (!event.repeat) {
-        this.boost(boosted.id);
-      }
       return null;
     }
-    const armed = inMatch
-      ? humanForWeaponKey(humans, event.key, event.code)
-      : null;
-    if (armed != null) {
-      event.preventDefault();
-      if (!event.repeat) {
-        this.fireWeapon(armed.id);
-      }
-      return null;
-    }
-    this.gameStateService.addKeyPress(event.key);
+    // Keys steer by their place on the keyboard, whatever the layout or a
+    // held Shift makes of them.
+    this.gameStateService.addKeyPress(input);
     return null;
   }
 
@@ -108,7 +116,7 @@ export class StageInput {
     if (this.films.keyUp(event)) {
       return;
     }
-    this.gameStateService.removeKeyPress(event.key);
+    this.gameStateService.removeKeyPress(keyInput(event.code));
   }
 
   /**
@@ -139,6 +147,11 @@ export class StageInput {
    * camera over a big map with the first, which lets go of its crosshair.
    */
   public pointerDown(event: PointerEvent): void {
+    const button = otherMouseButton(event);
+    if (button !== null) {
+      this.pressMouseButton(event, button);
+      return;
+    }
     const point = this.stage.arenaPoint(event);
     if (point == null) {
       return;
@@ -168,6 +181,11 @@ export class StageInput {
   }
 
   public pointerMove(event: PointerEvent): void {
+    // A second button pressed while one is held comes as a move.
+    const button = otherMouseButton(event);
+    if (button !== null && isHeld(button, event.buttons ?? 0)) {
+      this.pressMouseButton(event, button);
+    }
     const factor = this.pinch.move(event.pointerId, clientPoint(event));
     if (this.pinch.pinches(event.pointerId)) {
       this.frame.zoomBy(factor);
@@ -195,6 +213,27 @@ export class StageInput {
     this.pinch.up(event.pointerId);
   }
 
+  /**
+   * Keeps the context menu off the arena while the right button is bound
+   * and a match is on.
+   */
+  public contextMenu(event: MouseEvent): void {
+    if (this.boundDuringMatch('Mouse2')) {
+      event.preventDefault();
+    }
+  }
+
+  /**
+   * Keeps the back and forward buttons from leaving the page while they
+   * are bound and a match is on - browsers go back on their release.
+   */
+  public mouseUp(event: MouseEvent): void {
+    const input = mouseInput(event.button);
+    if (input !== null && this.boundDuringMatch(input)) {
+      event.preventDefault();
+    }
+  }
+
   /** Fires a player's boost - the button equivalent of Space / Enter. */
   public boost(playerId: number): void {
     this.gameStateService.boost(playerId);
@@ -209,6 +248,54 @@ export class StageInput {
   public steer(playerId: number, vector: SteeringVector): void {
     this.playerService.setSteering(playerId, vector);
   }
+
+  private matchUnderway(): boolean {
+    return isMatchUnderway(this.store.snapshot().currentState);
+  }
+
+  private boundDuringMatch(input: ControlInput): boolean {
+    return (
+      this.matchUnderway() && bindingAt(this.bindings.table(), input) !== null
+    );
+  }
+
+  /**
+   * A mouse button other than the left one, which never drags a crosshair:
+   * it fires the boost or weapon it is bound to during a match.
+   */
+  private pressMouseButton(event: PointerEvent, input: MouseInput): void {
+    if (
+      this.matchUnderway() &&
+      this.fireBound(input) &&
+      cancelsOnPointerDown(input)
+    ) {
+      event.preventDefault();
+    }
+  }
+
+  /**
+   * Fires the boost or weapon an input is bound to - true when it is bound
+   * to one for a human, even for a held key, which fires nothing again.
+   */
+  private fireBound(input: ControlInput, repeat = false): boolean {
+    const fired = firedBy(this.stage.humans(), this.bindings.table(), input);
+    if (fired === null) {
+      return false;
+    }
+    if (!repeat) {
+      if (fired.action === 'boost') {
+        this.boost(fired.human.id);
+      } else {
+        this.fireWeapon(fired.human.id);
+      }
+    }
+    return true;
+  }
+}
+
+/** The mouse button other than the left one a pointer event is about. */
+function otherMouseButton(event: PointerEvent): MouseInput | null {
+  return event.pointerType === 'mouse' ? mouseInput(event.button) : null;
 }
 
 /**

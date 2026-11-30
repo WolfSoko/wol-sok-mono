@@ -17,7 +17,6 @@ function colony(id: number, weapon: ColonyStats['weapon'] = null): ColonyStats {
     boostReady: true,
     boostCooldown: 0,
     boostCharge: 1,
-    boostKey: id === 0 ? 'Space' : 'Enter',
     held: 0,
     pellets: 0,
     weapon,

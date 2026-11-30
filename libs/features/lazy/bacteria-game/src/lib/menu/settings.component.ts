@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
 import { StatsConsent } from '../analytics/stats-consent.service';
+import { ControlsSettingsComponent } from '../controls/controls-settings.component';
 import { FeatureTogglesService } from '../feature-toggles.service';
 import { Size } from '../fullscreen';
 import { GpuSelfTestService } from '../gpu-choice/gpu-self-test.service';
@@ -40,8 +41,8 @@ import { ScreenHeaderComponent } from './kit/screen-header.component';
 /**
  * The settings screen: how the arena is drawn and vaporized, whether the
  * intro film opens the game, sound, music and effects with their volumes,
- * vibration, the browser's fullscreen and the language - the colony's
- * colours and skin have the My Colony screen.
+ * vibration, the controls, the browser's fullscreen and the language - the
+ * colony's colours and skin have the My Colony screen.
  * What only the game service keeps - resolutions, the vaporize effect,
  * frame rate, the music switch and the volumes - it sets right there; what
  * the game answers with a sound or a buzz of its own - the sound, effects
@@ -50,6 +51,7 @@ import { ScreenHeaderComponent } from './kit/screen-header.component';
 @Component({
   selector: 'feat-lazy-bac-game-settings',
   imports: [
+    ControlsSettingsComponent,
     GameTextPipe,
     MatButtonToggleModule,
     MatFormFieldModule,

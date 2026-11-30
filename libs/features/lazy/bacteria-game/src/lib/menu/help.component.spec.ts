@@ -12,6 +12,8 @@ import {
   GAME_SUPPORT_OPTIONS,
 } from '../../testing/game-support-options';
 import { PRIVACY_POLICY_URL } from '@wolsok/feat-shared-bacteria-engine';
+import { rebind } from '../controls/control-bindings';
+import { ControlBindings } from '../controls/control-bindings.service';
 import { HelpComponent } from './help.component';
 
 describe('HelpComponent', () => {
@@ -54,11 +56,35 @@ describe('HelpComponent', () => {
     expect(section?.textContent).toContain('daily level, endless runs');
   });
 
-  it('names the weapon keys for the one weapon a match ever arms', () => {
-    const keys = render().querySelector('.weapon-keys');
+  function seatLines(host: HTMLElement): string[] {
+    return Array.from(host.querySelectorAll('.seat-keys')).map(
+      (line) => line.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+    );
+  }
 
-    expect(keys?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'In a match against the computer, E or the right Shift fires your weapon.'
+  it("names each seat's keys in force", () => {
+    expect(seatLines(render())).toEqual([
+      'Orange steers with W A S D, boosts with Space and fires with E.',
+      'Blue steers with arrow keys, boosts with Enter and fires with Right Shift.',
+    ]);
+  });
+
+  it('shows a rebound key, in English and German', () => {
+    const bindings = TestBed.inject(ControlBindings);
+    const result = rebind(
+      bindings.table(),
+      { seat: 'right', action: 'weapon' },
+      'Mouse2'
+    );
+    bindings.set(result.ok ? result.table : bindings.table());
+
+    expect(seatLines(render())[1]).toBe(
+      'Blue steers with arrow keys, boosts with Enter and fires with Right mouse button.'
+    );
+
+    TestBed.inject(I18nService).setLanguage('de');
+    expect(seatLines(render())[1]).toBe(
+      'Blau steuert mit Pfeiltasten, boostet mit Eingabe und feuert mit Rechte Maustaste.'
     );
   });
 
@@ -81,10 +107,12 @@ describe('HelpComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
     expect(text).toContain('Spielanleitung');
-    expect(text).toContain('Blau die');
     expect(text).toContain('Bakterien teilen sich doppelt so schnell.');
     expect(text.replace(/\s+/g, ' ')).toContain(
-      'Im Match gegen den Computer feuert E oder die rechte Umschalttaste deine Waffe ab.'
+      'Blau steuert mit Pfeiltasten, boostet mit Eingabe und feuert mit Umschalt rechts.'
+    );
+    expect(text).toContain(
+      'Eine Waffe trägt nur, wer gegen den Computer spielt.'
     );
     expect(text).toContain('Datenschutzerklärung');
   });

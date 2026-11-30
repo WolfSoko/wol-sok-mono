@@ -320,6 +320,8 @@
           (pointermove)="stageInput.pointerMove($event)"
           (pointerup)="stageInput.pointerUp($event)"
           (pointercancel)="stageInput.pointerUp($event)"
+          (contextmenu)="stageInput.contextMenu($event)"
+          (mouseup)="stageInput.mouseUp($event)"
         ></feat-bac-render-arena-view>
         @if (settings.value("ambience") && !arenaStage.painterAmbience()) {
           <!-- Bubbles and mist over the arena; the pointer goes through it. -->

@@ -82,12 +82,25 @@ export async function settle(): Promise<void> {
 export function keyEvent(
   key: string,
   target: EventTarget,
-  repeat = false
+  repeat = false,
+  code = codeOf(key)
 ): KeyboardEvent {
   return {
     key,
+    code,
     repeat,
     target,
     preventDefault: jest.fn(),
   } as unknown as KeyboardEvent;
+}
+
+/** The `KeyboardEvent.code` of a key on a US layout, for a stub event. */
+function codeOf(key: string): string {
+  if (key === ' ') {
+    return 'Space';
+  }
+  if (/^[a-z]$/i.test(key)) {
+    return `Key${key.toUpperCase()}`;
+  }
+  return /^[0-9]$/.test(key) ? `Digit${key}` : key;
 }

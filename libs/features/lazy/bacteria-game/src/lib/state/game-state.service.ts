@@ -973,11 +973,8 @@ export class GameStateService {
     });
   }
 
+  /** Holds a key down, by its `KeyboardEvent.code`, for the steering. */
   public addKeyPress(keyToAdd: string): void {
-    if (keyToAdd.toLowerCase() === 'p') {
-      this.togglePause();
-      return;
-    }
     this.gameStateStore.update((state) => ({
       keysPressed: [
         ...state.keysPressed.filter((keys) => keyToAdd !== keys),

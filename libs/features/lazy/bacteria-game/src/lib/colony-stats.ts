@@ -31,8 +31,6 @@ export interface ColonyStats {
   boostCooldown: number;
   /** How far the boost has recharged, 0..1 - the ring around the touch button. */
   boostCharge: number;
-  /** The key that fires the boost, for the button label. */
-  boostKey: BoostKey;
   /** Whole seconds the colony held the hold zone. */
   held: number;
   /** Pellets the colony ate up. */
@@ -52,78 +50,6 @@ export interface WeaponStats {
   cooldown: number;
   /** How far it has recharged, 0..1, in hundredths - the ring round the button. */
   charge: number;
-}
-
-/** The keys that fire a boost: Space for the first human, Enter for the second. */
-export type BoostKey = 'Space' | 'Enter';
-const BOOST_KEYS: readonly BoostKey[] = ['Space', 'Enter'];
-
-/**
- * The boost key of a human player: the keys are handed out in player order.
- * With a single human both keys belong to that player, so the label shows the
- * primary one.
- */
-function boostKeyOf(humans: readonly Player[], player: Player): BoostKey {
-  return BOOST_KEYS[clamp(humans.indexOf(player), 0, BOOST_KEYS.length - 1)];
-}
-
-/**
- * The human whose boost a key fires, null for any other key. Each key goes to
- * the human it is handed out to; with fewer humans than keys the last human
- * takes the rest, so against the computer Enter works as well as Space.
- */
-export function humanForBoostKey(
-  humans: readonly Player[],
-  key: string
-): Player | null {
-  return humanAt(
-    humans,
-    BOOST_KEYS.indexOf(key === ' ' ? 'Space' : (key as BoostKey))
-  );
-}
-
-/**
- * The human a key handed out in player order belongs to - the last human
- * takes the keys past the humans there are - null for no key (`index` -1).
- */
-function humanAt(humans: readonly Player[], index: number): Player | null {
-  if (index < 0 || humans.length === 0) {
-    return null;
-  }
-  return humans[Math.min(index, humans.length - 1)];
-}
-
-/**
- * The keys that fire a weapon, next to each human's boost key, by the
- * human they are handed out to: E for the first (W A S D and Space), the
- * right Shift for the second (the arrow keys and Enter).
- */
-const WEAPON_KEY_E = 0;
-const WEAPON_KEY_SHIFT = 1;
-
-/**
- * The human whose weapon a key fires, null for any other key - handed out
- * like the boost keys. Only the right Shift counts: the left one sits under
- * the first human's hand. `code` is the key's `KeyboardEvent.code`.
- *
- * Null as well when that human carries no weapon, so the key does what it
- * did before there were weapons - only a match against the computer on the
- * ladder or a generated level arms anyone.
- */
-export function humanForWeaponKey(
-  humans: readonly Player[],
-  key: string,
-  code: string
-): Player | null {
-  const human = humanAt(
-    humans,
-    key.toLowerCase() === 'e'
-      ? WEAPON_KEY_E
-      : key === 'Shift' && code === 'ShiftRight'
-        ? WEAPON_KEY_SHIFT
-        : -1
-  );
-  return human === null || human.weapon === null ? null : human;
 }
 
 /**
@@ -160,7 +86,6 @@ export function toColonyStats(
   players: Player[],
   balance: GameBalance = gameBalance
 ): ColonyStats[] {
-  const humans = players.filter((player) => !player.isBot);
   return players.map((player) => ({
     id: player.id,
     name: player.name,
@@ -176,7 +101,6 @@ export function toColonyStats(
       ? 0
       : Math.ceil(player.boostCooldownSec),
     boostCharge: boostChargeOf(player, balance),
-    boostKey: boostKeyOf(humans, player),
     held: Math.floor(player.holdTicks / TICKS_PER_SEC),
     pellets: player.pellets,
     weapon: weaponStatsOf(player),

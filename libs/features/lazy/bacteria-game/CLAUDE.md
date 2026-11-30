@@ -827,6 +827,19 @@ play each other.
   the HUD's frame timings) and `StageInput` (pointer, pinch, wheel, keys,
   touch pads). `StageFrame` and `StageInput` depend on `ArenaStage`, never
   the other way round.
+- The players' keys and mouse buttons are bindings (#3317,
+  `controls/control-bindings.ts`): per seat (left, right) an input for up,
+  down, left, right, boost and weapon, keys by `KeyboardEvent.code`, the
+  middle, right, back and forward mouse buttons (`Mouse1`..`Mouse4`) for
+  boost and weapon only. They are the device setting `controls`, handed by
+  `GameSettingsService` to the root `ControlBindings`, which `StageInput`
+  (boost, weapon, the held keys in `keysPressed` as codes) and
+  `PlayerService` (steering, `steeringSets`) read; with one local human the
+  right seat's inputs are that human's too (`humanForInput`). Settings →
+  Controls (`controls/controls-settings.component.ts`) rebinds them, an
+  input another action holds swaps; P, F, Escape and Tab stay the game's.
+  The help screen shows the keys in force. A play input matches
+  `event.code` through the bindings, never `event.key`.
 - The services take the template's parts from the component through
   `bind`: `StageFullscreen.bind` the stage element, `ArenaStage.bind` an
   `ArenaStageHost` (the view queries, read on every use, and `declaring`,

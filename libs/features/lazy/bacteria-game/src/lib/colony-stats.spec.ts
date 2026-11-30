@@ -1,8 +1,4 @@
-import {
-  humanForWeaponKey,
-  sameColonyStats,
-  toColonyStats,
-} from './colony-stats';
+import { sameColonyStats, toColonyStats } from './colony-stats';
 import { createPlayer } from '@wolsok/feat-shared-bacteria-engine';
 
 function players(bacteriaCount: number, x = 10) {
@@ -124,34 +120,5 @@ describe('the weapon ring', () => {
     expect(
       sameColonyStats(ready, toColonyStats([{ ...base, weapon: 'toxin-bomb' }]))
     ).toBe(true);
-  });
-});
-
-describe('humanForWeaponKey', () => {
-  const left = { ...createPlayer({ id: 0 }), weapon: 'toxin-bomb' as const };
-  const right = { ...createPlayer({ id: 1 }), weapon: 'cryo-pulse' as const };
-
-  it('hands E to the first human and the right Shift to the second', () => {
-    expect(humanForWeaponKey([left, right], 'e', 'KeyE')).toBe(left);
-    expect(humanForWeaponKey([left, right], 'E', 'KeyE')).toBe(left);
-    expect(humanForWeaponKey([left, right], 'Shift', 'ShiftRight')).toBe(right);
-  });
-
-  it('gives both keys to a single human', () => {
-    expect(humanForWeaponKey([left], 'Shift', 'ShiftRight')).toBe(left);
-  });
-
-  it('leaves the key alone for a human who carries no weapon', () => {
-    const plain = createPlayer({ id: 1 });
-
-    expect(humanForWeaponKey([left, plain], 'Shift', 'ShiftRight')).toBeNull();
-    expect(humanForWeaponKey([plain], 'e', 'KeyE')).toBeNull();
-    expect(humanForWeaponKey([plain], 'Shift', 'ShiftRight')).toBeNull();
-  });
-
-  it('ignores the left Shift and every other key', () => {
-    expect(humanForWeaponKey([left, right], 'Shift', 'ShiftLeft')).toBeNull();
-    expect(humanForWeaponKey([left, right], ' ', 'Space')).toBeNull();
-    expect(humanForWeaponKey([], 'e', 'KeyE')).toBeNull();
   });
 });

@@ -46,6 +46,32 @@ export const settings = {
     vibrationNote:
       'A buzz for a boost, a thud for a gate, a flourish for a medallion.',
   },
+  controls: {
+    title: 'Controls',
+    note: 'Pick an action, then press its new key. Boost and weapon also take the middle, right, back or forward mouse button. Escape cancels.',
+    spare: "Playing alone, both players' controls are yours.",
+    actions: {
+      up: 'Up',
+      down: 'Down',
+      left: 'Left',
+      right: 'Right',
+      boost: 'Boost',
+      weapon: 'Weapon',
+    },
+    /** The binding button's name for screen readers. */
+    change: '{action} of {seat}: {input}. Change',
+    listening: 'Press a key…',
+    bound: '{input}: {action} of {seat}.',
+    swapped:
+      '{input}: {action} of {seat}. {otherAction} of {otherSeat} took {oldInput}.',
+    reserved: '{input} stays with pause, fullscreen and the menus.',
+    mouseSteering: 'Mouse buttons boost and fire, they cannot steer.',
+    mouseSwap:
+      '{input} steers already, and its action cannot take this mouse button.',
+    invalid: 'That key cannot be bound.',
+    reset: 'Reset to defaults',
+    resetDone: 'The controls are back to their defaults.',
+  },
   screen: {
     title: 'Screen',
     showFps: 'Show the frame rate',
