@@ -32,9 +32,9 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine';
 import { GameMode } from '../state/game.states';
 import { DnaCounterComponent } from './dna-counter.component';
-import { DnaHelixComponent } from './dna-helix.component';
+import { DnaHelixComponent } from './kit/dna-helix.component';
 import { celebrate } from './evolution-fx';
-import { ScreenHeaderComponent } from './screen-header.component';
+import { ScreenHeaderComponent } from './kit/screen-header.component';
 
 /**
  * The My Colony screen: the player's colony as it will look in the dish,

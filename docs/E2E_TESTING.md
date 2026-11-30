@@ -10,6 +10,7 @@ All applications in the monorepo have Playwright E2E tests configured through th
 - **pacetrainer**
 - **bacteria-game-remote**
 - **fourier-analysis-remote**
+- **shader-examples-remote**
 - **rollapolla-analog**
 
 ## Running E2E Tests

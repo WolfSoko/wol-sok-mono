@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pace-trainer.com/sitemap.xml
+Sitemap: https://pacetrainer.wolsok.de/sitemap.xml

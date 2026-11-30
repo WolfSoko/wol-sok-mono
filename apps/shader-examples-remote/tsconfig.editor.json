@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/**/*.ts", "federation.config.js"],
+  "include": ["**/*.ts", "federation.config.js"],
   "compilerOptions": {
     "noEmit": true,
     "types": ["jest", "node"]

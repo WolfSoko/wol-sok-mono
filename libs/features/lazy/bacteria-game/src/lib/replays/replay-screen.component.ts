@@ -8,7 +8,7 @@ import {
 import { EvolutionService } from '../evolution.service';
 import { GpuSelfTestService } from '../gpu-choice/gpu-self-test.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import { ScreenHeaderComponent } from '../menu/screen-header.component';
+import { ScreenHeaderComponent } from '../menu/kit/screen-header.component';
 import { MatchRecorder } from '../state/match-recorder';
 import { ReplayViewerComponent } from './replay-viewer.component';
 
