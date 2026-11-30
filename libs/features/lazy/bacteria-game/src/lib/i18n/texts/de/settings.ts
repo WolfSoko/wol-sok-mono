@@ -32,6 +32,7 @@ export const settings: Translation<typeof en> = {
     adaptiveQuality: 'Schärfe ans Gerät anpassen',
     adaptiveQualityNote:
       'Kommen die Bilder zu langsam, wird die Arena mit weniger Pixeln gezeichnet.',
+    introFilm: 'Das Spiel mit dem Intro-Film eröffnen',
     screenResolution: 'Bildschirmauflösung',
     locked:
       'Farben und Auflösungen wählst du vor einem Match – solange eines läuft, bleiben sie, wie sie sind.',

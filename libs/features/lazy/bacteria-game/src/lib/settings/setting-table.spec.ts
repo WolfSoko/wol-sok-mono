@@ -71,7 +71,7 @@ describe('SETTINGS', () => {
     }
   });
 
-  it("reports what players pick, not the volumes, the owner's diagnostic or what the game remembers", () => {
+  it("reports what players pick, not the volumes, the owner's diagnostic, the films or what the game remembers", () => {
     const unreported = Object.entries(SETTINGS)
       .filter(([, spec]) => !spec.reported)
       .map(([key]) => key);
@@ -80,9 +80,12 @@ describe('SETTINGS', () => {
       'arena',
       'effectsVolume',
       'glDebug',
+      // The films send no statistics, their switch included.
+      'introFilm',
       'matchLevel',
       'musicVolume',
       'recordingHintShown',
+      'tutorialFilmSeen',
     ]);
   });
 });

@@ -1,4 +1,4 @@
-import { InjectionToken } from '@angular/core';
+import { inject, InjectionToken } from '@angular/core';
 import type { GameAdsOptions } from './ads/ad-network-options';
 
 /** How players can pay for the game. */
@@ -31,3 +31,12 @@ export const GAME_SUPPORT = new InjectionToken<GameSupportOptions | null>(
   'GAME_SUPPORT',
   { factory: () => null }
 );
+
+/**
+ * True on the game's own site, the one place that provides the support
+ * options - false inside the showcase, which loads only the game's scripts.
+ * Called in an injection context.
+ */
+export function onGameSite(): boolean {
+  return inject(GAME_SUPPORT) !== null;
+}

@@ -32,14 +32,16 @@ import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { TranslationKey } from '../i18n/game-texts';
 import { GameSettingsService, MAX_VOLUME } from '../settings.service';
+import { onGameSite } from '../support/game-support';
 import { GlDebugService } from '../gl-debug/gl-debug.service';
 import { VAPORIZE_DURATIONS, VAPORIZE_QUALITIES } from '../vaporize-effect';
 import { ScreenHeaderComponent } from './kit/screen-header.component';
 
 /**
- * The settings screen: how the arena is drawn and vaporized, sound, music
- * and effects with their volumes, vibration, the browser's fullscreen and
- * the language - the colony's colours and skin have the My Colony screen.
+ * The settings screen: how the arena is drawn and vaporized, whether the
+ * intro film opens the game, sound, music and effects with their volumes,
+ * vibration, the browser's fullscreen and the language - the colony's
+ * colours and skin have the My Colony screen.
  * What only the game service keeps - resolutions, the vaporize effect,
  * frame rate, the music switch and the volumes - it sets right there; what
  * the game answers with a sound or a buzz of its own - the sound, effects
@@ -65,6 +67,11 @@ export class SettingsComponent {
   protected readonly settings = inject(GameSettingsService);
   /** The owner's switch for the GL diagnostic - see `GlDebugService`. */
   protected readonly glDebug = inject(GlDebugService);
+  /**
+   * True where the intro film opens the game - its own site: inside the
+   * showcase its switch is left out.
+   */
+  protected readonly opensWithFilm = onGameSite();
   /** The usage statistics' switch, only where the game measures. */
   protected readonly stats = inject(StatsConsent);
   private readonly i18n = inject(I18nService);

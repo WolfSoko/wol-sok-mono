@@ -146,6 +146,17 @@ export const SETTINGS = {
    * the game remembers for itself, so not reported.
    */
   recordingHintShown: flag(false),
+  /**
+   * Whether the logo film opens the game (`IntroFilm`). Not reported: the
+   * films send no statistics.
+   */
+  introFilm: flag(true),
+  /**
+   * Whether the film "move and eat" was on this device's screen, before a
+   * first match or from "How to play" (`TutorialFilm`) - something the
+   * game remembers for itself.
+   */
+  tutorialFilmSeen: flag(false),
 } satisfies SettingTable;
 
 /** Any table of settings, keyed by name. */

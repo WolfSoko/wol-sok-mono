@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -13,6 +14,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { type Rgb, rgba, WEAPON_COLORS } from '@wolsok/feat-bacteria-rendering';
 import { EvolutionService } from '../evolution.service';
+import { FilmScreen } from '../films/film-screen';
+import { WeaponFilm } from '../films/weapon-film';
 import { GameHapticsService } from '../haptics.service';
 import {
   TranslationParams,
@@ -31,7 +34,7 @@ import { WeaponDemoComponent } from './weapon-demo.component';
 import { ColonyPreviewComponent } from './colony-preview.component';
 import { DnaCounterComponent } from './dna-counter.component';
 import { DnaHelixComponent } from './kit/dna-helix.component';
-import { celebrate } from './evolution-fx';
+import { celebrate, type Landing } from './evolution-fx';
 import {
   GENE_COLORS,
   genePercent,
@@ -58,6 +61,7 @@ interface Announcement {
  * Every purchase is a moment: strands of DNA fly from the counter into
  * what was bought, which bursts with light while the screen flashes and
  * shakes and a chime rises - the new level's pip fills only as they land.
+ * A weapon with a film of its own gets it after that moment (`WeaponFilm`).
  */
 @Component({
   selector: 'feat-lazy-bac-game-evolution',
@@ -81,6 +85,10 @@ export class EvolutionComponent {
   private readonly haptics = inject(GameHapticsService);
   private readonly i18n = inject(I18nService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly weaponFilm = inject(WeaponFilm);
+  /** The stage's film screen: a film over this screen stills the preview. */
+  protected readonly films = inject(FilmScreen);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** The colour of the player's colony, for the preview. */
   public readonly color = input<Rgb>([255, 120, 40]);
@@ -197,7 +205,7 @@ export class EvolutionComponent {
         [id]: Math.max(0, (flying[id] ?? 1) - 1),
       }));
     }
-    this.landed(color, maxed);
+    void this.landed(color, maxed);
   }
 
   protected async buyWeapon(id: WeaponId): Promise<void> {
@@ -213,14 +221,24 @@ export class EvolutionComponent {
     const card = this.host.nativeElement.querySelector(
       `[data-weapon-demo="${id}"]`
     );
+    let landing: Landing | null = null;
     try {
       if (card !== null) {
-        await this.celebrate(card, WEAPON_COLORS[id], false);
+        landing = await this.celebrate(card, WEAPON_COLORS[id], false);
       }
     } finally {
       this.buying.delete(id);
     }
-    this.landed(WEAPON_COLORS[id], false);
+    const flashed = this.landed(WEAPON_COLORS[id], false);
+    // The weapon is bought and its moment plays: its film, if it has one,
+    // follows once that is over - the light of the landing faded, the
+    // flash gone through the colony - and changes nothing about the
+    // purchase. It belongs to this screen and follows the player nowhere
+    // else.
+    await Promise.all([landing?.faded, flashed]);
+    if (!this.destroyRef.destroyed) {
+      void this.weaponFilm.bought(id);
+    }
   }
 
   /** Carries a weapon into the next match - or puts the carried one away. */
@@ -251,7 +269,7 @@ export class EvolutionComponent {
     });
   }
 
-  private celebrate(to: Element, color: Rgb, maxed: boolean): Promise<void> {
+  private celebrate(to: Element, color: Rgb, maxed: boolean): Promise<Landing> {
     return celebrate(this.fx().nativeElement, this.host.nativeElement, {
       from: this.counter().nativeElement,
       to,
@@ -260,9 +278,12 @@ export class EvolutionComponent {
     });
   }
 
-  /** The strands have landed: the colony lights up, the phone kicks. */
-  private landed(color: Rgb, maxed: boolean): void {
+  /**
+   * The strands have landed: the colony lights up, the phone kicks.
+   * Resolves once the colony's flash is through.
+   */
+  private landed(color: Rgb, maxed: boolean): Promise<void> {
     this.haptics.evolve(maxed);
-    this.preview()?.celebrate(color);
+    return this.preview()?.celebrate(color) ?? Promise.resolve();
   }
 }

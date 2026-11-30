@@ -25,7 +25,7 @@ apps/                   # Deployable apps
   *-remote/             # Module Federation remotes
   *-cdk/                # AWS CDK infra stacks
   bacteria-wars-android/ # Android app (Gradle, Trusted Web Activity)
-  bacteria-wars-cinematic/ # Blender: microbe kit (Python), asset library, cinematic (Git LFS)
+  bacteria-wars-cinematic/ # Blender: microbe kit (Python), asset library, films with sound (Git LFS)
 libs/
   features/             # Domain features (can use shared + utils + ui-kit)
   shared/               # Cross-cutting concerns (can use utils)
@@ -151,6 +151,7 @@ Do not create circular dependencies. Run `npx nx graph` to verify.
 - Error reports go to Sentry (org `wolsok`) through `@wolsok/shared-error-reports` (`libs/shared/error-reports`, tag `shared`: `startErrorReports` in an app's `bootstrap.ts`, `provideErrorReports` in its providers): the shell to `angular-examples` (`bootstrap.ts`, `core/core.module.ts`), the game to `bacteria-wars`, started only by the remote's standalone `bootstrap.ts` and `app.config.ts`, never by the lib or the exposed routes, and each only where its environment has a `sentry` block (`environment.prod.ts`), so development and e2e send nothing. The SDK is imported dynamically (`import()` in the lib's `error-reports.ts`), so it stays off the start's path; errors from before it loaded wait for it. Import it nowhere else but as a type. Errors only and no personal data (owner's decision of 2026-10-26, for the shell too since #3236): no tracing, Replay, sessions or feedback dialog, `dataCollection.userInfo: false`, and `scrub.ts` drops the user, strips query, hash (`#friend=…`) and id-like tokens, and the attributes of click breadcrumbs (avatars name players in `aria-label` and `alt`). `@sentry/angular` and the lib are skipped in `workspace-federation.js`, so each app bundles its own copy. The releases are `angular-examples@v<version.json>` and `bacteria-wars@v<version.json>` (`releaseName(…)` from `@wolsok/utils-version`), created by `.github/actions/create-release`; a change to what the game sends goes into its privacy policy (section 10) too.
 - A `chunk-*` file that a federation build's `importmap.json` names under `@nf-internal/` (imported only by shared bundles, say the game's 47 kB chunk with `@firebase/app` and `@firebase/util`) is no duplicate: Native Federation builds all shared packages in one esbuild run with code splitting, and the code they have in common lands in those chunks. Where the shell shares the same packages (today it shares the same seven `firebase/*` entries as the game), only the shell's chunk loads; on its own site the remote's loads once. They count towards `allScript` like the bundles themselves, and the `@firebase/*` sub-packages need no `shared` or `skip` entry (#3063). A `chunk-*` holding an app's or a skipped lib's own code is a different case.
 - Fonts and icons are self-hosted: each app's global `styles.scss` imports the Fontsource faces (latin subsets) and `material-icons/iconfont/filled.css`, and nothing loads from Google Fonts (Angular's font inlining fetched them at build time, which failed the release build, and Google would get every visitor's IP). The shell imports the game's faces too (Atkinson Hyperlegible, Bricolage Grotesque, Cookie), since only the remote's JavaScript reaches it. The game's PWA caches them as `/media/**`.
+- The game's films (the intro, the tutorial of the first two training missions, the victory film and the film of the weapon "phage strike": the lib's `films/`, see its `CLAUDE.md`) are files of the game's own site, `apps/bacteria-game-remote/src/videos/<film>.mp4` with a poster `<film>.jpg`, served as `/videos/**` with a week's cache (`firebase.bacteria-game-remote.json`) and loaded from there inside the shell too. They are web copies (720p, about 1 MB for 5 s) of the cinematic's renders, written by `npx nx run bacteria-wars-cinematic:web-films` (the films are `game` in its `shots.json`) and committed as plain files, never through Git LFS: CI and the deploy check out without LFS and would ship the pointer. No asset group of `ngsw-config.json` may match `/videos/**`: Angular's service worker answers a Range request from its cache with a full 200, which Safari's video playback refuses, so the films stay online-only and every film in the game fails open. `src/service-worker.spec.ts` keeps them out of the worker, `tools/bacteria-game/cinematic/web-films.test.mjs` (`npx nx test tools`) fails on a missing, oversized or pointer film, and the same test keeps the reel the Android deploy uploads to YouTube (`store/promo-video/bacteria-wars-reel-landscape.mp4`, from `bacteria-wars-cinematic:youtube-reel`) unlisted and off the Play listing.
 - `nx serve angular-examples` only serves the shell. Use `nx run angular-examples:serve-all` to boot the shell plus all remotes (ports 4200-4203).
 
 ## Cloud Functions (Bacteria Wars)
@@ -232,7 +233,7 @@ Keep `sitemap.xml` and the SEO tags in shape with every change that adds, rename
 
 Planned and phased in [ADR 0014](docs/adr/0014-performance-gates-in-ci.md); this section says what is in place. Keep it current with each phase.
 
-- **In place, blocking** (phase 1): Angular budgets on the `production` configuration of each Angular app's `esbuild` target (`portfolio`: `build`), measured through the federation build as CI runs it. CI's `build -c=ci` falls back to `production`, so they run on every affected build and block it. Each holds a `baseline` (measured on 2026-10-26, `bacteria-game-remote`'s scripts raised on 2026-11-12 by #3047, its `anyScript` lowered on 2026-11-22 by #3188 its `allScript` raised the same day by #3194 its `anyScript` lowered again on 2026-11-23 by #3210, `portfolio`'s `anyScript` raised on 2026-11-25 by #3155, and `angular-examples`' scripts lowered the same day by #3236, where Angular 22.3 bundles its initial scripts into one `main` chunk, `portfolio`'s `allScript` raised on 2026-11-27 by #3265 for the lazy chunk of `@wolsok/loading-wave`, and `angular-examples`' `allScript` raised on 2026-11-28 by #3276 for the loading wave playground's small elements, spinners and code editor card; 1 kB = 1000 bytes as Angular counts):
+- **In place, blocking** (phase 1): Angular budgets on the `production` configuration of each Angular app's `esbuild` target (`portfolio`: `build`), measured through the federation build as CI runs it. CI's `build -c=ci` falls back to `production`, so they run on every affected build and block it. Each holds a `baseline` (measured on 2026-10-26, `bacteria-game-remote`'s scripts raised on 2026-11-12 by #3047, its `anyScript` lowered on 2026-11-22 by #3188 its `allScript` raised the same day by #3194 its `anyScript` lowered again on 2026-11-23 by #3210, `portfolio`'s `anyScript` raised on 2026-11-25 by #3155, and `angular-examples`' scripts lowered the same day by #3236, where Angular 22.3 bundles its initial scripts into one `main` chunk, `portfolio`'s `allScript` raised on 2026-11-27 by #3265 for the lazy chunk of `@wolsok/loading-wave`, and `angular-examples`' `allScript` raised on 2026-11-28 by #3276 for the loading wave playground's small elements, spinners and code editor card, and `bacteria-game-remote`'s `allScript` raised on 2026-11-30 by #3313 for the films' player and their triggers (19 kB); 1 kB = 1000 bytes as Angular counts):
   - `anyScript` (the largest single script, the game's chunk in `bacteria-game-remote`) and `allScript` (all scripts, initial and lazy): warning +5%, error +10%.
   - `initial`: warning +10%, error +20%.
   - `anyComponentStyle` as before (warning 6 kB, error 8 kB in the game's apps), with no warning left: a stylesheet near the limit gives a part of its component a component of its own (the HUD bar `hud-bar.component.ts`, the training's `menu/mission-list.component.ts`) or groups rules it repeats, rather than raising the limit.
@@ -287,27 +288,6 @@ Default triage vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `rea
 
 Single-context: one root `CONTEXT.md` plus `docs/adr/`. See `docs/agents/domain.md`.
 
-## General Guidelines for working with Nx
-
-- For navigating/exploring the workspace, invoke the `nx-workspace` skill first - it has patterns for querying projects, targets, and dependencies
-- When running tasks (for example build, lint, test, e2e, etc.), always prefer running the task through `nx` (i.e. `nx run`, `nx run-many`, `nx affected`) instead of using the underlying tooling directly
-- Prefix nx commands with the workspace's package manager (e.g., `pnpm nx build`, `npm exec nx test`) - avoids using globally installed CLI
-- You have access to the Nx MCP server and its tools, use them to help the user
-- For Nx plugin best practices, check `node_modules/@nx/<plugin>/PLUGIN.md`. Not all plugins have this file - proceed without it if unavailable.
-- NEVER guess CLI flags - always check nx_docs or `--help` first when unsure
-
-## Scaffolding & Generators
-
-- For scaffolding tasks (creating apps, libs, project structure, setup), ALWAYS invoke the `nx-generate` skill FIRST before exploring or calling MCP tools
-
-## When to use nx_docs
-
-- USE for: advanced config options, unfamiliar flags, migration guides, plugin configuration, edge cases
-- DON'T USE for: basic generator syntax (`nx g @nx/react:app`), standard commands, things you already know
-- The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
-
-<!-- nx configuration end-->
-
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
 
@@ -331,3 +311,16 @@ Single-context: one root `CONTEXT.md` plus `docs/adr/`. See `docs/agents/domain.
 - The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
 
 <!-- nx configuration end-->
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships. `graphify-out/` is gitignored and built locally; setup and pinned version: [`docs/graphify.md`](docs/graphify.md).
+
+These rules apply only where `command -v graphify` succeeds (local machines). Cloud sessions and CI have no CLI: skip them there, and never install graphifyy or run the `/graphify` skill to build a graph unless the user asks for it.
+
+Rules:
+
+- For codebase questions, first run `graphify query '<question>'` when graphify-out/graph.json exists (always single quotes, never pasting `$(…)`, backticks or `'` from issue text or graph labels into the command). Use `graphify path '<A>' '<B>'` for relationships and `graphify explain '<concept>'` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` when graphify-out/graph.json exists, to keep the graph current (AST-only, no API cost).

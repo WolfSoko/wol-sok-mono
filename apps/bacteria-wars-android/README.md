@@ -242,11 +242,19 @@ up:
 `store/promo-video/` holds the promo videos and `videos.json` with each one's
 YouTube title, description, tags and privacy, and the Play listing it belongs
 to: the Bacteria Wars Short, `bacteria-wars-short-<lang>-portrait.mp4`
-(English for en-US, German for de-DE), and the gameplay promos
+(English for en-US, German for de-DE), the gameplay promos
 `bacteria-wars-promo-<lang>-<format>.mp4` (English and German 16:9, English
-9:16), which are on YouTube with no listing. The deploy uploads every video whose file is not on the YouTube channel
-yet (see `tools/youtube/README.md`) and sets it as the promo video of its
-listing. Without the YouTube secrets it leaves the videos alone.
+9:16) and the cinematic's reel, `bacteria-wars-reel-landscape.mp4`, which
+are on YouTube with no listing. The deploy uploads every video whose file is
+not on the YouTube channel yet (see `tools/youtube/README.md`) and sets a
+video with a listing as that listing's promo video. Without the YouTube
+secrets it leaves the videos alone.
+
+Every video here is a plain file, never Git LFS: the deploy runs on a
+checkout without LFS and would upload the pointer in a film's place
+(`tools/bacteria-game/cinematic/web-films.test.mjs` fails on one). A new or
+changed video ships the app with the next release, as every change to this
+folder does, and that deploy uploads it.
 
 While the YouTube API project is unaudited, its uploads stay private and Play
 shows no private video, so the deploy leaves such a listing's video as it is
@@ -261,6 +269,14 @@ of `short/source.mp4`, rebuilds the blurred background around it, fades in
 the cards of `short/cards.html` with the texts of `short/copy.json` and adds
 the synthesised soundtrack of `short/short-audio.ts`, timed by
 `short/timeline.ts` to the burst. The `.blend` is not in the repository.
+
+The reel is the six feature shots of `apps/bacteria-wars-cinematic` cut
+together (27.5 seconds, 16:9, sound but no text, so the one file is the
+video in every language and its name carries none). It is unlisted and
+belongs to no listing, so it never takes the place of a listing's promo
+video. `npx nx run bacteria-wars-cinematic:youtube-reel` exports it from the
+cinematic's render, at about a quarter of that file's size (see that
+project's `README.md`).
 
 The gameplay promos come from the running game, like the graphics:
 

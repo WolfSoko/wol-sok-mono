@@ -81,7 +81,8 @@ assets/
   microbe-kit.blend       asset library (Git LFS)
   blender_assets.cats.txt its catalogs
 renders/                  the films (.mp4) and poster stills (.jpg), Git LFS
-shots.json                the shots of the reel, in order
+shots.json                the shots of the reel, in order (`reel`), and the films
+                          the game plays (`game`)
 ```
 
 ## Making a shot
@@ -204,9 +205,78 @@ folder, `--out <file>` writes the reel elsewhere.
 farm). On Windows run it from PowerShell or cmd: Git Bash rewrites `\\host\share`
 paths.
 
+## Into the game and to YouTube
+
+The renders stay here. What is shown elsewhere is a lighter copy, exported
+from them and committed where it is used:
+
+| Copy                                                                            | From                                | Export                                            | Is                                                                  |
+| ------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| `apps/bacteria-game-remote/src/videos/<name>.mp4` and `.jpg`                    | the films of `game` in `shots.json` | `npx nx run bacteria-wars-cinematic:web-films`    | 1280 x 720 at 1.45 Mbit/s, and the film's first frame as its poster |
+| `apps/bacteria-wars-android/store/promo-video/bacteria-wars-reel-landscape.mp4` | `renders/bacteria-wars-reel.mp4`    | `npx nx run bacteria-wars-cinematic:youtube-reel` | 1920 x 1080 at 2.8 Mbit/s                                           |
+
+Both need only ffmpeg (`FFMPEG`, or `ffmpeg` on the PATH) and the renders:
+run the export again and commit its files whenever a film it copies is
+rendered or cut anew. A render that is missing, or is the pointer a checkout
+without LFS has in its place, is refused.
+
+**The game** plays the title dish, the feeding shot and the first cinematic
+(`game` in `shots.json`; a film added there needs a place in the game too,
+`libs/features/lazy/bacteria-game/src/lib/films`). Its site serves the
+folder as `/videos/`: `/videos/title-dish.mp4` and, beside it, the poster a
+player shows until the film starts, `/videos/title-dish.jpg`. A 5 second
+film is about 1 MB, the first cinematic 2.8 MB, a poster about 60 kB.
+
+**YouTube** gets the reel alone, as one video: it has no text, so the same
+file serves every language, and its name carries none. It is in
+`videos.json` of the Android app's `store/promo-video/` as an unlisted video
+that belongs to no Play listing; the Android deploy uploads it with the
+promo videos (`apps/bacteria-wars-android/README.md`).
+
+What a copy keeps and what it changes (`copyFilm` in
+`tools/bacteria-game/cinematic/film.ts`):
+
+- **Sound**: copied bit for bit. It is normalised to -14 LUFS when the film
+  is encoded, and encoding it again would only lose.
+- **Picture**: H.264 High profile, level 4.0, `yuv420p`, two passes to the
+  bit rate, the index first in the file (`+faststart`), so every browser
+  plays it and starts before all of it has loaded.
+- **Colours**: the films encoded from frames hold BT.601 without saying so
+  (what ffmpeg writes when no matrix is named), and a player takes BT.709
+  for a picture of that size, which shifts their colours a little. A copy is
+  converted to BT.709 and says so; a poster is BT.601 over the full range,
+  as a JPEG is by its standard. So a poster and its film's first frame are
+  the same picture.
+- **Dark gradients**: scaled down and at a fraction of the bits, the render's
+  grain is gone, and a slow gradient near black shows bands. A copy gets a
+  fine noise in its dark places only (`DITHER_*` in `film.ts`), which keeps
+  them smooth and costs the bright ones nothing.
+
+**Plain files, not Git LFS.** CI and the deploys check out without LFS, and
+a build would ship the 130-byte pointer in place of a film (and the Android
+deploy upload one to YouTube). So the copies are ordinary files of a size
+git can hold, under paths `.gitattributes` gives no LFS filter.
+`tools/bacteria-game/cinematic/web-films.test.mjs` (`npx nx test tools`)
+fails when a film of `game` or its poster is missing, is a pointer, is no
+H.264 film with its index first or weighs more than 3 MB (a poster: 100 kB),
+when the folder holds a film `game` no longer lists, and when a video of
+`videos.json` is not the file itself.
+
+**Online only.** The game is a PWA and plays offline, the films do not: its
+service worker caches none of them (`apps/bacteria-game-remote/ngsw-config.json`
+has no group that matches `/videos/`, which `service-worker.spec.ts` there
+keeps). A player asks for a film in parts (Range requests), Angular's
+service worker answers a part from its cache with the whole file and a
+plain 200, and Safari then refuses to play; prefetching would also make
+every install download megabytes. A request no group matches goes to the
+network as it is. Firebase Hosting caches the films for a week, as the
+fonts (`firebase.bacteria-game-remote.json`): their names carry no hash, so
+a film exported anew reaches every player within that week.
+
 ## Git LFS
 
 `.blend` files and the films and stills under `renders/` go through Git LFS
 (`.gitattributes`). Install git-lfs once (`git lfs install --skip-repo`); the
 Husky hooks of the repository call it on checkout, commit, merge and push.
-CI checks out without LFS and never needs these files.
+CI checks out without LFS and never needs these files: what the game and
+YouTube show are the plain copies above.

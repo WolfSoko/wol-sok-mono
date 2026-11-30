@@ -199,6 +199,56 @@ describe('BacteriumMenuComponent', () => {
     expect(renderer.scenes.length).toBeGreaterThan(drawn);
   });
 
+  describe('under a film', () => {
+    it('holds still: nobody sees it turn', () => {
+      const renderer = new RecordingRenderer();
+      const { fixture } = render(renderer);
+      expect(frames.size).toBeGreaterThan(0);
+
+      fixture.componentRef.setInput('covered', true);
+      fixture.detectChanges();
+
+      expect(frames.size).toBe(0);
+      const drawn = renderer.scenes.length;
+      frame(1000);
+      expect(renderer.scenes).toHaveLength(drawn);
+    });
+
+    it('shows where it is by now the moment the film leaves, and turns on', () => {
+      const renderer = new RecordingRenderer();
+      const { fixture } = render(renderer);
+      fixture.componentRef.setInput('covered', true);
+      fixture.detectChanges();
+      const drawn = renderer.scenes.length;
+
+      fixture.componentRef.setInput('covered', false);
+      fixture.detectChanges();
+
+      // At once, not a frame later: the film fades over a living menu.
+      expect(renderer.scenes).toHaveLength(drawn + 1);
+      expect(frames.size).toBe(1);
+
+      frame(2000);
+
+      expect(renderer.scenes).toHaveLength(drawn + 2);
+    });
+
+    it('draws its first frame under the film that opens the game, and waits', () => {
+      TestBed.resetTestingModule();
+      const renderer = new RecordingRenderer();
+      TestBed.configureTestingModule({
+        providers: [{ provide: BACTERIUM_RENDERER, useValue: () => renderer }],
+      });
+      const fixture = TestBed.createComponent(BacteriumMenuComponent);
+      fixture.componentRef.setInput('items', ITEMS);
+      fixture.componentRef.setInput('covered', true);
+      fixture.detectChanges();
+
+      expect(renderer.scenes).toHaveLength(1);
+      expect(frames.size).toBe(0);
+    });
+  });
+
   it('lights up the parts whose DNA buys something, and their lobes', () => {
     const renderer = new RecordingRenderer();
     const { element } = render(renderer);
