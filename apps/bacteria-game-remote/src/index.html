@@ -19,6 +19,9 @@
       down once its menu can show the player profile as stored, or has waited
       a few seconds for it (dismissSplash and ProfileGate in the lib); should
       that never happen, it gives way after a while so an error is not hidden.
+      Where the intro film opens the game, the screen fades out over the film
+      and comes back after it as the logo page (class logo-page: no loading
+      bar, nothing loads any more) before the menu (IntroFilm, showLogoPage).
     -->
     <style>
       #bacteria-game-splash {
@@ -78,6 +81,13 @@
       #bacteria-game-splash .note {
         margin: -16px 0 0;
         color: #b7c3d0;
+      }
+      #bacteria-game-splash.logo-page {
+        cursor: pointer;
+      }
+      #bacteria-game-splash.logo-page .bar,
+      #bacteria-game-splash.logo-page .note {
+        visibility: hidden;
       }
       @keyframes splash-spin {
         to {
