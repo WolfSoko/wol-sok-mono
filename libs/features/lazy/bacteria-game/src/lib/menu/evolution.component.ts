@@ -38,7 +38,7 @@ import {
   geneKeys,
   MAXED_COLOR,
   weaponKeys,
-} from './evolution-look';
+} from '../colony-colors/evolution-look';
 import { ScreenHeaderComponent } from './kit/screen-header.component';
 
 /** The level pips of a gene card. */

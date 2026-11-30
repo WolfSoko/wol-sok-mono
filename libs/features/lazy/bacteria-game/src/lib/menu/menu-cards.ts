@@ -13,16 +13,8 @@ import {
   levelSize,
   parseGeneratedId,
 } from '@wolsok/feat-shared-bacteria-engine';
+import type { DailyCard } from '../flow/daily-card';
 import type { LevelCard } from './level-card.component';
-
-/** Today's daily level as the menus show it. */
-export interface DailyCard {
-  levelId: string;
-  /** The attempts of the day still to play, 0 once they are used. */
-  attemptsLeft: number;
-  /** Days in a row with a daily level won, 0 for none. */
-  streak: number;
-}
 
 /** The line under the daily level: attempts left and the streak. */
 export function dailyNoteText({ attemptsLeft, streak }: DailyCard): GameText {
