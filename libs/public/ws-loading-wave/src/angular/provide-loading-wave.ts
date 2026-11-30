@@ -3,7 +3,7 @@ import {
   DEFAULT_LOADING_WAVE_OPTIONS,
   LoadingWaveOptions,
   resolveLoadingWaveOptions,
-} from '../core/loading-wave-options';
+} from '@wolsok/loading-wave/core';
 
 export const LOADING_WAVE_OPTIONS = new InjectionToken<LoadingWaveOptions>(
   'LOADING_WAVE_OPTIONS',

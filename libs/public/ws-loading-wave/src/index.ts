@@ -1,5 +1,7 @@
 /*
- * Public API Surface of @wolsok/loading-wave
+ * Public API Surface of @wolsok/loading-wave: the Angular directive and
+ * spinner. They import the framework-free core by its entry name, never by
+ * a relative path, so the core is bundled once (#3314).
  */
 export { LoadingWaveDirective } from './angular/loading-wave.directive';
 export { LoadingWaveSpinnerComponent } from './angular/loading-wave-spinner.component';
@@ -7,18 +9,19 @@ export {
   LOADING_WAVE_OPTIONS,
   provideLoadingWave,
 } from './angular/provide-loading-wave';
-export { DEFAULT_LOADING_WAVE_OPTIONS } from './core/loading-wave-options';
-export type { Autoscale, WaveOrigin } from './core/wave-model';
+export {
+  DEFAULT_LOADING_WAVE_OPTIONS,
+  rippleShader,
+} from '@wolsok/loading-wave/core';
 export type {
   AfterLoading,
+  Autoscale,
   LoadingWaveOptions,
-  ResolvedLoadingWaveOptions,
-  WaveRendererPreference,
-} from './core/loading-wave-options';
-export type { WaveRendererKind } from './core/renderer';
-export type {
   LoadingWaveShader,
+  ResolvedLoadingWaveOptions,
   ShaderUniforms,
   ShaderUniformValue,
-} from './core/webgl/loading-wave-shader';
-export { rippleShader } from './core/webgl/shaders/ripple.shader';
+  WaveOrigin,
+  WaveRendererKind,
+  WaveRendererPreference,
+} from '@wolsok/loading-wave/core';

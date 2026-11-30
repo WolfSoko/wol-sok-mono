@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { DEFAULT_LOADING_WAVE_OPTIONS } from '../core/loading-wave-options';
-import { rippleShader } from '../core/webgl/shaders/ripple.shader';
+import {
+  DEFAULT_LOADING_WAVE_OPTIONS,
+  rippleShader,
+} from '@wolsok/loading-wave/core';
 import {
   LOADING_WAVE_OPTIONS,
   provideLoadingWave,

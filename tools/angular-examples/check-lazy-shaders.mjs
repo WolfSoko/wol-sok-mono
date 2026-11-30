@@ -19,7 +19,7 @@ import {
 } from '../build-checks/eager-sources.mjs';
 
 const WORKSPACE_ROOT = fileURLToPath(new URL('../../', import.meta.url));
-export const SHADERS_ENTRY = 'libs/public/ws-loading-wave/src/shaders.ts';
+export const SHADERS_ENTRY = 'libs/public/ws-loading-wave/shaders/src/index.ts';
 export const MAIN_ENTRY = '@wolsok/loading-wave';
 const SHADERS_PACKAGE = `${MAIN_ENTRY}/shaders`;
 

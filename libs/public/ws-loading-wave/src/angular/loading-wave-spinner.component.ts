@@ -5,16 +5,13 @@ import {
   input,
 } from '@angular/core';
 import { LoadingWaveDirective } from './loading-wave.directive';
-import { LoadingWaveOptions, withoutUnset } from '../core/loading-wave-options';
+import {
+  LoadingWaveOptions,
+  loadingWaveSpinnerOptions,
+} from '@wolsok/loading-wave/core';
 
 /** a spinner's size on each side when unset, in CSS pixels */
 const DEFAULT_DIAMETER = 40;
-
-/** a ripple from the middle, a little quicker than the wave's sweep */
-const SPINNER_OPTIONS: Partial<LoadingWaveOptions> = {
-  origin: 'center',
-  sweepMs: 1200,
-};
 
 /**
  * A round loading spinner in the wave's style: a dish of dots that a ripple
@@ -68,7 +65,7 @@ export class LoadingWaveSpinnerComponent {
   /** options laid over the spinner's ripple; unset values keep the ripple's */
   public readonly options = input<Partial<LoadingWaveOptions>>();
 
-  protected readonly waveOptions = computed<Partial<LoadingWaveOptions>>(
-    () => ({ ...SPINNER_OPTIONS, ...withoutUnset(this.options() ?? {}) })
+  protected readonly waveOptions = computed(() =>
+    loadingWaveSpinnerOptions(this.options())
   );
 }

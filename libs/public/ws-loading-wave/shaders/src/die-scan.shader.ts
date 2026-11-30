@@ -1,4 +1,4 @@
-import type { LoadingWaveShader } from '../loading-wave-shader';
+import type { LoadingWaveShader } from '@wolsok/loading-wave/core';
 
 /**
  * A chip powering up: the element is cut along the grid's lines into blocks

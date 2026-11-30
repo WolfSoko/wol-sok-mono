@@ -1,4 +1,4 @@
-import type { LoadingWaveShader } from '../loading-wave-shader';
+import type { LoadingWaveShader } from '@wolsok/loading-wave/core';
 
 /**
  * A logic analyser: the grid's rows are the lanes of buses, four to six

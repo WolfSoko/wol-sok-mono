@@ -7,14 +7,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { fakeWaveEnvironment } from '../core/fake-wave-environment.mock';
+import { fakeWaveEnvironment } from '../../core/src/fake-wave-environment.mock';
 import {
   LOADING_WAVE_ENVIRONMENT,
   LoadingWaveDirective,
 } from './loading-wave.directive';
-import type { LoadingWaveOptions } from '../core/loading-wave-options';
+import type { LoadingWaveOptions } from '@wolsok/loading-wave/core';
 import { provideLoadingWave } from './provide-loading-wave';
-import { FADE_MS } from '../core/wave-timeline';
+import { FADE_MS } from '../../core/src/wave-timeline';
 
 @Component({
   selector: 'ws-loading-wave-host',
