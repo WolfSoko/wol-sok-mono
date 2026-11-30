@@ -62,6 +62,16 @@ cause of the `pacetrainer:deploy` failure, which is outside the repo.
 4. The next release's `bacteria-wars-functions:deploy` succeeds, its log
    showing `Node.js 22` for every function.
 
+## Follow-up: move to pacetrainer.wolsok.de
+
+The owner chose to move Pacetrainer off the held domain instead of lifting the
+hold. A second PR of this issue adds `pacetrainer-cdk` (the Route 53 CNAME
+`pacetrainer.wolsok.de` -> `pacetrainer-ef5b4.web.app`, as for the game) and
+moves the canonical, Open Graph, sitemap, robots, live check, portfolio and
+README URLs to `https://pacetrainer.wolsok.de/`. The custom domain is added to
+the Hosting site in the Firebase console by hand; until its certificate is
+live, the live check of `pacetrainer:deploy` keeps failing.
+
 ## Open questions
 
-- None for the code. The pace-trainer.com hold needs the owner.
+- None for the code.
