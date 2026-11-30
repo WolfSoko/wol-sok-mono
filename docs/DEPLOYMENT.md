@@ -171,6 +171,7 @@ The workflow:
 - `fourier-analysis-remote-cdk` - CDK stack for fourier analysis
 - `shader-examples-remote-cdk` - CDK stack for shader examples
 - `bacteria-game-remote-cdk` - DNS record of bacteria-wars.wolsok.de (the game is on Firebase Hosting)
+- `pacetrainer-cdk` - DNS record of pacetrainer.wolsok.de (Pacetrainer is on Firebase Hosting)
 
 ### Local Testing
 
