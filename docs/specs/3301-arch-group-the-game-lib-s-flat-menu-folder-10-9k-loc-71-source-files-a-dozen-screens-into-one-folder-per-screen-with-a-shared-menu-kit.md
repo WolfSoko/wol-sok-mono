@@ -48,7 +48,7 @@ spec.
 1. **The kit holds exactly the five widgets the issue names.** They are the
    ones that more than one screen or a folder outside `menu/` uses today:
    `ScreenHeaderComponent` (11 users, three outside `menu/`), `_screen.scss`
-   (every screen's stylesheet and ten outside `menu/`), `DnaHelixComponent`
+   (every screen's stylesheet and thirteen outside `menu/`), `DnaHelixComponent`
    (`dna-counter`, `my-colony`, `evolution`, `winner-info`),
    `AchievementIconComponent` (`achievements`, `winner-info`) and
    `AchievementCountComponent` (`achievements`, `profile-card`). Reason:
