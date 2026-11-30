@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.196.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.196.1...v74.196.2) (2026-11-30)
+
+### Bug Fixes
+
+* **shader-examples-remote:** bootstrap standalone again, keep @angular/animations secondaries shared ([#3305](https://github.com/WolfSoko/wol-sok-mono/issues/3305)) ([63d0355](https://github.com/WolfSoko/wol-sok-mono/commit/63d0355f1a33a35dee829142d2d3c7d7058615d2)), closes [#3287](https://github.com/WolfSoko/wol-sok-mono/issues/3287), references [#3287](https://github.com/WolfSoko/wol-sok-mono/issues/3287)
+
 ## [74.196.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.196.0...v74.196.1) (2026-11-30)
 
 ### Bug Fixes
