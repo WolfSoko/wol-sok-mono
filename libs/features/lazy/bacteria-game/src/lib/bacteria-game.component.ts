@@ -64,7 +64,6 @@ import { ReplayScreenComponent } from './replays/replay-screen.component';
 import { GameSettingsService } from './settings.service';
 import { SocialNoticesComponent } from './social/social-notices.component';
 import { SocialService } from './social/social.service';
-import { dismissSplash } from './splash';
 import { STAGE_PROVIDERS } from './stage-providers';
 import { levelMusic, type Soundtrack } from '@wolsok/feat-bacteria-sound';
 import { GameSoundService } from './sound/game-sound.service';
@@ -162,6 +161,7 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   protected readonly matchEnd = inject(MatchEnd);
   /** The screen the rendered films play on, over everything else. */
   protected readonly films = inject(FilmScreen);
+  private readonly introFilm = inject(IntroFilm);
 
   /**
    * The arena on its canvas. A new resolution gets a new canvas - see
@@ -230,22 +230,23 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
     // The site's loading screen stays until the menu shows as stored, so
     // the visitor sees it go straight to the finished menu (#3241) - or to
-    // the film that opens the game on its own site, once that covers the
-    // menu.
+    // the film that opens the game on its own site, which hands over to the
+    // logo page after it (`IntroFilm.opening`, which takes the screen away).
     const gate = inject(ProfileGate);
-    const introFilm = inject(IntroFilm);
     effect(() => {
       if (gate.ready()) {
-        untracked(
-          () => void introFilm.opening().then(() => dismissSplash(document))
-        );
+        untracked(() => void this.introFilm.opening());
       }
     });
     // A match that starts by itself (the host's online start) takes the
-    // screen from a film - which the player then neither saw nor skipped.
+    // screen from a film - which the player then neither saw nor skipped -
+    // and from the logo page after the intro.
     effect(() => {
       if (this.hud.running()) {
-        untracked(() => this.films.close());
+        untracked(() => {
+          this.films.close();
+          this.introFilm.giveWay();
+        });
       }
     });
 
@@ -267,6 +268,8 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // A logo page must not hold the keys over the page that follows.
+    this.introFilm.giveWay();
     this.gameStateService.leaveOnline();
     this.gameStateService.endSeries();
     this.gameStateService.cleanup();
@@ -331,6 +334,10 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
     // the match the film came before starts there, and the next gesture
     // that asks (pause, F, the button) takes the browser's screen again.
     if (this.films.escape()) {
+      return;
+    }
+    // So was it the logo page's, which follows the intro.
+    if (this.introFilm.giveWay()) {
       return;
     }
     if (this.hud.playing()) {

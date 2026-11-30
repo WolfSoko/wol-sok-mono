@@ -709,19 +709,46 @@ play each other.
   holds the film (paused by the browser or by the player component) and
   plays on when it is back; a pause while the page stays visible
   (a call, headphones pulled, a media key) ends the film as `closed`
-  after `FILM_PAUSE_GRACE_MS`. A film that ended as `failed` or `closed`
+  after `FILM_PAUSE_GRACE_MS` - once its picture has run (`playing`): a
+  pause before that is part of a start that failed (WebKit pauses a
+  picture it cannot play, before or without its error), which the start's
+  deadline ends as `failed`. The price: a real pause in the film's first
+  moment (a call, a media key) now waits for that deadline and counts as
+  `failed`, not `closed` (the intro's logo page follows, the tutorial is
+  not offered again that visit). A film that ended as `failed` or `closed`
   stops loading its file once it has faded (`FILM_LEAVE_MS`, which the
   stylesheet takes from the component); one the player watched or skipped
-  loads on, so the browser's cache has it whole the next time. What only
+  loads on, so the browser's cache has it whole the next time. A film whose
+  catalog entry names `titleFromMs` (the intro, 3 s) shows the game's name
+  in the right half of its picture once the picture's own clock
+  (`currentTime`, on `timeupdate`) reaches it; the name is placed against
+  the picture's 16:9 frame inside the film's size container, not the
+  stage, so it never lands on the bars. What only
   moves to be looked at holds still under a film: the main menu's cell
   and the Evolution screen's preview take `covered` and draw a frame the
   moment the film leaves.
 - When each plays is a service of its own: `IntroFilm` (the game's own
   site only, once per page visit, setting `introFilm`; the stage calls
-  `opening()` once the profile is known and takes the loading screen away
-  when it resolves: at once without a film, else once the player is
-  rendered over the menu, so the screen fades out over the film's poster,
-  its first frame), `TutorialFilm` (once per device, `tutorialFilmSeen`;
+  `opening()` whenever the profile gate opens, which on a slow start
+  happens twice: on the gate's timeout and when the cloud's player
+  arrives. A call while an opening is under way gets that same opening,
+  so it never takes the loading screen from the intro. `IntroFilm` owns
+  the loading screen from then on (`splash.ts`): without a film it goes at once; with one it
+  fades out (`hideSplash`, kept in the page) once the player is rendered
+  over the menu, over the film's poster, its first frame, and after a
+  `watched`, `skipped` or `failed` film it comes back as the logo page
+  (`showLogoPage`: class `logo-page`, no loading bar, moved into the
+  fullscreen element where the stage is in native fullscreen, held
+  `LOGO_PAGE_HOLD_MS`; a tap or the film's skip keys (`films/skip-keys.ts`)
+  after `FILM_SKIP_GUARD_MS` end it, no key pressed alone reaches the game
+  while it shows, and it lets go once something else removed or hid the
+  splash; `index.html`'s fallback spares a splash with `done` or
+  `logo-page`) before the menu; after a `closed` one it goes at once. A
+  match that starts by itself, the browser leaving its fullscreen and the
+  stage going end the logo page too, as they end a film: the stage calls
+  `IntroFilm.giveWay()` (`endLogoPage`). The intro
+  played from "How to play" goes straight to `FilmScreen` and ends where
+  the player was), `TutorialFilm` (once per device, `tutorialFilmSeen`;
   `beforeMatch({ kind, mission })` holds the whole rule, which
   `PlayFlow.startOnTap` takes as the start's prelude: in the modes of
   `TUTORIAL_KINDS`, before `steer` or `feed`, `TUTORIAL_MISSIONS`,

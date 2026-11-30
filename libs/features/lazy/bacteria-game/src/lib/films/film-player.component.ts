@@ -53,6 +53,9 @@ const UNFINISHED: ReadonlySet<FilmEnding> = new Set(['failed', 'closed']);
  * The film on the stage's screen ({@link FilmScreen}): a `<video>` over
  * the whole stage, above everything else on it, with the way to skip it.
  *
+ * - A film that names a moment for its title
+ *   ({@link FilmShowing.titleFromMs}, the intro) shows the game's name on
+ *   the right of its picture from then on.
  * - It plays with sound wherever the browser lets it. Before the page's
  *   first gesture a browser tab refuses that (an installed app does not):
  *   the film then plays without its sound rather than not at all.
@@ -95,8 +98,20 @@ export class FilmPlayerComponent {
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   /** True once the browser refused the sound of the film on the screen. */
   private readonly soundRefused = signal(false);
-  /** The film on the screen and the picture it plays in. */
-  private playing: { film: FilmShowing; video: HTMLVideoElement } | null = null;
+  /**
+   * True once the film on the screen has played to the moment its title
+   * shows ({@link FilmShowing.titleFromMs}).
+   */
+  protected readonly titleShown = signal(false);
+  /**
+   * The film on the screen, the picture it plays in, and whether that
+   * picture has run yet (its `playing` event).
+   */
+  private playing: {
+    film: FilmShowing;
+    video: HTMLVideoElement;
+    ran: boolean;
+  } | null = null;
   private pauseCheck: ReturnType<typeof setTimeout> | null = null;
 
   /** The fade of a film that leaves, as the stylesheet takes it. */
@@ -199,6 +214,28 @@ export class FilmPlayerComponent {
     }
   }
 
+  /** The picture runs: the film's length counts from now. */
+  protected started(film: FilmShowing): void {
+    if (this.playing?.film === film) {
+      this.playing.ran = true;
+    }
+    this.films.reportStarted(film);
+  }
+
+  /**
+   * The picture's clock moved: the film's title shows once it reaches the
+   * title's moment. Read off the picture, not a timer, so a film that
+   * started late or stalled shows it on the same frame.
+   */
+  protected timeUpdate(film: FilmShowing, video: HTMLVideoElement): void {
+    if (
+      film.titleFromMs !== null &&
+      video.currentTime * MS_PER_SECOND >= film.titleFromMs
+    ) {
+      this.titleShown.set(true);
+    }
+  }
+
   /**
    * The picture was paused. Nothing to do at the film's end, as it leaves
    * the screen or while the page is hidden; any other pause is not the
@@ -217,10 +254,16 @@ export class FilmPlayerComponent {
     }, FILM_PAUSE_GRACE_MS);
   }
 
-  /** True while `film` stands still on a visible page without having ended. */
+  /**
+   * True while `film` stands still on a visible page without having ended,
+   * after its picture ran. A pause before that is part of a start that
+   * failed - WebKit pauses a picture it cannot play, before or without its
+   * error - and the start's deadline judges it (`failed`), not this.
+   */
   private pausedByOthers(film: FilmShowing, video: HTMLVideoElement): boolean {
     return (
       this.playing?.film === film &&
+      this.playing.ran &&
       video.paused &&
       !video.ended &&
       !this.document.hidden
@@ -241,12 +284,21 @@ export class FilmPlayerComponent {
     if (film === null || video === null) {
       const left = this.playing;
       this.playing = null;
+      // The next film comes up without its title, even for the moment
+      // before this hears of it.
+      this.titleShown.set(false);
       this.forgetPause();
       // Its sound must not play on while the picture fades.
       left?.video.pause();
       return;
     }
-    this.playing = { film, video };
+    if (this.playing?.film !== film) {
+      // A film that took another's place without a moment between them.
+      this.titleShown.set(false);
+    }
+    if (this.playing?.film !== film || this.playing.video !== video) {
+      this.playing = { film, video, ran: false };
+    }
     this.soundRefused.set(false);
     setSound(video, this.volume());
     // A film that comes up on a hidden page waits for it to be looked at.

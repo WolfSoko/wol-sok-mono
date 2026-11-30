@@ -18,6 +18,7 @@ import {
   filmSources,
   filmTitle,
 } from './film-catalog';
+import { FILM_SKIP_GUARD_MS, isSkipKey, isSkipKeyName } from './skip-keys';
 
 /**
  * How a film ended for whoever asked for it:
@@ -70,6 +71,11 @@ export interface FilmShowing {
   /** The film in one line, shown over it where `captioned`. */
   readonly about: TranslationKey;
   readonly captioned: boolean;
+  /**
+   * From when the game's name shows on the right of the picture, in ms of
+   * the film's clock; null for never.
+   */
+  readonly titleFromMs: number | null;
 }
 
 /** A film that has left the screen, and how. */
@@ -103,16 +109,7 @@ export const FILM_LENGTH_UNKNOWN_MS = 20_000;
  * film had any chance. Counted in steps, a block costs the film one step.
  */
 export const FILM_DEADLINE_STEP_MS = 250;
-/**
- * A tap or key this soon after a film came up does not skip it: it was on
- * its way before there was a film to skip. And for as long after a film
- * left the screen, a tap or key does not reach what lay under it: the
- * second tap of a double tap was meant for the film.
- */
-export const FILM_SKIP_GUARD_MS = 400;
-
-/** The keys that skip a film, as its tap does. */
-const SKIP_KEYS: ReadonlySet<string> = new Set(['Escape', 'Enter', ' ']);
+export { FILM_SKIP_GUARD_MS } from './skip-keys';
 
 /** What is left of a deadline, and what is due at its end. */
 interface Deadline {
@@ -240,6 +237,7 @@ export class FilmScreen {
       title: filmTitle(id),
       about: filmAbout(id),
       captioned: FILMS[id].captioned,
+      titleFromMs: FILMS[id].titleFromMs,
     };
     // One film at a time: the next that leaves the screen is this one. A
     // stage that goes ends it as `closed` before it completes the endings.
@@ -316,7 +314,7 @@ export class FilmScreen {
     if (showing === null) {
       return this.keyAfterFilm(event);
     }
-    if (SKIP_KEYS.has(event.key) && !hasModifier(event)) {
+    if (isSkipKey(event)) {
       // The key must not also press the control in focus or scroll the page.
       event.preventDefault();
       if (!event.repeat && !this.guarding()) {
@@ -351,7 +349,7 @@ export class FilmScreen {
     if (!held && !this.guarding()) {
       return false;
     }
-    if (SKIP_KEYS.has(event.key)) {
+    if (isSkipKeyName(event.key)) {
       event.preventDefault();
     }
     return true;
@@ -468,8 +466,4 @@ export class FilmScreen {
     }
     this.ended.next({ id: showing.id, ending });
   }
-}
-
-function hasModifier(event: KeyboardEvent): boolean {
-  return event.ctrlKey || event.metaKey || event.altKey;
 }

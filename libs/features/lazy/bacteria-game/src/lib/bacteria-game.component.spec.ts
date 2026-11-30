@@ -21,7 +21,7 @@ import { IntroFilm } from './films/intro-film';
 import { I18nService } from './i18n/i18n.service';
 import { MainMenuComponent } from './menu/main-menu.component';
 import { ProfileGate } from './menu/profile-gate';
-import { SPLASH_ID } from './splash';
+import { endLogoPage, showLogoPage, SPLASH_ID } from './splash';
 import { PROGRESS_STORAGE_KEY } from './progress.service';
 import { GameSettingsService } from './settings.service';
 import { GameStateService } from './state/game-state.service';
@@ -195,7 +195,7 @@ describe('BacteriaGameComponent', () => {
       expect(splash.classList).toContain('done');
     });
 
-    it('keeps it through the game’s opening: a film that opens the game covers the menu first', async () => {
+    it('leaves it to the game’s opening: a film that opens the game covers the menu first, the logo page follows', async () => {
       createWithGate();
       let opened = (): void => undefined;
       const opening = jest
@@ -213,7 +213,9 @@ describe('BacteriaGameComponent', () => {
       opened();
       await fixture.whenStable();
 
-      expect(splash.classList).toContain('done');
+      // The opening took it away, or kept it: the stage does neither.
+      expect(splash.classList).not.toContain('done');
+      expect(opening).toHaveBeenCalledTimes(1);
     });
 
     it('holds the menu back behind the profile curtain', async () => {
@@ -350,6 +352,41 @@ describe('BacteriaGameComponent', () => {
       expect(film()).toBeNull();
     });
 
+    describe('with the logo page after the intro', () => {
+      let splash: HTMLElement;
+
+      beforeEach(() => {
+        splash = document.createElement('div');
+        splash.id = SPLASH_ID;
+        document.body.append(splash);
+      });
+
+      afterEach(() => {
+        endLogoPage();
+        splash.remove();
+      });
+
+      it('takes it away as the stage goes: it must not hold the keys over the next page', async () => {
+        await createWithFilms();
+        void showLogoPage(document);
+
+        fixture.destroy();
+
+        expect(splash.classList).toContain('done');
+        expect(endLogoPage()).toBe(false);
+      });
+
+      it('lets a match that starts by itself take the screen from it', async () => {
+        await createWithFilms();
+        void showLogoPage(document);
+
+        startMatch('vs-computer');
+        await fixture.whenStable();
+
+        expect(splash.classList).toContain('done');
+      });
+    });
+
     describe('on the game’s own site', () => {
       const ready = signal(false);
       let splash: HTMLElement;
@@ -361,7 +398,11 @@ describe('BacteriaGameComponent', () => {
         document.body.append(splash);
       });
 
-      afterEach(() => splash.remove());
+      afterEach(() => {
+        // The intro's end brings the logo page; it must not outlive the test.
+        endLogoPage();
+        splash.remove();
+      });
 
       it('opens with the intro, the loading screen going once the film covers the menu', async () => {
         // The site's footer links to its legal pages.
@@ -452,6 +493,20 @@ describe('BacteriaGameComponent', () => {
         screenTakenOffStage(arena);
 
         expect(component['stageFullscreen'].fullscreen()).toBe(true);
+      });
+
+      it('takes the logo page after the intro away instead, and does nothing else', () => {
+        const arena = create();
+        const splash = document.createElement('div');
+        splash.id = SPLASH_ID;
+        document.body.append(splash);
+        void showLogoPage(document);
+
+        screenTakenOffStage(arena);
+
+        expect(splash.classList).toContain('done');
+        expect(component['stageFullscreen'].fullscreen()).toBe(true);
+        splash.remove();
       });
 
       it('asks for the browser’s screen again with the next gesture', async () => {

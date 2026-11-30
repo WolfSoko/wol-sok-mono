@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   filmAbout,
   FILM_IDS,
+  INTRO_TITLE_FROM_MS,
   FILMS,
   filmSources,
   filmTitle,
@@ -36,5 +37,14 @@ describe('the film catalog', () => {
 
   it('shows only the tutorial’s line over its picture', () => {
     expect(FILM_IDS.filter((id) => FILMS[id].captioned)).toEqual(['tutorial']);
+  });
+
+  it('shows the game’s name only over the intro, once its dish has settled', () => {
+    expect(
+      FILM_IDS.filter((id) => FILMS[id].titleFromMs !== null).map((id) => [
+        id,
+        FILMS[id].titleFromMs,
+      ])
+    ).toEqual([['intro', INTRO_TITLE_FROM_MS]]);
   });
 });

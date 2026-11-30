@@ -86,8 +86,13 @@ export class BacteriaGamePo {
   public readonly muteCta: Locator;
   public readonly winner: Locator;
   public readonly unmuteCta: Locator;
-  /** The site's loading screen, while it still covers the game. */
+  /**
+   * The site's loading screen, while it still covers the game - as the
+   * logo page after the intro too.
+   */
   public readonly splash: Locator;
+  /** The loading screen back as the logo page, after the intro. */
+  public readonly logoPage: Locator;
   /** The film on the stage's screen, while one shows. */
   public readonly film: Locator;
   public readonly skipFilmCta: Locator;
@@ -138,6 +143,7 @@ export class BacteriaGamePo {
     this.winner = page.locator('feat-lazy-bac-game-winner');
     this.unmuteCta = page.getByRole('button', { name: 'Unmute' });
     this.splash = page.locator('#bacteria-game-splash:not(.done)');
+    this.logoPage = page.locator('#bacteria-game-splash.logo-page:not(.done)');
     this.film = page.locator('feat-lazy-bac-game-film-player .film');
     this.skipFilmCta = this.film.getByRole('button', { name: 'Skip' });
   }

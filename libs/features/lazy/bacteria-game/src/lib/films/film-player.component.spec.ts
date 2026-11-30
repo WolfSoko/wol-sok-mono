@@ -6,6 +6,7 @@ import {
 } from '../../testing/media-stubs';
 import { I18nService } from '../i18n/i18n.service';
 import { GameSettingsService } from '../settings.service';
+import { INTRO_TITLE_FROM_MS } from './film-catalog';
 import {
   FILM_LEAVE_MS,
   FILM_PAUSE_GRACE_MS,
@@ -101,6 +102,86 @@ describe('FilmPlayerComponent', () => {
     await show('victory');
 
     expect(host.querySelector('.caption')).toBeNull();
+  });
+
+  describe('the game’s name over the intro', () => {
+    /** The picture's clock reaches `seconds`, as the browser reports it. */
+    async function playedTo(
+      video: HTMLVideoElement,
+      seconds: number
+    ): Promise<void> {
+      Object.defineProperty(video, 'currentTime', {
+        value: seconds,
+        configurable: true,
+      });
+      video.dispatchEvent(new Event('timeupdate'));
+      await fixture.whenStable();
+    }
+
+    function title(): HTMLElement | null {
+      return host.querySelector<HTMLElement>('.film-title');
+    }
+
+    /** The title's moment on the picture's clock, in s. */
+    const TITLE_AT_S = INTRO_TITLE_FROM_MS / 1_000;
+
+    it('is laid out with the picture but hidden until the dish has settled', async () => {
+      const video = await show('intro');
+
+      expect(title()?.classList).not.toContain('shown');
+      await playedTo(video, TITLE_AT_S - 0.1);
+
+      expect(title()?.classList).not.toContain('shown');
+    });
+
+    it('shows once the picture’s own clock reaches its moment, and stays', async () => {
+      const video = await show('intro');
+
+      await playedTo(video, TITLE_AT_S);
+      expect(title()?.classList).toContain('shown');
+      await playedTo(video, TITLE_AT_S + 1.5);
+
+      expect(title()?.classList).toContain('shown');
+    });
+
+    it('reads “Bacteria Wars” and is not read out: the film’s dialog has its name', async () => {
+      await show('intro');
+
+      expect(title()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Bacteria Wars'
+      );
+      expect(title()?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('starts hidden again for the next film, from its first frame on', async () => {
+      await playedTo(await show('intro'), TITLE_AT_S + 1);
+      screen.close();
+      await fixture.whenStable();
+
+      // Gone with the film: the intro played again from "How to play"
+      // must not bring its title up shown, to fade out once a focus or
+      // layout read has styled it. Read off the component: jsdom styles
+      // nothing, and the class is right again within the same render, so
+      // the DOM below cannot tell the moment between.
+      // The film's leave fade (250 ms) ends before the title's (600 ms)
+      // would show, so it is not checked.
+      const player = fixture.componentInstance as unknown as {
+        titleShown: () => boolean;
+      };
+      expect(player.titleShown()).toBe(false);
+
+      await show('intro');
+
+      expect(title()?.classList).not.toContain('shown');
+    });
+
+    it('is over no other film', async () => {
+      const video = await show('tutorial');
+
+      await playedTo(video, TITLE_AT_S + 1);
+
+      expect(title()).toBeNull();
+    });
   });
 
   describe('the focus', () => {
@@ -547,6 +628,7 @@ describe('FilmPlayerComponent', () => {
           throw new Error('no film on the screen');
         }
         stand(video, false);
+        video.dispatchEvent(new Event('playing'));
         playback.play.mockClear();
         playback.pause.mockClear();
         return video;
@@ -626,6 +708,29 @@ describe('FilmPlayerComponent', () => {
 
         expect(endings).toEqual(['closed']);
         expect(playback.play).not.toHaveBeenCalled();
+      });
+
+      it('leaves a pause before the picture ever ran to the start’s deadline: a refused start, as it fails', async () => {
+        // As WebKit does when it cannot play the file: the picture is
+        // paused before - or without - its error.
+        void screen.play('victory').then((ending) => endings.push(ending));
+        fixture.detectChanges();
+        await Promise.resolve();
+        const video = host.querySelector('video');
+        if (video === null) {
+          throw new Error('no film on the screen');
+        }
+
+        stand(video, true);
+        await graceOver();
+
+        expect(endings).toEqual([]);
+        expect(screen.showing()?.id).toBe('victory');
+
+        jest.advanceTimersByTime(FILM_START_TIMEOUT_MS);
+        await Promise.resolve();
+
+        expect(endings).toEqual(['failed']);
       });
 
       it('lets a picture that went on by itself play', async () => {
