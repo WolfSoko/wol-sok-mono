@@ -315,8 +315,8 @@ export const PACKAGES: Project[] = [
       de: 'Laden, ruhig im Hintergrund.',
     },
     description: {
-      en: 'An Angular directive that lays a calm loading wave of lit dots behind any element, from a whole page down to a button, plus a round spinner in the same style: a shaded WebGL2 ripple with refraction, lit beads and bloom, five built-in circuit and spark shaders, or a fragment shader of your own, a 2D canvas without a GPU, and dots that fade away or stay once loading ends.',
-      de: 'Eine Angular-Direktive, die eine ruhige Ladewelle leuchtender Punkte hinter jedes Element legt, von der ganzen Seite bis zum Button, dazu ein runder Spinner im selben Stil: eine schattierte WebGL2-Welle mit Lichtbrechung, leuchtenden Perlen und Bloom, fünf eingebaute Schaltkreis- und Funken-Shader oder ein eigener Fragment-Shader, ein 2D-Canvas ohne GPU, und Punkte, die nach dem Laden verblassen oder bleiben.',
+      en: 'An Angular directive that lays a calm loading wave of lit dots behind any element, from a whole page down to a button, plus a round spinner in the same style, both on a framework-free core that runs the wave on a splash screen before Angular has loaded: a shaded WebGL2 ripple with refraction, lit beads and bloom, five built-in circuit and spark shaders, or a fragment shader of your own, a 2D canvas without a GPU, and dots that fade away or stay once loading ends.',
+      de: 'Eine Angular-Direktive, die eine ruhige Ladewelle leuchtender Punkte hinter jedes Element legt, von der ganzen Seite bis zum Button, dazu ein runder Spinner im selben Stil, beide auf einem Kern ohne Framework, der die Welle schon auf einem Splash-Screen zeigt, bevor Angular geladen ist: eine schattierte WebGL2-Welle mit Lichtbrechung, leuchtenden Perlen und Bloom, fünf eingebaute Schaltkreis- und Funken-Shader oder ein eigener Fragment-Shader, ein 2D-Canvas ohne GPU, und Punkte, die nach dem Laden verblassen oder bleiben.',
     },
     accent: '#22d3ee',
     tech: ['Angular', 'WebGL2', 'Canvas'],

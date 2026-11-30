@@ -1,4 +1,4 @@
-import type { LoadingWaveShader } from '../loading-wave-shader';
+import type { LoadingWaveShader } from '@wolsok/loading-wave/core';
 
 /**
  * Electric arcs: the front is a crackling bolt, an arc thrown off the front

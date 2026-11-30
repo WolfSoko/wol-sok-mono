@@ -1,4 +1,3 @@
-import { InjectionToken, Provider } from '@angular/core';
 import {
   Autoscale,
   DEFAULT_FRONT_ROUNDNESS,
@@ -88,19 +87,21 @@ export const DEFAULT_LOADING_WAVE_OPTIONS: ResolvedLoadingWaveOptions = {
   shader: rippleShader,
 };
 
-export const LOADING_WAVE_OPTIONS = new InjectionToken<LoadingWaveOptions>(
-  'LOADING_WAVE_OPTIONS',
-  { providedIn: 'root', factory: () => DEFAULT_LOADING_WAVE_OPTIONS }
-);
+/** the spinner's ripple: from the middle, a little quicker than the sweep */
+const SPINNER_OPTIONS: Partial<LoadingWaveOptions> = {
+  origin: 'center',
+  sweepMs: 1200,
+};
 
-/** sets app-wide defaults; the directive's own options still win */
-export function provideLoadingWave(
-  options: Partial<LoadingWaveOptions>
-): Provider {
-  return {
-    provide: LOADING_WAVE_OPTIONS,
-    useValue: resolveLoadingWaveOptions(DEFAULT_LOADING_WAVE_OPTIONS, options),
-  };
+/**
+ * The options of a round spinner in the wave's style
+ * (`<ws-loading-wave-spinner>`), `overrides` laid over its ripple; unset
+ * values keep the ripple's.
+ */
+export function loadingWaveSpinnerOptions(
+  overrides: Partial<LoadingWaveOptions> = {}
+): Partial<LoadingWaveOptions> {
+  return { ...SPINNER_OPTIONS, ...withoutUnset(overrides) };
 }
 
 /**
@@ -120,7 +121,7 @@ export function resolveLoadingWaveOptions(
     sweepMs: positiveOr(merged.sweepMs, defaults.sweepMs),
     autoscale: autoscaleOr(merged.autoscale, defaults.autoscale ?? true),
     origin: merged.origin ?? DEFAULT_ORIGIN,
-    // an app's own LOADING_WAVE_OPTIONS may lack the newer options
+    // defaults an app built itself may lack the newer options
     frontRoundness: unitOr(
       merged.frontRoundness,
       defaults.frontRoundness ?? DEFAULT_FRONT_ROUNDNESS
@@ -137,7 +138,7 @@ function unitOr(value: number | undefined, fallback: number): number {
 }
 
 /** the options without the keys set to `undefined`, which set nothing */
-export function withoutUnset(
+function withoutUnset(
   options: Partial<LoadingWaveOptions>
 ): Partial<LoadingWaveOptions> {
   return Object.fromEntries(

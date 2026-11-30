@@ -1,4 +1,4 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
   booleanAttribute,
@@ -13,22 +13,19 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { LoadingWave } from './loading-wave';
 import {
-  LOADING_WAVE_OPTIONS,
+  LoadingWaveHandle,
   LoadingWaveOptions,
   resolveLoadingWaveOptions,
-} from './loading-wave-options';
-import type { WaveRendererKind } from './renderer';
-import { browserWaveEnvironment, WaveEnvironment } from './wave-environment';
+  startLoadingWave,
+  WaveEnvironment,
+  WaveRendererKind,
+} from '@wolsok/loading-wave/core';
+import { LOADING_WAVE_OPTIONS } from './provide-loading-wave';
 
-/** the browser APIs the wave runs on; specs replace them */
+/** the browser APIs the wave runs on; specs replace them, unset the host's window */
 export const LOADING_WAVE_ENVIRONMENT = new InjectionToken<WaveEnvironment>(
-  'LOADING_WAVE_ENVIRONMENT',
-  {
-    providedIn: 'root',
-    factory: () => browserWaveEnvironment(inject(DOCUMENT)),
-  }
+  'LOADING_WAVE_ENVIRONMENT'
 );
 
 /**
@@ -63,9 +60,10 @@ export class LoadingWaveDirective {
     }
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const defaults = inject(LOADING_WAVE_OPTIONS);
-    const env = inject(LOADING_WAVE_ENVIRONMENT);
+    const environment =
+      inject(LOADING_WAVE_ENVIRONMENT, { optional: true }) ?? undefined;
     const rendered = signal(false);
-    let wave: LoadingWave | undefined;
+    let wave: LoadingWaveHandle | undefined;
     let appliedOptions = '';
 
     afterNextRender(() => rendered.set(true));
@@ -83,14 +81,20 @@ export class LoadingWaveDirective {
       untracked(() => {
         const optionsKey = JSON.stringify(options);
         if (wave == null) {
-          wave = new LoadingWave(host, options, env, (kind) =>
-            this.activeRendererState.set(kind)
-          );
-        } else if (optionsKey !== appliedOptions) {
-          wave.setOptions(options);
+          // nothing shows before loading first starts
+          if (loading) {
+            wave = startLoadingWave(host, options, {
+              environment,
+              onRendererChange: (kind) => this.activeRendererState.set(kind),
+            });
+          }
+        } else {
+          if (optionsKey !== appliedOptions) {
+            wave.setOptions(options);
+          }
+          wave.setLoading(loading);
         }
         appliedOptions = optionsKey;
-        wave.setLoading(loading);
       });
     });
   }
