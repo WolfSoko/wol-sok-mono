@@ -18,7 +18,7 @@
       disablepictureinpicture
       [src]="film.video"
       [poster]="film.poster"
-      (playing)="films.reportStarted(film)"
+      (playing)="started(film)"
       (pause)="paused(film, video)"
       (ended)="films.finish(film, 'watched')"
       (error)="films.finish(film, 'failed')"

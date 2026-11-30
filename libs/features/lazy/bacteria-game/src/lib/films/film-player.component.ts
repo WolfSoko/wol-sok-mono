@@ -103,8 +103,15 @@ export class FilmPlayerComponent {
    * shows ({@link FilmShowing.titleFromMs}).
    */
   protected readonly titleShown = signal(false);
-  /** The film on the screen and the picture it plays in. */
-  private playing: { film: FilmShowing; video: HTMLVideoElement } | null = null;
+  /**
+   * The film on the screen, the picture it plays in, and whether that
+   * picture has run yet (its `playing` event).
+   */
+  private playing: {
+    film: FilmShowing;
+    video: HTMLVideoElement;
+    ran: boolean;
+  } | null = null;
   private pauseCheck: ReturnType<typeof setTimeout> | null = null;
 
   /** The fade of a film that leaves, as the stylesheet takes it. */
@@ -207,6 +214,14 @@ export class FilmPlayerComponent {
     }
   }
 
+  /** The picture runs: the film's length counts from now. */
+  protected started(film: FilmShowing): void {
+    if (this.playing?.film === film) {
+      this.playing.ran = true;
+    }
+    this.films.reportStarted(film);
+  }
+
   /**
    * The picture's clock moved: the film's title shows once it reaches the
    * title's moment. Read off the picture, not a timer, so a film that
@@ -239,10 +254,16 @@ export class FilmPlayerComponent {
     }, FILM_PAUSE_GRACE_MS);
   }
 
-  /** True while `film` stands still on a visible page without having ended. */
+  /**
+   * True while `film` stands still on a visible page without having ended,
+   * after its picture ran. A pause before that is part of a start that
+   * failed - WebKit pauses a picture it cannot play, before or without its
+   * error - and the start's deadline judges it (`failed`), not this.
+   */
   private pausedByOthers(film: FilmShowing, video: HTMLVideoElement): boolean {
     return (
       this.playing?.film === film &&
+      this.playing.ran &&
       video.paused &&
       !video.ended &&
       !this.document.hidden
@@ -275,7 +296,9 @@ export class FilmPlayerComponent {
       // A film that took another's place without a moment between them.
       this.titleShown.set(false);
     }
-    this.playing = { film, video };
+    if (this.playing?.film !== film || this.playing.video !== video) {
+      this.playing = { film, video, ran: false };
+    }
     this.soundRefused.set(false);
     setSound(video, this.volume());
     // A film that comes up on a hidden page waits for it to be looked at.

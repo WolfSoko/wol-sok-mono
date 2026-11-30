@@ -709,7 +709,10 @@ play each other.
   holds the film (paused by the browser or by the player component) and
   plays on when it is back; a pause while the page stays visible
   (a call, headphones pulled, a media key) ends the film as `closed`
-  after `FILM_PAUSE_GRACE_MS`. A film that ended as `failed` or `closed`
+  after `FILM_PAUSE_GRACE_MS` - once its picture has run (`playing`): a
+  pause before that is part of a start that failed (WebKit pauses a
+  picture it cannot play, before or without its error), which the start's
+  deadline ends as `failed`. A film that ended as `failed` or `closed`
   stops loading its file once it has faded (`FILM_LEAVE_MS`, which the
   stylesheet takes from the component); one the player watched or skipped
   loads on, so the browser's cache has it whole the next time. A film whose

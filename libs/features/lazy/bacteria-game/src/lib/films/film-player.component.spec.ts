@@ -628,6 +628,7 @@ describe('FilmPlayerComponent', () => {
           throw new Error('no film on the screen');
         }
         stand(video, false);
+        video.dispatchEvent(new Event('playing'));
         playback.play.mockClear();
         playback.pause.mockClear();
         return video;
@@ -707,6 +708,29 @@ describe('FilmPlayerComponent', () => {
 
         expect(endings).toEqual(['closed']);
         expect(playback.play).not.toHaveBeenCalled();
+      });
+
+      it('leaves a pause before the picture ever ran to the start’s deadline: a refused start, as it fails', async () => {
+        // As WebKit does when it cannot play the file: the picture is
+        // paused before - or without - its error.
+        void screen.play('victory').then((ending) => endings.push(ending));
+        fixture.detectChanges();
+        await Promise.resolve();
+        const video = host.querySelector('video');
+        if (video === null) {
+          throw new Error('no film on the screen');
+        }
+
+        stand(video, true);
+        await graceOver();
+
+        expect(endings).toEqual([]);
+        expect(screen.showing()?.id).toBe('victory');
+
+        jest.advanceTimersByTime(FILM_START_TIMEOUT_MS);
+        await Promise.resolve();
+
+        expect(endings).toEqual(['failed']);
       });
 
       it('lets a picture that went on by itself play', async () => {
