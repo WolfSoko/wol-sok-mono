@@ -1,11 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "include": [
-    "src/**/*.ts",
-    "e2e/**/*.ts",
-    "playwright.config.ts",
-    "federation.config.js"
-  ],
+  "include": ["**/*.ts", "federation.config.js"],
   "compilerOptions": {
     "noEmit": true,
     "types": ["jest", "node"]

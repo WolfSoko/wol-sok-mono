@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-/** What `main.ts` logs when the import map cannot resolve a shared bundle. */
+/** What `src/main.ts` logs when the import map cannot resolve a shared bundle. */
 const BOOTSTRAP_FAILURE =
   /Failed to (?:initialise native federation|bootstrap the application)/;
+
+/** How long the app gets to show its title before the errors are checked. */
+const BOOTSTRAP_TIMEOUT_MS = 15_000;
 
 test('bootstraps on its own and shows the shader examples', async ({
   page,
@@ -19,7 +22,7 @@ test('bootstraps on its own and shows the shader examples', async ({
   const title = page.getByText('Some WebGl Shader Examples');
   // Give the app its time first, so a failed bootstrap is reported with the
   // error main.ts logged rather than as a missing title.
-  await title.waitFor({ timeout: 15_000 }).catch(() => undefined);
+  await title.waitFor({ timeout: BOOTSTRAP_TIMEOUT_MS }).catch(() => undefined);
 
   expect(errors.filter((error) => BOOTSTRAP_FAILURE.test(error))).toEqual([]);
   await expect(title).toBeVisible();
