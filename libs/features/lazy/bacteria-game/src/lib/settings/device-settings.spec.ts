@@ -43,6 +43,8 @@ const SAMPLES: {
   saveMatches: { valid: false, invalid: {} },
   ranked: { valid: false, invalid: 'practice' },
   recordingHintShown: { valid: true, invalid: 'once' },
+  introFilm: { valid: false, invalid: 'never' },
+  tutorialFilmSeen: { valid: true, invalid: 1 },
 };
 
 const KEYS = Object.keys(SETTINGS) as SettingKey[];

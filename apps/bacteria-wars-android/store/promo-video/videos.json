@@ -87,5 +87,24 @@
       "categoryId": "20",
       "privacy": "public"
     }
+  },
+  {
+    "file": "bacteria-wars-reel-landscape.mp4",
+    "meta": {
+      "title": "Bacteria Wars – The cinematic trailer",
+      "description": "Two bacteria colonies, one petri dish: they fight cell by cell, eat to grow, break through a gate on a boost, strike with phages bought with DNA and ride the pulse of a blood vessel. A Blender animation of what you play in Bacteria Wars: steer your colony, eat, grow and swallow the other one, against the computer or a friend on the same phone. 24 levels in six chapters, a new level every day and endless runs.\n\nPlay in the browser: https://bacteria-wars.wolsok.de\nAndroid: https://play.google.com/store/apps/details?id=de.wolsok.bacteriawars",
+      "tags": [
+        "Bacteria Wars",
+        "bacteria game",
+        "game trailer",
+        "android game",
+        "browser game",
+        "strategy game",
+        "blender animation"
+      ],
+      "language": "en",
+      "categoryId": "20",
+      "privacy": "unlisted"
+    }
   }
 ]

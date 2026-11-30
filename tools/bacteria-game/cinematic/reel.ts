@@ -20,16 +20,14 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { cutReel, describeFilm, pictureOf, pictureSeconds } from './film';
 import { REEL_FADE } from './reel-cut';
-import { rendersDir, sceneName, shots, workDir } from './scenes';
+import { filmIn, REEL, rendersDir, sceneName, shots, workDir } from './scenes';
 import { reelSoundtrack } from './sound/soundtracks';
-
-const REEL = 'bacteria-wars-reel';
 
 function main(): void {
   const { values } = parseArgs({
     options: {
       films: { type: 'string', default: rendersDir },
-      out: { type: 'string', default: join(rendersDir, `${REEL}.mp4`) },
+      out: { type: 'string', default: filmIn(rendersDir, REEL) },
     },
   });
   const scenes = shots().reel;
@@ -37,7 +35,7 @@ function main(): void {
     throw new Error('shots.json lists fewer than two shots: nothing to cut');
   }
   const films = scenes.map((scene) =>
-    join(resolve(values.films), `${sceneName(scene)}.mp4`)
+    filmIn(resolve(values.films), sceneName(scene))
   );
   const missing = films.filter((film) => !existsSync(film));
   if (missing.length) {

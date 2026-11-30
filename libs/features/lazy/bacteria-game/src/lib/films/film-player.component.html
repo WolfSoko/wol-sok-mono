@@ -1,0 +1,38 @@
+@if (films.showing(); as film) {
+  <div
+    class="film"
+    role="dialog"
+    aria-modal="true"
+    animate.leave="leaving"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+    [attr.aria-label]="film.title | t"
+    [attr.aria-description]="film.about | t"
+  >
+    <!-- The films have no speech: there is nothing to caption. -->
+    <video
+      #video
+      class="picture"
+      playsinline
+      preload="auto"
+      disablepictureinpicture
+      [src]="film.video"
+      [poster]="film.poster"
+      (playing)="films.reportStarted(film)"
+      (pause)="paused(film, video)"
+      (ended)="films.finish(film, 'watched')"
+      (error)="films.finish(film, 'failed')"
+    ></video>
+    @if (film.captioned) {
+      <p class="caption">{{ film.about | t }}</p>
+    }
+    <!-- The one control in the trap, so the focus lands on it. -->
+    <button mat-flat-button type="button" class="skip">
+      <mat-icon>skip_next</mat-icon>
+      {{ "films.skip" | t }}
+    </button>
+  </div>
+} @else if (films.settling()) {
+  <!-- The second tap of a double tap was the film's, not the menu's. -->
+  <div class="shield"></div>
+}

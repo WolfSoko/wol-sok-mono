@@ -26,6 +26,16 @@ export interface Celebration {
   maxed?: boolean;
 }
 
+/** A purchase whose strands have landed. */
+export interface Landing {
+  /**
+   * Resolves once the light of the landing has faded: the burst, the glow
+   * of what was bought, the screen's flash and shake - at once where
+   * nothing is played.
+   */
+  readonly faded: Promise<void>;
+}
+
 /** How many strands fly per purchase. */
 const STRANDS = 14;
 const WHITE: Rgb = [255, 255, 255];
@@ -33,15 +43,15 @@ const WHITE: Rgb = [255, 255, 255];
 /**
  * Plays a purchase inside `layer` - an element laid over the screen that
  * scrolls with it - and shakes `stage`. Resolves as the strands land, at
- * once where nothing is played.
+ * once where nothing is played, with the way to wait for the rest of it.
  */
 export async function celebrate(
   layer: HTMLElement,
   stage: HTMLElement,
   { from, to, color, maxed = false }: Celebration
-): Promise<void> {
+): Promise<Landing> {
   if (reducedMotionNow() || typeof layer.animate !== 'function') {
-    return;
+    return { faded: Promise.resolve() };
   }
   const box = layer.getBoundingClientRect();
   const start = centerOf(from, box);
@@ -49,10 +59,15 @@ export async function celebrate(
   const strands = Array.from({ length: STRANDS }, (_, index) =>
     flyStrand(layer, start, end, color, index)
   );
-  await Promise.all(strands.map(finished));
-  burst(layer, end, maxed ? MAXED_COLOR : color, maxed);
-  glow(to, maxed ? MAXED_COLOR : color);
-  flashAndShake(stage, maxed);
+  await allFinished(strands);
+  const light = maxed ? MAXED_COLOR : color;
+  return {
+    faded: allFinished([
+      ...burst(layer, end, light, maxed),
+      ...glow(to, light),
+      flashAndShake(stage, maxed),
+    ]),
+  };
 }
 
 function centerOf(element: Element, box: DOMRect): Point {
@@ -137,16 +152,16 @@ function burst(
   at: Point,
   color: Rgb,
   maxed: boolean
-): void {
-  const rings = maxed ? [color, WHITE, color] : [color, WHITE];
-  rings.forEach((ringColor, index) => {
+): Animation[] {
+  const ringColors = maxed ? [color, WHITE, color] : [color, WHITE];
+  const rings = ringColors.map((ringColor, index) => {
     const ring = dot(
       layer,
       at,
       24,
       `border: 3px solid ${rgba(ringColor, 0.9)}; box-shadow: 0 0 18px ${rgba(ringColor, 0.7)}`
     );
-    ring.animate(
+    const animation = ring.animate(
       [
         { transform: 'scale(0.2)', opacity: 1 },
         { transform: `scale(${maxed ? 9 : 6})`, opacity: 0 },
@@ -157,11 +172,13 @@ function burst(
         easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)',
         fill: 'forwards',
       }
-    ).onfinish = () => ring.remove();
+    );
+    animation.onfinish = () => ring.remove();
+    return animation;
   });
-  const sparks = maxed ? 22 : 12;
-  for (let i = 0; i < sparks; i++) {
-    const angle = (i / sparks) * Math.PI * 2;
+  const count = maxed ? 22 : 12;
+  const sparks = Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2;
     const reach = 40 + ((i * 53) % 50) * (maxed ? 1.6 : 1);
     const spark = dot(
       layer,
@@ -169,7 +186,7 @@ function burst(
       5,
       `background: ${rgba(mix(color, WHITE, 0.5))}; box-shadow: 0 0 8px ${rgba(color)}`
     );
-    spark.animate(
+    const animation = spark.animate(
       [
         { transform: 'translate(0, 0) scale(1)', opacity: 1 },
         {
@@ -178,16 +195,23 @@ function burst(
         },
       ],
       { duration: 520 + (i % 4) * 60, easing: 'ease-out', fill: 'forwards' }
-    ).onfinish = () => spark.remove();
-  }
+    );
+    animation.onfinish = () => spark.remove();
+    return animation;
+  });
+  return [...rings, ...sparks];
 }
 
-/** The target lights up and swells for a moment. */
-function glow(target: Element, color: Rgb): void {
+/** The target lights up and swells for a moment - where it can. */
+function glow(target: Element, color: Rgb): Animation[] {
   if (typeof (target as HTMLElement).animate !== 'function') {
-    return;
+    return [];
   }
-  (target as HTMLElement).animate(
+  return [glowOn(target as HTMLElement, color)];
+}
+
+function glowOn(target: HTMLElement, color: Rgb): Animation {
+  return target.animate(
     [
       { transform: 'scale(1)', filter: 'brightness(1)' },
       {
@@ -202,9 +226,9 @@ function glow(target: Element, color: Rgb): void {
 }
 
 /** A flash of light over the screen and a short shake. */
-function flashAndShake(stage: HTMLElement, maxed: boolean): void {
+function flashAndShake(stage: HTMLElement, maxed: boolean): Animation {
   const amount = maxed ? 7 : 4;
-  stage.animate(
+  return stage.animate(
     [
       { transform: 'translate(0, 0)', filter: 'brightness(1)' },
       {
@@ -221,6 +245,9 @@ function flashAndShake(stage: HTMLElement, maxed: boolean): void {
   );
 }
 
-function finished(animation: Animation): Promise<unknown> {
-  return animation.finished.catch(() => undefined);
+/** Resolves once every animation is over - played out or cancelled. */
+async function allFinished(animations: readonly Animation[]): Promise<void> {
+  await Promise.all(
+    animations.map((animation) => animation.finished.catch(() => undefined))
+  );
 }

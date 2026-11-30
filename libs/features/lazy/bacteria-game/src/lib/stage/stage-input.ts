@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { StageBusy } from '../busy/stage-busy';
 import { humanForBoostKey, humanForWeaponKey } from '../colony-stats';
+import { FilmScreen } from '../films/film-screen';
 import { SteeringVector } from '@wolsok/feat-shared-bacteria-engine';
 import { GameStateService } from '../state/game-state.service';
 import { GameStateStore, isMatchUnderway } from '../state/game.states';
@@ -28,6 +29,7 @@ export class StageInput {
   private readonly gameStateService = inject(GameStateService);
   private readonly playerService = inject(PlayerService);
   private readonly busy = inject(StageBusy);
+  private readonly films = inject(FilmScreen);
 
   /** Which crosshair each active pointer is dragging: pointerId -> playerId. */
   private readonly draggedBy = new Map<number, number>();
@@ -41,8 +43,14 @@ export class StageInput {
    * takes comes back as `'escape'` for the stage to answer; every other key
    * is dealt with here, or left to the page. The browser takes its own
    * fullscreen off on Escape before this runs.
+   *
+   * While a film shows, and for a moment after, the keys are the film's
+   * (`FilmScreen.keyDown`): Escape skips it, and nothing reaches the game.
    */
   public keyDown(event: KeyboardEvent): StageKey {
+    if (this.films.keyDown(event)) {
+      return null;
+    }
     // Nor while a tap's work waits to run: Escape would back out of the
     // screen it belongs to, as the busy veil keeps a tap from doing.
     if (isTypingTarget(event.target) || this.busy.active()) {
@@ -91,8 +99,15 @@ export class StageInput {
     return null;
   }
 
-  /** Takes a key let go of anywhere in the document. */
+  /**
+   * Takes a key let go of anywhere in the document - but for the key that
+   * skipped a film, whose release is the film's too: it must not press
+   * what has the focus now.
+   */
   public keyUp(event: KeyboardEvent): void {
+    if (this.films.keyUp(event)) {
+      return;
+    }
     this.gameStateService.removeKeyPress(event.key);
   }
 

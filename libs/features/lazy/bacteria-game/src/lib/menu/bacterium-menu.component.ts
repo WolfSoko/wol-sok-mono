@@ -54,8 +54,8 @@ const FRAME_MS = 1000 / 30;
  * focus work as on the tiles; the canvas is decoration. Where WebGL cannot
  * draw it (`BACTERIUM_RENDERER` answers null, or the context is lost
  * later) a CSS cell with the same parts stands in. It animates only while
- * the page is visible; with reduced motion the cell holds still and redraws
- * only when a part lights up.
+ * the page is visible and nothing covers the cell (`covered`); with reduced
+ * motion the cell holds still and redraws only when a part lights up.
  */
 @Component({
   selector: 'feat-lazy-bac-game-bacterium-menu',
@@ -78,6 +78,11 @@ export class BacteriumMenuComponent {
   public readonly xp = input(0);
   /** The player's colony colour, 0 to 255 a channel: the rim light's. */
   public readonly player = input<Rgb>(DEFAULT_PLAYER_RGB);
+  /**
+   * True while something opaque lies over the cell - a film: nobody sees
+   * it turn, so it holds still until the cover goes.
+   */
+  public readonly covered = input(false);
 
   /** A part picked that is no link. */
   public readonly pick = output<BacteriumItemId>();
@@ -160,6 +165,17 @@ export class BacteriumMenuComponent {
         this.runWhenSeen();
       });
     });
+    // A covered cell stops; one uncovered shows where it is by now at
+    // once, not a frame later, and turns on.
+    effect(() => {
+      const covered = this.covered();
+      untracked(() => {
+        if (!covered) {
+          this.drawNow();
+        }
+        this.runWhenSeen();
+      });
+    });
   }
 
   protected left(id: BacteriumItemId): number {
@@ -197,13 +213,22 @@ export class BacteriumMenuComponent {
       canvas.clientHeight,
       globalThis.devicePixelRatio ?? 1
     );
-    renderer.draw(this.scene(), this.reducedMotion() ? 0 : performance.now());
+    this.drawNow();
+  }
+
+  /** Draws the cell as it is right now - held still with reduced motion. */
+  private drawNow(): void {
+    this.renderer?.draw(
+      this.scene(),
+      this.reducedMotion() ? 0 : performance.now()
+    );
   }
 
   /** Animates while the cell can be seen and may move, else stops. */
   private runWhenSeen(): void {
     const runs =
       this.renderer !== null &&
+      !this.covered() &&
       !this.canvas().nativeElement.ownerDocument.hidden &&
       !this.reducedMotion();
     if (!runs) {

@@ -59,6 +59,7 @@ import {
   blender,
   buildScene,
   DEFAULT_SCENE,
+  filmIn,
   projectDir,
   rendersDir,
   sceneName,
@@ -147,7 +148,7 @@ function framesDir(name: string): string {
 }
 
 function filmFile(name: string): string {
-  return join(rendersDir, `${name}.mp4`);
+  return filmIn(rendersDir, name);
 }
 
 function soundtrackFile(name: string): string {

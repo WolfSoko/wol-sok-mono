@@ -53,6 +53,7 @@
           [items]="bacteriumItems()"
           [xp]="campaign().xp"
           [player]="playerColor()"
+          [covered]="covered()"
           [attr.aria-label]="'menu.bacterium.label' | t"
           role="navigation"
           (pick)="pickPart($event)"

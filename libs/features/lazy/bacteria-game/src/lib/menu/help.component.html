@@ -21,6 +21,13 @@
   </li>
 </ol>
 <div class="screen-sections">
+  <section class="screen-section films">
+    <h3 class="section-title">{{ "films.title" | t }}</h3>
+    <!-- Not needed to start the game: loaded when the screen is opened. -->
+    @defer (on immediate) {
+      <feat-lazy-bac-game-film-list />
+    }
+  </section>
   <section class="screen-section evolution">
     <h3 class="section-title">{{ "evolution.help.title" | t }}</h3>
     <p>{{ "evolution.help.dna" | t }}</p>
@@ -52,13 +59,11 @@
     <p>
       {{ "help.keyboard.leftUses" | t: { name: names()[0] } }}
       <kbd>W A S D</kbd> {{ "help.keyboard.and" | t }}
-      <kbd>{{ "help.keyboard.space" | t }}</kbd
-      >,
+      <kbd>{{ "help.keyboard.space" | t }}</kbd>,
       {{ "help.keyboard.rightUses" | t: { name: names()[1] } }}
       <kbd>{{ "help.keyboard.arrows" | t }}</kbd>
       {{ "help.keyboard.and" | t }}
-      <kbd>{{ "help.keyboard.enter" | t }}</kbd
-      >.
+      <kbd>{{ "help.keyboard.enter" | t }}</kbd>.
       {{ "help.keyboard.both" | t }}
     </p>
     <p class="weapon-keys">
@@ -85,8 +90,7 @@
       {{ "help.privacy.before" | t }}
       <a [href]="privacyPolicyUrl" target="_blank" rel="noopener">{{
         "help.privacy.link" | t
-      }}</a
-      >{{ "help.privacy.after" | t }}
+      }}</a>{{ "help.privacy.after" | t }}
     </p>
     @if (ads.consentAnswered()) {
       <p>
