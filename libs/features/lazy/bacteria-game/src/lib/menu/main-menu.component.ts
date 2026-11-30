@@ -44,7 +44,7 @@ import {
   bacteriumItems,
 } from './bacterium/bacterium-items';
 import { GameAccount } from '../storage/game-account';
-import { GAME_SUPPORT } from '../support/game-support';
+import { onGameSite } from '../support/game-support';
 import { GameSupport } from '../support/game-support.service';
 import { AccountChipComponent } from '../guest/account-chip.component';
 import { LabPassCardComponent } from '../guest/lab-pass-card.component';
@@ -225,7 +225,7 @@ export class MainMenuComponent {
   protected readonly labPass = inject(LabPass);
   protected readonly stats = inject(StatsConsent);
   /** True on the game's own site, where the support options are provided. */
-  protected readonly onSite = inject(GAME_SUPPORT) !== null;
+  protected readonly onSite = onGameSite();
   private readonly account = inject(GameAccount);
   /**
    * True for the owner on the game's own site, the one with the admin

@@ -6,6 +6,9 @@
  * (`dish_duel`); its work folder and its film take the name with dashes
  * (`dish-duel`). BLENDER is the Blender executable (default `blender` on the
  * PATH).
+ *
+ * Also where the films go from there: into the game (web-films.ts) and, the
+ * reel, to YouTube (youtube-reel.ts).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -13,6 +16,21 @@ import { basename, join, resolve } from 'node:path';
 
 export const projectDir = resolve('apps/bacteria-wars-cinematic');
 export const rendersDir = join(projectDir, 'renders');
+/** The reel cut from the feature shots (reel.ts), as its film is named. */
+export const REEL = 'bacteria-wars-reel';
+/**
+ * The films the game plays, with a poster each: the game's site serves this
+ * folder as `/videos/` (apps/bacteria-game-remote/project.json).
+ */
+export const gameFilmsDir = resolve('apps/bacteria-game-remote/src/videos');
+/**
+ * The reel among the videos the Android deploy puts on YouTube
+ * (videos.json beside it). It carries no language in its name as the promos
+ * there do: the reel has no text, so one file is the video in every language.
+ */
+export const youtubeReel = resolve(
+  'apps/bacteria-wars-android/store/promo-video/bacteria-wars-reel-landscape.mp4'
+);
 const workRoot = resolve('dist/bacteria-wars-cinematic');
 
 /** The scene built when none is named: the first cinematic. */
@@ -53,6 +71,16 @@ export function sceneName(source: string): string {
   return basename(source)
     .replace(/\.(blend|py)$/, '')
     .replaceAll('_', '-');
+}
+
+/** The film of that name (`dish-duel`) in a folder. */
+export function filmIn(dir: string, name: string): string {
+  return join(dir, `${name}.mp4`);
+}
+
+/** The poster beside a film: the same name, as a JPEG. */
+export function posterOf(film: string): string {
+  return film.replace(/.mp4$/, '.jpg');
 }
 
 /** Where a scene's .blend, frames and previews are kept, outside git. */
@@ -111,6 +139,8 @@ function newestSource(script: string): number {
 interface Shots {
   /** The scenes of the feature reel, in the order they are cut. */
   reel: string[];
+  /** The scenes whose films play inside the game (web-films.ts). */
+  game: string[];
 }
 
 /** The shots listed in apps/bacteria-wars-cinematic/shots.json. */

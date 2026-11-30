@@ -10,7 +10,12 @@ import { StageFullscreen } from '../stage/stage-fullscreen';
 import { GameState, GameStateStore } from '../state/game.states';
 import { LEVELS, replayOf } from '@wolsok/feat-shared-bacteria-engine';
 import { PlayerStore } from '../state/player.store';
-import { stubActivation, stubFullscreen } from '../../testing/fullscreen-stubs';
+import {
+  settle,
+  stubActivation,
+  stubFullscreen,
+} from '../../testing/fullscreen-stubs';
+import { FilmScreen } from '../films/film-screen';
 import { LabPass } from '../guest/lab-pass.service';
 import { GameSoundService } from '../sound/game-sound.service';
 import { PlayFlow } from './play-flow';
@@ -216,6 +221,108 @@ describe('PlayFlow', () => {
       started();
       await work;
       expect(done).toBe(true);
+    });
+  });
+
+  describe('the tutorial film before a first match', () => {
+    let films: FilmScreen;
+
+    // A stage with a film player on it; the player at it is new to the game.
+    beforeEach(() => {
+      films = TestBed.inject(FilmScreen);
+      films.attach();
+    });
+
+    it.each(['campaign', 'free', 'training'] as const)(
+      'shows a new player the film first on a %s start, then sets the match up',
+      async (kind) => {
+        const held = holdBusyWork();
+        const start = spyOnStart();
+        jest.spyOn(flow, 'playMission').mockImplementation(() => undefined);
+
+        flow.startNewGame(kind);
+
+        expect(films.showing()?.id).toBe('tutorial');
+        expect(held).toEqual([]);
+
+        films.close();
+        await settle();
+
+        expect(held).toHaveLength(1);
+        expect(start).not.toHaveBeenCalled();
+      }
+    );
+
+    it('shows it before the campaign goes on from the main menu, too', async () => {
+      const held = holdBusyWork();
+      const start = spyOnStart();
+
+      flow.continueCampaign();
+
+      expect(films.showing()?.id).toBe('tutorial');
+
+      films.close();
+      await settle();
+      await held[0]();
+
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes the screen on the tap, before the film', () => {
+      holdBusyWork();
+      const fullscreen = jest
+        .spyOn(TestBed.inject(StageFullscreen), 'requestNative')
+        .mockImplementation(() => undefined);
+
+      flow.startNewGame('campaign');
+
+      expect(fullscreen).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['daily', 'endless', 'two-players'] as const)(
+      'starts a %s match without it',
+      (kind) => {
+        const held = holdBusyWork();
+
+        flow.startNewGame(kind);
+
+        expect(films.showing()).toBeNull();
+        expect(held).toHaveLength(1);
+      }
+    );
+
+    it('starts the next match without it once it was on the screen', async () => {
+      const held = holdBusyWork();
+      flow.startNewGame('campaign');
+      films.close();
+      await settle();
+
+      flow.startNewGame('campaign');
+
+      expect(films.showing()).toBeNull();
+      expect(held).toHaveLength(2);
+    });
+
+    it('drops a start that got through to the menu under a film', () => {
+      const held = holdBusyWork();
+      void films.play('intro');
+
+      flow.startNewGame('daily');
+      flow.continueCampaign();
+
+      expect(held).toEqual([]);
+    });
+
+    it('starts nothing once another match began while the film played', async () => {
+      const held = holdBusyWork();
+      flow.startNewGame('campaign');
+
+      // The host's online start came in.
+      store.update({ currentState: GameState.RUNNING });
+      films.close();
+      await settle();
+
+      expect(held).toEqual([]);
     });
   });
 

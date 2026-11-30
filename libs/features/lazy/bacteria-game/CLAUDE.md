@@ -650,6 +650,60 @@ play each other.
   frame) or for a shader the device refuses; then a CSS cell with the same
   parts stands in. Specs provide a renderer of their own (or `() => null`).
 
+## Films
+
+- Three rendered films play on the stage (`films/`, catalog
+  `film-catalog.ts`): the intro (`title-dish`) as the game opens, the
+  tutorial "move and eat" (`feeding`) before a new player's first match,
+  and the victory film (`bacteria-fight`) after the first win on
+  "Bloodstream". All three are on "How to play" (`FilmListComponent`), the
+  victory film once its level is won.
+- The files are the game site's own, `/videos/<file>.mp4` with a poster
+  `<file>.jpg` (`apps/bacteria-game-remote/src/videos`), fetched when a
+  film plays: no script bundles them and the service worker does not
+  cache them. `filmSources` is the one place that builds their URLs:
+  relative on the game's site, from `GAME_SITE_URL` inside the showcase
+  (`onGameSite()`).
+- **Every film fails open.** `FilmScreen` (stage-level) shows one film at
+  a time and resolves `play()` with `watched`, `skipped` or `failed`,
+  never rejecting; a caller goes on alike after all three. Its deadlines
+  (not started within `FILM_START_TIMEOUT_MS`, still showing
+  `FILM_OVERRUN_MS` past its length, no player on the stage) end a film as
+  `failed`, so nothing waits for a film for good and the game's music,
+  silent while `showing()` is set, always comes back. Never await
+  anything of a film but `play()`. A `<video>` plays off the page's
+  thread and needs it to start, and the game blocks that thread for
+  seconds as it boots: so a deadline is counted in short steps
+  (`FILM_DEADLINE_STEP_MS`) and asks the player how far the picture is
+  (`FilmProgress`) before it gives a film up, rather than trusting that
+  the `playing` event came in time.
+- `FilmPlayerComponent` is the one `<video>`: sound where the browser
+  allows it, muted after a `NotAllowedError` (the intro in a tab that had
+  no gesture yet), at the volume `filmVolume` reads from the sound
+  settings. A tap anywhere skips, and Escape, Enter and Space through
+  `FilmScreen.keyDown`, which the stage asks before `StageInput`.
+- When each plays is a service of its own: `IntroFilm` (the game's own
+  site only, once per page visit, setting `introFilm`; the loading screen
+  stays until the player is rendered over the menu, then fades out over
+  the film's poster, its first frame), `TutorialFilm` (a player without XP, once
+  per device: `tutorialFilmSeen`; a failed film is not offered again that
+  visit, `FilmSession`) and `VictoryFilm` (a first win read from the
+  medallions, so once per player on any device). With reduced motion no
+  film starts by itself; one asked for on "How to play" plays.
+- The films send no statistics. What they store on the device (the two
+  settings) and that they load from the game's server is in the privacy
+  page, sections 2 and 3.
+- Specs stub playback with `stubMediaPlayback` and the motion query with
+  `stubReducedMotion` (`src/testing/media-stubs.ts`); a stage without the
+  player's template shows no film, so the flows' specs start matches as
+  before. The e2e page object's `goto()` seeds the device settings so no
+  film starts by itself (`{ films: 'tutorial' | 'all' }` opts back in);
+  `e2e/films.spec.ts` covers the films so that each test holds whether
+  the browser can decode H.264 or not, and with the files blocked. The
+  tutorial is for a player the game knows to be new: its tests wait for
+  `whenProfileKnown()` (the curtain's `data-profile`), since the menu
+  shows before that once the cloud has kept silent for three seconds.
+
 ## Busy indicator
 
 - A tap that sets heavy work off runs it through `StageBusy.run`
@@ -743,7 +797,9 @@ play each other.
   going from the component's constructor) and `MatchEnd` (the end's sound
   and buzz, the result screen's ways on). They depend downwards only:
   `MatchEnd` and `OnlineFlow` on `PlayFlow`, `PlayFlow` on `HudState` and
-  the stage services, never back. A start that has to wait for the clear
+  the stage services, never back. The films' services (`films/`, see
+  "Films") sit below the flows too: `PlayFlow` asks `TutorialFilm`,
+  `MatchEnd` asks `VictoryFilm`, and neither knows the flows. A start that has to wait for the clear
   arena listens to `PlayFlow.arenaCleared$` rather than reaching into the
   reset.
 - What the next match is and what follows from it live in one pure

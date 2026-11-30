@@ -27,6 +27,9 @@ import { StageBusyComponent } from './busy/stage-busy.component';
 import { CampaignService } from './campaign.service';
 import { EvolutionService } from './evolution.service';
 import { FeatureTogglesService } from './feature-toggles.service';
+import { FilmPlayerComponent } from './films/film-player.component';
+import { FilmScreen } from './films/film-screen';
+import { IntroFilm } from './films/intro-film';
 import { MatchEnd } from './flow/match-end';
 import { MatchSetup } from './flow/match-setup';
 import { OnlineFlow } from './flow/online-flow';
@@ -49,7 +52,6 @@ import { NewGameComponent } from './menu/new-game.component';
 import { AchievementsComponent } from './menu/achievements.component';
 import { ProfileComponent } from './menu/profile.component';
 import { ProfileCurtainComponent } from './menu/profile-curtain.component';
-import { ProfileGate } from './menu/profile-gate';
 import { SettingsComponent } from './menu/settings.component';
 import { SwarmComponent } from './menu/swarm.component';
 import { LeaderboardsComponent } from './boards/leaderboards.component';
@@ -64,7 +66,6 @@ import { SocialService } from './social/social.service';
 import { STAGE_PROVIDERS } from './stage-providers';
 import { levelMusic, type Soundtrack } from '@wolsok/feat-bacteria-sound';
 import { GameSoundService } from './sound/game-sound.service';
-import { dismissSplash } from './splash';
 import { ArenaStage } from './stage/arena-stage';
 import { StageFrame } from './stage/stage-frame';
 import { StageFullscreen } from './stage/stage-fullscreen';
@@ -80,7 +81,8 @@ import { WinnerComponent } from './winner-info/winner.component';
  * the panels laid over it. It lays them out and wires its parts together -
  * the stage (`stage/`), the HUD's state (`hud/`) and the flows through the
  * game (`flow/`) - and keeps what joins several of them: the music, the
- * GPU self-test, Escape and the browser leaving fullscreen.
+ * GPU self-test, Escape and the browser leaving fullscreen. The rendered
+ * films play on top of all of it (`films/`).
  */
 @Component({
   imports: [
@@ -112,6 +114,7 @@ import { WinnerComponent } from './winner-info/winner.component';
     ArenaViewComponent,
     StageBusyComponent,
     MatchCountdownComponent,
+    FilmPlayerComponent,
   ],
   templateUrl: './bacteria-game.component.html',
   // One of each per stage: they hold its view of the arena and its way
@@ -155,6 +158,8 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   protected readonly onlineFlow = inject(OnlineFlow);
   private readonly playGamesHandover = inject(PlayGamesHandover);
   protected readonly matchEnd = inject(MatchEnd);
+  /** The screen the rendered films play on, over everything else. */
+  private readonly films = inject(FilmScreen);
 
   /**
    * The arena on its canvas. A new resolution gets a new canvas - see
@@ -180,10 +185,13 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
   /**
    * What plays underneath: the level's music while the match is on, the
-   * menu's between matches, and nothing on the pause menu and at the end
-   * of a match.
+   * menu's between matches, and nothing on the pause menu, at the end of a
+   * match and while a film plays, which brings its own.
    */
   private readonly soundtrack = computed<Soundtrack | null>(() => {
+    if (this.films.showing() !== null) {
+      return null;
+    }
     const { running, underway, matchOver, level } = this.hud;
     // The level's music starts with the countdown, on the tap.
     if (underway()) {
@@ -219,11 +227,14 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
     this.checkGpu();
 
     // The site's loading screen stays until the menu shows as stored, so
-    // the visitor sees it go straight to the finished menu (#3241).
-    const gate = inject(ProfileGate);
+    // the visitor sees it go straight to the finished menu (#3241) - or to
+    // the film that opens the game on its own site.
+    inject(IntroFilm);
+    // A match that starts by itself (the host's online start) takes the
+    // screen from a film.
     effect(() => {
-      if (gate.ready()) {
-        untracked(() => dismissSplash(document));
+      if (this.hud.running()) {
+        untracked(() => this.films.close());
       }
     });
 
@@ -317,6 +328,10 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   public onKeyDown(event: KeyboardEvent): void {
+    // While a film shows, the keys are its own: Escape skips it.
+    if (this.films.keyDown(event)) {
+      return;
+    }
     if (this.stageInput.keyDown(event) === 'escape') {
       this.onEscape();
     }

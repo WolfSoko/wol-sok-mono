@@ -1,0 +1,71 @@
+import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
+import type { TranslationKey } from '../i18n/game-texts';
+
+/** One rendered film of the game. */
+export interface Film {
+  /** Its file under {@link FILMS_PATH}, without the ending. */
+  readonly file: string;
+  /** How long it runs, in ms. */
+  readonly lengthMs: number;
+  /** True where its line of text ({@link filmAbout}) shows over the picture. */
+  readonly captioned: boolean;
+}
+
+/**
+ * The films the game plays, by what each is for. They are files of the
+ * game's own site (720p H.264 with AAC sound, each with a poster that is
+ * its first frame), fetched when they play: no build bundles them and the
+ * service worker does not cache them, so a film may never start. Whoever
+ * plays one goes on as if it had been skipped.
+ */
+export const FILMS = {
+  /**
+   * The logo film: the camera rises over a petri dish until it looks like
+   * the app's icon. It opens the game on its own site.
+   */
+  intro: { file: 'title-dish', lengthMs: 5_000, captioned: false },
+  /**
+   * "Move and eat": a colony follows its crosshair from pellet to pellet
+   * and grows. It shows a new player what to do before their first match.
+   */
+  tutorial: { file: 'feeding', lengthMs: 5_000, captioned: true },
+  /**
+   * Rod bacteria burst a big coccus inside a blood vessel: the reward for
+   * the first win on the level "Bloodstream".
+   */
+  victory: { file: 'bacteria-fight', lengthMs: 13_300, captioned: false },
+} as const satisfies Record<string, Film>;
+
+export type FilmId = keyof typeof FILMS;
+
+export const FILM_IDS = Object.keys(FILMS) as FilmId[];
+
+/** The folder of the game's site that serves the films. */
+export const FILMS_PATH = 'videos';
+
+/** Where a film and its poster are fetched from. */
+export interface FilmSources {
+  readonly video: string;
+  readonly poster: string;
+}
+
+/**
+ * The URLs of a film: from the site the game runs on where that is its own
+ * (`onSite`), else from the game's site - inside the showcase only the
+ * game's scripts are loaded, so a relative URL would miss the films there.
+ */
+export function filmSources(id: FilmId, onSite: boolean): FilmSources {
+  const origin = onSite ? '' : GAME_SITE_URL;
+  const file = `${origin}/${FILMS_PATH}/${FILMS[id].file}`;
+  return { video: `${file}.mp4`, poster: `${file}.jpg` };
+}
+
+/** A film's name, as "How to play" lists it and screen readers hear it. */
+export function filmTitle(id: FilmId): TranslationKey {
+  return `films.${id}.title`;
+}
+
+/** A film in one line: what it shows. */
+export function filmAbout(id: FilmId): TranslationKey {
+  return `films.${id}.about`;
+}

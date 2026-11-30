@@ -1,4 +1,7 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FilmScreen } from '../films/film-screen';
+import { VictoryFilm } from '../films/victory-film';
 import { GameAds } from '../support/ads/game-ads.service';
 import { GAME_SUPPORT } from '../support/game-support';
 import { GameSupport } from '../support/game-support.service';
@@ -11,12 +14,33 @@ import { PRIVACY_POLICY_URL } from '@wolsok/feat-shared-bacteria-engine';
 import { HelpComponent } from './help.component';
 
 describe('HelpComponent', () => {
+  // The stage's own, which the list of films takes.
+  beforeEach(() =>
+    TestBed.configureTestingModule({ providers: [FilmScreen, VictoryFilm] })
+  );
+
   function render(): HTMLElement {
     const fixture = TestBed.createComponent(HelpComponent);
     fixture.componentRef.setInput('colorNames', ['Orange', 'Blue']);
     fixture.detectChanges();
     return fixture.nativeElement;
   }
+
+  it('offers the game’s films to watch again, played on the stage’s screen', async () => {
+    const screen = TestBed.inject(FilmScreen);
+    screen.attach();
+    const section = render().querySelector('.films');
+    // The list is a chunk of its own, loaded as the screen opens.
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(section?.querySelector('h3')?.textContent?.trim()).toBe('Films');
+    const tutorial = Array.from(section?.querySelectorAll('button') ?? []).find(
+      (button) => button.textContent?.includes('Move and eat')
+    );
+    tutorial?.click();
+
+    expect(screen.showing()?.id).toBe('tutorial');
+  });
 
   it('explains evolution: the DNA, the genes, the weapons and where they count', () => {
     const section = render().querySelector('.evolution');

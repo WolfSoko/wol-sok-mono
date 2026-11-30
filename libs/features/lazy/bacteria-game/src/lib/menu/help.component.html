@@ -21,6 +21,13 @@
   </li>
 </ol>
 <div class="screen-sections">
+  <section class="screen-section films">
+    <h3 class="section-title">{{ "films.title" | t }}</h3>
+    <!-- Not needed to start the game: loaded when the screen is opened. -->
+    @defer (on immediate) {
+      <feat-lazy-bac-game-film-list />
+    }
+  </section>
   <section class="screen-section evolution">
     <h3 class="section-title">{{ "evolution.help.title" | t }}</h3>
     <p>{{ "evolution.help.dna" | t }}</p>

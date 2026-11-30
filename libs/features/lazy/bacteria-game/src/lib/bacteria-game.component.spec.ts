@@ -1,5 +1,5 @@
 import { StageBusy } from './busy/stage-busy';
-import { Provider, signal } from '@angular/core';
+import { EnvironmentProviders, Provider, signal } from '@angular/core';
 import {
   ComponentFixture,
   ComponentFixtureAutoDetect,
@@ -11,6 +11,7 @@ import { type ArenaFrame, arenaTheme } from '@wolsok/feat-bacteria-rendering';
 import { recordingPainters } from '../testing/recording-painter';
 import { BacteriaGameComponent } from './bacteria-game.component';
 import { CampaignService } from './campaign.service';
+import { FILM_SKIP_GUARD_MS, FilmScreen } from './films/film-screen';
 import { I18nService } from './i18n/i18n.service';
 import { ProfileGate } from './menu/profile-gate';
 import { SPLASH_ID } from './splash';
@@ -20,6 +21,11 @@ import { GameStateService } from './state/game-state.service';
 import { GameState, GameStateStore } from './state/game.states';
 import { LEVELS, levelTitle } from '@wolsok/feat-shared-bacteria-engine';
 import { PlayerStore } from './state/player.store';
+import { GameSoundService } from './sound/game-sound.service';
+import { GAME_SUPPORT } from './support/game-support';
+import { provideRouter } from '@angular/router';
+import { GAME_SUPPORT_OPTIONS } from '../testing/game-support-options';
+import { type MediaPlayback, stubMediaPlayback } from '../testing/media-stubs';
 import {
   keyEvent,
   settle,
@@ -47,7 +53,7 @@ describe('BacteriaGameComponent', () => {
     granted = false,
     touch = true,
     autoDetect = true,
-    providers: Provider[] = []
+    providers: (Provider | EnvironmentProviders)[] = []
   ) {
     stubTouch(touch);
     TestBed.resetTestingModule();
@@ -167,7 +173,7 @@ describe('BacteriaGameComponent', () => {
     function createWithGate(): void {
       create(false, true, true, [
         recordingPainters(),
-        { provide: ProfileGate, useValue: { ready } },
+        { provide: ProfileGate, useValue: { ready, known: ready } },
       ]);
     }
 
@@ -192,6 +198,123 @@ describe('BacteriaGameComponent', () => {
           '.screens feat-lazy-bac-game-profile-curtain .content.pending feat-lazy-bac-game-main-menu'
         )
       ).not.toBeNull();
+    });
+  });
+
+  describe('the films', () => {
+    let playback: MediaPlayback;
+
+    stubRendering();
+    beforeEach(() => (playback = stubMediaPlayback()));
+    afterEach(() => playback.restore());
+
+    /** Renders the stage with its film player, and gives back its screen. */
+    async function createWithFilms(
+      providers: (Provider | EnvironmentProviders)[] = []
+    ): Promise<FilmScreen> {
+      create(false, true, true, [recordingPainters(), ...providers]);
+      await fixture.whenStable();
+      return component['films'];
+    }
+
+    function film(): HTMLVideoElement | null {
+      return (fixture.nativeElement as HTMLElement).querySelector(
+        '.stage feat-lazy-bac-game-film-player video'
+      );
+    }
+
+    it('silences the game’s music while a film plays, and brings it back after', async () => {
+      const films = await createWithFilms();
+      const setMusic = jest.spyOn(TestBed.inject(GameSoundService), 'setMusic');
+
+      void films.play('victory');
+      await fixture.whenStable();
+
+      expect(film()).not.toBeNull();
+      expect(setMusic).toHaveBeenLastCalledWith(null, expect.any(Number));
+
+      film()?.dispatchEvent(new Event('ended'));
+      await fixture.whenStable();
+
+      expect(setMusic).toHaveBeenLastCalledWith('menu', expect.any(Number));
+    });
+
+    it('brings the music back after a film that failed, too', async () => {
+      const films = await createWithFilms();
+      const setMusic = jest.spyOn(TestBed.inject(GameSoundService), 'setMusic');
+      void films.play('intro');
+      await fixture.whenStable();
+
+      film()?.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+
+      expect(setMusic).toHaveBeenLastCalledWith('menu', expect.any(Number));
+    });
+
+    it('gives a film the keys: Escape skips it and backs out of no screen', async () => {
+      const films = await createWithFilms();
+      component['flow'].show('help');
+      void films.play('tutorial');
+      await new Promise((resolve) => setTimeout(resolve, FILM_SKIP_GUARD_MS));
+
+      component.onKeyDown(keyEvent('Escape', document.body));
+
+      expect(films.showing()).toBeNull();
+      expect(component['flow'].screen()).toBe('help');
+
+      component.onKeyDown(keyEvent('Escape', document.body));
+
+      expect(component['flow'].screen()).toBe('menu');
+    });
+
+    it('lets a match that starts by itself take the screen from a film', async () => {
+      const films = await createWithFilms();
+      void films.play('victory');
+      await fixture.whenStable();
+
+      startMatch('vs-computer');
+      await fixture.whenStable();
+
+      expect(films.showing()).toBeNull();
+      expect(film()).toBeNull();
+    });
+
+    describe('on the game’s own site', () => {
+      const ready = signal(false);
+      let splash: HTMLElement;
+
+      beforeEach(() => {
+        ready.set(false);
+        splash = document.createElement('div');
+        splash.id = SPLASH_ID;
+        document.body.append(splash);
+      });
+
+      afterEach(() => splash.remove());
+
+      it('opens with the intro, the loading screen going once the film covers the menu', async () => {
+        // The site's footer links to its legal pages.
+        await createWithFilms([
+          provideRouter([]),
+          { provide: ProfileGate, useValue: { ready, known: ready } },
+          { provide: GAME_SUPPORT, useValue: GAME_SUPPORT_OPTIONS },
+        ]);
+
+        await fixture.whenStable();
+        expect(splash.classList).not.toContain('done');
+
+        ready.set(true);
+        await fixture.whenStable();
+
+        expect(film()?.getAttribute('src')).toBe('/videos/title-dish.mp4');
+        expect(splash.classList).toContain('done');
+
+        film()?.dispatchEvent(new Event('ended'));
+        await fixture.whenStable();
+
+        expect(film()).toBeNull();
+        expect(component['flow'].panel()).toBe('menu');
+      });
     });
   });
 

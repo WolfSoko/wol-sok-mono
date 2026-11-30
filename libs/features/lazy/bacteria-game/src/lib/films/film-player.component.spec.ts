@@ -1,0 +1,357 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  type MediaPlayback,
+  stubMediaPlayback,
+} from '../../testing/media-stubs';
+import { I18nService } from '../i18n/i18n.service';
+import { GameSettingsService } from '../settings.service';
+import { FilmPlayerComponent } from './film-player.component';
+import {
+  FILM_SKIP_GUARD_MS,
+  FILM_START_TIMEOUT_MS,
+  type FilmEnding,
+  FilmScreen,
+} from './film-screen';
+
+describe('FilmPlayerComponent', () => {
+  let fixture: ComponentFixture<FilmPlayerComponent>;
+  let host: HTMLElement;
+  let screen: FilmScreen;
+  let playback: MediaPlayback;
+  let endings: FilmEnding[];
+
+  beforeEach(() => {
+    localStorage.clear();
+    playback = stubMediaPlayback();
+    TestBed.configureTestingModule({ providers: [FilmScreen] });
+    screen = TestBed.inject(FilmScreen);
+    fixture = TestBed.createComponent(FilmPlayerComponent);
+    host = fixture.nativeElement;
+    endings = [];
+  });
+
+  afterEach(() => playback.restore());
+
+  /** Asks for a film and renders it; resolves once `play()` was answered. */
+  async function show(
+    id: 'intro' | 'tutorial' | 'victory' = 'intro'
+  ): Promise<HTMLVideoElement> {
+    void screen.play(id).then((ending) => endings.push(ending));
+    await fixture.whenStable();
+    const video = host.querySelector('video');
+    if (video === null) {
+      throw new Error('no film on the screen');
+    }
+    return video;
+  }
+
+  /** Lets the film's promise resolve and the screen render what follows. */
+  async function settled(): Promise<FilmEnding[]> {
+    await fixture.whenStable();
+    return endings;
+  }
+
+  it('renders nothing while no film shows', async () => {
+    await fixture.whenStable();
+
+    expect(host.children).toHaveLength(0);
+  });
+
+  it('plays the film inline, from its file and over its poster', async () => {
+    const video = await show('intro');
+
+    expect(video.getAttribute('src')).toContain('/videos/title-dish.mp4');
+    expect(video.getAttribute('poster')).toContain('/videos/title-dish.jpg');
+    expect(video.hasAttribute('playsinline')).toBe(true);
+    expect(video.hasAttribute('controls')).toBe(false);
+    expect(playback.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('says what it is to a screen reader, in the game’s language', async () => {
+    TestBed.inject(I18nService).setLanguage('de');
+
+    await show('tutorial');
+
+    const film = host.querySelector('.film');
+    expect(film?.getAttribute('role')).toBe('dialog');
+    expect(film?.getAttribute('aria-modal')).toBe('true');
+    expect(film?.getAttribute('aria-label')).toBe('Bewegen und fressen');
+    expect(film?.getAttribute('aria-description')).toContain('Fadenkreuz');
+  });
+
+  it('shows the tutorial’s line over its picture, and none over the others', async () => {
+    await show('tutorial');
+    expect(host.querySelector('.caption')?.textContent).toContain(
+      'Steer the crosshair over the food'
+    );
+
+    screen.close();
+    await show('victory');
+
+    expect(host.querySelector('.caption')).toBeNull();
+  });
+
+  describe('the focus', () => {
+    let layout: jest.SpyInstance;
+
+    // The CDK's focus trap takes only what has a size, and jsdom lays
+    // nothing out.
+    beforeEach(() => {
+      layout = jest
+        .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+        .mockReturnValue(1);
+    });
+
+    afterEach(() => layout.mockRestore());
+
+    it('goes to a visible way to skip', async () => {
+      await show();
+
+      const skip = host.querySelector<HTMLButtonElement>('button.skip');
+      expect(skip?.textContent).toContain('Skip');
+      expect(document.activeElement).toBe(skip);
+    });
+
+    it('returns to the control that had it once the film is gone', async () => {
+      const start = document.createElement('button');
+      document.body.append(start);
+      start.focus();
+      await show();
+      expect(document.activeElement).not.toBe(start);
+
+      screen.close();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(start);
+      start.remove();
+    });
+  });
+
+  describe('with sound', () => {
+    it('plays as loud as the device’s settings say', async () => {
+      const settings = TestBed.inject(GameSettingsService);
+      settings.set('musicVolume', 50);
+      settings.set('effectsVolume', 20);
+
+      const video = await show();
+
+      expect(video.muted).toBe(false);
+      expect(video.volume).toBe(0.25);
+    });
+
+    it('plays muted with the game’s sound switched off', async () => {
+      TestBed.inject(GameSettingsService).set('sound', false);
+
+      const video = await show();
+
+      expect(video.muted).toBe(true);
+      expect(playback.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('follows the sound switch while the film plays', async () => {
+      const video = await show();
+
+      TestBed.inject(GameSettingsService).set('sound', false);
+      await fixture.whenStable();
+
+      expect(video.muted).toBe(true);
+    });
+
+    it('plays without its sound where the browser refuses it, rather than not at all', async () => {
+      playback.refuseSound();
+
+      const video = await show();
+
+      expect(playback.play).toHaveBeenCalledTimes(2);
+      expect(video.muted).toBe(true);
+      expect(screen.showing()?.id).toBe('intro');
+      expect(await settled()).toEqual([]);
+    });
+
+    it('stays muted then, whatever the volume is set to meanwhile', async () => {
+      playback.refuseSound();
+      const video = await show();
+
+      TestBed.inject(GameSettingsService).set('musicVolume', 30);
+      await fixture.whenStable();
+
+      expect(video.muted).toBe(true);
+    });
+
+    it('asks for the sound again with the next film', async () => {
+      playback.refuseSound();
+      await show('intro');
+      screen.close();
+      playback.restore();
+      playback = stubMediaPlayback();
+
+      const video = await show('tutorial');
+
+      expect(video.muted).toBe(false);
+    });
+  });
+
+  describe('how a film ends', () => {
+    it('tells the screen once the picture runs', async () => {
+      const started = jest.spyOn(screen, 'reportStarted');
+      const video = await show();
+      expect(started).not.toHaveBeenCalled();
+
+      video.dispatchEvent(new Event('playing'));
+
+      expect(started).toHaveBeenCalledWith(screen.showing());
+    });
+
+    /**
+     * The picture plays off the page's thread: where the page is too busy
+     * to hear of it in time, the screen asks how far the picture is.
+     */
+    describe('when its events are late', () => {
+      beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
+      afterEach(() => jest.useRealTimers());
+
+      /** Shows a film whose picture is as far as told, with no event yet. */
+      async function showAt(
+        picture: Partial<
+          Pick<HTMLVideoElement, 'currentTime' | 'paused' | 'ended'>
+        >
+      ): Promise<void> {
+        void screen.play('intro').then((ending) => endings.push(ending));
+        fixture.detectChanges();
+        await Promise.resolve();
+        const video = host.querySelector('video');
+        for (const [property, value] of Object.entries(picture)) {
+          Object.defineProperty(video, property, { value });
+        }
+      }
+
+      /** The film's time to start runs out. */
+      async function startIsDue(): Promise<void> {
+        jest.advanceTimersByTime(FILM_START_TIMEOUT_MS);
+        await Promise.resolve();
+      }
+
+      it('keeps a film whose picture runs', async () => {
+        await showAt({ currentTime: 1.6, paused: false });
+
+        await startIsDue();
+
+        expect(endings).toEqual([]);
+        expect(screen.showing()?.id).toBe('intro');
+      });
+
+      it('fails a film whose picture has not moved', async () => {
+        await showAt({ currentTime: 0, paused: false });
+
+        await startIsDue();
+
+        expect(endings).toEqual(['failed']);
+      });
+
+      it('fails a film whose picture stands still again', async () => {
+        await showAt({ currentTime: 1.6, paused: true });
+
+        await startIsDue();
+
+        expect(endings).toEqual(['failed']);
+      });
+
+      it('takes a film that played to its end as watched', async () => {
+        await showAt({ currentTime: 5, paused: true, ended: true });
+
+        await startIsDue();
+
+        expect(endings).toEqual(['watched']);
+      });
+    });
+
+    it('ends by itself, as watched, when the film is over', async () => {
+      const video = await show();
+
+      video.dispatchEvent(new Event('ended'));
+
+      expect(await settled()).toEqual(['watched']);
+      expect(host.querySelector('.film')).toBeNull();
+    });
+
+    it('fails open when the file is missing or cannot be decoded', async () => {
+      const video = await show();
+
+      video.dispatchEvent(new Event('error'));
+
+      expect(await settled()).toEqual(['failed']);
+      expect(host.querySelector('.film')).toBeNull();
+    });
+
+    it('fails open when the browser cannot play the film at all', async () => {
+      playback.failWith('NotSupportedError');
+
+      await show().catch(() => undefined);
+
+      expect(await settled()).toEqual(['failed']);
+      expect(playback.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails open when the browser refuses even a muted film', async () => {
+      playback.failWith('NotAllowedError');
+
+      await show().catch(() => undefined);
+
+      expect(await settled()).toEqual(['failed']);
+      expect(playback.play).toHaveBeenCalledTimes(2);
+    });
+
+    describe('skipped', () => {
+      beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
+      afterEach(() => jest.useRealTimers());
+
+      /** Shows a film and waits out the moment a tap does not count yet. */
+      async function shown(): Promise<HTMLVideoElement> {
+        void screen.play('victory').then((ending) => endings.push(ending));
+        fixture.detectChanges();
+        await Promise.resolve();
+        jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+        const video = host.querySelector('video');
+        if (video === null) {
+          throw new Error('no film on the screen');
+        }
+        return video;
+      }
+
+      it('skips on its button', async () => {
+        await shown();
+
+        host.querySelector<HTMLButtonElement>('button.skip')?.click();
+        await Promise.resolve();
+
+        expect(endings).toEqual(['skipped']);
+      });
+
+      it('skips on a tap anywhere on the picture', async () => {
+        const video = await shown();
+
+        video.click();
+        await Promise.resolve();
+
+        expect(endings).toEqual(['skipped']);
+      });
+
+      it('stops the picture as it leaves, so its sound does not play on', async () => {
+        const video = await shown();
+        playback.pause.mockClear();
+
+        video.click();
+        fixture.detectChanges();
+        await Promise.resolve();
+
+        expect(playback.pause).toHaveBeenCalledTimes(1);
+      });
+    });
+  });
+
+  it('lets the screen fail every film once it is gone from the stage', async () => {
+    fixture.destroy();
+
+    await expect(screen.play('intro')).resolves.toBe('failed');
+  });
+});

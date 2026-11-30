@@ -10,11 +10,13 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subject } from 'rxjs';
+import { concat, defer, Observable, Subject } from 'rxjs';
 import { finalize, map, tap } from 'rxjs/operators';
 import { armedTap } from '../armed-tap';
 import { StageBusy } from '../busy/stage-busy';
 import { CampaignService } from '../campaign.service';
+import { FilmScreen } from '../films/film-screen';
+import { TutorialFilm } from '../films/tutorial-film';
 import { GameHapticsService } from '../haptics.service';
 import { HudState } from '../hud/hud-state';
 import { LabPass } from '../guest/lab-pass.service';
@@ -42,6 +44,16 @@ import { backLabelKey, opensFrom, parentScreen } from './stage-screens';
 import type { MenuScreen, StagePanel } from './stage-screens';
 
 /**
+ * The modes whose start shows a new player the tutorial film first: a match
+ * against the computer on a level of their choice, or a training mission.
+ */
+const TUTORIAL_FIRST: ReadonlySet<PlayKind> = new Set([
+  'training',
+  'campaign',
+  'free',
+]);
+
+/**
  * The way through the game on one stage: which menu screen or panel is
  * open, the modes a new game sets up and starts - the campaign, the
  * training, the daily level, an endless run, free play - with their ranked
@@ -67,6 +79,8 @@ export class PlayFlow {
   private readonly arenaStage = inject(ArenaStage);
   private readonly stageFrame = inject(StageFrame);
   private readonly labPass = inject(LabPass);
+  private readonly films = inject(FilmScreen);
+  private readonly tutorialFilm = inject(TutorialFilm);
   private readonly cleared = new Subject<void>();
   /**
    * Counts the matches started and the resets begun: a start that waited -
@@ -86,13 +100,15 @@ export class PlayFlow {
    */
   public readonly resetting = signal(false);
   /**
-   * True while the ended match's arena turns to dust, before its result
-   * shows (see {@link dissolveArena}).
+   * True while the ended match's arena turns to dust, and while the film
+   * that match earned plays after it, before its result shows (see
+   * {@link dissolveArena}).
    */
   public readonly dissolving = signal(false);
   /**
    * True while the arena turns to dust - the ended match's before its
-   * result, or the last one's on a reset: no panel shows meanwhile.
+   * result, with the film it earned, or the last one's on a reset: no
+   * panel shows meanwhile.
    */
   public readonly clearingArena = computed(
     () => this.resetting() || this.dissolving()
@@ -271,18 +287,21 @@ export class PlayFlow {
       this.startGame();
       return;
     }
-    this.startOnTap(() => {
-      switch (kind) {
-        case 'daily':
-          return this.playDaily();
-        case 'endless':
-          return this.playEndless();
-        case 'training':
-          return this.playMission(this.missionId());
-        default:
-          return this.startGame();
-      }
-    });
+    this.startOnTap(
+      () => {
+        switch (kind) {
+          case 'daily':
+            return this.playDaily();
+          case 'endless':
+            return this.playEndless();
+          case 'training':
+            return this.playMission(this.missionId());
+          default:
+            return this.startGame();
+        }
+      },
+      { tutorialFirst: TUTORIAL_FIRST.has(kind) }
+    );
   }
 
   /** Picks a training mission for the next start. */
@@ -385,7 +404,7 @@ export class PlayFlow {
 
   /** Starts a match on the furthest level the campaign ladder has opened. */
   public continueCampaign(): void {
-    this.startOnTap(() => this.playFurthestLevel());
+    this.startOnTap(() => this.playFurthestLevel(), { tutorialFirst: true });
   }
 
   /** The campaign's next match, on the furthest level open, at once. */
@@ -490,11 +509,14 @@ export class PlayFlow {
    * Turns the ended match's arena to dust, its result showing only once the
    * effect is over - whatever it came to, so the result always comes. The
    * reset after it plays no second effect (`ArenaStage.dissolve`).
+   *
+   * An `epilogue` - the film the match earned - plays once the dust
+   * settled, and the result shows after it, however it ended.
    */
-  public dissolveArena(): void {
+  public dissolveArena(epilogue: (() => Promise<unknown>) | null = null): void {
     this.dissolving.set(true);
-    this.arenaStage
-      .dissolve()
+    const dust = this.arenaStage.dissolve();
+    (epilogue === null ? dust : concat(dust, defer(epilogue)))
       .pipe(
         finalize(() => this.dissolving.set(false)),
         takeUntilDestroyed(this.destroyRef)
@@ -580,13 +602,32 @@ export class PlayFlow {
    * Starts a match from a tap: the stage takes the screen on the tap
    * itself, the one moment every browser allows it, and the match is set
    * up behind the busy spinner (`StageBusy`), until it runs.
+   *
+   * With `tutorialFirst` a new player sees the tutorial film before that
+   * (`TutorialFilm`), begun on the same tap, and the match starts however
+   * the film ended - unless the stage moved on meanwhile, as with an
+   * online start that came in.
    */
-  private startOnTap(start: () => void | Promise<void>): void {
-    // A tap while busy is dropped, and takes no screen either.
-    if (this.busy.active()) {
+  private startOnTap(
+    start: () => void | Promise<void>,
+    { tutorialFirst = false } = {}
+  ): void {
+    // A tap while busy is dropped, and takes no screen either - as is one
+    // that got through to the menu under a film.
+    if (this.busy.active() || this.films.showing() !== null) {
       return;
     }
     this.stageFullscreen.requestNative();
-    this.busy.run(start);
+    const film = tutorialFirst ? this.tutorialFilm.beforeMatch() : null;
+    if (film === null) {
+      this.busy.run(start);
+      return;
+    }
+    const moves = this.stageMoves;
+    void film.then(() => {
+      if (!this.movedSince(moves)) {
+        this.busy.run(start);
+      }
+    });
   }
 }

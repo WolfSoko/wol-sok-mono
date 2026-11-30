@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { tap } from 'rxjs/operators';
+import { VictoryFilm } from '../films/victory-film';
 import { GameHapticsService } from '../haptics.service';
 import { HudState } from '../hud/hud-state';
 import { GameSoundService } from '../sound/game-sound.service';
@@ -32,8 +33,9 @@ const LEAVES_PLAY: ReadonlySet<MatchEndAction> = new Set([
 ]);
 
 /**
- * The end of a match on the stage: its sound and buzz, and the ways on
- * from the result screen. Provided by the stage component, one per stage.
+ * The end of a match on the stage: its sound and buzz, the film a first
+ * win on the film's level earns, and the ways on from the result screen.
+ * Provided by the stage component, one per stage.
  */
 @Injectable()
 export class MatchEnd {
@@ -44,6 +46,7 @@ export class MatchEnd {
   private readonly destroyRef = inject(DestroyRef);
   private readonly hud = inject(HudState);
   private readonly flow = inject(PlayFlow);
+  private readonly victoryFilm = inject(VictoryFilm);
 
   constructor() {
     effect(() => {
@@ -129,14 +132,15 @@ export class MatchEnd {
 
   /**
    * Plays the end of the match, and the medallion it earned after it, as
-   * the arena turns to dust - its result shows once the dust settled.
+   * the arena turns to dust - its result shows once the dust settled, and
+   * after the film where the match earned one (`VictoryFilm`).
    */
   private finishMatch(): void {
     const medal = this.store.snapshot().earnings?.award?.medal ?? null;
     const result = this.matchResult();
     this.sound.matchEnd(result, medal);
     this.haptics.matchEnd(result, medal != null);
-    this.flow.dissolveArena();
+    this.flow.dissolveArena(this.victoryFilm.epilogue());
   }
 
   /**

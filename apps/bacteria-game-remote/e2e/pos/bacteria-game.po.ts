@@ -1,4 +1,4 @@
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 
 /** Where an element is on the screen, in CSS pixels. */
 export interface Box {
@@ -7,6 +7,36 @@ export interface Box {
   width: number;
   height: number;
 }
+
+/**
+ * Which of the game's films a visit may start by itself: `none` of them,
+ * the `tutorial` before a new player's first match, or `all` - the intro
+ * at the start as well, as on a device that has never opened the game.
+ */
+export type OwnFilms = 'none' | 'tutorial' | 'all';
+
+/** Where the game keeps the device's settings. */
+const SETTINGS_KEY = 'bacteria-game.settings';
+
+/**
+ * The device settings a visit starts with, by the films it may start by
+ * itself: the intro switched off, the tutorial already shown. A device
+ * that plays them `all` starts with nothing stored.
+ */
+const FILM_SETTINGS: Readonly<Record<OwnFilms, object | null>> = {
+  none: { introFilm: false, tutorialFilmSeen: true },
+  tutorial: { introFilm: false },
+  all: null,
+};
+
+/** How long the retries of {@link BacteriaGamePo.skipFilm} take at most. */
+const SKIP_FILM_TIMEOUT_MS = 15_000;
+
+/**
+ * How long the cloud may take to tell who plays: the guest is signed in
+ * and Firestore has answered - seconds on a busy agent.
+ */
+const PROFILE_TIMEOUT_MS = 30_000;
 
 /** The bacteria game page: the arena, its controls and the match setup. */
 export class BacteriaGamePo {
@@ -43,6 +73,13 @@ export class BacteriaGamePo {
   public readonly muteCta: Locator;
   public readonly winner: Locator;
   public readonly unmuteCta: Locator;
+  /** The site's loading screen, while it still covers the game. */
+  public readonly splash: Locator;
+  /** The film on the stage's screen, while one shows. */
+  public readonly film: Locator;
+  public readonly skipFilmCta: Locator;
+  /** True once the films' device settings are seeded for this page. */
+  private filmsSettled = false;
 
   constructor(private readonly page: Page) {
     this.playArea = page.locator('.stage .arena-canvas');
@@ -81,10 +118,70 @@ export class BacteriaGamePo {
     this.muteCta = page.getByRole('button', { name: 'Mute', exact: true });
     this.winner = page.locator('feat-lazy-bac-game-winner');
     this.unmuteCta = page.getByRole('button', { name: 'Unmute' });
+    this.splash = page.locator('#bacteria-game-splash:not(.done)');
+    this.film = page.locator('feat-lazy-bac-game-film-player .film');
+    this.skipFilmCta = this.film.getByRole('button', { name: 'Skip' });
   }
 
-  public async goto(path = '/'): Promise<void> {
+  /**
+   * Opens the game on a device that starts none of its films by itself,
+   * unless told otherwise: a film at the start and before the first match
+   * would stand between nearly every test and the menu it is about, and
+   * the browsers differ in whether they can play one at all. The settings
+   * are seeded only where the device stores none yet, so what a test
+   * changes survives a reload, and every later navigation of the page
+   * starts the same way.
+   */
+  public async goto(
+    path = '/',
+    { films = 'none' }: { films?: OwnFilms } = {}
+  ): Promise<void> {
+    await this.settleFilms(films);
     await this.page.goto(path);
+  }
+
+  private async settleFilms(films: OwnFilms): Promise<void> {
+    const settings = FILM_SETTINGS[films];
+    if (this.filmsSettled || settings === null) {
+      return;
+    }
+    this.filmsSettled = true;
+    await this.page.addInitScript(
+      ([key, stored]) => {
+        if (localStorage.getItem(key) === null) {
+          localStorage.setItem(key, stored);
+        }
+      },
+      [SETTINGS_KEY, JSON.stringify(settings)] as const
+    );
+  }
+
+  /**
+   * Waits until the game knows the player's profile: settings, progress,
+   * account. The menu shows before that once the cloud has kept silent for
+   * some seconds, and what the game does for a new player only - the
+   * tutorial film - it does once it knows the player to be one.
+   */
+  public async whenProfileKnown(): Promise<void> {
+    await expect(
+      this.page.locator(
+        'feat-lazy-bac-game-profile-curtain[data-profile="known"]'
+      )
+    ).toHaveCount(1, { timeout: PROFILE_TIMEOUT_MS });
+  }
+
+  /**
+   * Skips the film on the screen with a tap, if there is one: a browser
+   * that cannot play the film has let it go already. A tap in the film's
+   * first moment does not count, so it taps until the film is gone.
+   */
+  public async skipFilm(): Promise<void> {
+    await expect(async () => {
+      if ((await this.film.count()) > 0) {
+        await this.skipFilmCta.click({ timeout: 1_000 });
+      }
+      await expect(this.film).toHaveCount(0, { timeout: 1_000 });
+    }).toPass({ timeout: SKIP_FILM_TIMEOUT_MS });
   }
 
   /** A level's card in the level choice, by the level's title. */

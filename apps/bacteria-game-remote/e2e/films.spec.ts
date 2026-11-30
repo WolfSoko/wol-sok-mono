@@ -1,0 +1,235 @@
+import { expect, Page, test } from '@playwright/test';
+import { BacteriaGamePo } from './pos/bacteria-game.po';
+
+/*
+ * The game's films: the intro at the start, the tutorial before a new
+ * player's first match, and the list on "How to play".
+ *
+ * The browsers under test differ in what they can play - a build without
+ * H.264 decodes none of the films - so each test holds both ways: where
+ * the film plays, and where the game lets it go and carries on as if it
+ * had been skipped. What a film must never do is stand between the player
+ * and the game; "without the films" checks that with the files gone.
+ */
+
+// The films come over the network, never from the service worker, and the
+// tests watch and block those requests: with a worker in between, a page
+// route would not see them all.
+test.use({ serviceWorkers: 'block' });
+
+/** A film takes this long at most: to start, to play and its margin. */
+const FILM_OVER_MS = 30_000;
+
+const INTRO_FILE = '**/videos/title-dish.mp4';
+const TUTORIAL_FILE = '**/videos/feeding.mp4';
+
+/** Counts the times the page asks for a film's file from here on. */
+function countRequests(page: Page, file: string): () => number {
+  const name = file.replace('**', '');
+  let count = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === name) {
+      count++;
+    }
+  });
+  return () => count;
+}
+
+test.describe('the intro', () => {
+  test('should open the game and give way to the main menu by itself', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    const intro = page.waitForRequest(INTRO_FILE);
+
+    await po.goto('/', { films: 'all' });
+
+    // The film is fetched from the game's own site, with its poster.
+    expect(new URL((await intro).url()).pathname).toBe(
+      '/videos/title-dish.mp4'
+    );
+    // Played to its end or let go: the menu is there and can be used.
+    await expect(po.film).toHaveCount(0, { timeout: FILM_OVER_MS });
+    await expect(po.splash).toHaveCount(0);
+    await po.setUp();
+    await expect(po.startCta).toBeVisible();
+  });
+
+  test('should be skipped with a tap', async ({ page }) => {
+    const po = new BacteriaGamePo(page);
+    await po.goto('/', { films: 'all' });
+    // The loading screen hands over to the film - or, without one, to the
+    // menu.
+    await expect(po.splash).toHaveCount(0, { timeout: FILM_OVER_MS });
+
+    await po.skipFilm();
+
+    await po.setUp();
+    await expect(po.startCta).toBeVisible();
+  });
+
+  test('should be skipped with a key', async ({ page }) => {
+    const po = new BacteriaGamePo(page);
+    await po.goto('/', { films: 'all' });
+    await expect(po.splash).toHaveCount(0, { timeout: FILM_OVER_MS });
+
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await expect(po.film).toHaveCount(0, { timeout: 1_000 });
+    }).toPass({ timeout: FILM_OVER_MS });
+
+    // Escape skipped the film and nothing else: the menu is still open.
+    await expect(po.playCta).toBeVisible();
+  });
+
+  test('should stay away once it is switched off in the settings', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    await po.goto('/', { films: 'all' });
+    await expect(po.splash).toHaveCount(0, { timeout: FILM_OVER_MS });
+    await po.skipFilm();
+
+    await po.settingsCta.click();
+    await page
+      .getByRole('switch', { name: 'Open the game with its intro film' })
+      .click();
+    const requests = countRequests(page, INTRO_FILE);
+    await page.reload();
+
+    await po.setUp();
+    await expect(po.startCta).toBeVisible();
+    expect(requests()).toBe(0);
+  });
+
+  test('should not play for a device that asks for less motion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const po = new BacteriaGamePo(page);
+    const requests = countRequests(page, INTRO_FILE);
+
+    await po.goto('/', { films: 'all' });
+
+    await po.setUp();
+    await expect(po.startCta).toBeVisible();
+    expect(requests()).toBe(0);
+  });
+});
+
+test.describe('the tutorial', () => {
+  /**
+   * Opens the game for a player it knows to be new: the tutorial is for
+   * them, and the game holds nobody up while it does not know yet.
+   */
+  async function openAsNewPlayer(po: BacteriaGamePo): Promise<void> {
+    await po.goto('/', { films: 'tutorial' });
+    await po.whenProfileKnown();
+  }
+
+  test('should show a new player how to move and eat, then start the first match', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    const tutorial = page.waitForRequest(TUTORIAL_FILE);
+    await openAsNewPlayer(po);
+    await po.setUp();
+
+    await po.startCta.click();
+
+    await tutorial;
+    await po.skipFilm();
+    // The match runs: one seat against the computer.
+    await expect(po.boostCta).toBeEnabled({ timeout: FILM_OVER_MS });
+    await expect(po.colonyNames).toContainText(['You', 'Computer']);
+  });
+
+  test('should start the first match by itself once the film is over', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    await openAsNewPlayer(po);
+    await po.setUp();
+
+    await po.startCta.click();
+
+    await expect(po.boostCta).toBeEnabled({ timeout: FILM_OVER_MS });
+  });
+
+  test('should hold no later match up', async ({ page }) => {
+    const po = new BacteriaGamePo(page);
+    await openAsNewPlayer(po);
+    await po.startMatch();
+    await po.skipFilm();
+    await expect(po.boostCta).toBeEnabled({ timeout: FILM_OVER_MS });
+    await po.pauseCta.click();
+    await po.quitCta.click();
+    // The arena is vaporized first, which takes a few seconds.
+    await expect(po.playCta).toBeVisible({ timeout: 30_000 });
+    const requests = countRequests(page, TUTORIAL_FILE);
+
+    await po.startMatch();
+
+    await expect(po.boostCta).toBeEnabled({ timeout: FILM_OVER_MS });
+    expect(requests()).toBe(0);
+  });
+});
+
+test.describe('without the films', () => {
+  // A device that is offline for the films, as the installed app may be:
+  // the service worker keeps the game, not its films.
+  test.beforeEach(({ page }) =>
+    page.route('**/videos/**', (route) => route.abort())
+  );
+
+  test('should open on the main menu and start the first match all the same', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+
+    await po.goto('/', { films: 'all' });
+    // Known to be new: the tutorial is due, and its file missing too.
+    await po.whenProfileKnown();
+
+    await po.startMatch();
+    await expect(po.boostCta).toBeEnabled({ timeout: FILM_OVER_MS });
+    await expect(po.film).toHaveCount(0);
+    await expect(po.colonyNames).toContainText(['You', 'Computer']);
+  });
+
+  test('should come back from a film asked for on "How to play"', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    await po.goto();
+    await po.helpCta.click();
+
+    await page.getByRole('button', { name: 'Watch: Move and eat' }).click();
+
+    await expect(po.film).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Films' })).toBeVisible();
+  });
+});
+
+test('should offer the films to watch again on "How to play"', async ({
+  page,
+}) => {
+  const po = new BacteriaGamePo(page);
+  const tutorial = page.waitForRequest(TUTORIAL_FILE);
+  await po.goto();
+  await po.helpCta.click();
+
+  await expect(
+    page.getByRole('button', { name: 'Watch: The petri dish' })
+  ).toBeVisible();
+  // The victory film waits for the win it rewards.
+  await expect(
+    page.getByRole('button', { name: /Fight in the bloodstream/ })
+  ).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Watch: Move and eat' }).click();
+
+  await tutorial;
+  await po.skipFilm();
+  await expect(page.getByRole('heading', { name: 'Films' })).toBeVisible();
+});

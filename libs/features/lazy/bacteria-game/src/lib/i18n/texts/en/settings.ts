@@ -30,6 +30,7 @@ export const settings = {
     adaptiveQuality: 'Adapt the sharpness to the device',
     adaptiveQualityNote:
       'Where the frames come too slowly, the arena is drawn with fewer pixels.',
+    introFilm: 'Open the game with its intro film',
     screenResolution: 'Screen resolution',
     locked:
       'Pick the colours and resolutions before a match - they stay as they are while one is on.',
