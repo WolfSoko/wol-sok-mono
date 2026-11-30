@@ -1,7 +1,7 @@
 // Keeps the release from deploying apps whose deploy task reads none of the
 // changed files (#2888): Nx counts every target's inputs as affecting, so a
 // lint-only root config (`.oxlintrc.json`, `eslint.config.mjs`) made every
-// app affected.
+// app affected, and so did a change to the root `.gitignore` (#3321).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
+  gitignoreChanges,
   isVersionBumpOnly,
   keepsNxVerdict,
   nxJson,
@@ -340,6 +341,35 @@ void describe('tsconfigBaseChanges', () => {
   });
 });
 
+// Nx and the asset copy of @nx/js read the root .gitignore only through the
+// files it ignores (#3321).
+void describe('gitignoreChanges', () => {
+  void it('counts nothing when the ignored files stay the same', () => {
+    assert.deepEqual(gitignoreChanges([], []), []);
+    assert.deepEqual(
+      gitignoreChanges(['.cursor/rules/a.mdc'], ['.cursor/rules/a.mdc']),
+      []
+    );
+  });
+
+  void it('counts the files newly ignored and newly un-ignored', () => {
+    assert.deepEqual(
+      gitignoreChanges(
+        ['.cursor/rules/a.mdc', 'libs/b/LICENSE'],
+        ['.cursor/rules/a.mdc', 'libs/a/README.md']
+      ),
+      ['libs/a/README.md', 'libs/b/LICENSE']
+    );
+  });
+
+  void it('lists each file once, sorted', () => {
+    assert.deepEqual(
+      gitignoreChanges(['libs/b/x.md', 'libs/b/x.md'], ['libs/a/y.md']),
+      ['libs/a/y.md', 'libs/b/x.md']
+    );
+  });
+});
+
 void describe('keepsNxVerdict', () => {
   void it('holds for the npm files, nx.json and the root tsconfigs', () => {
     for (const file of [
@@ -391,6 +421,47 @@ function runScript(...args) {
   })
     .split('\n')
     .filter((line) => line !== '');
+}
+
+function git(args, input) {
+  return execFileSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    input,
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: 'release-affected test',
+      GIT_AUTHOR_EMAIL: 'release-affected@localhost',
+      GIT_COMMITTER_NAME: 'release-affected test',
+      GIT_COMMITTER_EMAIL: 'release-affected@localhost',
+    },
+    stdio: ['pipe', 'pipe', 'ignore'],
+  });
+}
+
+/**
+ * A commit on top of HEAD whose tree differs only in the root `.gitignore`,
+ * which gains `pattern`: written to the object store, never checked out.
+ */
+function commitAddingToGitignore(pattern) {
+  const gitignore = `${git(['show', 'HEAD:.gitignore'])}${pattern}\n`;
+  const blob = git(['hash-object', '-w', '--stdin'], gitignore).trim();
+  const entries = git(['ls-tree', 'HEAD']);
+  const changed = entries.replace(
+    /^(100644 blob )[0-9a-f]+(\t\.gitignore)$/m,
+    `$1${blob}$2`
+  );
+  assert.notEqual(changed, entries, 'HEAD has no root .gitignore to change');
+  const tree = git(['mktree'], changed).trim();
+  return git([
+    'commit-tree',
+    '--no-gpg-sign',
+    tree,
+    '-p',
+    'HEAD',
+    '-m',
+    'test: change the root .gitignore only',
+  ]).trim();
 }
 
 async function taskInputFiles(task) {
@@ -454,6 +525,31 @@ void describe('release-affected on the workspace', () => {
         assert.ok(inputs.includes(file), `${task} misses ${file}`);
       }
     }
+  });
+
+  // Nx lists the root .gitignore among every task's inputs; it counts only
+  // through the tracked files whose ignored state it flips (#3321).
+  void it('deploys and publishes nothing for a .gitignore pattern ignoring no tracked file', () => {
+    const head = commitAddingToGitignore('graphify-out/');
+    const range = ['--base=HEAD', `--head=${head}`];
+    assert.deepEqual(runScript(...range, '--target=deploy'), []);
+    assert.deepEqual(
+      runScript(...range, '--target=build', '--projects=tag:published'),
+      []
+    );
+  });
+
+  void it('publishes the package whose files a .gitignore change ignores', () => {
+    const head = commitAddingToGitignore('/libs/public/spa-cdk-stack/*.md');
+    assert.deepEqual(
+      runScript(
+        '--base=HEAD',
+        `--head=${head}`,
+        '--target=build',
+        '--projects=tag:published'
+      ),
+      ['spa-cdk-stack']
+    );
   });
 
   void it('deploys an app whose root Firebase config changed', () => {

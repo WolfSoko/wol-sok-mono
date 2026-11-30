@@ -6,7 +6,9 @@
 // `eslint.config.mjs` for `lint-templates`) made every app affected. Nx's list
 // stays the start: it maps the lockfile, root `package.json`,
 // `tsconfig.base.json` and `nx.json` to the projects they touch, which a file
-// list cannot, so a change to one of them keeps its verdict. A deleted file
+// list cannot, so a change to one of them keeps its verdict. Nx also lists
+// the root `.gitignore` among every task's inputs, so a change to it counts
+// as the tracked files whose ignored state it flips (#3321). A deleted file
 // counts for the project it lay in, its dependents and the candidates
 // reading files of that project (#3054);
 // one outside every project keeps Nx's verdict. The filter only drops a
@@ -27,12 +29,14 @@ import {
   openSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
 const TSCONFIG_BASE = 'tsconfig.base.json';
+const GITIGNORE = '.gitignore';
 
 /**
  * Root files that keep Nx's verdict: Nx resolves the lockfile and root
@@ -105,6 +109,28 @@ function isWildcard(aliasOrTarget) {
 function withoutPaths(tsconfig) {
   const { paths: _paths, ...compilerOptions } = tsconfig.compilerOptions ?? {};
   return { ...tsconfig, compilerOptions };
+}
+
+/**
+ * What a change to the root `.gitignore` touches. Nx lists the file among
+ * every task's inputs, but a task reads it only through the files it
+ * ignores: Nx leaves an ignored file out of its inputs, and the asset copy of
+ * `@nx/js` (`tsc`, `swc`, `esbuild`) skips it. So the change counts as the
+ * files whose ignored state it flips, and one that flips none (a pattern for
+ * an untracked folder) as nothing (#3321).
+ *
+ * @param {string[]} ignoredBefore the files the base's patterns ignore
+ * @param {string[]} ignoredAfter the files the head's patterns ignore
+ * @returns {string[]} the files that count as changed, sorted
+ */
+export function gitignoreChanges(ignoredBefore, ignoredAfter) {
+  const before = new Set(ignoredBefore);
+  const after = new Set(ignoredAfter);
+  const flipped = [
+    ...[...before].filter((file) => !after.has(file)),
+    ...[...after].filter((file) => !before.has(file)),
+  ];
+  return flipped.sort();
 }
 
 /**
@@ -364,12 +390,16 @@ async function changesOf({ base, head, files, target }) {
   };
 }
 
-async function jsonAt(ref, file) {
+async function textAt(ref, file) {
   const { stdout } = await execFileAsync('git', ['show', `${ref}:${file}`], {
     cwd: ROOT,
     maxBuffer: 16 * 1024 * 1024,
   });
-  return JSON.parse(stdout);
+  return stdout;
+}
+
+async function jsonAt(ref, file) {
+  return JSON.parse(await textAt(ref, file));
 }
 
 /** The files (blobs, never a directory) of a ref's tree. */
@@ -380,6 +410,39 @@ async function filesAt(ref) {
     { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }
   );
   return new Set(stdout.split('\0').filter((path) => path !== ''));
+}
+
+/**
+ * The files of the head's tree that the base's root `.gitignore` ignores, and
+ * those the head's ignores, as Git matches them. The tree is read into an
+ * index of its own, so the checkout and its index stay as they are.
+ */
+async function ignoredByEachSide(base, head) {
+  const dir = mkdtempSync(join(tmpdir(), 'release-affected-gitignore-'));
+  const env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') };
+  try {
+    await execFileAsync('git', ['read-tree', head], { cwd: ROOT, env });
+    return await Promise.all(
+      [base, head].map(async (ref, side) => {
+        const patterns = join(dir, `gitignore-${side}`);
+        writeFileSync(patterns, await textAt(ref, GITIGNORE));
+        const { stdout } = await execFileAsync(
+          'git',
+          [
+            'ls-files',
+            '-z',
+            '--cached',
+            '--ignored',
+            `--exclude-from=${patterns}`,
+          ],
+          { cwd: ROOT, env, maxBuffer: 64 * 1024 * 1024 }
+        );
+        return stdout.split('\0').filter((path) => path !== '');
+      })
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -409,6 +472,10 @@ async function refinedFiles({ status, file }, { base, head, target }) {
       after,
       (path) => filesBefore.has(path) || filesAfter.has(path)
     );
+  }
+  if (file === GITIGNORE) {
+    const [ignoredBefore, ignoredAfter] = await ignoredByEachSide(base, head);
+    return gitignoreChanges(ignoredBefore, ignoredAfter);
   }
   if (target === 'deploy' && file.endsWith('/package.json')) {
     const bumpOnly = isVersionBumpOnly(
