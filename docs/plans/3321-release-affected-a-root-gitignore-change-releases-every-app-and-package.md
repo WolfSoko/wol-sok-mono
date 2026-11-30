@@ -17,7 +17,9 @@ Spec: `docs/specs/3321-release-affected-a-root-gitignore-change-releases-every-a
 - `tools/ci/release-affected.test.mjs`, in `release-affected on the
   workspace`: a helper that writes a commit object on top of `HEAD` whose
   tree differs only in `.gitignore` (`git hash-object -w`, `git mktree`
-  from `git ls-tree HEAD`, `git commit-tree -p HEAD`), never checked out.
+  from `git ls-tree HEAD`, `git commit-tree -p HEAD`), and the script run
+  in a temporary `git worktree` of it (with the checkout's `node_modules`
+  and the script under test), since CI reads the inputs at the head.
   Cases:
   - `graphify-out/` appended: `--base=HEAD --head=<commit>` selects nothing
     for `--target=deploy` and for `--target=build
@@ -29,8 +31,9 @@ Spec: `docs/specs/3321-release-affected-a-root-gitignore-change-releases-every-a
   `.gitignore` goes through `ignoredFiles(ref, patternsRef)` for the head's
   tree with the base's and the head's patterns (`git show <ref>:.gitignore`
   into a temp file, `git read-tree` into a temp `GIT_INDEX_FILE`, `git
-  ls-files -z -c -i -X <file>`), then `gitignoreChanges`. Temp dirs removed
-  in `finally`.
+  ls-files -z -c -i -X <file>`), then `gitignoreChanges`: newly ignored
+  files join the deleted files, newly un-ignored ones the changed files.
+  Temp dirs removed in `finally`.
 - Run: green. Check by hand the reasons on stderr for both commits.
 
 ## 3. Docs and checks

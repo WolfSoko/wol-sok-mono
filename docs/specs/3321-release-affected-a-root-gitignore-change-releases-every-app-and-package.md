@@ -33,10 +33,15 @@ the change ignores or un-ignores a file that a release task reads.
 1. **A change to the root `.gitignore` counts as the files whose ignored
    state it flips.** For a `--base`/`--head` range where the file was
    modified, `release-affected.mjs` lists the files of the head's tree that
-   the base's `.gitignore` ignores and those the head's ignores, and counts
-   the files in exactly one of the two lists as changed, in place of
-   `.gitignore`. A change that flips no tracked file (a pattern for an
-   untracked folder such as `graphify-out/`) counts as nothing. Reason: the
+   the base's `.gitignore` ignores and those the head's ignores, in place of
+   `.gitignore`. A file only the head ignores counts as deleted: CI reads the
+   inputs on a checkout of the head, where Nx no longer sees the file, so it
+   is in no input set, and the deletion rule (#3054) keeps its project, the
+   project's dependents and the candidates reading files of it (a file
+   outside every project keeps Nx's verdict). A file only the base ignores
+   counts as changed: Nx sees it at the head. A change that flips no tracked
+   file (a pattern for an untracked folder such as `graphify-out/`) counts as
+   nothing. Reason: the
    issue proposes to drop the file always, as a file no release task reads;
    that is wrong for the asset copy above, which would then ship a changed
    package unseen. Narrowing the change to what it touches follows the
@@ -54,8 +59,8 @@ the change ignores or un-ignores a file that a release task reads.
    count for their project (#3054); a file added at the head is a changed
    file already.
 3. **The decision lives in a pure, exported function** `gitignoreChanges(
-   ignoredBefore, ignoredAfter)`, which returns the files in one list only,
-   sorted; the git calls stay in the CLI part. Reason: the selection is unit
+   ignoredBefore, ignoredAfter)`, which returns `{ changedFiles,
+   deletedFiles }`, each sorted; the git calls stay in the CLI part. Reason: the selection is unit
    tested without Git, as `tsconfigBaseChanges` is.
 4. **Where Git fails, the file counts as itself.** `refineChange` already
    counts a change as the file itself when its refinement throws, which
@@ -89,7 +94,8 @@ the change ignores or un-ignores a file that a release task reads.
    packages).
 3. `npx nx test tools` covers both: `gitignoreChanges` as a unit, and the
    CLI on the workspace with a range built from a commit object that only
-   changes `.gitignore` (written with `git commit-tree`, never checked out).
+   changes `.gitignore` (written with `git commit-tree`), run in a temporary
+   worktree of that commit, since CI reads the inputs at the head.
 4. Every other rule stays: `nx.json`, the root `package.json`, the lockfile
    and the root `tsconfig*.json` keep Nx's verdict, the lint-only configs
    stay dropped, and the existing tests stay green.

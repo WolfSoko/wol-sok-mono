@@ -4,7 +4,8 @@
 // app affected, and so did a change to the root `.gitignore` (#3321).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -344,28 +345,45 @@ void describe('tsconfigBaseChanges', () => {
 // Nx and the asset copy of @nx/js read the root .gitignore only through the
 // files it ignores (#3321).
 void describe('gitignoreChanges', () => {
+  const NOTHING = { changedFiles: [], deletedFiles: [] };
+
   void it('counts nothing when the ignored files stay the same', () => {
-    assert.deepEqual(gitignoreChanges([], []), []);
+    assert.deepEqual(gitignoreChanges([], []), NOTHING);
     assert.deepEqual(
       gitignoreChanges(['.cursor/rules/a.mdc'], ['.cursor/rules/a.mdc']),
-      []
+      NOTHING
     );
   });
 
-  void it('counts the files newly ignored and newly un-ignored', () => {
+  // At the head, where Nx reads the inputs, a newly ignored file is gone from
+  // every input set, as a deleted file is.
+  void it('counts a newly ignored file as deleted', () => {
     assert.deepEqual(
       gitignoreChanges(
-        ['.cursor/rules/a.mdc', 'libs/b/LICENSE'],
+        ['.cursor/rules/a.mdc'],
         ['.cursor/rules/a.mdc', 'libs/a/README.md']
       ),
-      ['libs/a/README.md', 'libs/b/LICENSE']
+      { changedFiles: [], deletedFiles: ['libs/a/README.md'] }
     );
+  });
+
+  void it('counts a file no longer ignored as changed', () => {
+    assert.deepEqual(gitignoreChanges(['libs/b/LICENSE'], []), {
+      changedFiles: ['libs/b/LICENSE'],
+      deletedFiles: [],
+    });
   });
 
   void it('lists each file once, sorted', () => {
     assert.deepEqual(
-      gitignoreChanges(['libs/b/x.md', 'libs/b/x.md'], ['libs/a/y.md']),
-      ['libs/a/y.md', 'libs/b/x.md']
+      gitignoreChanges(
+        ['libs/b/x.md', 'libs/a/x.md', 'libs/b/x.md'],
+        ['libs/d/y.md', 'libs/c/y.md', 'libs/d/y.md']
+      ),
+      {
+        changedFiles: ['libs/a/x.md', 'libs/b/x.md'],
+        deletedFiles: ['libs/c/y.md', 'libs/d/y.md'],
+      }
     );
   });
 });
@@ -414,11 +432,19 @@ void describe('isVersionBumpOnly', () => {
 });
 
 function runScript(...args) {
-  return execFileSync('node', [SCRIPT, ...args], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  })
+  return runScriptIn(ROOT, ...args);
+}
+
+function runScriptIn(root, ...args) {
+  return execFileSync(
+    'node',
+    [join(root, 'tools/ci/release-affected.mjs'), ...args],
+    {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }
+  )
     .split('\n')
     .filter((line) => line !== '');
 }
@@ -435,7 +461,7 @@ function git(args, input) {
       GIT_COMMITTER_NAME: 'release-affected test',
       GIT_COMMITTER_EMAIL: 'release-affected@localhost',
     },
-    stdio: ['pipe', 'pipe', 'ignore'],
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
 }
 
@@ -462,6 +488,29 @@ function commitAddingToGitignore(pattern) {
     '-m',
     'test: change the root .gitignore only',
   ]).trim();
+}
+
+/**
+ * Runs the script on `HEAD..commit` in a worktree of the commit, since CI
+ * reads the inputs at the head: Nx leaves the files the head ignores out of
+ * them. The worktree borrows the checkout's `node_modules` and runs this
+ * checkout's script, the one under test.
+ */
+function runScriptAtCommit(commit, ...args) {
+  const worktree = mkdtempSync(join(tmpdir(), 'release-affected-head-'));
+  git(['worktree', 'add', '--detach', worktree, commit]);
+  try {
+    symlinkSync(join(ROOT, 'node_modules'), join(worktree, 'node_modules'));
+    copyFileSync(SCRIPT, join(worktree, 'tools/ci/release-affected.mjs'));
+    return runScriptIn(
+      worktree,
+      `--base=${commit}~1`,
+      `--head=${commit}`,
+      ...args
+    );
+  } finally {
+    git(['worktree', 'remove', '--force', worktree]);
+  }
 }
 
 async function taskInputFiles(task) {
@@ -531,10 +580,9 @@ void describe('release-affected on the workspace', () => {
   // through the tracked files whose ignored state it flips (#3321).
   void it('deploys and publishes nothing for a .gitignore pattern ignoring no tracked file', () => {
     const head = commitAddingToGitignore('graphify-out/');
-    const range = ['--base=HEAD', `--head=${head}`];
-    assert.deepEqual(runScript(...range, '--target=deploy'), []);
+    assert.deepEqual(runScriptAtCommit(head, '--target=deploy'), []);
     assert.deepEqual(
-      runScript(...range, '--target=build', '--projects=tag:published'),
+      runScriptAtCommit(head, '--target=build', '--projects=tag:published'),
       []
     );
   });
@@ -542,12 +590,7 @@ void describe('release-affected on the workspace', () => {
   void it('publishes the package whose files a .gitignore change ignores', () => {
     const head = commitAddingToGitignore('/libs/public/spa-cdk-stack/*.md');
     assert.deepEqual(
-      runScript(
-        '--base=HEAD',
-        `--head=${head}`,
-        '--target=build',
-        '--projects=tag:published'
-      ),
+      runScriptAtCommit(head, '--target=build', '--projects=tag:published'),
       ['spa-cdk-stack']
     );
   });

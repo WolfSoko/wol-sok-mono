@@ -8,7 +8,8 @@
 // `tsconfig.base.json` and `nx.json` to the projects they touch, which a file
 // list cannot, so a change to one of them keeps its verdict. Nx also lists
 // the root `.gitignore` among every task's inputs, so a change to it counts
-// as the tracked files whose ignored state it flips (#3321). A deleted file
+// as the tracked files whose ignored state it flips: a newly ignored one as
+// deleted, since Nx no longer sees it at the head (#3321). A deleted file
 // counts for the project it lay in, its dependents and the candidates
 // reading files of that project (#3054);
 // one outside every project keeps Nx's verdict. The filter only drops a
@@ -117,20 +118,21 @@ function withoutPaths(tsconfig) {
  * ignores: Nx leaves an ignored file out of its inputs, and the asset copy of
  * `@nx/js` (`tsc`, `swc`, `esbuild`) skips it. So the change counts as the
  * files whose ignored state it flips, and one that flips none (a pattern for
- * an untracked folder) as nothing (#3321).
+ * an untracked folder) as nothing (#3321). A file it ignores is gone from
+ * Nx's view at the head, where the inputs are read, so it counts as deleted;
+ * a file it no longer ignores appears there, so it counts as changed.
  *
- * @param {string[]} ignoredBefore the files the base's patterns ignore
- * @param {string[]} ignoredAfter the files the head's patterns ignore
- * @returns {string[]} the files that count as changed, sorted
+ * @param {string[]} ignoredBefore the head's files the base's patterns ignore
+ * @param {string[]} ignoredAfter the head's files the head's patterns ignore
+ * @returns {{ changedFiles: string[], deletedFiles: string[] }} each sorted
  */
 export function gitignoreChanges(ignoredBefore, ignoredAfter) {
   const before = new Set(ignoredBefore);
   const after = new Set(ignoredAfter);
-  const flipped = [
-    ...[...before].filter((file) => !after.has(file)),
-    ...[...after].filter((file) => !before.has(file)),
-  ];
-  return flipped.sort();
+  return {
+    changedFiles: [...before].filter((file) => !after.has(file)).sort(),
+    deletedFiles: [...after].filter((file) => !before.has(file)).sort(),
+  };
 }
 
 /**
@@ -377,17 +379,45 @@ async function changesOf({ base, head, files, target }) {
     };
   }
   const changes = await gitChanges(base, head);
-  const modified = changes.filter(({ status }) => status !== 'D');
+  const gitignore = changes.find(isModifiedGitignore);
+  const modified = changes.filter(
+    (change) => change.status !== 'D' && change !== gitignore
+  );
+  const flipped = gitignore
+    ? await refineGitignore(base, head)
+    : { changedFiles: [], deletedFiles: [] };
   return {
-    changedFiles: (
-      await Promise.all(
-        modified.map((change) => refineChange(change, { base, head, target }))
-      )
-    ).flat(),
-    deletedFiles: changes
-      .filter(({ status }) => status === 'D')
-      .map(({ file }) => file),
+    changedFiles: [
+      ...(
+        await Promise.all(
+          modified.map((change) => refineChange(change, { base, head, target }))
+        )
+      ).flat(),
+      ...flipped.changedFiles,
+    ],
+    deletedFiles: [
+      ...changes.filter(({ status }) => status === 'D').map(({ file }) => file),
+      ...flipped.deletedFiles,
+    ],
   };
+}
+
+function isModifiedGitignore({ status, file }) {
+  return status === 'M' && file === GITIGNORE;
+}
+
+/**
+ * A modified root `.gitignore` as the files whose ignored state it flips;
+ * the file itself where Git cannot list them.
+ */
+async function refineGitignore(base, head) {
+  try {
+    const [ignoredBefore, ignoredAfter] = await ignoredByEachSide(base, head);
+    return gitignoreChanges(ignoredBefore, ignoredAfter);
+  } catch (error) {
+    console.error(`${GITIGNORE}: counted as changed: ${error.message}`);
+    return { changedFiles: [GITIGNORE], deletedFiles: [] };
+  }
 }
 
 async function textAt(ref, file) {
@@ -472,10 +502,6 @@ async function refinedFiles({ status, file }, { base, head, target }) {
       after,
       (path) => filesBefore.has(path) || filesAfter.has(path)
     );
-  }
-  if (file === GITIGNORE) {
-    const [ignoredBefore, ignoredAfter] = await ignoredByEachSide(base, head);
-    return gitignoreChanges(ignoredBefore, ignoredAfter);
   }
   if (target === 'deploy' && file.endsWith('/package.json')) {
     const bumpOnly = isVersionBumpOnly(
