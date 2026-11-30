@@ -2,13 +2,13 @@ import {
   dismissSplash,
   hideSplash,
   LOGO_PAGE_CLASS,
-  LOGO_PAGE_GUARD_MS,
   LOGO_PAGE_HOLD_MS,
   showLogoPage,
   SPLASH_FADE_MS,
   SPLASH_HIDDEN_CLASS,
   SPLASH_ID,
 } from './splash';
+import { FILM_SKIP_GUARD_MS } from './films/skip-keys';
 
 describe('the loading screen', () => {
   let splash: HTMLElement;
@@ -109,7 +109,7 @@ describe('the loading screen', () => {
         const gone = logoPage();
         const behind = jest.fn();
         document.addEventListener('keydown', behind);
-        jest.advanceTimersByTime(LOGO_PAGE_GUARD_MS);
+        jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
 
         const event = press(key);
         await Promise.resolve();
@@ -124,7 +124,7 @@ describe('the loading screen', () => {
 
     it('keeps the release of the key that took it away from the menu', () => {
       logoPage();
-      jest.advanceTimersByTime(LOGO_PAGE_GUARD_MS);
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
       press(' ');
       const behind = jest.fn();
       document.addEventListener('keyup', behind);
@@ -140,7 +140,7 @@ describe('the loading screen', () => {
 
     it('lets the next release through once a key was pressed anew: the last one never came', () => {
       logoPage();
-      jest.advanceTimersByTime(LOGO_PAGE_GUARD_MS);
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
       press(' ');
 
       press('a');
@@ -150,7 +150,7 @@ describe('the loading screen', () => {
 
     it('goes at once on a tap', async () => {
       const gone = logoPage();
-      jest.advanceTimersByTime(LOGO_PAGE_GUARD_MS);
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
 
       splash.click();
       await Promise.resolve();
@@ -164,7 +164,7 @@ describe('the loading screen', () => {
       const behind = jest.fn();
       document.addEventListener('keydown', behind);
 
-      jest.advanceTimersByTime(LOGO_PAGE_GUARD_MS - 1);
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS - 1);
       splash.click();
       const event = press('Enter');
       await Promise.resolve();
@@ -177,14 +177,44 @@ describe('the loading screen', () => {
       document.removeEventListener('keydown', behind);
     });
 
-    it('lets other keys through', () => {
+    it('holds every other key back from the game, and stays', () => {
       logoPage();
-      jest.advanceTimersByTime(LOGO_PAGE_GUARD_MS);
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
 
-      const event = press('a');
+      const event = press('f');
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(shown()).toBe(true);
+    });
+
+    it('lets a shortcut through', () => {
+      logoPage();
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+      const event = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+
+      document.body.dispatchEvent(event);
 
       expect(event.defaultPrevented).toBe(false);
       expect(shown()).toBe(true);
+    });
+
+    it.each<[string, () => void]>([
+      ['removed: the app’s fallback, a page of its own', () => splash.remove()],
+      ['faded out: the game opening anew', () => dismissSplash(document)],
+    ])('lets go of the keys at once once it was %s', async (_, takeAway) => {
+      const gone = logoPage();
+
+      takeAway();
+      const event = press('Enter');
+      await Promise.resolve();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(gone()).toBe(true);
     });
 
     it('lets keys through once it has gone', () => {

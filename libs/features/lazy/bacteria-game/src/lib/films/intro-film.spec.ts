@@ -180,6 +180,20 @@ describe('IntroFilm', () => {
     expect(screen.showing()).toBeNull();
   });
 
+  it('goes straight on when the stage goes during the film', async () => {
+    stage();
+    const over = await open();
+    TestBed.tick();
+    await settle();
+
+    TestBed.resetTestingModule();
+    await settle();
+
+    expect(over()).toBe(true);
+    expect(splashShown()).toBe(false);
+    expect(splash.classList).not.toContain(LOGO_PAGE_CLASS);
+  });
+
   it('turns the loading screen into the logo page when the film is over before the stage rendered it', async () => {
     stage();
     const over = await open();

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   filmAbout,
   FILM_IDS,
+  INTRO_TITLE_FROM_MS,
   FILMS,
   filmSources,
   filmTitle,
@@ -44,6 +45,6 @@ describe('the film catalog', () => {
         id,
         FILMS[id].titleFromMs,
       ])
-    ).toEqual([['intro', 3_000]]);
+    ).toEqual([['intro', INTRO_TITLE_FROM_MS]]);
   });
 });

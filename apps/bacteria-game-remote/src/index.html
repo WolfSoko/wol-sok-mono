@@ -123,9 +123,17 @@
       <p class="note">Growing the colonies…</p>
     </div>
     <script>
+      // Only a loading screen the game never took over: once it hid it for
+      // the intro (done) or shows the logo page, the game takes it away.
       setTimeout(function () {
         var splash = document.getElementById("bacteria-game-splash");
-        if (splash) splash.remove();
+        if (
+          splash &&
+          !splash.classList.contains("done") &&
+          !splash.classList.contains("logo-page")
+        ) {
+          splash.remove();
+        }
       }, 20000);
     </script>
   </body>

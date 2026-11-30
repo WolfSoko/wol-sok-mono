@@ -65,10 +65,15 @@ the film to the menu.
 5. **How the logo page leaves:** it holds for 1.5 s
    (`LOGO_PAGE_HOLD_MS`), then fades out (400 ms, as today) into the menu
    and is removed. A tap, or Escape, Enter or Space, takes it away at once,
-   like the film's skip; for its first 400 ms (`FILM_SKIP_GUARD_MS`) taps
-   and keys do nothing, so the second tap of the double tap that skipped
-   the film does not skip the logo page too. While it shows, those keys go
-   to nothing else: the menu behind it must not be pressed unseen.
+   like the film's skip (the same keys, `films/skip-keys.ts`); for its first
+   400 ms (`FILM_SKIP_GUARD_MS`) taps and keys do nothing, so the second tap
+   of the double tap that skipped the film does not skip the logo page too.
+   While it shows, no key pressed alone reaches the game (shortcuts with
+   Control, Meta or Alt do): the menu behind it must not be pressed unseen.
+   Removed or hidden by something else meanwhile (the 20 s fallback, the
+   legal pages, the game opening anew), it lets go of the keys at once; the
+   fallback in `index.html` leaves a loading screen the game has taken over
+   (`done` or `logo-page`) alone.
 6. **Which endings lead to it:** `watched`, `skipped` and `failed` show the
    logo page; `closed` (the game took the film away itself: a match that
    started, the stage going) goes straight on, since what took the screen
@@ -81,8 +86,12 @@ the film to the menu.
    `IntroFilm.opening()` takes over the whole handover (hide the loading
    screen once the film covers the menu, the logo page after it) and
    resolves once the menu shows; the stage only calls it. Where the
-   element is gone (the 20 s fallback, an app without it), nothing shows
-   and the menu follows at once.
+   element is gone (an app without it, a page that removed it), nothing
+   shows and the menu follows at once.
+8. **Over a stage in native fullscreen:** on a touch device the stage may
+   be in the browser's fullscreen (the top layer), where nothing outside it
+   is seen. The logo page then moves into that element before it fades in
+   (found while testing on a portrait touch viewport).
 
 ## Acceptance
 

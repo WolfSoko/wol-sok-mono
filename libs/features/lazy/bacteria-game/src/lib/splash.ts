@@ -1,3 +1,4 @@
+import { FILM_SKIP_GUARD_MS, hasModifier, isSkipKey } from './films/skip-keys';
 import { fullscreenElementOf } from './fullscreen';
 
 /** The id of the loading screen an app may put into its index.html. */
@@ -8,7 +9,8 @@ export const SPLASH_HIDDEN_CLASS = 'done';
 
 /**
  * The class that makes the loading screen the logo page: its loading bar
- * and note hidden, since nothing loads any more.
+ * and note hidden, since nothing loads any more. The app's fallback timer
+ * leaves a loading screen the game has taken over alone.
  */
 export const LOGO_PAGE_CLASS = 'logo-page';
 
@@ -17,16 +19,6 @@ export const SPLASH_FADE_MS = 400;
 
 /** How long the logo page stays once it has faded in, in ms. */
 export const LOGO_PAGE_HOLD_MS = 1_500;
-
-/**
- * A tap or key this soon after the logo page came does not take it away:
- * it was on its way for the film the logo page follows - the second tap of
- * a double tap.
- */
-export const LOGO_PAGE_GUARD_MS = 400;
-
-/** The keys that take the logo page away, as they skip a film. */
-const LEAVE_KEYS: ReadonlySet<string> = new Set(['Escape', 'Enter', ' ']);
 
 /**
  * Fades out the loading screen the app showed while the game downloaded,
@@ -51,90 +43,126 @@ export function hideSplash(doc: Document): void {
 
 /**
  * Brings the loading screen back as the logo page (round logo and title,
- * no loading bar), over the stage the browser shows fullscreen too, holds it for {@link LOGO_PAGE_HOLD_MS}, then fades it
- * out and takes it away. A tap, or Escape, Enter or Space, takes it away
- * at once, after {@link LOGO_PAGE_GUARD_MS}; those keys reach nothing else
- * while it shows - the menu behind it must not be pressed unseen - and
- * neither does the release of the key that took it away. Resolves as it
- * starts to fade out, and at once where the page has no loading screen.
+ * no loading bar) and resolves once it starts to fade out into the menu:
+ * after {@link LOGO_PAGE_HOLD_MS}, or at once on a tap or Escape, Enter or
+ * Space ({@link LogoPage}). Resolves at once where the page has no loading
+ * screen.
  */
 export function showLogoPage(doc: Document): Promise<void> {
   const splash = doc.getElementById(SPLASH_ID);
   if (splash == null) {
     return Promise.resolve();
   }
-  overStage(doc, splash);
-  splash.classList.add(LOGO_PAGE_CLASS);
-  splash.classList.remove(SPLASH_HIDDEN_CLASS);
-  return new Promise((resolve) => {
-    let guarded = true;
-    const guard = setTimeout(() => (guarded = false), LOGO_PAGE_GUARD_MS);
-    const hold = setTimeout(leave, SPLASH_FADE_MS + LOGO_PAGE_HOLD_MS);
-
-    function leave(): void {
-      clearTimeout(guard);
-      clearTimeout(hold);
-      doc.removeEventListener('keydown', onKeyDown, true);
-      doc.removeEventListener('keyup', onKeyUp, true);
-      splash?.removeEventListener('click', onTap);
-      dismissSplash(doc);
-      resolve();
-    }
-
-    function onKeyDown(event: KeyboardEvent): void {
-      if (!isLeaveKey(event)) {
-        return;
-      }
-      swallow(event);
-      if (!guarded && !event.repeat) {
-        keepRelease(doc, event.key);
-        leave();
-      }
-    }
-
-    function onKeyUp(event: KeyboardEvent): void {
-      if (isLeaveKey(event)) {
-        swallow(event);
-      }
-    }
-
-    function onTap(event: Event): void {
-      // Over the stage the tap is the logo page's, not the stage's.
-      event.stopPropagation();
-      if (!guarded) {
-        leave();
-      }
-    }
-
-    // Capturing on the document, ahead of the game's own key listeners.
-    doc.addEventListener('keydown', onKeyDown, true);
-    doc.addEventListener('keyup', onKeyUp, true);
-    splash.addEventListener('click', onTap);
-  });
+  return new Promise((resolve) => new LogoPage(doc, splash, resolve).show());
 }
 
 /**
- * Moves the loading screen into the element the browser shows on the
- * screen, where there is one - the stage on a touch device: nothing
- * outside it is seen above it. Its styles go by its id, so they follow it.
- * It is laid out there before it fades in, or it would not fade.
+ * The loading screen shown again as the logo page, until it leaves.
+ *
+ * - It shows over the stage the browser shows fullscreen too: nothing
+ *   outside that element is seen above it.
+ * - A tap, or Escape, Enter or Space, takes it away at once, but not in
+ *   its first {@link FILM_SKIP_GUARD_MS}: the second tap of the double tap
+ *   that skipped the film was not meant for it.
+ * - While it shows, no key pressed alone reaches the game - the menu
+ *   behind it must not be pressed unseen - and neither does the release of
+ *   the key that took it away, which would press the control in focus.
+ * - Taken away by others meanwhile (the app's fallback, a page of its own,
+ *   the game opening anew), it lets go of the keys at once.
  */
-function overStage(doc: Document, splash: HTMLElement): void {
-  const host = fullscreenElementOf(doc);
-  if (host == null || splash.parentElement === host) {
-    return;
-  }
-  host.append(splash);
-  splash.getBoundingClientRect();
-}
+class LogoPage {
+  private guarded = true;
+  private readonly timers: ReturnType<typeof setTimeout>[] = [];
+  private readonly onKeyDown = (event: KeyboardEvent): void =>
+    this.keyDown(event);
+  private readonly onKeyUp = (event: KeyboardEvent): void => this.keyUp(event);
+  private readonly onTap = (event: Event): void => this.tap(event);
 
-function isLeaveKey(event: KeyboardEvent): boolean {
-  return (
-    LEAVE_KEYS.has(event.key) &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey
-  );
+  public constructor(
+    private readonly doc: Document,
+    private readonly splash: HTMLElement,
+    private readonly left: () => void
+  ) {}
+
+  public show(): void {
+    this.overStage();
+    this.splash.classList.add(LOGO_PAGE_CLASS);
+    this.splash.classList.remove(SPLASH_HIDDEN_CLASS);
+    this.timers.push(
+      setTimeout(() => (this.guarded = false), FILM_SKIP_GUARD_MS),
+      setTimeout(() => this.leave(), SPLASH_FADE_MS + LOGO_PAGE_HOLD_MS)
+    );
+    // Capturing on the document, ahead of the game's own key listeners.
+    this.doc.addEventListener('keydown', this.onKeyDown, true);
+    this.doc.addEventListener('keyup', this.onKeyUp, true);
+    this.splash.addEventListener('click', this.onTap);
+  }
+
+  private keyDown(event: KeyboardEvent): void {
+    if (this.letsKeyThrough(event)) {
+      return;
+    }
+    swallow(event);
+    if (isSkipKey(event) && !this.guarded && !event.repeat) {
+      keepRelease(this.doc, event.key);
+      this.leave();
+    }
+  }
+
+  private keyUp(event: KeyboardEvent): void {
+    if (!this.letsKeyThrough(event)) {
+      swallow(event);
+    }
+  }
+
+  /** A shortcut, or any key once others took the page away. */
+  private letsKeyThrough(event: KeyboardEvent): boolean {
+    if (this.takenAway()) {
+      this.leave();
+      return true;
+    }
+    return hasModifier(event);
+  }
+
+  private tap(event: Event): void {
+    // Over the stage the tap is the logo page's, not the stage's.
+    event.stopPropagation();
+    if (!this.guarded) {
+      this.leave();
+    }
+  }
+
+  /** True once something else took the loading screen away or hid it. */
+  private takenAway(): boolean {
+    return (
+      !this.splash.isConnected ||
+      this.splash.classList.contains(SPLASH_HIDDEN_CLASS)
+    );
+  }
+
+  private leave(): void {
+    this.timers.forEach((timer) => clearTimeout(timer));
+    this.doc.removeEventListener('keydown', this.onKeyDown, true);
+    this.doc.removeEventListener('keyup', this.onKeyUp, true);
+    this.splash.removeEventListener('click', this.onTap);
+    dismissSplash(this.doc);
+    this.left();
+  }
+
+  /**
+   * Moves the loading screen into the element the browser shows on the
+   * screen, where there is one - the stage on a touch device. Its styles
+   * go by its id, so they follow it. It is laid out there before it fades
+   * in, or it would not fade.
+   */
+  private overStage(): void {
+    const host = fullscreenElementOf(this.doc);
+    if (host == null || this.splash.parentElement === host) {
+      return;
+    }
+    host.append(this.splash);
+    this.splash.getBoundingClientRect();
+  }
 }
 
 function swallow(event: Event): void {

@@ -728,10 +728,13 @@ play each other.
   fades out (`hideSplash`, kept in the page) once the player is rendered
   over the menu, over the film's poster, its first frame, and after a
   `watched`, `skipped` or `failed` film it comes back as the logo page
-  (`showLogoPage`: class `logo-page`, no loading bar, held
-  `LOGO_PAGE_HOLD_MS`, a tap or Escape, Enter, Space after
-  `LOGO_PAGE_GUARD_MS` ends it, and those keys reach nothing else while it
-  shows) before the menu; after a `closed` one it goes at once. The intro
+  (`showLogoPage`: class `logo-page`, no loading bar, moved into the
+  fullscreen element where the stage is in native fullscreen, held
+  `LOGO_PAGE_HOLD_MS`; a tap or the film's skip keys (`films/skip-keys.ts`)
+  after `FILM_SKIP_GUARD_MS` end it, no key pressed alone reaches the game
+  while it shows, and it lets go once something else removed or hid the
+  splash; `index.html`'s fallback spares a splash with `done` or
+  `logo-page`) before the menu; after a `closed` one it goes at once. The intro
   played from "How to play" goes straight to `FilmScreen` and ends where
   the player was), `TutorialFilm` (once per device, `tutorialFilmSeen`;
   `beforeMatch({ kind, mission })` holds the whole rule, which

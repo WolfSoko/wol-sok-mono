@@ -263,13 +263,13 @@ export class FilmPlayerComponent {
     if (film === null || video === null) {
       const left = this.playing;
       this.playing = null;
+      // The next film comes up without its title, even for the moment
+      // before this hears of it.
+      this.titleShown.set(false);
       this.forgetPause();
       // Its sound must not play on while the picture fades.
       left?.video.pause();
       return;
-    }
-    if (this.playing?.film !== film) {
-      this.titleShown.set(false);
     }
     this.playing = { film, video };
     this.soundRefused.set(false);

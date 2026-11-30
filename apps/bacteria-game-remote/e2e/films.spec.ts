@@ -28,6 +28,13 @@ const FILM_OVER_MS = 30_000;
  */
 const AFTER_MOMENT_MS = 500;
 
+/**
+ * How long a tap on the logo page may take to take it away, its guard
+ * included: shorter than the 1.9 s it stays by itself (0.4 s fade-in and
+ * 1.5 s hold), so only the tap can pass in time.
+ */
+const LOGO_PAGE_TAP_MS = 1_500;
+
 const INTRO_FILE = '**/videos/title-dish.mp4';
 const TUTORIAL_FILE = '**/videos/feeding.mp4';
 const PHAGE_FILE = '**/videos/phage-strike.mp4';
@@ -105,7 +112,7 @@ test.describe('the intro', () => {
     await expect(async () => {
       await po.logoPage.click({ timeout: 500 });
       await expect(po.splash).toHaveCount(0, { timeout: 500 });
-    }).toPass({ timeout: 1_500 });
+    }).toPass({ timeout: LOGO_PAGE_TAP_MS });
 
     await expect(po.playCta).toBeVisible();
   });

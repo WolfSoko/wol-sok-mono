@@ -6,6 +6,7 @@ import {
 } from '../../testing/media-stubs';
 import { I18nService } from '../i18n/i18n.service';
 import { GameSettingsService } from '../settings.service';
+import { INTRO_TITLE_FROM_MS } from './film-catalog';
 import {
   FILM_LEAVE_MS,
   FILM_PAUSE_GRACE_MS,
@@ -121,11 +122,14 @@ describe('FilmPlayerComponent', () => {
       return host.querySelector<HTMLElement>('.film-title');
     }
 
+    /** The title's moment on the picture's clock, in s. */
+    const TITLE_AT_S = INTRO_TITLE_FROM_MS / 1_000;
+
     it('is laid out with the picture but hidden until the dish has settled', async () => {
       const video = await show('intro');
 
       expect(title()?.classList).not.toContain('shown');
-      await playedTo(video, 2.9);
+      await playedTo(video, TITLE_AT_S - 0.1);
 
       expect(title()?.classList).not.toContain('shown');
     });
@@ -133,9 +137,9 @@ describe('FilmPlayerComponent', () => {
     it('shows once the picture’s own clock reaches its moment, and stays', async () => {
       const video = await show('intro');
 
-      await playedTo(video, 3);
+      await playedTo(video, TITLE_AT_S);
       expect(title()?.classList).toContain('shown');
-      await playedTo(video, 4.5);
+      await playedTo(video, TITLE_AT_S + 1.5);
 
       expect(title()?.classList).toContain('shown');
     });
@@ -149,10 +153,18 @@ describe('FilmPlayerComponent', () => {
       expect(title()?.getAttribute('aria-hidden')).toBe('true');
     });
 
-    it('starts hidden again for the next film', async () => {
-      await playedTo(await show('intro'), 4);
+    it('starts hidden again for the next film, from its first frame on', async () => {
+      await playedTo(await show('intro'), TITLE_AT_S + 1);
       screen.close();
       await fixture.whenStable();
+
+      // Gone with the film: the intro played again from "How to play"
+      // must not bring its title up shown, to fade out once a focus or
+      // layout read has styled it.
+      const player = fixture.componentInstance as unknown as {
+        titleShown: () => boolean;
+      };
+      expect(player.titleShown()).toBe(false);
 
       await show('intro');
 
@@ -162,7 +174,7 @@ describe('FilmPlayerComponent', () => {
     it('is over no other film', async () => {
       const video = await show('tutorial');
 
-      await playedTo(video, 4);
+      await playedTo(video, TITLE_AT_S + 1);
 
       expect(title()).toBeNull();
     });

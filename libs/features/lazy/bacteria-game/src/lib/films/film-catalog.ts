@@ -1,6 +1,13 @@
 import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
 import type { TranslationKey } from '../i18n/game-texts';
 
+/**
+ * When the game's name shows over the intro, in ms of the film's clock:
+ * from 3 s on its dish has settled in the left third and the right half is
+ * dark (frames 97 to 120 hold still).
+ */
+export const INTRO_TITLE_FROM_MS = 3_000;
+
 /** One rendered film of the game. */
 export interface Film {
   /** Its file under {@link FILMS_PATH}, without the ending. */
@@ -25,11 +32,14 @@ export interface Film {
 export const FILMS = {
   /**
    * The logo film: the camera rises over a petri dish until it looks like
-   * the app's icon. It opens the game on its own site. From 3 s on the
-   * dish sits in the left third and the right half is dark: the game's
-   * name shows there.
+   * the app's icon. It opens the game on its own site, its name on the
+   * right of the picture once the dish has settled.
    */
-  intro: { file: 'title-dish', captioned: false, titleFromMs: 3_000 },
+  intro: {
+    file: 'title-dish',
+    captioned: false,
+    titleFromMs: INTRO_TITLE_FROM_MS,
+  },
   /**
    * "Move and eat": a colony follows its crosshair from pellet to pellet
    * and grows. The film of the training's first two missions, and of a
