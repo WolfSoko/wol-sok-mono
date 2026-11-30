@@ -205,7 +205,11 @@ describe('control bindings', () => {
     it('refuses what is no input', () => {
       for (const input of ['', 'Unidentified']) {
         expect(
-          rebind(DEFAULT_CONTROL_BINDINGS, { seat: 'left', action: 'up' }, input)
+          rebind(
+            DEFAULT_CONTROL_BINDINGS,
+            { seat: 'left', action: 'up' },
+            input
+          )
         ).toEqual({ ok: false, reason: 'invalid' });
       }
     });

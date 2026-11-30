@@ -59,12 +59,10 @@
     @for (seat of seatKeys(); track seat.seat) {
       <p class="seat-keys">
         {{ "help.keyboard.steers" | t: { name: seat.name } }}
-        <kbd>{{ seat.steer }}</kbd
-        >{{ "help.keyboard.boosts" | t }}
+        <kbd>{{ seat.steer }}</kbd>{{ "help.keyboard.boosts" | t }}
         <kbd>{{ seat.boost }}</kbd>
         {{ "help.keyboard.fires" | t }}
-        <kbd>{{ seat.weapon }}</kbd
-        >.
+        <kbd>{{ seat.weapon }}</kbd>.
       </p>
     }
     <p>
