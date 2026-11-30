@@ -313,7 +313,6 @@ describe('GameStateService', () => {
 
       service.boost(0);
       service.togglePause();
-      service.addKeyPress('p');
 
       expect(boost).not.toHaveBeenCalled();
       expect(store.snapshot().currentState).toBe(GameState.COUNTDOWN);
@@ -387,7 +386,7 @@ describe('GameStateService', () => {
       service.startMatch({ width: WIDTH, height: HEIGHT });
       const players = TestBed.inject(PlayerService);
 
-      store.update({ keysPressed: ['d'] });
+      store.update({ keysPressed: ['KeyD'] });
       service.advance(WIDTH, HEIGHT, 3);
       store.update({ keysPressed: [] });
       players.setDragTarget(0, 40, 20);
@@ -1174,7 +1173,9 @@ describe('GameStateService online', () => {
       const other = guest as unknown as Guest;
 
       for (let frame = 0; frame < 400; frame++) {
-        store.update({ keysPressed: frame < 150 ? ['d', 's'] : ['a'] });
+        store.update({
+          keysPressed: frame < 150 ? ['KeyD', 'KeyS'] : ['KeyA'],
+        });
         service.advance(320, 180, 1);
         if (other.lockstep.ready(other.engine.tickCount)) {
           other.lockstep.putLocal(
@@ -1280,7 +1281,7 @@ describe('GameStateService local recordings', () => {
     service.setArenaSize(width, height);
     service.startMatch({ width, height });
     for (let frame = 0; frame < 120; frame++) {
-      store.update({ keysPressed: frame < 60 ? ['d'] : ['w'] });
+      store.update({ keysPressed: frame < 60 ? ['KeyD'] : ['KeyW'] });
       if (frame === 119) {
         jest
           .spyOn(players, 'outcome')
@@ -1503,8 +1504,6 @@ describe('GameStateService ranked matches', () => {
     service.startMatch({ width, height });
 
     service.togglePause();
-    expect(store.snapshot().currentState).toBe(GameState.RUNNING);
-    service.addKeyPress('p');
     expect(store.snapshot().currentState).toBe(GameState.RUNNING);
   });
 

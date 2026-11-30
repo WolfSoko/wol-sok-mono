@@ -1,3 +1,5 @@
+import { rebind } from '../controls/control-bindings';
+import { ControlBindings } from '../controls/control-bindings.service';
 import { TestBed } from '@angular/core/testing';
 import {
   provideRecordingAnalytics,
@@ -439,6 +441,23 @@ describe('PlayerService', () => {
       expect(playerStore.entityMap()[1]?.x).toBeGreaterThan(second);
     });
 
+    it('steers a seat with the key it was rebound to, not the old one', () => {
+      const bindings = TestBed.inject(ControlBindings);
+      const result = rebind(
+        bindings.table(),
+        { seat: 'right', action: 'right' },
+        'KeyL'
+      );
+      bindings.set(result.ok ? result.table : bindings.table());
+      const second = playerStore.entityMap()[1]?.x ?? 0;
+
+      hold(['ArrowRight'], 0.1);
+      expect(playerStore.entityMap()[1]?.x).toBe(second);
+
+      hold(['KeyL'], 0.1);
+      expect(playerStore.entityMap()[1]?.x).toBeGreaterThan(second);
+    });
+
     it('leaves both crosshairs where they are without a bot', () => {
       const before = playerStore
         .entities()
@@ -454,7 +473,7 @@ describe('PlayerService', () => {
     it('moves a diagonal no faster than a straight line', () => {
       const start = playerStore.entityMap()[0] as { x: number; y: number };
 
-      hold(['d', 's'], 0.1);
+      hold(['KeyD', 'KeyS'], 0.1);
 
       const after = playerStore.entityMap()[0] as { x: number; y: number };
       const travelled = Math.hypot(after.x - start.x, after.y - start.y);
@@ -580,7 +599,7 @@ describe('PlayerService', () => {
       service.init(spawns(false), { map: getMap('open-field') });
       const start = playerStore.entityMap()[0]?.x ?? 0;
 
-      hold(['d'], TICK_SEC);
+      hold(['KeyD'], TICK_SEC);
 
       const player = playerStore.entities()[0];
       const step = player.x - start;
@@ -594,7 +613,7 @@ describe('PlayerService', () => {
     it('keeps a crosshair drawn ahead inside the arena', () => {
       service.init(spawns(false), { map: getMap('open-field') });
 
-      hold(['d'], 2);
+      hold(['KeyD'], 2);
 
       const player = playerStore.entities()[0];
       expect(player.x).toBe(WIDTH);

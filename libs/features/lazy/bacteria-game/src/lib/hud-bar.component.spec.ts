@@ -17,7 +17,6 @@ function colony(overrides: Partial<ColonyStats>): ColonyStats {
     boostReady: true,
     boostCooldown: 0,
     boostCharge: 1,
-    boostKey: 'Space',
     held: 0,
     pellets: 0,
     weapon: null,

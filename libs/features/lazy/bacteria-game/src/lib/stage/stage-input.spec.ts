@@ -7,6 +7,12 @@ import {
   stubTouch,
 } from '../../testing/fullscreen-stubs';
 import { StageBusy } from '../busy/stage-busy';
+import {
+  type ControlAction,
+  rebind,
+  type Seat,
+} from '../controls/control-bindings';
+import { ControlBindings } from '../controls/control-bindings.service';
 import { FILM_SKIP_GUARD_MS, FilmScreen } from '../films/film-screen';
 import { GameStateService } from '../state/game-state.service';
 import { GameState, GameStateStore } from '../state/game.states';
@@ -210,6 +216,146 @@ describe('StageInput', () => {
       input.keyDown(keyEvent(' ', button));
 
       expect(boostOf(0)).toBeGreaterThan(0);
+    });
+  });
+
+  describe('the bindings', () => {
+    function boostOf(playerId: number): number {
+      return (
+        TestBed.inject(PlayerStore).entityMap()[playerId]?.boostActiveSec ?? 0
+      );
+    }
+
+    function bind(seat: Seat, action: ControlAction, input: string): void {
+      const bindings = TestBed.inject(ControlBindings);
+      const result = rebind(bindings.table(), { seat, action }, input);
+      if (!result.ok) {
+        throw new Error(`cannot bind ${input}: ${result.reason}`);
+      }
+      bindings.set(result.table);
+    }
+
+    function mouse(
+      button: number,
+      fields: Partial<PointerEvent> = {}
+    ): PointerEvent {
+      return {
+        pointerType: 'mouse',
+        pointerId: 1,
+        button,
+        buttons: 0,
+        clientX: 10,
+        clientY: 10,
+        target: { setPointerCapture: jest.fn() },
+        preventDefault: jest.fn(),
+        ...fields,
+      } as unknown as PointerEvent;
+    }
+
+    it('fires the boost from the key it was rebound to, no longer from the old one', () => {
+      create();
+      startMatch('two-players');
+      bind('left', 'boost', 'KeyQ');
+
+      input.keyDown(keyEvent(' ', document.body));
+      expect(boostOf(0)).toBe(0);
+
+      input.keyDown(keyEvent('q', document.body));
+      expect(boostOf(0)).toBeGreaterThan(0);
+    });
+
+    it('holds a key by its place on the keyboard, whatever Shift makes of it', () => {
+      create();
+      startMatch('two-players');
+
+      input.keyDown(keyEvent('W', document.body));
+      expect(store.snapshot().keysPressed).toEqual(['KeyW']);
+
+      input.keyUp(keyEvent('w', document.body));
+      expect(store.snapshot().keysPressed).toEqual([]);
+    });
+
+    it('pauses a running match with P, which steers nothing', () => {
+      create();
+      startMatch('two-players');
+      store.update({ currentState: GameState.RUNNING });
+
+      input.keyDown(keyEvent('p', document.body));
+
+      expect(store.snapshot().currentState).toBe(GameState.PAUSED);
+      expect(store.snapshot().keysPressed).toEqual([]);
+    });
+
+    it('fires a boost bound to the right mouse button, without dragging', () => {
+      create();
+      startMatch('two-players');
+      bind('right', 'boost', 'Mouse2');
+      const drag = jest.spyOn(TestBed.inject(PlayerService), 'setDragTarget');
+      const event = mouse(2, { buttons: 2 });
+
+      input.pointerDown(event);
+
+      expect(boostOf(1)).toBeGreaterThan(0);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(drag).not.toHaveBeenCalled();
+    });
+
+    it('fires a bound button pressed while the left one drags', () => {
+      create();
+      startMatch('two-players');
+      bind('left', 'boost', 'Mouse1');
+
+      input.pointerMove(mouse(1, { buttons: 5 }));
+
+      expect(boostOf(0)).toBeGreaterThan(0);
+    });
+
+    it('takes nothing from an unbound mouse button', () => {
+      create();
+      startMatch('two-players');
+      const event = mouse(1, { buttons: 4 });
+
+      input.pointerDown(event);
+
+      expect(boostOf(0)).toBe(0);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('leaves the mouse buttons to the page while no match is on', () => {
+      create();
+      bind('left', 'boost', 'Mouse2');
+      const event = mouse(2, { buttons: 2 });
+
+      input.pointerDown(event);
+
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('keeps the context menu off the arena only while the right button is bound', () => {
+      create();
+      startMatch('two-players');
+      const unbound = mouse(2);
+      input.contextMenu(unbound);
+      expect(unbound.preventDefault).not.toHaveBeenCalled();
+
+      bind('right', 'weapon', 'Mouse2');
+      const bound = mouse(2);
+      input.contextMenu(bound);
+      expect(bound.preventDefault).toHaveBeenCalled();
+    });
+
+    it('keeps a bound back button from leaving the page', () => {
+      create();
+      startMatch('two-players');
+      bind('left', 'weapon', 'Mouse3');
+      const back = mouse(3);
+      const forward = mouse(4);
+
+      input.mouseUp(back);
+      input.mouseUp(forward);
+
+      expect(back.preventDefault).toHaveBeenCalled();
+      expect(forward.preventDefault).not.toHaveBeenCalled();
     });
   });
 
