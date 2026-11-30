@@ -8,10 +8,9 @@
 // `tsconfig.base.json` and `nx.json` to the projects they touch, which a file
 // list cannot, so a change to one of them keeps its verdict. A root
 // `.gitignore` change counts as the files it flips (`gitignoreChanges`,
-// #3321). A deleted file
-// counts for the project it lay in, its dependents and the candidates
-// reading files of that project (#3054);
-// one outside every project keeps Nx's verdict. The filter only drops a
+// #3321). A deleted file counts for the project it lay in, its dependents and
+// the candidates reading files of that project (#3054); one outside every
+// project keeps Nx's verdict. The filter only drops a
 // candidate whose task reads none of the changed files, and keeps every
 // candidate where it cannot judge.
 //

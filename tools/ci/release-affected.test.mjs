@@ -511,6 +511,15 @@ function atCommit(commit, run) {
       runScriptIn(worktree, `--base=${commit}~1`, `--head=${commit}`, ...args)
     );
   } finally {
+    removeWorktree(worktree);
+  }
+}
+
+/** Removes a test worktree; prunes Git's record of it where that fails. */
+function removeWorktree(worktree) {
+  try {
+    git(['worktree', 'remove', '--force', worktree]);
+  } catch {
     rmSync(worktree, { recursive: true, force: true });
     git(['worktree', 'prune']);
   }
