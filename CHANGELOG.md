@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.201.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.200.0...v74.201.0) (2026-11-30)
+
+### Features
+
+* **feat-lazy-bacteria-game:** configurable controls, key and mouse bindings per seat ([#3326](https://github.com/WolfSoko/wol-sok-mono/issues/3326)) ([91d0511](https://github.com/WolfSoko/wol-sok-mono/commit/91d0511cac1729741bee554f2742cf5e1ff7750a)), closes [#3317](https://github.com/WolfSoko/wol-sok-mono/issues/3317)
+
 ## [74.200.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.199.0...v74.200.0) (2026-11-30)
 
 ### Features
