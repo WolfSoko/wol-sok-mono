@@ -79,6 +79,37 @@ test.describe('the intro', () => {
     await expect(po.startCta).toBeVisible();
   });
 
+  test('should hand over to the logo page, which gives way to the menu', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page, { films: 'all' });
+    await po.goto();
+
+    // Watched, skipped or - where the browser cannot play it - failed: the
+    // loading screen comes back as the logo page, without its loading bar.
+    await expect(po.logoPage).toBeVisible({ timeout: FILM_OVER_MS });
+    await expect(po.film).toHaveCount(0);
+    await expect(po.logoPage.locator('.title')).toHaveText('Bacteria Wars');
+    await expect(po.logoPage.locator('.bar')).toBeHidden();
+
+    await expect(po.splash).toHaveCount(0);
+    await expect(page.locator('#bacteria-game-splash')).toHaveCount(0);
+    await expect(po.playCta).toBeVisible();
+  });
+
+  test('should let a tap take the logo page away at once', async ({ page }) => {
+    const po = new BacteriaGamePo(page, { films: 'all' });
+    await po.goto();
+    await expect(po.logoPage).toBeVisible({ timeout: FILM_OVER_MS });
+
+    await expect(async () => {
+      await po.logoPage.click({ timeout: 500 });
+      await expect(po.splash).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 1_500 });
+
+    await expect(po.playCta).toBeVisible();
+  });
+
   test('should be skipped with a tap', async ({ page }) => {
     const po = new BacteriaGamePo(page, { films: 'all' });
     await po.goto();
