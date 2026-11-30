@@ -1,4 +1,4 @@
-import { inputLabel } from './input-label';
+import { inputLabel, inputText } from './input-label';
 
 describe('inputLabel', () => {
   it('shows a letter or digit key as a US layout prints it', () => {
@@ -42,5 +42,17 @@ describe('inputLabel', () => {
     expect(inputLabel('BracketLeft', new Map([['BracketLeft', 'ü']]))).toEqual({
       text: 'Ü',
     });
+  });
+});
+
+describe('inputText', () => {
+  const t = (key: string) => `<${key}>`;
+
+  it('translates a named input', () => {
+    expect(inputText('Space', undefined, t)).toBe('<controls.keys.Space>');
+  });
+
+  it('shows a key as printed', () => {
+    expect(inputText('KeyW', new Map([['KeyW', 'z']]), t)).toBe('Z');
   });
 });

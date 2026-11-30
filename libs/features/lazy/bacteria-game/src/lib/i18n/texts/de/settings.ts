@@ -48,6 +48,29 @@ export const settings: Translation<typeof en> = {
     vibrationNote:
       'Ein Summen für einen Boost, ein Rums für ein Tor, ein Tusch für eine Medaille.',
   },
+  controls: {
+    title: 'Steuerung',
+    note: 'Wähle eine Aktion und drücke dann ihre neue Taste. Boost und Waffe nehmen auch die mittlere, rechte, Zurück- oder Vor-Maustaste. Escape bricht ab.',
+    spare: 'Spielst du allein, gehört dir die Steuerung beider Spieler.',
+    actions: {
+      up: 'Hoch',
+      down: 'Runter',
+      left: 'Links',
+      right: 'Rechts',
+      boost: 'Boost',
+      weapon: 'Waffe',
+    },
+    change: '{action} für {seat}: {input}. Ändern',
+    listening: 'Taste drücken …',
+    bound: '{input}: {action} für {seat}.',
+    swapped:
+      '{input}: {action} für {seat}. {otherAction} für {otherSeat} hat jetzt {oldInput}.',
+    reserved: '{input} bleibt bei Pause, Vollbild und den Menüs.',
+    mouseSteering: 'Maustasten boosten und feuern, steuern können sie nicht.',
+    invalid: 'Diese Taste lässt sich nicht belegen.',
+    reset: 'Auf Standard zurücksetzen',
+    resetDone: 'Die Steuerung ist wieder auf Standard.',
+  },
   screen: {
     title: 'Bildschirm',
     showFps: 'Bildrate anzeigen',

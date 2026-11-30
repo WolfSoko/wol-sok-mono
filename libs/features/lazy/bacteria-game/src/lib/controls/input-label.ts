@@ -89,3 +89,13 @@ function fallbackText(code: ControlInput): string {
   }
   return code;
 }
+
+/** An input's label as text, translated by `t` where it is a word. */
+export function inputText(
+  input: ControlInput,
+  layout: KeyboardLayout | undefined,
+  t: (key: TranslationKey) => string
+): string {
+  const label = inputLabel(input, layout);
+  return 'key' in label ? t(label.key) : label.text;
+}

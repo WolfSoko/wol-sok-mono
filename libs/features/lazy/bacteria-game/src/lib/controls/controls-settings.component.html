@@ -1,0 +1,45 @@
+<p class="controls-note">{{ "settings.controls.note" | t }}</p>
+@for (seat of seats(); track seat.seat) {
+  <div class="seat" role="group" [attr.aria-label]="seat.name | t">
+    <h4 class="seat-name">{{ seat.name | t }}</h4>
+    <ul class="bindings">
+      @for (binding of seat.actions; track binding.action) {
+        <li class="binding">
+          <span class="action">{{ binding.name | t }}</span>
+          <button
+            mat-stroked-button
+            type="button"
+            class="input"
+            [class.listening]="isListening(seat.seat, binding.action)"
+            [attr.data-binding]="seat.seat + '-' + binding.action"
+            [attr.aria-pressed]="isListening(seat.seat, binding.action)"
+            [attr.aria-label]="changeLabel(seat.seat, binding.action)"
+            (click)="toggle(seat.seat, binding.action)"
+            (keydown)="keyDown($event)"
+            (pointerdown)="pointerDown($event)"
+            (mouseup)="keepMouse($event)"
+            (contextmenu)="keepMouse($event)"
+            (blur)="cancel()"
+          >
+            @if (isListening(seat.seat, binding.action)) {
+              {{ "settings.controls.listening" | t }}
+            } @else {
+              <kbd>{{ binding.input }}</kbd>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+}
+<p class="controls-note">{{ "settings.controls.spare" | t }}</p>
+<p class="controls-status" role="status" aria-live="polite">{{ note() }}</p>
+<button
+  mat-stroked-button
+  type="button"
+  class="reset"
+  [disabled]="isDefault()"
+  (click)="reset()"
+>
+  {{ "settings.controls.reset" | t }}
+</button>

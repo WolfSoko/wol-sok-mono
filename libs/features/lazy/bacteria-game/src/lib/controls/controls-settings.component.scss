@@ -1,0 +1,49 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.controls-note,
+.controls-status {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.controls-status:empty {
+  display: none;
+}
+
+.seat-name {
+  margin: 0 0 0.3rem;
+  font-size: 0.9rem;
+  color: var(--bw-muted);
+}
+
+.bindings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.4rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.binding {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.input {
+  min-width: 4.5rem;
+}
+
+.input.listening {
+  border-color: currentcolor;
+}
+
+.reset {
+  align-self: flex-start;
+}
