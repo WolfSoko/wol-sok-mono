@@ -87,6 +87,23 @@ export const DEFAULT_LOADING_WAVE_OPTIONS: ResolvedLoadingWaveOptions = {
   shader: rippleShader,
 };
 
+/** the spinner's ripple: from the middle, a little quicker than the sweep */
+const SPINNER_OPTIONS: Partial<LoadingWaveOptions> = {
+  origin: 'center',
+  sweepMs: 1200,
+};
+
+/**
+ * The options of a round spinner in the wave's style
+ * (`<ws-loading-wave-spinner>`), `overrides` laid over its ripple; unset
+ * values keep the ripple's.
+ */
+export function loadingWaveSpinnerOptions(
+  overrides: Partial<LoadingWaveOptions> = {}
+): Partial<LoadingWaveOptions> {
+  return { ...SPINNER_OPTIONS, ...withoutUnset(overrides) };
+}
+
 /**
  * Merges `overrides` into `defaults`, ignoring `undefined` values,
  * replacing sizes, durations and an `autoscale` factor that are no positive

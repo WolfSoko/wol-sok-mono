@@ -1,5 +1,6 @@
 import {
   DEFAULT_LOADING_WAVE_OPTIONS,
+  loadingWaveSpinnerOptions,
   resolveLoadingWaveOptions,
 } from './loading-wave-options';
 
@@ -102,5 +103,26 @@ describe('loading wave options', () => {
     expect(resolveLoadingWaveOptions(withoutRoundness).frontRoundness).toBe(
       0.5
     );
+  });
+});
+
+describe('loadingWaveSpinnerOptions', () => {
+  it('ripples from the middle, a little quicker than the sweep', () => {
+    expect(loadingWaveSpinnerOptions()).toEqual({
+      origin: 'center',
+      sweepMs: 1200,
+    });
+  });
+
+  it('lays the given options over the ripple', () => {
+    expect(
+      loadingWaveSpinnerOptions({ origin: 'rotate', color: 'red' })
+    ).toEqual({ origin: 'rotate', sweepMs: 1200, color: 'red' });
+  });
+
+  it("keeps the ripple's values where an option is undefined", () => {
+    expect(
+      loadingWaveSpinnerOptions({ origin: undefined, sweepMs: undefined })
+    ).toEqual({ origin: 'center', sweepMs: 1200 });
   });
 });
