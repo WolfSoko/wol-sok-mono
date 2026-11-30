@@ -160,7 +160,11 @@ describe('FilmPlayerComponent', () => {
 
       // Gone with the film: the intro played again from "How to play"
       // must not bring its title up shown, to fade out once a focus or
-      // layout read has styled it.
+      // layout read has styled it. Read off the component: jsdom styles
+      // nothing, and the class is right again within the same render, so
+      // the DOM below cannot tell the moment between.
+      // The film's leave fade (250 ms) ends before the title's (600 ms)
+      // would show, so it is not checked.
       const player = fixture.componentInstance as unknown as {
         titleShown: () => boolean;
       };

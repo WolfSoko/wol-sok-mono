@@ -180,11 +180,24 @@ describe('the loading screen', () => {
     it('holds every other key back from the game, and stays', () => {
       logoPage();
       jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+      const behind = jest.fn();
+      document.addEventListener('keydown', behind);
+      document.addEventListener('keyup', behind);
 
-      const event = press('f');
+      press('f');
+      press('f', 'keyup');
 
-      expect(event.defaultPrevented).toBe(true);
+      expect(behind).not.toHaveBeenCalled();
       expect(shown()).toBe(true);
+      document.removeEventListener('keydown', behind);
+      document.removeEventListener('keyup', behind);
+    });
+
+    it('keeps the browser’s own action of a key that does not act on the page: a reload', () => {
+      logoPage();
+
+      expect(press('F5').defaultPrevented).toBe(false);
+      expect(press('Tab').defaultPrevented).toBe(true);
     });
 
     it('lets a shortcut through', () => {

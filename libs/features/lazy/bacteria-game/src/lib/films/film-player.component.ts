@@ -271,6 +271,10 @@ export class FilmPlayerComponent {
       left?.video.pause();
       return;
     }
+    if (this.playing?.film !== film) {
+      // A film that took another's place without a moment between them.
+      this.titleShown.set(false);
+    }
     this.playing = { film, video };
     this.soundRefused.set(false);
     setSound(video, this.volume());

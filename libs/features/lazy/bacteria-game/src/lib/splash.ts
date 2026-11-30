@@ -1,4 +1,9 @@
-import { FILM_SKIP_GUARD_MS, hasModifier, isSkipKey } from './films/skip-keys';
+import {
+  FILM_SKIP_GUARD_MS,
+  hasModifier,
+  isSkipKey,
+  isSkipKeyName,
+} from './films/skip-keys';
 import { fullscreenElementOf } from './fullscreen';
 
 /** The id of the loading screen an app may put into its index.html. */
@@ -102,7 +107,7 @@ class LogoPage {
     if (this.letsKeyThrough(event)) {
       return;
     }
-    swallow(event);
+    holdBack(event);
     if (isSkipKey(event) && !this.guarded && !event.repeat) {
       keepRelease(this.doc, event.key);
       this.leave();
@@ -111,7 +116,7 @@ class LogoPage {
 
   private keyUp(event: KeyboardEvent): void {
     if (!this.letsKeyThrough(event)) {
-      swallow(event);
+      holdBack(event);
     }
   }
 
@@ -162,6 +167,23 @@ class LogoPage {
     }
     host.append(this.splash);
     this.splash.getBoundingClientRect();
+  }
+}
+
+/**
+ * Keys whose browser action would press, scroll or move the focus on the
+ * page behind the logo page; other keys keep theirs (reload, zoom).
+ */
+const PAGE_KEYS: ReadonlySet<string> = new Set(['Tab']);
+
+/**
+ * Keeps a key from the game; its browser action too where that acts on the
+ * page behind: the skip keys and {@link PAGE_KEYS}.
+ */
+function holdBack(event: KeyboardEvent): void {
+  event.stopImmediatePropagation();
+  if (isSkipKeyName(event.key) || PAGE_KEYS.has(event.key)) {
+    event.preventDefault();
   }
 }
 
