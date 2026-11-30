@@ -2,6 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FilmScreen } from '../films/film-screen';
 import { VictoryFilm } from '../films/victory-film';
+import { WeaponFilm } from '../films/weapon-film';
 import { GameAds } from '../support/ads/game-ads.service';
 import { GAME_SUPPORT } from '../support/game-support';
 import { GameSupport } from '../support/game-support.service';
@@ -16,7 +17,9 @@ import { HelpComponent } from './help.component';
 describe('HelpComponent', () => {
   // The stage's own, which the list of films takes.
   beforeEach(() =>
-    TestBed.configureTestingModule({ providers: [FilmScreen, VictoryFilm] })
+    TestBed.configureTestingModule({
+      providers: [FilmScreen, VictoryFilm, WeaponFilm],
+    })
   );
 
   function render(): HTMLElement {

@@ -4,36 +4,26 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import { filmAbout, FILM_IDS, type FilmId, filmTitle } from './film-catalog';
-import { FilmScreen } from './film-screen';
+import { FilmButtonComponent } from './film-button.component';
+import { filmAbout, FILM_IDS, type FilmId } from './film-catalog';
 import { VictoryFilm } from './victory-film';
+import { WeaponFilm } from './weapon-film';
 
 /**
  * The films to watch again, for "How to play": the intro and the tutorial
- * always, the victory film once its level is won (`VictoryFilm.unlocked`).
- * A film the player asks for here plays whatever the system says about
- * motion, and on the stage's screen like any other (`FilmScreen`), so it
- * can be skipped the same way and fails as quietly.
+ * always, the others once the player has what each rewards - the victory
+ * film its level won (`VictoryFilm.unlocked`), the weapon's film the
+ * weapon owned (`WeaponFilm.unlocked`).
  */
 @Component({
   selector: 'feat-lazy-bac-game-film-list',
-  imports: [MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [FilmButtonComponent, TranslatePipe],
   template: `
     <ul class="films">
       @for (film of films(); track film.id) {
         <li>
-          <button
-            mat-stroked-button
-            type="button"
-            [attr.aria-label]="'films.watch' | t: { title: film.title | t }"
-            (click)="watch(film.id)"
-          >
-            <mat-icon>play_circle</mat-icon>
-            {{ film.title | t }}
-          </button>
+          <feat-lazy-bac-game-film-button [film]="film.id" />
           <span class="about">{{ film.about | t }}</span>
         </li>
       }
@@ -63,17 +53,22 @@ import { VictoryFilm } from './victory-film';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FilmListComponent {
-  private readonly screen = inject(FilmScreen);
   private readonly victoryFilm = inject(VictoryFilm);
+  private readonly weaponFilm = inject(WeaponFilm);
+
+  /** Whether each film is on offer: its reward earned, or none needed. */
+  private readonly unlocked: Readonly<Record<FilmId, () => boolean>> = {
+    intro: () => true,
+    tutorial: () => true,
+    victory: this.victoryFilm.unlocked,
+    phage: this.weaponFilm.unlocked,
+  };
 
   /** The films on offer, in the catalog's order. */
   protected readonly films = computed(() =>
-    FILM_IDS.filter(
-      (id) => id !== 'victory' || this.victoryFilm.unlocked()
-    ).map((id) => ({ id, title: filmTitle(id), about: filmAbout(id) }))
+    FILM_IDS.filter((id) => this.unlocked[id]()).map((id) => ({
+      id,
+      about: filmAbout(id),
+    }))
   );
-
-  protected watch(id: FilmId): void {
-    void this.screen.play(id);
-  }
 }

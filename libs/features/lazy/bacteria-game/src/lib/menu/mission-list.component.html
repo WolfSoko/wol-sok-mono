@@ -4,6 +4,10 @@
     "training.progress" | t: { done: done(), total: total() }
   }}</span>
 </p>
+<p class="missions-film">
+  <feat-lazy-bac-game-film-button film="tutorial" />
+  {{ "films.forMissions" | t: filmMissions }}
+</p>
 <ol class="mission-list">
   @for (each of missions(); track each.id) {
     <li>

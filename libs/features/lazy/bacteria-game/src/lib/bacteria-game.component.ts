@@ -231,7 +231,7 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
     // the film that opens the game on its own site.
     inject(IntroFilm);
     // A match that starts by itself (the host's online start) takes the
-    // screen from a film.
+    // screen from a film - which the player then neither saw nor skipped.
     effect(() => {
       if (this.hud.running()) {
         untracked(() => this.films.close());
@@ -306,13 +306,20 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
    * Follows the browser's fullscreen. Once it takes the stage off - Escape,
    * the back gesture, a system dialog, the settings toggle - the game reacts
    * as it does to Escape, which the browser consumes before it reaches
-   * {@link onKeyDown}: a running match pauses, a screen stays open, and only
-   * the main menu leaves for the page.
+   * {@link onKeyDown}: a film is skipped, a running match pauses, a screen
+   * stays open, and only the main menu leaves for the page.
    */
   @HostListener('document:fullscreenchange')
   @HostListener('document:webkitfullscreenchange')
   protected onFullscreenChange(): void {
     if (!this.stageFullscreen.followBrowser()) {
+      return;
+    }
+    // The Escape the browser took was the film's: it skips the film and
+    // nothing else. The stage keeps its own layout over the viewport, so
+    // the match the film came before starts there, and the next gesture
+    // that asks (pause, F, the button) takes the browser's screen again.
+    if (this.films.escape()) {
       return;
     }
     if (this.hud.playing()) {
@@ -328,7 +335,8 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   public onKeyDown(event: KeyboardEvent): void {
-    // While a film shows, the keys are its own: Escape skips it.
+    // While a film shows, and for a moment after, the keys are its own:
+    // Escape skips it.
     if (this.films.keyDown(event)) {
       return;
     }
@@ -339,6 +347,11 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keyup', ['$event'])
   public onKeyUp(event: KeyboardEvent): void {
+    // The key that skipped a film is let go of: no press of what has the
+    // focus now.
+    if (this.films.keyUp(event)) {
+      return;
+    }
     this.stageInput.keyUp(event);
   }
 

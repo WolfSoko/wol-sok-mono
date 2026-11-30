@@ -19,6 +19,7 @@
       [src]="film.video"
       [poster]="film.poster"
       (playing)="films.reportStarted(film)"
+      (pause)="paused(film, video)"
       (ended)="films.finish(film, 'watched')"
       (error)="films.finish(film, 'failed')"
     ></video>
@@ -31,4 +32,7 @@
       {{ "films.skip" | t }}
     </button>
   </div>
+} @else if (films.settling()) {
+  <!-- The second tap of a double tap was the film's, not the menu's. -->
+  <div class="shield"></div>
 }

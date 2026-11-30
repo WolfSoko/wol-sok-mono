@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { stubReducedMotion } from '../../testing/media-stubs';
+import { EVOLUTION_STORAGE_KEY } from '../evolution.service';
 import { I18nService } from '../i18n/i18n.service';
 import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import { FilmListComponent } from './film-list.component';
 import { FilmScreen } from './film-screen';
 import { VICTORY_LEVEL_ID, VictoryFilm } from './victory-film';
+import { FILM_WEAPON, WeaponFilm } from './weapon-film';
 
 describe('FilmListComponent', () => {
   let screen: FilmScreen;
@@ -31,9 +32,19 @@ describe('FilmListComponent', () => {
     );
   }
 
+  /** The weapon with a film, bought on this or another device. */
+  function ownTheWeapon(): void {
+    localStorage.setItem(
+      EVOLUTION_STORAGE_KEY,
+      JSON.stringify({ weapons: [FILM_WEAPON] })
+    );
+  }
+
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [FilmScreen, VictoryFilm] });
+    TestBed.configureTestingModule({
+      providers: [FilmScreen, VictoryFilm, WeaponFilm],
+    });
   });
 
   it('offers the intro and the tutorial, each with what it shows', () => {
@@ -55,14 +66,24 @@ describe('FilmListComponent', () => {
     ]);
   });
 
-  it('names each button for what it does', () => {
-    const button = render().querySelectorAll('button')[1];
+  it('adds the weapon’s film once the weapon is owned', () => {
+    ownTheWeapon();
 
-    expect(button.getAttribute('aria-label')).toBe('Watch: Move and eat');
+    const host = render();
+
+    expect(titles(host)).toEqual([
+      'The petri dish',
+      'Move and eat',
+      'Phage Strike',
+    ]);
+    expect(host.querySelectorAll('.about')[2].textContent).toContain(
+      'Phages rain onto a colony'
+    );
   });
 
   it('speaks German where the game does', () => {
     winTheLevel();
+    ownTheWeapon();
     TestBed.inject(I18nService).setLanguage('de');
 
     const host = render();
@@ -71,6 +92,7 @@ describe('FilmListComponent', () => {
       'Die Petrischale',
       'Bewegen und fressen',
       'Kampf in der Blutbahn',
+      'Phagen-Schlag',
     ]);
     expect(host.querySelector('button')?.getAttribute('aria-label')).toBe(
       'Ansehen: Die Petrischale'
@@ -81,20 +103,13 @@ describe('FilmListComponent', () => {
     [0, 'intro'],
     [1, 'tutorial'],
     [2, 'victory'],
+    [3, 'phage'],
   ] as const)('plays film %i on the stage’s screen: %s', (index, id) => {
     winTheLevel();
+    ownTheWeapon();
 
     render().querySelectorAll('button')[index].click();
 
     expect(screen.showing()?.id).toBe(id);
-  });
-
-  it('plays a film the player asks for whatever the system says about motion', () => {
-    const restore = stubReducedMotion(true);
-
-    render().querySelector('button')?.click();
-
-    expect(screen.showing()?.id).toBe('intro');
-    restore();
   });
 });

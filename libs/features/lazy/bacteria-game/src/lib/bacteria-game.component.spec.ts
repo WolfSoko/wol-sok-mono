@@ -11,7 +11,11 @@ import { type ArenaFrame, arenaTheme } from '@wolsok/feat-bacteria-rendering';
 import { recordingPainters } from '../testing/recording-painter';
 import { BacteriaGameComponent } from './bacteria-game.component';
 import { CampaignService } from './campaign.service';
-import { FILM_SKIP_GUARD_MS, FilmScreen } from './films/film-screen';
+import {
+  FILM_SKIP_GUARD_MS,
+  type FilmEnding,
+  FilmScreen,
+} from './films/film-screen';
 import { I18nService } from './i18n/i18n.service';
 import { ProfileGate } from './menu/profile-gate';
 import { SPLASH_ID } from './splash';
@@ -262,9 +266,32 @@ describe('BacteriaGameComponent', () => {
       expect(films.showing()).toBeNull();
       expect(component['flow'].screen()).toBe('help');
 
+      // A second Escape right after it was still meant for the film.
+      component.onKeyDown(keyEvent('Escape', document.body));
+      expect(component['flow'].screen()).toBe('help');
+
+      await new Promise((resolve) => setTimeout(resolve, FILM_SKIP_GUARD_MS));
       component.onKeyDown(keyEvent('Escape', document.body));
 
       expect(component['flow'].screen()).toBe('menu');
+    });
+
+    it('keeps the release of the key that skipped a film from the game', async () => {
+      const films = await createWithFilms();
+      const released = jest.spyOn(component['stageInput'], 'keyUp');
+      void films.play('tutorial');
+      await new Promise((resolve) => setTimeout(resolve, FILM_SKIP_GUARD_MS));
+      component.onKeyDown(keyEvent('Enter', document.body));
+      const release = keyEvent('Enter', document.body);
+
+      component.onKeyUp(release);
+
+      expect(released).not.toHaveBeenCalled();
+      expect(release.preventDefault).toHaveBeenCalled();
+
+      component.onKeyUp(keyEvent('Enter', document.body));
+
+      expect(released).toHaveBeenCalledTimes(1);
     });
 
     it('lets a match that starts by itself take the screen from a film', async () => {
@@ -345,6 +372,54 @@ describe('BacteriaGameComponent', () => {
       screenTakenOffStage(arena);
 
       expect(component['stageFullscreen'].fullscreen()).toBe(false);
+    });
+
+    /**
+     * In the browser's fullscreen Escape never reaches the page: the
+     * browser takes it to leave. For a film that Escape was its skip.
+     */
+    describe('while a film shows', () => {
+      /** Shows a film on the bare stage and collects how it ends. */
+      function showFilm(): FilmEnding[] {
+        const films = component['films'];
+        films.attach();
+        const endings: FilmEnding[] = [];
+        void films.play('tutorial').then((ending) => endings.push(ending));
+        return endings;
+      }
+
+      it('skips the film, as the Escape the browser took would have', async () => {
+        const arena = create();
+        const endings = showFilm();
+
+        screenTakenOffStage(arena);
+        await settle();
+
+        expect(endings).toEqual(['skipped']);
+        expect(component['films'].showing()).toBeNull();
+      });
+
+      it('does nothing else: the stage stays over the viewport for the match the film came before', async () => {
+        const arena = create();
+        // On the main menu an Escape without a film leaves for the page.
+        expect(component['flow'].panel()).toBe('menu');
+        showFilm();
+
+        screenTakenOffStage(arena);
+
+        expect(component['stageFullscreen'].fullscreen()).toBe(true);
+      });
+
+      it('asks for the browser’s screen again with the next gesture', async () => {
+        const arena = create();
+        showFilm();
+        screenTakenOffStage(arena);
+        arena.requestFullscreen.mockClear();
+
+        component['flow'].togglePause();
+
+        expect(arena.requestFullscreen).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('pauses a running match instead when the browser leaves fullscreen', () => {

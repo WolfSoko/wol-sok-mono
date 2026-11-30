@@ -10,8 +10,10 @@ export interface Box {
 
 /**
  * Which of the game's films a visit may start by itself: `none` of them,
- * the `tutorial` before a new player's first match, or `all` - the intro
- * at the start as well, as on a device that has never opened the game.
+ * the `tutorial` before the training's first missions and a new player's
+ * first match, or `all` - the intro at the start as well, as on a device
+ * that has never opened the game. The film of a bought weapon is no part
+ * of it: a purchase asks for it, and no setting keeps it away.
  */
 export type OwnFilms = 'none' | 'tutorial' | 'all';
 

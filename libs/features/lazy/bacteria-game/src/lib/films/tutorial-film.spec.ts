@@ -1,5 +1,6 @@
 import { type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { MissionId } from '@wolsok/feat-shared-bacteria-engine';
 import { settle } from '../../testing/fullscreen-stubs';
 import { LateGameStorage } from '../../testing/late-game-storage';
 import { stubReducedMotion } from '../../testing/media-stubs';
@@ -9,6 +10,28 @@ import { DeviceStorage, GameStorage } from '../storage/game-storage';
 import { type FilmEnding, FilmScreen, type FilmShowing } from './film-screen';
 import { FilmSession } from './film-session';
 import { TutorialFilm } from './tutorial-film';
+import {
+  isTutorialMission,
+  TUTORIAL_MISSIONS,
+  tutorialMissionNumbers,
+} from './tutorial-missions';
+
+describe('the tutorial film’s missions', () => {
+  it('are the training’s first two: steering and feeding', () => {
+    expect(TUTORIAL_MISSIONS).toEqual(['steer', 'feed']);
+    expect(tutorialMissionNumbers()).toEqual([1, 2]);
+  });
+
+  it.each<[MissionId | null, boolean]>([
+    ['steer', true],
+    ['feed', true],
+    ['boost', false],
+    ['fight', false],
+    [null, false],
+  ])('tells whether %s is one of them', (mission, expected) => {
+    expect(isTutorialMission(mission)).toBe(expected);
+  });
+});
 
 describe('TutorialFilm', () => {
   let screen: FilmScreen;
@@ -26,6 +49,14 @@ describe('TutorialFilm', () => {
     settings = TestBed.inject(GameSettingsService);
   }
 
+  /** The player has played before: they hold XP. */
+  function withXp(): void {
+    localStorage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({ totals: { matchXp: 10 } })
+    );
+  }
+
   /** The film on the screen. */
   function film(): FilmShowing {
     const showing = screen.showing();
@@ -36,9 +67,11 @@ describe('TutorialFilm', () => {
   }
 
   /** Offers the film before a match and tells whether that match may start. */
-  function offer(): { mayStart: () => boolean } {
+  function offer(mission: MissionId | null = null): {
+    mayStart: () => boolean;
+  } {
     let started = false;
-    const shown = tutorial.beforeMatch();
+    const shown = tutorial.beforeMatch(mission);
     if (shown === null) {
       throw new Error('the film was not due');
     }
@@ -50,7 +83,7 @@ describe('TutorialFilm', () => {
 
   beforeEach(() => localStorage.clear());
 
-  it.each<FilmEnding>(['watched', 'skipped', 'failed'])(
+  it.each<FilmEnding>(['watched', 'skipped', 'failed', 'closed'])(
     'shows a new player the film before the match, which starts once it %s',
     async (ending) => {
       stage();
@@ -90,56 +123,124 @@ describe('TutorialFilm', () => {
     );
     stage();
 
-    expect(tutorial.beforeMatch()).toBeNull();
+    expect(tutorial.beforeMatch(null)).toBeNull();
+    expect(tutorial.beforeMatch('steer')).toBeNull();
     expect(screen.showing()).toBeNull();
   });
 
-  it('does not hold the next match up again after a film that failed', () => {
-    stage();
-    offer();
-    screen.finish(film(), 'failed');
+  describe('taken off the screen by the game', () => {
+    it('is not counted as seen: an online start that came in is no skip of the player’s', () => {
+      stage();
+      offer();
 
-    expect(tutorial.beforeMatch()).toBeNull();
-    // A later visit may still show it.
-    expect(settings.value('tutorialFilmSeen')).toBe(false);
+      screen.close();
+
+      expect(settings.value('tutorialFilmSeen')).toBe(false);
+    });
+
+    it('comes again before the next match', () => {
+      stage();
+      offer();
+      screen.close();
+
+      expect(tutorial.beforeMatch(null)).not.toBeNull();
+    });
   });
 
-  it('remembers the failed try for a stage built anew in the same visit', () => {
-    stage();
-    offer();
-    screen.finish(film(), 'failed');
+  describe('that failed', () => {
+    it('does not hold the next match up again', () => {
+      stage();
+      offer('steer');
+      screen.finish(film(), 'failed');
 
-    expect(TestBed.inject(FilmSession).tutorialOffered).toBe(true);
+      expect(tutorial.beforeMatch('steer')).toBeNull();
+      expect(tutorial.beforeMatch(null)).toBeNull();
+      // A later visit may still show it.
+      expect(settings.value('tutorialFilmSeen')).toBe(false);
+    });
+
+    it('is remembered for a stage built anew in the same visit', () => {
+      stage();
+      offer();
+      screen.finish(film(), 'failed');
+
+      expect(TestBed.inject(FilmSession).tutorialFailed).toBe(true);
+    });
   });
 
-  it('does not hold up a player who has played before', () => {
-    localStorage.setItem(
-      PROGRESS_STORAGE_KEY,
-      JSON.stringify({ totals: { matchXp: 10 } })
+  /** The film is the lesson of its two missions, whoever plays them. */
+  describe('before its missions', () => {
+    it.each(TUTORIAL_MISSIONS)(
+      'plays before %s for a player who has played before but not seen it',
+      (mission) => {
+        withXp();
+        stage();
+
+        offer(mission);
+
+        expect(film().id).toBe('tutorial');
+      }
     );
+
+    it('plays once: not again before the other mission', () => {
+      withXp();
+      stage();
+      offer('steer');
+      screen.finish(film(), 'skipped');
+
+      expect(tutorial.beforeMatch('feed')).toBeNull();
+    });
+
+    it('plays without the stored progress: the mission asks for it, not the XP', () => {
+      stage([{ provide: GameStorage, useValue: new LateGameStorage() }]);
+
+      expect(tutorial.beforeMatch('steer')).not.toBeNull();
+    });
+
+    it.each<MissionId>(['boost', 'attack', 'fight'])(
+      'does not hold up a player with XP before %s',
+      (mission) => {
+        withXp();
+        stage();
+
+        expect(tutorial.beforeMatch(mission)).toBeNull();
+      }
+    );
+
+    it('still plays for a new player before any other mission', () => {
+      stage();
+
+      expect(tutorial.beforeMatch('boost')).not.toBeNull();
+    });
+  });
+
+  it('does not hold up a player who has played before on the way to a level', () => {
+    withXp();
     stage();
 
-    expect(tutorial.beforeMatch()).toBeNull();
+    expect(tutorial.beforeMatch(null)).toBeNull();
     expect(settings.value('tutorialFilmSeen')).toBe(false);
   });
 
-  it('waits for no storage: unknown progress means no film', () => {
+  it('waits for no storage: unknown progress means no film before a level', () => {
     stage([{ provide: GameStorage, useValue: new LateGameStorage() }]);
 
-    expect(tutorial.beforeMatch()).toBeNull();
+    expect(tutorial.beforeMatch(null)).toBeNull();
   });
 
   it('waits for no storage: unknown settings mean no film', () => {
     stage([{ provide: DeviceStorage, useValue: new LateGameStorage() }]);
 
-    expect(tutorial.beforeMatch()).toBeNull();
+    expect(tutorial.beforeMatch(null)).toBeNull();
+    expect(tutorial.beforeMatch('steer')).toBeNull();
   });
 
   it('does not start by itself where the system asks for less motion', () => {
     const restore = stubReducedMotion(true);
     stage();
 
-    expect(tutorial.beforeMatch()).toBeNull();
+    expect(tutorial.beforeMatch(null)).toBeNull();
+    expect(tutorial.beforeMatch('feed')).toBeNull();
     restore();
   });
 
@@ -148,14 +249,14 @@ describe('TutorialFilm', () => {
     screen = TestBed.inject(FilmScreen);
     tutorial = TestBed.inject(TutorialFilm);
 
-    expect(tutorial.beforeMatch()).toBeNull();
+    expect(tutorial.beforeMatch(null)).toBeNull();
 
     screen.attach();
 
-    expect(tutorial.beforeMatch()).not.toBeNull();
+    expect(tutorial.beforeMatch(null)).not.toBeNull();
   });
 
-  describe('watched from "How to play"', () => {
+  describe('watched from "How to play" or the mission list', () => {
     it('counts as shown: no film before the first match', async () => {
       stage();
 
@@ -164,7 +265,8 @@ describe('TutorialFilm', () => {
       await settle();
 
       expect(settings.value('tutorialFilmSeen')).toBe(true);
-      expect(tutorial.beforeMatch()).toBeNull();
+      expect(tutorial.beforeMatch(null)).toBeNull();
+      expect(tutorial.beforeMatch('steer')).toBeNull();
     });
 
     it('leaves it open when another film was watched', () => {

@@ -5,7 +5,10 @@ import {
 } from '../../testing/media-stubs';
 import { I18nService } from '../i18n/i18n.service';
 import { GameSettingsService } from '../settings.service';
-import { FilmPlayerComponent } from './film-player.component';
+import {
+  FILM_PAUSE_GRACE_MS,
+  FilmPlayerComponent,
+} from './film-player.component';
 import {
   FILM_SKIP_GUARD_MS,
   FILM_START_TIMEOUT_MS,
@@ -345,6 +348,188 @@ describe('FilmPlayerComponent', () => {
         await Promise.resolve();
 
         expect(playback.pause).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps the second tap of a double tap from what lay under the film', async () => {
+        const video = await shown();
+
+        video.click();
+        fixture.detectChanges();
+
+        expect(host.querySelector('video')).toBeNull();
+        expect(host.querySelector('.shield')).not.toBeNull();
+
+        jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+        fixture.detectChanges();
+
+        expect(host.querySelector('.shield')).toBeNull();
+      });
+
+      it('puts no shield over a match that took the screen from the film', async () => {
+        await shown();
+
+        screen.close();
+        fixture.detectChanges();
+
+        expect(host.querySelector('.shield')).toBeNull();
+      });
+    });
+
+    /**
+     * A film has no control to start it again: paused by the browser, it
+     * would stand still until its deadline.
+     */
+    describe('paused by someone else', () => {
+      beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
+      afterEach(() => {
+        jest.useRealTimers();
+        hide(false);
+      });
+
+      /** The page goes to the background, or comes back. */
+      function hide(hidden: boolean): void {
+        Object.defineProperty(document, 'hidden', {
+          value: hidden,
+          configurable: true,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+
+      /** Shows a film whose picture runs. */
+      async function running(): Promise<HTMLVideoElement> {
+        void screen.play('victory').then((ending) => endings.push(ending));
+        fixture.detectChanges();
+        await Promise.resolve();
+        const video = host.querySelector('video');
+        if (video === null) {
+          throw new Error('no film on the screen');
+        }
+        stand(video, false);
+        playback.play.mockClear();
+        playback.pause.mockClear();
+        return video;
+      }
+
+      /** The picture stands still, or runs, as the browser tells it. */
+      function stand(video: HTMLVideoElement, paused: boolean): void {
+        Object.defineProperty(video, 'paused', {
+          value: paused,
+          configurable: true,
+        });
+        if (paused) {
+          video.dispatchEvent(new Event('pause'));
+        }
+      }
+
+      /** The moment an unexplained pause is given runs out. */
+      async function graceOver(): Promise<void> {
+        jest.advanceTimersByTime(FILM_PAUSE_GRACE_MS);
+        await Promise.resolve();
+      }
+
+      it('holds the film while the page is hidden and plays on once it is back', async () => {
+        await running();
+
+        hide(true);
+
+        expect(playback.pause).toHaveBeenCalledTimes(1);
+        expect(playback.play).not.toHaveBeenCalled();
+
+        hide(false);
+        await graceOver();
+
+        expect(playback.play).toHaveBeenCalledTimes(1);
+        expect(screen.showing()?.id).toBe('victory');
+        expect(endings).toEqual([]);
+      });
+
+      it('plays on after the browser paused it on the way to the background, before it said so', async () => {
+        const video = await running();
+
+        // As a phone does: the picture stops first, the page hears of
+        // being hidden a moment later.
+        stand(video, true);
+        hide(true);
+        await graceOver();
+
+        expect(screen.showing()?.id).toBe('victory');
+
+        hide(false);
+        await graceOver();
+
+        expect(playback.play).toHaveBeenCalledTimes(1);
+        expect(endings).toEqual([]);
+      });
+
+      it('gives the screen back when the film cannot play on, even muted', async () => {
+        await running();
+        hide(true);
+        playback.failWith('NotAllowedError');
+
+        hide(false);
+        await graceOver();
+        await Promise.resolve();
+
+        expect(endings).toEqual(['failed']);
+      });
+
+      it('gives the screen back, as closed, after a pause on a page still to be seen', async () => {
+        const video = await running();
+
+        // A call, headphones pulled, a media key.
+        stand(video, true);
+        jest.advanceTimersByTime(FILM_PAUSE_GRACE_MS - 1);
+        expect(screen.showing()).not.toBeNull();
+        await graceOver();
+
+        expect(endings).toEqual(['closed']);
+        expect(playback.play).not.toHaveBeenCalled();
+      });
+
+      it('lets a picture that went on by itself play', async () => {
+        const video = await running();
+
+        stand(video, true);
+        stand(video, false);
+        await graceOver();
+
+        expect(endings).toEqual([]);
+      });
+
+      it('takes the pause at the film’s end for what it is', async () => {
+        const video = await running();
+        Object.defineProperty(video, 'ended', { value: true });
+
+        stand(video, true);
+        video.dispatchEvent(new Event('ended'));
+        await graceOver();
+
+        expect(endings).toEqual(['watched']);
+      });
+
+      it('takes its own pause, as a skipped film leaves, for what it is', async () => {
+        const video = await running();
+        jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+
+        video.click();
+        fixture.detectChanges();
+        stand(video, true);
+        await graceOver();
+
+        expect(endings).toEqual(['skipped']);
+      });
+
+      it('does not start a film that comes up on a hidden page until it is looked at', async () => {
+        hide(true);
+        void screen.play('intro').then((ending) => endings.push(ending));
+        fixture.detectChanges();
+        await Promise.resolve();
+
+        expect(playback.play).not.toHaveBeenCalled();
+
+        hide(false);
+
+        expect(playback.play).toHaveBeenCalledTimes(1);
       });
     });
   });

@@ -4,17 +4,23 @@
 }
 
 // Above everything on the stage, the busy veil included. A tap anywhere
-// skips, so the whole of it takes the pointer.
-.film {
+// skips, so the whole of it takes the pointer - and so does the shield
+// that stands in for a moment once the film is gone.
+.film,
+.shield {
   position: absolute;
   inset: 0;
   z-index: 5;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.film {
   display: grid;
   background: #000;
   cursor: pointer;
-  pointer-events: auto;
-  touch-action: none;
 
+  // The shield takes the pointer from here on.
   &.leaving {
     pointer-events: none;
     animation: leave 250ms ease-in forwards;

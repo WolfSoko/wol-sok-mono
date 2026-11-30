@@ -44,8 +44,9 @@ import { backLabelKey, opensFrom, parentScreen } from './stage-screens';
 import type { MenuScreen, StagePanel } from './stage-screens';
 
 /**
- * The modes whose start shows a new player the tutorial film first: a match
- * against the computer on a level of their choice, or a training mission.
+ * The modes whose start may show the tutorial film first (`TutorialFilm`):
+ * a match against the computer on a level of the player's choice, or a
+ * training mission.
  */
 const TUTORIAL_FIRST: ReadonlySet<PlayKind> = new Set([
   'training',
@@ -300,7 +301,9 @@ export class PlayFlow {
             return this.startGame();
         }
       },
-      { tutorialFirst: TUTORIAL_FIRST.has(kind) }
+      TUTORIAL_FIRST.has(kind)
+        ? { tutorialFor: kind === 'training' ? this.missionId() : null }
+        : {}
     );
   }
 
@@ -404,7 +407,7 @@ export class PlayFlow {
 
   /** Starts a match on the furthest level the campaign ladder has opened. */
   public continueCampaign(): void {
-    this.startOnTap(() => this.playFurthestLevel(), { tutorialFirst: true });
+    this.startOnTap(() => this.playFurthestLevel(), { tutorialFor: null });
   }
 
   /** The campaign's next match, on the furthest level open, at once. */
@@ -603,14 +606,16 @@ export class PlayFlow {
    * itself, the one moment every browser allows it, and the match is set
    * up behind the busy spinner (`StageBusy`), until it runs.
    *
-   * With `tutorialFirst` a new player sees the tutorial film before that
-   * (`TutorialFilm`), begun on the same tap, and the match starts however
-   * the film ended - unless the stage moved on meanwhile, as with an
-   * online start that came in.
+   * With `tutorialFor` - the training mission the match is played for,
+   * null for a match without one - the tutorial film plays before that
+   * where it is due (`TutorialFilm`), begun on the same tap, and the match
+   * starts however the film ended - unless the stage moved on meanwhile,
+   * as with an online start that came in, or is gone: the player left the
+   * game while the film played.
    */
   private startOnTap(
     start: () => void | Promise<void>,
-    { tutorialFirst = false } = {}
+    { tutorialFor }: { tutorialFor?: MissionId | null } = {}
   ): void {
     // A tap while busy is dropped, and takes no screen either - as is one
     // that got through to the menu under a film.
@@ -618,14 +623,19 @@ export class PlayFlow {
       return;
     }
     this.stageFullscreen.requestNative();
-    const film = tutorialFirst ? this.tutorialFilm.beforeMatch() : null;
+    const film =
+      tutorialFor === undefined
+        ? null
+        : this.tutorialFilm.beforeMatch(tutorialFor);
     if (film === null) {
       this.busy.run(start);
       return;
     }
     const moves = this.stageMoves;
     void film.then(() => {
-      if (!this.movedSince(moves)) {
+      // The busy indicator, the game's state and its sound outlive the
+      // stage: a start after it would play a match nobody sees.
+      if (!this.destroyRef.destroyed && !this.movedSince(moves)) {
         this.busy.run(start);
       }
     });

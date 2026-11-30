@@ -107,14 +107,14 @@ describe('FilmScreen', () => {
     expect(await settled(endings)).toEqual(['failed']);
   });
 
-  it('fails the film on the screen once its player leaves the stage', async () => {
+  it('closes the film on the screen once its player leaves the stage', async () => {
     const detach = screen.attach();
     const endings: FilmEnding[] = [];
     void screen.play('intro').then((ending) => endings.push(ending));
 
     detach();
 
-    expect(await settled(endings)).toEqual(['failed']);
+    expect(await settled(endings)).toEqual(['closed']);
     expect(screen.showing()).toBeNull();
   });
 
@@ -304,13 +304,156 @@ describe('FilmScreen', () => {
     expect(screen.showing()?.id).toBe('tutorial');
   });
 
-  it('closes whatever film shows as skipped, also right after it came up', async () => {
+  it('lets the game close whatever film shows, which is no skip of the player’s', async () => {
     const { endings } = play();
 
     screen.close();
 
-    expect(await settled(endings)).toEqual(['skipped']);
+    expect(await settled(endings)).toEqual(['closed']);
     expect(screen.showing()).toBeNull();
+  });
+
+  describe('when the browser leaves its fullscreen', () => {
+    it('skips the film: the browser took the Escape that would have', async () => {
+      const { endings } = play();
+
+      // Also right after the film came up: this is no stray tap.
+      expect(screen.escape()).toBe(true);
+
+      expect(await settled(endings)).toEqual(['skipped']);
+      expect(screen.showing()).toBeNull();
+    });
+
+    it('tells that there was no film to skip', () => {
+      expect(screen.escape()).toBe(false);
+    });
+  });
+
+  /**
+   * The second tap of a double tap, or the key still held, was meant for
+   * the film: it must not reach what lay under it.
+   */
+  describe('right after a film', () => {
+    it.each<FilmEnding>(['watched', 'skipped', 'failed'])(
+      'keeps taps and keys from the game for a moment once a film %s',
+      (ending) => {
+        const { showing } = play();
+        screen.finish(showing, ending);
+        const key = keyEvent('p', document.body);
+
+        expect(screen.settling()).toBe(true);
+        expect(screen.keyDown(key)).toBe(true);
+
+        jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+
+        expect(screen.settling()).toBe(false);
+        expect(screen.keyDown(key)).toBe(false);
+      }
+    );
+
+    it('keeps a second Enter from pressing the control that has the focus back', () => {
+      const { showing } = play();
+      screen.finish(showing, 'skipped');
+      const enter = keyEvent('Enter', document.body);
+
+      expect(screen.keyDown(enter)).toBe(true);
+
+      expect(enter.preventDefault).toHaveBeenCalled();
+    });
+
+    it('holds nothing back after a film the game closed: a match wants its keys', () => {
+      play();
+
+      screen.close();
+
+      expect(screen.settling()).toBe(false);
+      expect(screen.keyDown(keyEvent('p', document.body))).toBe(false);
+    });
+
+    it('shows the next film at once, with its own moment before a tap counts', () => {
+      const first = play('intro');
+      screen.finish(first.showing, 'skipped');
+
+      const second = play('tutorial');
+
+      expect(screen.settling()).toBe(false);
+      jest.advanceTimersByTime(FILM_SKIP_GUARD_MS - 1);
+      screen.skip(second.showing);
+      expect(screen.showing()).toBe(second.showing);
+    });
+
+    describe('with the key that skipped it still held', () => {
+      /** Skips a film with Enter and waits out the moment after it. */
+      function skipWithEnter(): void {
+        play();
+        jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+        screen.keyDown(keyEvent('Enter', document.body));
+        jest.advanceTimersByTime(FILM_SKIP_GUARD_MS);
+      }
+
+      it('takes its repeats, however long it is held', () => {
+        skipWithEnter();
+        const repeat = keyEvent('Enter', document.body, true);
+
+        expect(screen.showing()).toBeNull();
+        expect(screen.keyDown(repeat)).toBe(true);
+        expect(repeat.preventDefault).toHaveBeenCalled();
+      });
+
+      it('takes its release, and gives the key back after it', () => {
+        skipWithEnter();
+        const release = keyEvent('Enter', document.body);
+
+        expect(screen.keyUp(release)).toBe(true);
+        expect(release.preventDefault).toHaveBeenCalled();
+
+        expect(screen.keyUp(keyEvent('Enter', document.body))).toBe(false);
+        expect(screen.keyDown(keyEvent('Enter', document.body, true))).toBe(
+          false
+        );
+      });
+
+      it('gives the key back once it is pressed anew, should its release never arrive', () => {
+        skipWithEnter();
+
+        expect(screen.keyDown(keyEvent('Enter', document.body))).toBe(false);
+        expect(screen.keyDown(keyEvent('Enter', document.body, true))).toBe(
+          false
+        );
+      });
+
+      it('leaves the release of any other key to the game', () => {
+        skipWithEnter();
+
+        expect(screen.keyUp(keyEvent('p', document.body))).toBe(false);
+      });
+    });
+  });
+
+  /** The player holds the film while the page is hidden. */
+  describe('on a hidden page', () => {
+    function hide(hidden: boolean): void {
+      Object.defineProperty(document, 'hidden', {
+        value: hidden,
+        configurable: true,
+      });
+    }
+
+    afterEach(() => hide(false));
+
+    it('counts no deadline: the film waits for the page to be looked at', async () => {
+      const { showing, endings } = play();
+      jest.advanceTimersByTime(FILM_START_TIMEOUT_MS - 1_000);
+      hide(true);
+
+      jest.advanceTimersByTime(60_000);
+      expect(screen.showing()).toBe(showing);
+
+      hide(false);
+      jest.advanceTimersByTime(1_000 + FILM_DEADLINE_STEP_MS);
+
+      expect(await settled(endings)).toEqual(['failed']);
+    });
   });
 
   it('reports every film that left the screen, and how', () => {
@@ -327,12 +470,12 @@ describe('FilmScreen', () => {
     ]);
   });
 
-  it('fails the film on the screen when the stage goes', async () => {
+  it('closes the film on the screen when the stage goes', async () => {
     const { endings } = play();
 
     TestBed.resetTestingModule();
 
-    expect(await settled(endings)).toEqual(['failed']);
+    expect(await settled(endings)).toEqual(['closed']);
   });
 
   describe('the keys', () => {

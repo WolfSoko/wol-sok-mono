@@ -2,8 +2,9 @@ import { expect, Page, test } from '@playwright/test';
 import { BacteriaGamePo } from './pos/bacteria-game.po';
 
 /*
- * The game's films: the intro at the start, the tutorial before a new
- * player's first match, and the list on "How to play".
+ * The game's films: the intro at the start, the tutorial before the
+ * training's first missions and a new player's first match, the phage
+ * strike's as the weapon is bought, and the list on "How to play".
  *
  * The browsers under test differ in what they can play - a build without
  * H.264 decodes none of the films - so each test holds both ways: where
@@ -22,6 +23,22 @@ const FILM_OVER_MS = 30_000;
 
 const INTRO_FILE = '**/videos/title-dish.mp4';
 const TUTORIAL_FILE = '**/videos/feeding.mp4';
+const PHAGE_FILE = '**/videos/phage-strike.mp4';
+
+/**
+ * Lets the device hold the progress of a player who has played before -
+ * `xp` XP from matches - which the cloud's guest adopts as the game opens.
+ */
+async function playedBefore(page: Page, xp: number): Promise<void> {
+  await page.addInitScript(
+    (matchXp) =>
+      localStorage.setItem(
+        'bacteria-game.progress',
+        JSON.stringify({ totals: { matchXp } })
+      ),
+    xp
+  );
+}
 
 /** Counts the times the page asks for a film's file from here on. */
 function countRequests(page: Page, file: string): () => number {
@@ -232,4 +249,144 @@ test('should offer the films to watch again on "How to play"', async ({
   await tutorial;
   await po.skipFilm();
   await expect(page.getByRole('heading', { name: 'Films' })).toBeVisible();
+});
+
+test.describe('the training', () => {
+  /** Opens the training's missions from the main menu. */
+  async function openTraining(page: Page): Promise<void> {
+    await page.getByRole('button', { name: /^Training/ }).click();
+    await expect(page.locator('feat-lazy-bac-game-mission-list')).toBeVisible();
+  }
+
+  /** Starts a mission of the list, by its name. */
+  async function startMission(
+    po: BacteriaGamePo,
+    page: Page,
+    name: string
+  ): Promise<void> {
+    await page
+      .locator('feat-lazy-bac-game-mission-list .mission')
+      .filter({ hasText: name })
+      .click();
+    // Picking a mission goes on to its briefing, with Start.
+    await po.startCta.click();
+  }
+
+  test('should play the film before Steer for a player who has played before, and not again before Feed', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    await playedBefore(page, 100);
+    const tutorial = page.waitForRequest(TUTORIAL_FILE);
+    await po.goto('/', { films: 'tutorial' });
+    await openTraining(page);
+
+    await startMission(po, page, 'Steer');
+
+    await tutorial;
+    await po.skipFilm();
+    // The mission runs.
+    await expect(po.pauseCta).toBeVisible({ timeout: FILM_OVER_MS });
+    await po.pauseCta.click();
+    await po.quitCta.click();
+    // The arena is vaporized first, which takes a few seconds.
+    await expect(po.playCta).toBeVisible({ timeout: 30_000 });
+    const requests = countRequests(page, TUTORIAL_FILE);
+
+    await openTraining(page);
+    await startMission(po, page, 'Feed');
+
+    await expect(po.pauseCta).toBeVisible({ timeout: FILM_OVER_MS });
+    expect(requests()).toBe(0);
+  });
+
+  test('should offer the film above the missions it belongs to', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    await playedBefore(page, 100);
+    const tutorial = page.waitForRequest(TUTORIAL_FILE);
+    await po.goto();
+    await openTraining(page);
+    const offer = page.locator(
+      'feat-lazy-bac-game-mission-list .missions-film'
+    );
+
+    await expect(offer).toContainText('The film to missions 1 and 2.');
+    await offer.getByRole('button', { name: 'Watch: Move and eat' }).click();
+
+    await tutorial;
+    await po.skipFilm();
+    // Back on the list, with every mission still to pick.
+    await expect(
+      page.locator('feat-lazy-bac-game-mission-list .mission')
+    ).toHaveCount(5);
+  });
+});
+
+test.describe('the phage strike', () => {
+  /** Opens the Evolution screen of a player with DNA to spend. */
+  async function openEvolution(po: BacteriaGamePo, page: Page): Promise<void> {
+    // 1000 XP are 20 strands of DNA: the phage strike costs 14.
+    await playedBefore(page, 1000);
+    await po.goto();
+    await po.whenProfileKnown();
+    await page.getByRole('button', { name: /^Evolution/ }).click();
+  }
+
+  test('should play its film as the weapon is bought, and leave the weapon owned', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    const film = page.waitForRequest(PHAGE_FILE);
+    await openEvolution(po, page);
+
+    await page.getByRole('button', { name: /^Buy Phage Strike for/ }).click();
+
+    await film;
+    await po.skipFilm();
+    await expect(
+      page.getByRole('button', { name: 'Carry Phage Strike into matches' })
+    ).toBeVisible();
+    // Owned, the film is among those to watch again.
+    await po.backCta.click();
+    await po.helpCta.click();
+    await expect(
+      page.getByRole('button', { name: 'Watch: Phage Strike' })
+    ).toBeVisible();
+  });
+
+  test('should play no film for another weapon', async ({ page }) => {
+    const po = new BacteriaGamePo(page);
+    const requests = countRequests(page, PHAGE_FILE);
+    await openEvolution(po, page);
+
+    await page.getByRole('button', { name: /^Buy Toxin Bomb for/ }).click();
+
+    await expect(
+      page.getByRole('button', { name: 'Carry Toxin Bomb into matches' })
+    ).toBeVisible();
+    // Past the moment a film would have waited for.
+    await page.waitForTimeout(2_000);
+    await expect(po.film).toHaveCount(0);
+    expect(requests()).toBe(0);
+  });
+
+  test('should be bought all the same without its film', async ({ page }) => {
+    await page.route('**/videos/**', (route) => route.abort());
+    const po = new BacteriaGamePo(page);
+    await openEvolution(po, page);
+
+    await page.getByRole('button', { name: /^Buy Phage Strike for/ }).click();
+
+    await expect(
+      page.getByRole('button', { name: 'Carry Phage Strike into matches' })
+    ).toBeVisible();
+    await expect(po.film).toHaveCount(0);
+    // The screen is the player's again: the next purchase goes through.
+    await page.getByRole('button', { name: /^Buy Toxin Bomb for/ }).click();
+    await expect(
+      page.getByRole('button', { name: 'Carry Toxin Bomb into matches' })
+    ).toBeVisible();
+  });
 });

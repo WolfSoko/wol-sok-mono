@@ -59,13 +59,11 @@
     <p>
       {{ "help.keyboard.leftUses" | t: { name: names()[0] } }}
       <kbd>W A S D</kbd> {{ "help.keyboard.and" | t }}
-      <kbd>{{ "help.keyboard.space" | t }}</kbd
-      >,
+      <kbd>{{ "help.keyboard.space" | t }}</kbd>,
       {{ "help.keyboard.rightUses" | t: { name: names()[1] } }}
       <kbd>{{ "help.keyboard.arrows" | t }}</kbd>
       {{ "help.keyboard.and" | t }}
-      <kbd>{{ "help.keyboard.enter" | t }}</kbd
-      >.
+      <kbd>{{ "help.keyboard.enter" | t }}</kbd>.
       {{ "help.keyboard.both" | t }}
     </p>
     <p class="weapon-keys">
@@ -92,8 +90,7 @@
       {{ "help.privacy.before" | t }}
       <a [href]="privacyPolicyUrl" target="_blank" rel="noopener">{{
         "help.privacy.link" | t
-      }}</a
-      >{{ "help.privacy.after" | t }}
+      }}</a>{{ "help.privacy.after" | t }}
     </p>
     @if (ads.consentAnswered()) {
       <p>

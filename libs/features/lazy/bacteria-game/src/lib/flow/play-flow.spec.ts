@@ -15,7 +15,8 @@ import {
   stubActivation,
   stubFullscreen,
 } from '../../testing/fullscreen-stubs';
-import { FilmScreen } from '../films/film-screen';
+import { type FilmEnding, FilmScreen } from '../films/film-screen';
+import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import { LabPass } from '../guest/lab-pass.service';
 import { GameSoundService } from '../sound/game-sound.service';
 import { PlayFlow } from './play-flow';
@@ -224,8 +225,31 @@ describe('PlayFlow', () => {
     });
   });
 
-  describe('the tutorial film before a first match', () => {
+  describe('the tutorial film before a match', () => {
     let films: FilmScreen;
+
+    /** Ends the film on the screen as the player or the stage would. */
+    function endFilm(ending: FilmEnding): void {
+      const showing = films.showing();
+      if (showing === null) {
+        throw new Error('no film on the screen');
+      }
+      films.finish(showing, ending);
+    }
+
+    /** The player at the stage has played before: they hold XP. */
+    function withXp(): void {
+      TestBed.resetTestingModule();
+      localStorage.setItem(
+        PROGRESS_STORAGE_KEY,
+        JSON.stringify({ totals: { matchXp: 10 } })
+      );
+      TestBed.configureTestingModule({ providers: STAGE_PROVIDERS });
+      flow = TestBed.inject(PlayFlow);
+      store = TestBed.inject(GameStateStore);
+      films = TestBed.inject(FilmScreen);
+      films.attach();
+    }
 
     // A stage with a film player on it; the player at it is new to the game.
     beforeEach(() => {
@@ -245,7 +269,7 @@ describe('PlayFlow', () => {
         expect(films.showing()?.id).toBe('tutorial');
         expect(held).toEqual([]);
 
-        films.close();
+        endFilm('skipped');
         await settle();
 
         expect(held).toHaveLength(1);
@@ -261,7 +285,7 @@ describe('PlayFlow', () => {
 
       expect(films.showing()?.id).toBe('tutorial');
 
-      films.close();
+      endFilm('watched');
       await settle();
       await held[0]();
 
@@ -291,10 +315,10 @@ describe('PlayFlow', () => {
       }
     );
 
-    it('starts the next match without it once it was on the screen', async () => {
+    it('starts the next match without it once the player has had it', async () => {
       const held = holdBusyWork();
       flow.startNewGame('campaign');
-      films.close();
+      endFilm('skipped');
       await settle();
 
       flow.startNewGame('campaign');
@@ -317,12 +341,93 @@ describe('PlayFlow', () => {
       const held = holdBusyWork();
       flow.startNewGame('campaign');
 
-      // The host's online start came in.
+      // The host's online start came in, and the stage closed the film.
       store.update({ currentState: GameState.RUNNING });
       films.close();
       await settle();
 
       expect(held).toEqual([]);
+    });
+
+    it('starts nothing once the stage is gone: the player left the game during the film', async () => {
+      const held = holdBusyWork();
+      const start = spyOnStart();
+      flow.startNewGame('campaign');
+      expect(films.showing()?.id).toBe('tutorial');
+
+      // The busy indicator, the game's state and its sound are the root's.
+      TestBed.resetTestingModule();
+      await settle();
+
+      expect(held).toEqual([]);
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    /** The film is the lesson of the training's first two missions. */
+    describe('before its training missions', () => {
+      it.each(['steer', 'feed'] as const)(
+        'plays before %s for a player who has played before, then starts the mission',
+        async (mission) => {
+          withXp();
+          const held = holdBusyWork();
+          const play = jest
+            .spyOn(flow, 'playMission')
+            .mockImplementation(() => undefined);
+          flow.pickMission(mission);
+
+          flow.startNewGame('training');
+
+          expect(films.showing()?.id).toBe('tutorial');
+
+          endFilm('watched');
+          await settle();
+          await held[0]();
+
+          expect(play).toHaveBeenCalledWith(mission);
+        }
+      );
+
+      it('starts the other mission without it afterwards', async () => {
+        withXp();
+        const held = holdBusyWork();
+        flow.pickMission('steer');
+        flow.startNewGame('training');
+        endFilm('skipped');
+        await settle();
+
+        flow.pickMission('feed');
+        flow.startNewGame('training');
+
+        expect(films.showing()).toBeNull();
+        expect(held).toHaveLength(2);
+      });
+
+      it.each(['boost', 'attack', 'fight'] as const)(
+        'starts %s at once for a player who has played before',
+        (mission) => {
+          withXp();
+          const held = holdBusyWork();
+          flow.pickMission(mission);
+
+          flow.startNewGame('training');
+
+          expect(films.showing()).toBeNull();
+          expect(held).toHaveLength(1);
+        }
+      );
+
+      it.each(['campaign', 'free'] as const)(
+        'starts a %s match at once for a player who has played before',
+        (kind) => {
+          withXp();
+          const held = holdBusyWork();
+
+          flow.startNewGame(kind);
+
+          expect(films.showing()).toBeNull();
+          expect(held).toHaveLength(1);
+        }
+      );
     });
   });
 

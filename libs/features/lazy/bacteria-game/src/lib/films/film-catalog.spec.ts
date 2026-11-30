@@ -10,11 +10,12 @@ import {
 } from './film-catalog';
 
 describe('the film catalog', () => {
-  it('names the three films by the files the site serves', () => {
+  it('names the four films by the files the site serves', () => {
     expect(FILM_IDS.map((id) => FILMS[id].file)).toEqual([
       'title-dish',
       'feeding',
       'bacteria-fight',
+      'phage-strike',
     ]);
   });
 

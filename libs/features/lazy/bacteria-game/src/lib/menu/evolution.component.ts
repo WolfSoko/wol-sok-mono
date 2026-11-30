@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -13,6 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { type Rgb, rgba, WEAPON_COLORS } from '@wolsok/feat-bacteria-rendering';
 import { EvolutionService } from '../evolution.service';
+import { WeaponFilm } from '../films/weapon-film';
 import { GameHapticsService } from '../haptics.service';
 import {
   TranslationParams,
@@ -58,6 +60,7 @@ interface Announcement {
  * Every purchase is a moment: strands of DNA fly from the counter into
  * what was bought, which bursts with light while the screen flashes and
  * shakes and a chime rises - the new level's pip fills only as they land.
+ * A weapon with a film of its own gets it after that moment (`WeaponFilm`).
  */
 @Component({
   selector: 'feat-lazy-bac-game-evolution',
@@ -81,6 +84,8 @@ export class EvolutionComponent {
   private readonly haptics = inject(GameHapticsService);
   private readonly i18n = inject(I18nService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly weaponFilm = inject(WeaponFilm);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** The colour of the player's colony, for the preview. */
   public readonly color = input<Rgb>([255, 120, 40]);
@@ -221,6 +226,9 @@ export class EvolutionComponent {
       this.buying.delete(id);
     }
     this.landed(WEAPON_COLORS[id], false);
+    // The weapon is bought and its moment has begun: its film, if it has
+    // one, follows - and changes nothing about the purchase.
+    void this.weaponFilm.bought(id, () => !this.destroyRef.destroyed);
   }
 
   /** Carries a weapon into the next match - or puts the carried one away. */

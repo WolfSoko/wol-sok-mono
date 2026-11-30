@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EVOLUTION_STORAGE_KEY, EvolutionService } from '../evolution.service';
+import { FilmScreen } from '../films/film-screen';
+import { PURCHASE_MOMENT_MS, WeaponFilm } from '../films/weapon-film';
 import { GameHapticsService } from '../haptics.service';
 import { I18nService } from '../i18n/i18n.service';
 import { DE, EN } from '../i18n/texts/dictionaries';
@@ -30,6 +32,8 @@ describe('EvolutionComponent', () => {
 
   beforeEach(() => {
     TestBed.resetTestingModule();
+    // The stage's own: the film of a bought weapon plays on its screen.
+    TestBed.configureTestingModule({ providers: [FilmScreen, WeaponFilm] });
     localStorage.clear();
     // The test DOM has no 2D canvas: the preview draws nothing.
     jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -181,6 +185,104 @@ describe('EvolutionComponent', () => {
     expect(evolution.equipped()).toBeNull();
     expect(host.querySelector('.carried')).toBeNull();
     expect(equip.mock.calls).toEqual([[true], [false]]);
+  });
+
+  describe('the film of a bought weapon', () => {
+    /** Watches what the screen tells the weapon's film, without playing it. */
+    function watchFilm(): jest.SpyInstance {
+      return jest
+        .spyOn(TestBed.inject(WeaponFilm), 'bought')
+        .mockResolvedValue();
+    }
+
+    it('is told once the weapon is bought and its moment has begun', async () => {
+      await open(2000);
+      const evolution = TestBed.inject(EvolutionService);
+      const owned: boolean[] = [];
+      const film = watchFilm().mockImplementation(async () => {
+        owned.push(evolution.owns('phage-strike'));
+      });
+      const chime = jest.spyOn(TestBed.inject(GameSoundService), 'evolve');
+      const buzz = jest.spyOn(TestBed.inject(GameHapticsService), 'evolve');
+
+      await click(
+        weapon('Phage Strike').querySelector<HTMLButtonElement>('.buy')
+      );
+
+      expect(film).toHaveBeenCalledTimes(1);
+      expect(film.mock.calls[0][0]).toBe('phage-strike');
+      // Never before the purchase went through, nor instead of its moment.
+      expect(owned).toEqual([true]);
+      expect(chime).toHaveBeenCalledTimes(1);
+      expect(buzz).toHaveBeenCalledTimes(1);
+      expect(weapon('Phage Strike').classList).toContain('owned');
+      expect(counter()).toBe(String(40 - 14));
+    });
+
+    it('is told whether the screen is still open, so it follows the player nowhere else', async () => {
+      await open(2000);
+      const film = watchFilm();
+      await click(
+        weapon('Phage Strike').querySelector<HTMLButtonElement>('.buy')
+      );
+      const onScreen = film.mock.calls[0][1] as () => boolean;
+
+      expect(onScreen()).toBe(true);
+
+      fixture.destroy();
+
+      expect(onScreen()).toBe(false);
+    });
+
+    it('is told of every weapon bought, and decides itself which has a film', async () => {
+      await open(2000);
+      const film = watchFilm();
+
+      await click(
+        weapon('Toxin Bomb').querySelector<HTMLButtonElement>('.buy')
+      );
+
+      expect(film.mock.calls.map(([id]) => id)).toEqual(['toxin-bomb']);
+    });
+
+    it('is told of no purchase the DNA did not pay for', async () => {
+      await open(100);
+      const film = watchFilm();
+      const buy =
+        weapon('Phage Strike').querySelector<HTMLButtonElement>('.buy');
+      expect(buy?.disabled).toBe(true);
+
+      // Whatever gets past the button: the service refuses.
+      await fixture.componentInstance['buyWeapon']('phage-strike');
+
+      expect(film).not.toHaveBeenCalled();
+      expect(TestBed.inject(EvolutionService).owns('phage-strike')).toBe(false);
+    });
+
+    it('is told of no gene and no reset', async () => {
+      await open(2000, { weapons: ['toxin-bomb'] });
+      const film = watchFilm();
+
+      await click(gene('Mitosis').querySelector<HTMLButtonElement>('.buy'));
+      fixture.componentInstance['reset']();
+
+      expect(film).not.toHaveBeenCalled();
+    });
+
+    it('plays on the stage’s screen once the purchase’s moment is over', async () => {
+      await open(2000);
+      const screen = TestBed.inject(FilmScreen);
+      screen.attach();
+
+      await click(
+        weapon('Phage Strike').querySelector<HTMLButtonElement>('.buy')
+      );
+      expect(screen.showing()).toBeNull();
+      await new Promise((resolve) => setTimeout(resolve, PURCHASE_MOMENT_MS));
+      await fixture.whenStable();
+
+      expect(screen.showing()?.id).toBe('phage');
+    });
   });
 
   it('resets everything for free, once confirmed', async () => {

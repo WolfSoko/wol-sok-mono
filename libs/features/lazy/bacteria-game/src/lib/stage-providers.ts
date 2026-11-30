@@ -7,6 +7,7 @@ import { FilmScreen } from './films/film-screen';
 import { IntroFilm } from './films/intro-film';
 import { TutorialFilm } from './films/tutorial-film';
 import { VictoryFilm } from './films/victory-film';
+import { WeaponFilm } from './films/weapon-film';
 import { HudState } from './hud/hud-state';
 import { PlayGamesHandover } from './play-games/play-games-handover';
 import { ArenaStage } from './stage/arena-stage';
@@ -30,6 +31,7 @@ export const STAGE_PROVIDERS: Provider[] = [
   IntroFilm,
   TutorialFilm,
   VictoryFilm,
+  WeaponFilm,
   PlayFlow,
   MatchSetup,
   OnlineFlow,

@@ -7,5 +7,5 @@
     "heartbeat",
     "title_dish"
   ],
-  "game": ["title_dish", "feeding", "bacteria_fight"]
+  "game": ["title_dish", "feeding", "bacteria_fight", "phage_strike"]
 }

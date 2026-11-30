@@ -26,7 +26,8 @@ export const FILMS = {
   intro: { file: 'title-dish', lengthMs: 5_000, captioned: false },
   /**
    * "Move and eat": a colony follows its crosshair from pellet to pellet
-   * and grows. It shows a new player what to do before their first match.
+   * and grows. The film of the training's first two missions, and of a
+   * new player's first match.
    */
   tutorial: { file: 'feeding', lengthMs: 5_000, captioned: true },
   /**
@@ -34,6 +35,11 @@ export const FILMS = {
    * the first win on the level "Bloodstream".
    */
   victory: { file: 'bacteria-fight', lengthMs: 13_300, captioned: false },
+  /**
+   * Phages fall onto a colony, land, and the struck cells burst: the film
+   * of the weapon "phage strike", played as the player buys it.
+   */
+  phage: { file: 'phage-strike', lengthMs: 5_000, captioned: false },
 } as const satisfies Record<string, Film>;
 
 export type FilmId = keyof typeof FILMS;
