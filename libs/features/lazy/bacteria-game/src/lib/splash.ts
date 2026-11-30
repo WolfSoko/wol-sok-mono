@@ -58,8 +58,28 @@ export function showLogoPage(doc: Document): Promise<void> {
   if (splash == null) {
     return Promise.resolve();
   }
-  return new Promise((resolve) => new LogoPage(doc, splash, resolve).show());
+  return new Promise((resolve) => {
+    activePage = new LogoPage(doc, splash, () => {
+      activePage = null;
+      resolve();
+    });
+    activePage.show();
+  });
 }
+
+/**
+ * Takes the logo page away at once, if one shows: the game took the screen
+ * (a match that started by itself, the Escape the browser took to leave
+ * its fullscreen). Tells whether one showed.
+ */
+export function endLogoPage(): boolean {
+  const page = activePage;
+  page?.leave();
+  return page !== null;
+}
+
+/** The logo page on the screen - one per page at most. */
+let activePage: LogoPage | null = null;
 
 /**
  * The loading screen shown again as the logo page, until it leaves.
@@ -145,7 +165,7 @@ class LogoPage {
     );
   }
 
-  private leave(): void {
+  public leave(): void {
     this.timers.forEach((timer) => clearTimeout(timer));
     this.doc.removeEventListener('keydown', this.onKeyDown, true);
     this.doc.removeEventListener('keyup', this.onKeyUp, true);

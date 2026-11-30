@@ -77,7 +77,10 @@ the film to the menu.
 6. **Which endings lead to it:** `watched`, `skipped` and `failed` show the
    logo page; `closed` (the game took the film away itself: a match that
    started, the stage going) goes straight on, since what took the screen
-   must not be covered. Without a film (showcase, setting off, reduced
+   must not be covered. For the same reason a match that starts by itself
+   while the logo page shows (the host's online start), and the Escape the
+   browser takes to leave its fullscreen, end the logo page at once
+   (`IntroFilm.giveWay`), as they end a film. Without a film (showcase, setting off, reduced
    motion, settings unknown, no player) the loading screen goes straight to
    the menu as today: the visitor has just seen it.
 7. **Where the logic lives:** `splash.ts` gains `hideSplash` (fade out,

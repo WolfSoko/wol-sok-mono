@@ -734,7 +734,10 @@ play each other.
   after `FILM_SKIP_GUARD_MS` end it, no key pressed alone reaches the game
   while it shows, and it lets go once something else removed or hid the
   splash; `index.html`'s fallback spares a splash with `done` or
-  `logo-page`) before the menu; after a `closed` one it goes at once. The intro
+  `logo-page`) before the menu; after a `closed` one it goes at once. A
+  match that starts by itself and the browser leaving its fullscreen end
+  the logo page too, as they end a film: the stage calls
+  `IntroFilm.giveWay()` (`endLogoPage`). The intro
   played from "How to play" goes straight to `FilmScreen` and ends where
   the player was), `TutorialFilm` (once per device, `tutorialFilmSeen`;
   `beforeMatch({ kind, mission })` holds the whole rule, which

@@ -1,5 +1,6 @@
 import {
   dismissSplash,
+  endLogoPage,
   hideSplash,
   LOGO_PAGE_CLASS,
   LOGO_PAGE_HOLD_MS,
@@ -65,6 +66,11 @@ describe('the loading screen', () => {
 
       expect(() => dismissSplash(document)).not.toThrow();
     });
+  });
+
+  it('has no logo page to end while none shows', () => {
+    expect(endLogoPage()).toBe(false);
+    expect(splash.classList).not.toContain(SPLASH_HIDDEN_CLASS);
   });
 
   describe('hideSplash', () => {
@@ -275,6 +281,18 @@ describe('the loading screen', () => {
       logoPage();
 
       expect(splash.parentElement).toBe(document.body);
+    });
+
+    it('goes at once when the game takes the screen, and says it showed', async () => {
+      const gone = logoPage();
+
+      expect(endLogoPage()).toBe(true);
+      await Promise.resolve();
+
+      expect(shown()).toBe(false);
+      expect(gone()).toBe(true);
+      expect(press('Enter').defaultPrevented).toBe(false);
+      expect(endLogoPage()).toBe(false);
     });
 
     it('resolves at once without a loading screen', async () => {

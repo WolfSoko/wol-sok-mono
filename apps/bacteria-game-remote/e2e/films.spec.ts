@@ -28,12 +28,54 @@ const FILM_OVER_MS = 30_000;
  */
 const AFTER_MOMENT_MS = 500;
 
+/** How long the logo page stays by itself: 0.4 s fade-in and 1.5 s hold. */
+const LOGO_PAGE_STAYS_MS = 1_900;
+
 /**
- * How long a tap on the logo page may take to take it away, its guard
- * included: shorter than the 1.9 s it stays by itself (0.4 s fade-in and
- * 1.5 s hold), so only the tap can pass in time.
+ * How long a tap on the logo page may take to take it away, from when it
+ * came: its guard (0.4 s) and the tap, well short of its own time.
  */
 const LOGO_PAGE_TAP_MS = 1_500;
+
+/** When the logo page came and went, in the page's own time. */
+interface LogoPageTimes {
+  shown?: number;
+  gone?: number;
+}
+
+/**
+ * Records in the page when the logo page comes and goes, so a test can
+ * tell a tap that took it away from its own end.
+ */
+async function recordLogoPage(
+  page: Page
+): Promise<() => Promise<LogoPageTimes>> {
+  await page.addInitScript(() => {
+    const times: LogoPageTimes = {};
+    (window as unknown as { logoPageTimes: LogoPageTimes }).logoPageTimes =
+      times;
+    new MutationObserver(() => {
+      const splash = document.getElementById('bacteria-game-splash');
+      if (splash?.classList.contains('logo-page')) {
+        const hidden = splash.classList.contains('done');
+        if (!hidden) {
+          times.shown ??= performance.now();
+        } else if (times.shown !== undefined) {
+          times.gone ??= performance.now();
+        }
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+  });
+  return () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { logoPageTimes: LogoPageTimes }).logoPageTimes
+    );
+}
 
 const INTRO_FILE = '**/videos/title-dish.mp4';
 const TUTORIAL_FILE = '**/videos/feeding.mp4';
@@ -106,6 +148,7 @@ test.describe('the intro', () => {
 
   test('should let a tap take the logo page away at once', async ({ page }) => {
     const po = new BacteriaGamePo(page, { films: 'all' });
+    const logoPageTimes = await recordLogoPage(page);
     await po.goto();
     await expect(po.logoPage).toBeVisible({ timeout: FILM_OVER_MS });
 
@@ -114,6 +157,9 @@ test.describe('the intro', () => {
       await expect(po.splash).toHaveCount(0, { timeout: 500 });
     }).toPass({ timeout: LOGO_PAGE_TAP_MS });
 
+    // The tap took it away, not its own end.
+    const { shown = 0, gone = Infinity } = await logoPageTimes();
+    expect(gone - shown).toBeLessThan(LOGO_PAGE_STAYS_MS);
     await expect(po.playCta).toBeVisible();
   });
 

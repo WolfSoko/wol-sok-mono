@@ -1,7 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, inject, Injectable, Injector } from '@angular/core';
 import { GameSettingsService } from '../settings.service';
-import { dismissSplash, hideSplash, showLogoPage } from '../splash';
+import {
+  dismissSplash,
+  endLogoPage,
+  hideSplash,
+  showLogoPage,
+} from '../splash';
 import { onGameSite } from '../support/game-support';
 import { FilmScreen } from './film-screen';
 import { FilmSession } from './film-session';
@@ -75,6 +80,15 @@ export class IntroFilm {
       return;
     }
     await showLogoPage(this.document);
+  }
+
+  /**
+   * The game takes the screen - a match that started by itself, the Escape
+   * the browser took to leave its fullscreen: the logo page after the
+   * intro goes at once, and the opening is over. Tells whether one showed.
+   */
+  public giveWay(): boolean {
+    return endLogoPage();
   }
 
   /**

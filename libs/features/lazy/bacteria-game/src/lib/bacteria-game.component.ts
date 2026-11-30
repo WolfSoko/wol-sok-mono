@@ -161,6 +161,7 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   protected readonly matchEnd = inject(MatchEnd);
   /** The screen the rendered films play on, over everything else. */
   protected readonly films = inject(FilmScreen);
+  private readonly introFilm = inject(IntroFilm);
 
   /**
    * The arena on its canvas. A new resolution gets a new canvas - see
@@ -232,17 +233,20 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
     // the film that opens the game on its own site, which hands over to the
     // logo page after it (`IntroFilm.opening`, which takes the screen away).
     const gate = inject(ProfileGate);
-    const introFilm = inject(IntroFilm);
     effect(() => {
       if (gate.ready()) {
-        untracked(() => void introFilm.opening());
+        untracked(() => void this.introFilm.opening());
       }
     });
     // A match that starts by itself (the host's online start) takes the
-    // screen from a film - which the player then neither saw nor skipped.
+    // screen from a film - which the player then neither saw nor skipped -
+    // and from the logo page after the intro.
     effect(() => {
       if (this.hud.running()) {
-        untracked(() => this.films.close());
+        untracked(() => {
+          this.films.close();
+          this.introFilm.giveWay();
+        });
       }
     });
 
@@ -328,6 +332,10 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
     // the match the film came before starts there, and the next gesture
     // that asks (pause, F, the button) takes the browser's screen again.
     if (this.films.escape()) {
+      return;
+    }
+    // So was it the logo page's, which follows the intro.
+    if (this.introFilm.giveWay()) {
       return;
     }
     if (this.hud.playing()) {
