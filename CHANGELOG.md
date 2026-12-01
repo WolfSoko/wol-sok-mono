@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.208.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.207.0...v74.208.0) (2026-12-01)
+
+### Features
+
+* **bacteria-wars-cinematic:** ✨ cut a trailer with the bosses and the title for YouTube ([#3353](https://github.com/WolfSoko/wol-sok-mono/issues/3353)) ([ea94502](https://github.com/WolfSoko/wol-sok-mono/commit/ea945027205ff63cdd888cf80374c2652fa62d77))
+
 ## [74.207.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.206.1...v74.207.0) (2026-12-01)
 
 ### Features
