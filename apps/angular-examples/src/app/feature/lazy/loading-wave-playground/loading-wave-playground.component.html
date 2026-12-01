@@ -30,6 +30,17 @@
       (change)="autoCycle.set($event.checked)"
       >Cycle variants</mat-slide-toggle
     >
+    @if (pickedExample()) {
+      <button
+        mat-stroked-button
+        type="button"
+        data-testid="edit-example"
+        (click)="editExample()"
+      >
+        <mat-icon>edit</mat-icon>
+        Edit in Custom
+      </button>
+    }
   </mat-card-content>
 </mat-card>
 

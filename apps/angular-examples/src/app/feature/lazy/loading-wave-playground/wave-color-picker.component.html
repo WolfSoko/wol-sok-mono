@@ -1,4 +1,6 @@
+<!-- no check mark: it would take the swatch's place on the picked chip -->
 <mat-chip-listbox
+  hideSingleSelectionIndicator
   [attr.aria-label]="label()"
   [value]="picked()"
   (change)="onPick($event)"

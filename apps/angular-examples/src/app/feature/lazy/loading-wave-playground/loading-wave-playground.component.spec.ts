@@ -23,6 +23,7 @@ import {
 } from '@wolsok/loading-wave/shaders';
 import { COLOR_CHOICES } from './color-choices';
 import { CUSTOM_SHADER_EXAMPLE } from './custom-shader-example';
+import { EXAMPLE_SHADERS } from './example-shaders';
 import { LoadingWavePlaygroundComponent } from './loading-wave-playground.component';
 import { CUSTOM_PICK, SHADER_CHOICES } from './shader-choices';
 import { VARIANT_CYCLE_MS } from './variant-cycle';
@@ -198,6 +199,7 @@ describe('LoadingWavePlaygroundComponent', () => {
         dieScanShader,
         signalTraceShader,
         sparkFrontShader,
+        ...EXAMPLE_SHADERS.map((example) => example.shader),
         rippleShader,
       ]) {
         await wait(VARIANT_CYCLE_MS);
@@ -559,5 +561,64 @@ describe('LoadingWavePlaygroundComponent', () => {
     expect(shown).toBe(
       `shader: ${name} (import { ${name} } from '@wolsok/loading-wave/shaders')`
     );
+  });
+
+  describe.each(EXAMPLE_SHADERS)('the example $label', (example) => {
+    const shown = (fixture: Fixture, testId: string) =>
+      byTestId(fixture, testId).nativeElement.textContent;
+
+    it('draws the shader stage and the small elements once picked, and shows its fragment', async () => {
+      const { fixture, waves, smallWaves } = await render();
+
+      pickShader(fixture, example.name);
+      await fixture.whenStable();
+
+      expect(stageOptions(waves)[0]?.shader).toBe(example.shader);
+      expect(stageOptions(waves)[1]?.shader).toBeUndefined();
+      for (const options of stageOptions(smallWaves)) {
+        expect(options?.shader).toBe(example.shader);
+      }
+      const literal = /^shader: \{ fragment: (.*) \}$/s.exec(
+        shown(fixture, 'shader-option')
+      );
+      expect(JSON.parse(literal?.[1] ?? 'null')).toBe(example.shader.fragment);
+    });
+
+    it('opens in the custom editor with "Edit in Custom"', async () => {
+      const { fixture, waves } = await render();
+      pickShader(fixture, example.name);
+      await fixture.whenStable();
+
+      byTestId(fixture, 'edit-example').triggerEventHandler('click');
+      await fixture.whenStable();
+
+      expect(
+        variantChips(fixture)
+          .filter((chip) => chip.selected)
+          .map((chip) => chip.value)
+      ).toEqual([CUSTOM_PICK]);
+      expect(
+        byTestId(fixture, 'custom-fragment')
+          .injector.get(CodeEditorComponent)
+          .code()
+      ).toBe(example.shader.fragment);
+      expect(stageOptions(waves)[0]?.shader).toEqual({
+        fragment: example.shader.fragment,
+      });
+    });
+  });
+
+  it('offers "Edit in Custom" for an example only', async () => {
+    const { fixture } = await render();
+    const button = () => byTestId(fixture, 'edit-example');
+    expect(button()).toBeNull();
+
+    pickShader(fixture, EXAMPLE_SHADERS[0].name);
+    await fixture.whenStable();
+    expect(button()).not.toBeNull();
+
+    pickShader(fixture, CUSTOM_PICK);
+    await fixture.whenStable();
+    expect(button()).toBeNull();
   });
 });

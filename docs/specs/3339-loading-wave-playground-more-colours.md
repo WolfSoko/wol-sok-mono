@@ -67,7 +67,7 @@ point.
 2. **Contrast is a rule, checked by a spec.** Every fixed hue has a contrast
    of at least 3:1 (WCAG 1.4.11, non-text contrast) against the stage's
    surface in its theme: its light value against `#ffffff`, its dark value
-   against `#0d0e11`. The chosen pairs measure 4.4:1 to 12.6:1. The spec
+   against `#0d0e11`. The rule and the spec's threshold are 3:1, one number; 4.4:1 (Orange on white) is only the lowest the chosen pairs happen to measure, up to 12.6:1, not a second rule. The spec
    "offers only theme colours" is replaced by this check plus one that every
    theme role is a `--mat-sys-*` token.
 3. **The pickers become swatch chip listboxes.** Twelve choices do not fit a

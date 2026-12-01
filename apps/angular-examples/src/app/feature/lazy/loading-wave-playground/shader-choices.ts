@@ -6,13 +6,18 @@ import {
   signalTraceShader,
   sparkFrontShader,
 } from '@wolsok/loading-wave/shaders';
+import { EXAMPLE_SHADERS } from './example-shaders';
 
-/** a built-in shader, by the name and entry point it is exported from */
-interface ShaderChoice {
+/**
+ * a variant of the wave: a built-in shader, by the name and entry point it is
+ * exported from, or one of the playground's examples, which has no entry
+ * point
+ */
+export interface ShaderChoice {
   readonly name: string;
   readonly label: string;
   readonly shader: LoadingWaveShader;
-  readonly entryPoint: string;
+  readonly entryPoint?: string;
 }
 
 const MAIN_ENTRY = '@wolsok/loading-wave';
@@ -56,7 +61,8 @@ export const SHADER_CHOICES: readonly ShaderChoice[] = [
     shader: sparkFrontShader,
     entryPoint: SHADERS_ENTRY,
   },
+  ...EXAMPLE_SHADERS,
 ];
 
-/** the pick of one's own fragment; every other pick names a built-in shader */
+/** the pick of one's own fragment; every other pick names a listed variant */
 export const CUSTOM_PICK = 'custom';

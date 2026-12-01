@@ -71,6 +71,12 @@ describe('WaveColorPickerComponent', () => {
     expect(swatches[0].toLowerCase()).toBe('currentcolor');
   });
 
+  it('keeps the swatch on the picked chip instead of a check mark', async () => {
+    const { listbox } = await render();
+
+    expect(listbox.hideSingleSelectionIndicator).toBe(true);
+  });
+
   it('names the row and its colour input', async () => {
     const { fixture, input } = await render();
 

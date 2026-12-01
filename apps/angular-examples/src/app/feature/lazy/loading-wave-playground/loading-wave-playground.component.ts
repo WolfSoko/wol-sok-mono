@@ -101,23 +101,28 @@ export class LoadingWavePlaygroundComponent {
     color: undefined,
     accentColor: undefined,
   });
-  /** what the shader stage draws with: a built-in shader's name or `CUSTOM_PICK` */
+  /** what the shader stage draws with: a listed variant's name or `CUSTOM_PICK` */
   public readonly shaderPick = signal<string>(SHADER_CHOICES[0].name);
-  /** whether the built-in shaders take turns by themselves */
+  /** whether the listed variants take turns by themselves */
   public readonly autoCycle = signal(false);
   /** the custom fragment as typed */
   protected readonly customDraft = signal(CUSTOM_SHADER_EXAMPLE);
   /** the custom fragment the stage draws, set by "Apply" */
   private readonly customFragment = signal(CUSTOM_SHADER_EXAMPLE);
 
-  /** the built-in shader picked; `undefined` for one's own */
-  private readonly builtInPick = computed(() =>
+  /** the listed variant picked; `undefined` for one's own */
+  private readonly pickedChoice = computed(() =>
     SHADER_CHOICES.find((choice) => choice.name === this.shaderPick())
   );
+  /** an example picked, which "Edit in Custom" opens in the editor */
+  protected readonly pickedExample = computed(() => {
+    const choice = this.pickedChoice();
+    return choice != null && choice.entryPoint == null ? choice : undefined;
+  });
   private readonly shader = computed<LoadingWaveShader>(() =>
     this.shaderPick() === CUSTOM_PICK
       ? { fragment: this.customFragment() }
-      : (this.builtInPick()?.shader ?? rippleShader)
+      : (this.pickedChoice()?.shader ?? rippleShader)
   );
   protected readonly gpuOptions = computed<LoadingWaveOptions>(() => ({
     ...this.options(),
@@ -147,13 +152,17 @@ export class LoadingWavePlaygroundComponent {
   protected readonly optionsJson = computed(() =>
     JSON.stringify(this.options(), null, 2)
   );
-  /** how to pass the stage's shader, which JSON cannot hold */
+  /**
+   * how to pass the stage's shader, which JSON cannot hold: a built-in one
+   * by its import, an example or one's own by its fragment
+   */
   protected readonly shaderOption = computed(() => {
-    const builtIn = this.builtInPick();
-    return builtIn == null
-      ? // a JSON string is a valid TypeScript string literal, escapes included
-        `shader: { fragment: ${JSON.stringify(this.customFragment())} }`
-      : `shader: ${builtIn.name} (import { ${builtIn.name} } from '${builtIn.entryPoint}')`;
+    const choice = this.pickedChoice();
+    if (choice?.entryPoint != null) {
+      return `shader: ${choice.name} (import { ${choice.name} } from '${choice.entryPoint}')`;
+    }
+    // a JSON string is a valid TypeScript string literal, escapes included
+    return `shader: { fragment: ${JSON.stringify(this.shader().fragment)} }`;
   });
 
   public constructor() {
@@ -196,5 +205,16 @@ export class LoadingWavePlaygroundComponent {
 
   protected applyCustomFragment(): void {
     this.customFragment.set(this.customDraft());
+  }
+
+  /** the picked example, as a start for one's own shader in the editor */
+  protected editExample(): void {
+    const example = this.pickedExample();
+    if (example == null) {
+      return;
+    }
+    this.customDraft.set(example.shader.fragment);
+    this.applyCustomFragment();
+    this.pickVariant(CUSTOM_PICK);
   }
 }
