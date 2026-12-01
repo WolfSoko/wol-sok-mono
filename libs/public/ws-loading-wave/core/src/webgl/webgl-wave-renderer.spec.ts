@@ -92,6 +92,15 @@ describe('WebGlWaveRenderer', () => {
     it('takes a masked renderer it cannot unmask', () => {
       const { fake, context } = contextOn({ unmaskedRenderer: null });
       expect(context()).toBe(fake.gl);
+      expect(fake.loseContext).not.toHaveBeenCalled();
+    });
+
+    it('takes a renderer the context does not name (null)', () => {
+      const { fake, context } = contextOn({
+        renderer: null,
+        unmaskedRenderer: null,
+      });
+      expect(context()).toBe(fake.gl);
     });
 
     it('takes a software renderer when asked for any context', () => {

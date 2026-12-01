@@ -55,6 +55,27 @@ describe('chooseWaveRenderer', () => {
     expect(choose({}, { preference: 'webgl' }).renderer?.kind).toBe('webgl');
   });
 
+  it('draws on a fresh 2D canvas where WebGL2 runs in software', () => {
+    const { renderer, gpuBudget, fake, contextTypes, createCanvas } = choose({
+      unmaskedRenderer: 'SwiftShader driver',
+    });
+    expect(renderer?.kind).toBe('canvas');
+    expect(fake?.loseContext).toHaveBeenCalled();
+    expect(contextTypes).toEqual(['webgl2', '2d']);
+    expect(createCanvas).toHaveBeenCalledTimes(2);
+    // the budget went back: the next wave may try the GPU again
+    expect(gpuBudget.tryAcquire()).toBe(true);
+    expect(gpuBudget.tryAcquire()).toBe(true);
+  });
+
+  it('draws in software for the webgl preference', () => {
+    const { renderer } = choose(
+      { unmaskedRenderer: 'SwiftShader driver' },
+      { preference: 'webgl' }
+    );
+    expect(renderer?.kind).toBe('webgl');
+  });
+
   it('falls back to the 2D canvas where the browser refuses WebGL2 (no GPU)', () => {
     const { renderer, gpuBudget } = choose('none');
     expect(renderer?.kind).toBe('canvas');
