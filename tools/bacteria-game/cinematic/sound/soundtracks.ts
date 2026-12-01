@@ -17,13 +17,24 @@ import { dishDuel } from './films/dish-duel';
 import { feeding } from './films/feeding';
 import { gateBoost } from './films/gate-boost';
 import { heartbeatShot } from './films/heartbeat';
+import { LEVIATHAN_FRAMES, leviathan } from './films/leviathan';
+import { MELTDOWN_FRAMES, meltdown } from './films/meltdown';
+import { PATIENT_ZERO_FRAMES, patientZero } from './films/patient-zero';
 import { phageStrike } from './films/phage-strike';
 import { titleDish } from './films/title-dish';
 import { chordOfShot, SHOT_FRAMES, ShotScore } from './score';
 import { filmSeconds, FPS, Take } from './take';
 
-/** The first cinematic: a film of its own length and music, no shot of the reel. */
-const FIRST_CINEMATIC = 'bacteria-fight';
+/** Films of their own length and music, no shots of the reel: the first cinematic and the boss reveals. */
+const OWN_FILMS = new Map<
+  string,
+  { frames: number; compose: (mix: Mix) => void }
+>([
+  ['bacteria-fight', { frames: BACTERIA_FIGHT_FRAMES, compose: bacteriaFight }],
+  ['meltdown', { frames: MELTDOWN_FRAMES, compose: meltdown }],
+  ['patient-zero', { frames: PATIENT_ZERO_FRAMES, compose: patientZero }],
+  ['leviathan', { frames: LEVIATHAN_FRAMES, compose: leviathan }],
+]);
 
 /** The feature shots' scores, by the name of their scene (`sceneName()`). */
 const SHOT_SCORES = new Map<string, ShotScore>([
@@ -50,8 +61,9 @@ export interface Soundtrack {
  */
 export function soundtrackOf(scene: string): Soundtrack {
   const name = sceneName(scene);
-  if (name === FIRST_CINEMATIC) {
-    return film(BACTERIA_FIGHT_FRAMES, bacteriaFight);
+  const own = OWN_FILMS.get(name);
+  if (own) {
+    return film(own.frames, own.compose);
   }
   const score = SHOT_SCORES.get(name);
   if (!score) {

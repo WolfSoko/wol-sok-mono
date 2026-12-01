@@ -107,3 +107,23 @@ def light_front(tracks: swarm.Tracks, reach: float, glow: float = 2.0, whiten: f
     paling = (whiten * lit)[:, :, None]
     tracks.tint[:] = tracks.tint * (1 - paling) + np.array(hot, np.float32) * paling
     return contact
+
+
+def freeze(tracks: swarm.Tracks, cells, at, color, settle: int = 6, flash: float = 2.0) -> swarm.Tracks:
+    """Freezes cells where they are (the game's cryo pulse): from its frame in `at` on, each cell
+    of `cells` hangs still, turns to `color` over `settle` frames and sparkles once.
+
+    at: per cell, the frame the cold reaches it. Changes tracks in place and returns them.
+    """
+    ice = np.asarray(color, np.float32)
+    for cell, frame in zip(np.asarray(cells), np.asarray(at)):
+        row = int(frame) - 1
+        if not 0 <= row < tracks.frames:
+            continue
+        tracks.position[row:, cell] = tracks.position[row, cell]
+        tracks.yaw[row:, cell] = tracks.yaw[row, cell]
+        fade = np.clip((np.arange(tracks.frames - row) + 1) / settle, 0, 1)[:, None]
+        tracks.tint[row:, cell] += (ice - tracks.tint[row:, cell]) * fade
+        spark = flash * np.exp(-np.arange(tracks.frames - row) / 3.0)
+        tracks.glow[row:, cell] = 1.0 + spark
+    return tracks

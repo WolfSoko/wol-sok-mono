@@ -2,6 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { EVOLUTION_STORAGE_KEY } from '../evolution.service';
 import { I18nService } from '../i18n/i18n.service';
 import { PROGRESS_STORAGE_KEY } from '../progress.service';
+import { GameSettingsService, SETTINGS_STORAGE_KEY } from '../settings.service';
+import { LEVELS } from '@wolsok/feat-shared-bacteria-engine';
+import { BossFilm } from './boss-film';
 import { FilmListComponent } from './film-list.component';
 import { FilmScreen } from './film-screen';
 import { VICTORY_LEVEL_ID, VictoryFilm } from './victory-film';
@@ -40,12 +43,32 @@ describe('FilmListComponent', () => {
     );
   }
 
+  /** The ladder opened `levelId`: the level before it is won. */
+  function reach(levelId: string): void {
+    const index = LEVELS.findIndex((level) => level.id === levelId);
+    localStorage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({
+        medals: { [LEVELS[index - 1].id]: { normal: 'bronze' } },
+      })
+    );
+  }
+
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [FilmScreen, VictoryFilm, WeaponFilm],
+      providers: [FilmScreen, VictoryFilm, WeaponFilm, BossFilm],
     });
   });
+
+  /**
+   * The language picked, once the game has read its settings - as it does
+   * when it opens, long before "How to play".
+   */
+  function speakGerman(): void {
+    TestBed.inject(GameSettingsService);
+    TestBed.inject(I18nService).setLanguage('de');
+  }
 
   it('offers the intro and the tutorial, each with what it shows', () => {
     const host = render();
@@ -81,10 +104,47 @@ describe('FilmListComponent', () => {
     );
   });
 
+  it('adds a boss’s film once the player reached its level', () => {
+    reach('meltdown');
+
+    const host = render();
+
+    expect(titles(host)).toEqual([
+      'The petri dish',
+      'Move and eat',
+      'Meltdown',
+    ]);
+    expect(host.querySelectorAll('.about')[2].textContent).toContain(
+      'throws its Toxin Bomb'
+    );
+  });
+
+  it('keeps a boss’s film once the device has shown it, the level locked or not', () => {
+    localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ bossFilmsSeen: ['meltdown', 'leviathan'] })
+    );
+
+    expect(titles(render())).toEqual([
+      'The petri dish',
+      'Move and eat',
+      'Meltdown',
+      'Leviathan',
+    ]);
+  });
+
+  it('plays a boss’s film on the stage’s screen', () => {
+    reach('leviathan');
+
+    render().querySelectorAll('button')[2].click();
+
+    expect(screen.showing()?.id).toBe('leviathan');
+  });
+
   it('speaks German where the game does', () => {
     winTheLevel();
     ownTheWeapon();
-    TestBed.inject(I18nService).setLanguage('de');
+    speakGerman();
 
     const host = render();
 

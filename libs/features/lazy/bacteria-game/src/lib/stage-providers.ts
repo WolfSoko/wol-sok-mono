@@ -3,6 +3,7 @@ import { MatchEnd } from './flow/match-end';
 import { MatchSetup } from './flow/match-setup';
 import { OnlineFlow } from './flow/online-flow';
 import { PlayFlow } from './flow/play-flow';
+import { BossFilm } from './films/boss-film';
 import { FilmScreen } from './films/film-screen';
 import { IntroFilm } from './films/intro-film';
 import { TutorialFilm } from './films/tutorial-film';
@@ -30,6 +31,7 @@ export const STAGE_PROVIDERS: Provider[] = [
   FilmScreen,
   IntroFilm,
   TutorialFilm,
+  BossFilm,
   VictoryFilm,
   WeaponFilm,
   PlayFlow,

@@ -7,5 +7,13 @@
     "heartbeat",
     "title_dish"
   ],
-  "game": ["title_dish", "feeding", "bacteria_fight", "phage_strike"]
+  "game": [
+    "title_dish",
+    "feeding",
+    "bacteria_fight",
+    "phage_strike",
+    "meltdown",
+    "patient_zero",
+    "leviathan"
+  ]
 }
