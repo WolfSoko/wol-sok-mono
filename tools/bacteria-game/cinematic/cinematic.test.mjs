@@ -18,7 +18,7 @@ import {
   reelStarts,
 } from './reel-cut.ts';
 import { sceneFrames, sceneName, sceneScript, shots } from './scenes.ts';
-import { partOf, trailerCut } from './trailer-cut.ts';
+import { partOf, TITLE_FADE_SECONDS, trailerCut } from './trailer-cut.ts';
 
 /** `stage.reset()` in blender/microbe_kit/stage.py: every film runs at 24 frames a second. */
 const FPS = 24;
@@ -244,14 +244,17 @@ void describe('the trailer', () => {
     );
   });
 
-  void it('brings the title in on a bar line, once the camera stands still, for about four seconds', () => {
+  void it('brings the title in on a bar line, once the camera stands still: four to five seconds on screen, over three at full strength', () => {
     const { endCard } = trailer;
     const card = partOf(cut, 'end-card');
     assert.ok(endCard.titleFrom >= endCard.stillFrom);
     assert.equal(cut.titleFrom, card.start + endCard.titleFrom - 1);
     assert.equal(cut.titleFrom % (spacing / 2), 0);
-    const titleSeconds = (cut.frames - cut.titleFrom) / FPS;
-    assert.ok(titleSeconds >= 4 && titleSeconds <= 5, `${titleSeconds} s`);
+    const onScreen = (cut.frames - cut.titleFrom) / FPS;
+    assert.ok(onScreen >= 4 && onScreen <= 5, `${onScreen} s on screen`);
+    // Between its own fade-in and the film's closing fade, which is as long as a fade between shots.
+    const atFullStrength = onScreen - TITLE_FADE_SECONDS - REEL_FADE;
+    assert.ok(atFullStrength >= 3, `${atFullStrength} s at full strength`);
   });
 
   void it('runs as long as its parts: the shots, two bars of bosses and the end card with its hold', () => {

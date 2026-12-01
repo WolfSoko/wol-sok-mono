@@ -40,11 +40,10 @@ import {
   workDir,
 } from './scenes';
 import { trailerSoundtrack } from './sound/soundtracks';
+import { FPS } from './sound/take';
 import { writeTitleCard } from './title-card';
-import { trailerCut } from './trailer-cut';
+import { TITLE_FADE_SECONDS, trailerCut } from './trailer-cut';
 
-/** How long the title takes to fade in, in seconds: as over the game's intro (its film player's `$title-fade`). */
-const TITLE_FADE = 0.6;
 /** Where the title card and the soundtrack go, outside git. */
 const WORK = 'trailer';
 
@@ -61,6 +60,12 @@ function picturesOf(scenes: string[], filmsDir: string): Map<string, Picture> {
   if (rates.size !== 1) {
     throw new Error(
       `the trailer's films run at ${[...rates].join(' and ')} frames a second: one rate for all`
+    );
+  }
+  // The soundtrack counts its cues in frames of FPS: at another rate picture and sound would drift apart.
+  if (!rates.has(FPS)) {
+    throw new Error(
+      `the trailer's films run at ${[...rates][0]} frames a second, its soundtrack is written for ${FPS}`
     );
   }
   return pictures;
@@ -102,7 +107,11 @@ async function main(): Promise<void> {
       clips: cut.clips,
       fps,
       fadeFrames,
-      title: { png: title, fromFrame: cut.titleFrom, fadeSeconds: TITLE_FADE },
+      title: {
+        png: title,
+        fromFrame: cut.titleFrom,
+        fadeSeconds: TITLE_FADE_SECONDS,
+      },
       // The picture goes dark while the last of the sound dies away (a mix fades out over its last second).
       fadeOutFrames: fadeFrames,
     },

@@ -16,6 +16,9 @@
 import type { Clip } from './reel-cut.ts';
 import { clipFrames, clipStarts, cutFrames } from './reel-cut.ts';
 
+/** How long the title takes to fade in, in seconds: as over the game's intro (its film player's `$title-fade`). */
+export const TITLE_FADE_SECONDS = 0.6;
+
 /** A snippet of a boss reveal: its frames `from` to `to`, counted from 1 as the scene script counts them. */
 export interface BossSnippet {
   scene: string;
