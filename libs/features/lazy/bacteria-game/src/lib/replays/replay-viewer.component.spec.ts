@@ -10,6 +10,7 @@ import {
   recordingPainters,
 } from '../../testing/recording-painter';
 import { I18nService } from '../i18n/i18n.service';
+import { PlayInProgress } from '../play-in-progress';
 import {
   BALANCE_VERSION,
   GPU_INT_REPLAY_VERSION,
@@ -273,6 +274,19 @@ describe('ReplayViewerComponent', () => {
     expect(
       page.querySelector('[role="group"]')?.getAttribute('aria-label')
     ).toBe('Playback controls');
+  });
+
+  it('holds the page while it shows a replay, paused too, so no update reloads it', () => {
+    const play = TestBed.inject(PlayInProgress);
+    const { fixture, page } = view();
+    expect(play.active()).toBe(true);
+
+    playPause(page).click();
+    fixture.detectChanges();
+    expect(play.active()).toBe(true);
+
+    fixture.destroy();
+    expect(play.active()).toBe(false);
   });
 
   it('shows the time and seeks with the skip buttons, playing on to it while paused', () => {

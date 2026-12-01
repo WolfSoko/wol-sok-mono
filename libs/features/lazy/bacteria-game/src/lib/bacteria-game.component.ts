@@ -52,6 +52,7 @@ import { NewGameComponent } from './menu/new-game.component';
 import { AchievementsComponent } from './menu/achievements.component';
 import { ProfileComponent } from './menu/profile.component';
 import { ProfileGate } from './menu/profile-gate';
+import { PlayInProgress } from './play-in-progress';
 import { ProfileCurtainComponent } from './menu/profile-curtain.component';
 import { SettingsComponent } from './menu/settings.component';
 import { SwarmComponent } from './menu/swarm.component';
@@ -249,6 +250,10 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
         });
       }
     });
+
+    // A reload of the page would end the match, so the game's site holds
+    // back its update offer while one is on, paused too (#3340).
+    inject(PlayInProgress).holdWhile(this.hud.running);
 
     // A resumed match picks its music up where the match clock stands, so
     // it stays in step with a map that moves to it.

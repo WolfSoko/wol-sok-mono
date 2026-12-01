@@ -22,6 +22,7 @@ import { I18nService } from './i18n/i18n.service';
 import { MainMenuComponent } from './menu/main-menu.component';
 import { ProfileGate } from './menu/profile-gate';
 import { endLogoPage, showLogoPage, SPLASH_ID } from './splash';
+import { PlayInProgress } from './play-in-progress';
 import { PROGRESS_STORAGE_KEY } from './progress.service';
 import { GameSettingsService } from './settings.service';
 import { GameStateService } from './state/game-state.service';
@@ -129,6 +130,44 @@ describe('BacteriaGameComponent', () => {
       delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
     });
   }
+
+  describe('a match in progress', () => {
+    stubRendering();
+
+    /** Renders the stage, as the game shows it. */
+    async function createRendered(): Promise<PlayInProgress> {
+      create(false, true, true, [recordingPainters()]);
+      await fixture.whenStable();
+      return TestBed.inject(PlayInProgress);
+    }
+
+    it('holds the page while a match is on, paused too, so no update reloads it', async () => {
+      const play = await createRendered();
+      expect(play.active()).toBe(false);
+
+      startMatch('vs-computer');
+      await fixture.whenStable();
+      expect(play.active()).toBe(true);
+
+      store.update({ currentState: GameState.PAUSED });
+      await fixture.whenStable();
+      expect(play.active()).toBe(true);
+
+      store.update({ currentState: GameState.START });
+      await fixture.whenStable();
+      expect(play.active()).toBe(false);
+    });
+
+    it('lets go as the stage goes', async () => {
+      const play = await createRendered();
+      startMatch('vs-computer');
+      await fixture.whenStable();
+      expect(play.active()).toBe(true);
+
+      fixture.destroy();
+      expect(play.active()).toBe(false);
+    });
+  });
 
   describe('entering the page', () => {
     it('opens embedded in the page on a desktop, on the main menu', () => {
