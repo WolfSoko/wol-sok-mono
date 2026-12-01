@@ -41,9 +41,13 @@ removes all three causes above. The native splash of the Android app (TWA) was n
    new release (`SwUpdate.checkForUpdate`) while the loading screen shows, before the router loads the game. The
    page must be under the service worker's control (`navigator.serviceWorker.controller`). Without control (the first
    visit, no service worker), there is no check: `checkForUpdate` would wait for a worker that registers only once the
-   app is stable.
+   app is stable. The router's blocking first navigation waits for `LOCATION_INITIALIZED`, which the check provides,
+   so the game's routes load only once the check settled.
    - New release installed → `activateUpdate()`, then reload the page once. The reload keeps the address, so the
      Android app's `#play-games=` code, which the game takes only after the initializer, survives it.
+   - The page the start reloaded carries a mark in its history entry's state (`START_RELOAD_MARK`), which a reload
+     keeps and a new start does not have: that page asks nothing, so a start reloads at most once (manager's
+     condition on approval).
    - No new release, offline, or the check fails → the game starts as it is.
    - **The check waits at most 10 s** (`START_UPDATE_WAIT_MS`). On a line too slow for a 3 MB download, the installed
      release starts after that, and the download goes on in the background (decision 3). 10 s stays well below
@@ -53,7 +57,7 @@ removes all three causes above. The native splash of the Android app (TWA) was n
      with the download.
 2. **No reload loop.** The start reloads only when `checkForUpdate` reports a release the worker did not know. After the
    reload, the worker serves exactly that release to the new page, so the next check reports nothing new.
-   A second reload would need yet another release in those seconds, and that reload would also be right. No storage flag is needed.
+   The mark of decision 1 makes it certain: the reloaded page does not check again.
 3. **During a match or a replay nothing interrupts.** A root service in the game lib, `PlayInProgress`, holds a flag
    while a match is on (`HudState.running`: playing, counting down or paused) or a replay viewer is open (the replay
    screen after a match, "My matches", the public `/watch` page). The app's update code waits for it to clear before it:
