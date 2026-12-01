@@ -15,6 +15,7 @@ import { finalize, map, tap } from 'rxjs/operators';
 import { armedTap } from '../armed-tap';
 import { StageBusy } from '../busy/stage-busy';
 import { CampaignService } from '../campaign.service';
+import { BossFilm } from '../films/boss-film';
 import { FilmScreen } from '../films/film-screen';
 import { TutorialFilm } from '../films/tutorial-film';
 import { GameHapticsService } from '../haptics.service';
@@ -77,6 +78,7 @@ export class PlayFlow {
   private readonly labPass = inject(LabPass);
   private readonly films = inject(FilmScreen);
   private readonly tutorialFilm = inject(TutorialFilm);
+  private readonly bossFilm = inject(BossFilm);
   private readonly cleared = new Subject<void>();
   /**
    * Counts the matches started and the resets begun: a start that waited -
@@ -296,7 +298,7 @@ export class PlayFlow {
             return this.startGame();
         }
       },
-      () => this.tutorialFilm.beforeMatch({ kind, mission: this.missionId() })
+      () => this.filmBefore(kind, this.store.levelId())
     );
   }
 
@@ -402,7 +404,7 @@ export class PlayFlow {
   public continueCampaign(): void {
     this.startOnTap(
       () => this.playFurthestLevel(),
-      () => this.tutorialFilm.beforeMatch({ kind: 'campaign', mission: null })
+      () => this.filmBefore('campaign', this.campaign.furthestLevel())
     );
   }
 
@@ -592,6 +594,28 @@ export class PlayFlow {
   }
 
   /**
+   * Starts a match once `before` - a film begun on the tap that starts it -
+   * is over, however it ended; at once without one. Nothing starts where
+   * the stage moved on meanwhile, as with an online start that came in or
+   * another reset, or is gone: the player left the game while the film
+   * played.
+   */
+  public startAfter(before: Promise<unknown> | null, start: () => void): void {
+    if (before === null) {
+      start();
+      return;
+    }
+    const moves = this.stageMoves;
+    void before.then(() => {
+      // The busy indicator, the game's state and its sound outlive the
+      // stage: a start after it would play a match nobody sees.
+      if (!this.destroyRef.destroyed && !this.movedSince(moves)) {
+        start();
+      }
+    });
+  }
+
+  /**
    * Starts the match once the arena is laid out for it: a ranked match
    * plays the online grid, whose canvas the arena view builds a moment
    * after the grid changed. Waits a little at most, and starts nothing
@@ -611,12 +635,10 @@ export class PlayFlow {
    * itself, the one moment every browser allows it, and the match is set
    * up behind the busy spinner (`StageBusy`), until it runs.
    *
-   * A `prelude` - the tutorial film, where it is due (`TutorialFilm`) -
+   * A `prelude` - the film due before the match ({@link filmBefore}) -
    * plays before that, begun on the same tap, so the browser lets it have
-   * its sound. The match starts however the prelude ended - unless the
-   * stage moved on meanwhile, as with an online start that came in, or is
-   * gone: the player left the game while the film played. The mirror of
-   * the epilogue {@link dissolveArena} takes.
+   * its sound, and the match starts after it ({@link startAfter}). The
+   * mirror of the epilogue {@link dissolveArena} takes.
    */
   private startOnTap(
     start: () => void | Promise<void>,
@@ -628,18 +650,20 @@ export class PlayFlow {
       return;
     }
     this.stageFullscreen.requestNative();
-    const before = prelude?.() ?? null;
-    if (before === null) {
-      this.busy.run(start);
-      return;
-    }
-    const moves = this.stageMoves;
-    void before.then(() => {
-      // The busy indicator, the game's state and its sound outlive the
-      // stage: a start after it would play a match nobody sees.
-      if (!this.destroyRef.destroyed && !this.movedSince(moves)) {
-        this.busy.run(start);
-      }
-    });
+    this.startAfter(prelude?.() ?? null, () => this.busy.run(start));
+  }
+
+  /**
+   * The film due before a match of `kind` on the level `levelId`, begun
+   * now - null for none: the tutorial where it is due (`TutorialFilm`),
+   * else the film of the level's boss (`BossFilm`). One film per start: a
+   * new player who picks a boss level in free play has the tutorial
+   * first, and the boss's film before the next match on its level.
+   */
+  private filmBefore(kind: PlayKind, levelId: string): Promise<void> | null {
+    return (
+      this.tutorialFilm.beforeMatch({ kind, mission: this.missionId() }) ??
+      this.bossFilm.beforeMatch({ kind, levelId })
+    );
   }
 }

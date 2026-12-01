@@ -10,7 +10,8 @@ import { StageFullscreen } from '../stage/stage-fullscreen';
 import { GameState, GameStateStore } from '../state/game.states';
 import { LEVELS, replayOf } from '@wolsok/feat-shared-bacteria-engine';
 import { PlayerStore } from '../state/player.store';
-import { earnXp } from '../../testing/earn-xp';
+import { earnXp, progressWorth } from '../../testing/earn-xp';
+import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import {
   settle,
   stubActivation,
@@ -425,6 +426,125 @@ describe('PlayFlow', () => {
           expect(held).toHaveLength(1);
         }
       );
+    });
+  });
+
+  /** A boss level's first match plays the boss's film first. */
+  describe('the boss film before a match', () => {
+    let films: FilmScreen;
+
+    /**
+     * A stage with a film player on it, for a player who has played up to
+     * Meltdown: the level before it won, so the ladder has opened it.
+     */
+    function reachedMeltdown(): void {
+      TestBed.resetTestingModule();
+      const before =
+        LEVELS[LEVELS.findIndex(({ id }) => id === 'meltdown') - 1];
+      localStorage.setItem(
+        PROGRESS_STORAGE_KEY,
+        JSON.stringify({
+          ...progressWorth(100),
+          medals: { [before.id]: { normal: 'gold' } },
+        })
+      );
+      TestBed.configureTestingModule({ providers: STAGE_PROVIDERS });
+      flow = TestBed.inject(PlayFlow);
+      store = TestBed.inject(GameStateStore);
+      films = TestBed.inject(FilmScreen);
+      films.attach();
+    }
+
+    /** Sets the next match up on `levelId`, in `kind`. */
+    function pick(kind: 'campaign' | 'free', levelId: string): void {
+      flow.setPlayKind(kind);
+      TestBed.inject(GameStateService).setLevel(levelId);
+      TestBed.tick();
+    }
+
+    it.each(['campaign', 'free'] as const)(
+      'shows the boss’s film first on a %s start on its level, then sets the match up',
+      async (kind) => {
+        reachedMeltdown();
+        const held = holdBusyWork();
+        const start = spyOnStart();
+        pick(kind, 'meltdown');
+
+        flow.startNewGame(kind);
+
+        expect(films.showing()?.id).toBe('meltdown');
+        expect(held).toEqual([]);
+
+        films.close();
+        await settle();
+        await held[0]();
+
+        expect(start).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('shows it before the campaign goes on from the main menu to the boss', async () => {
+      reachedMeltdown();
+      const held = holdBusyWork();
+
+      flow.continueCampaign();
+
+      expect(films.showing()?.id).toBe('meltdown');
+      films.close();
+      await settle();
+      expect(held).toHaveLength(1);
+    });
+
+    it('starts the boss level at once once the device has shown its film', async () => {
+      reachedMeltdown();
+      const held = holdBusyWork();
+      pick('free', 'meltdown');
+      flow.startNewGame('free');
+      const showing = films.showing();
+      if (showing === null) {
+        throw new Error('no film on the screen');
+      }
+      films.finish(showing, 'watched');
+      await settle();
+
+      flow.startNewGame('free');
+
+      expect(films.showing()).toBeNull();
+      expect(held).toHaveLength(2);
+    });
+
+    it('starts a match on a level without a boss at once', () => {
+      reachedMeltdown();
+      const held = holdBusyWork();
+      pick('free', 'bloodstream');
+
+      flow.startNewGame('free');
+
+      expect(films.showing()).toBeNull();
+      expect(held).toHaveLength(1);
+    });
+
+    it('starts a match for two on the boss level without it', () => {
+      reachedMeltdown();
+      const held = holdBusyWork();
+      flow.setPlayKind('two-players');
+      TestBed.inject(GameStateService).setLevel('meltdown');
+
+      flow.startNewGame('two-players');
+
+      expect(films.showing()).toBeNull();
+      expect(held).toHaveLength(1);
+    });
+
+    it('shows a new player who picks the boss in free play the tutorial first: one film per start', () => {
+      films = TestBed.inject(FilmScreen);
+      films.attach();
+      holdBusyWork();
+      pick('free', 'meltdown');
+
+      flow.startNewGame('free');
+
+      expect(films.showing()?.id).toBe('tutorial');
     });
   });
 

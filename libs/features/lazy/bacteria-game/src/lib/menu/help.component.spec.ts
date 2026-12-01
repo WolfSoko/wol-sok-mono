@@ -1,5 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { BossFilm } from '../films/boss-film';
 import { FilmScreen } from '../films/film-screen';
 import { VictoryFilm } from '../films/victory-film';
 import { WeaponFilm } from '../films/weapon-film';
@@ -14,15 +15,24 @@ import {
 import { PRIVACY_POLICY_URL } from '@wolsok/feat-shared-bacteria-engine';
 import { rebind } from '../controls/control-bindings';
 import { ControlBindings } from '../controls/control-bindings.service';
+import { GameSettingsService } from '../settings.service';
 import { HelpComponent } from './help.component';
 
 describe('HelpComponent', () => {
   // The stage's own, which the list of films takes.
   beforeEach(() =>
     TestBed.configureTestingModule({
-      providers: [FilmScreen, VictoryFilm, WeaponFilm],
+      providers: [FilmScreen, VictoryFilm, WeaponFilm, BossFilm],
     })
   );
+
+  /**
+   * The game has read its settings, as it does when it opens - before a
+   * language or a key is picked, which reading them later would undo.
+   */
+  function openGame(): void {
+    TestBed.inject(GameSettingsService);
+  }
 
   function render(): HTMLElement {
     const fixture = TestBed.createComponent(HelpComponent);
@@ -70,6 +80,7 @@ describe('HelpComponent', () => {
   });
 
   it('shows a rebound key, in English and German', () => {
+    openGame();
     const bindings = TestBed.inject(ControlBindings);
     const result = rebind(
       bindings.table(),
@@ -100,6 +111,7 @@ describe('HelpComponent', () => {
   });
 
   it('explains the keys and the ground in German, the colours named in it', () => {
+    openGame();
     TestBed.inject(I18nService).setLanguage('de');
     const fixture = TestBed.createComponent(HelpComponent);
     fixture.componentRef.setInput('colorNames', ['Orange', 'Blue']);

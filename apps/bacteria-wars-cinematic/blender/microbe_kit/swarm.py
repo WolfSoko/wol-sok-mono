@@ -99,6 +99,7 @@ class Strike:
     delay: float = 0.0  # frames the wave needs per scene unit; 0: the whole circle at once
     fuse: int = 3
     flash: float = 1.0
+    convert_to: int | None = None  # a team: the struck cells join it instead of dying (the game's phage strike)
 
     def reaches(self, frame: int, position: np.ndarray, team: np.ndarray) -> np.ndarray:
         """Which cells the wave has reached by a frame (a mask over all cells)."""
@@ -182,6 +183,7 @@ def simulate(colonies: list[Colony], end: int, seed: int, team_colors: list, are
     flash = np.zeros(total, np.float32)
     dying = np.zeros(total, bool)
     fuse = np.full(total, -1, np.int32)  # frames until a cell a strike reached starts to die; -1: not struck
+    turn_to = np.full(total, -1, np.int32)  # the team a struck cell joins when its fuse is out; -1: it dies
     blaze = np.zeros(total, np.float32)  # how bright it glows until then
     yaw = rng.uniform(-math.pi, math.pi, total).astype(np.float32)
     shade = rng.uniform(0.8, 1.12, (total, 1)).astype(np.float32)  # no two cells quite the same color
@@ -288,14 +290,21 @@ def simulate(colonies: list[Colony], end: int, seed: int, team_colors: list, are
                 else:
                     dying[cell] = True
 
-        # weapons: the cells a strike's wave reaches glow while their fuse burns, then die
+        # weapons: the cells a strike's wave reaches glow while their fuse burns, then die or change sides
         for strike in strikes:
             hit = alive & ~dying & (fuse < 0) & strike.reaches(frame, position, team)
             fuse[hit], blaze[hit] = strike.fuse, strike.flash
+            turn_to[hit] = -1 if strike.convert_to is None else strike.convert_to
         lit = (fuse >= 0) & ~dying
         flash[lit] = np.maximum(flash[lit], blaze[lit])
-        dying[fuse == 0] = True
+        out = fuse == 0
+        turned = out & (turn_to >= 0)
+        for cell in np.nonzero(turned)[0]:
+            team[cell], home[cell] = turn_to[cell], colony_of_team[turn_to[cell]]
+            health[cell], flash[cell] = 1.0, 1.0
+        dying[out & ~turned] = True
         fuse[fuse > 0] -= 1
+        fuse[turned] = -1
 
         # food: the cells touching a pellet eat it, and what they eat becomes new cells
         for k, pellet in enumerate(foods):

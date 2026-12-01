@@ -8,8 +8,9 @@ from . import materials, meshes, swarm
 ORANGE = (1.0, 0.2, 0.01)
 BLUE = (0.01, 0.14, 1.0)
 NEUTRAL = (0.55, 0.57, 0.62)
-TEAM_COLORS = [ORANGE, BLUE, NEUTRAL]  # a swarm.Colony's team indexes this
-ORANGE_TEAM, BLUE_TEAM, NEUTRAL_TEAM = 0, 1, 2
+BOSS = (0.006, 0.006, 0.01)  # all but black: materials.boss_cell() draws such a cell in the eclipse look
+TEAM_COLORS = [ORANGE, BLUE, NEUTRAL, BOSS]  # a swarm.Colony's team indexes this
+ORANGE_TEAM, BLUE_TEAM, NEUTRAL_TEAM, BOSS_TEAM = 0, 1, 2, 3
 
 
 def cell_shapes(material: bpy.types.Material | None = None) -> list:

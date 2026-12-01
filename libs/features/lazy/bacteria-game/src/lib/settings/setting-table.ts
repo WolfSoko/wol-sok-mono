@@ -25,6 +25,7 @@ import {
   DEFAULT_CONTROL_BINDINGS,
   parseControlBindings,
 } from '../controls/control-bindings';
+import { type BossFilmId, isBossFilm } from '../films/boss-films';
 
 /** The volume sliders run from 0 to this. */
 export const MAX_VOLUME = 100;
@@ -163,6 +164,12 @@ export const SETTINGS = {
    */
   tutorialFilmSeen: flag(false),
   /**
+   * The boss films that were on this device's screen, before their level's
+   * first match or from "How to play" (`BossFilm`) - something the game
+   * remembers for itself.
+   */
+  bossFilmsSeen: setting<readonly BossFilmId[]>([], parseBossFilms),
+  /**
    * Which key or mouse button steers, boosts and fires for each seat
    * (`controls/control-bindings.ts`). Not reported: the statistics take
    * no keys.
@@ -225,6 +232,16 @@ function flag(
     (stored) => (typeof stored === 'boolean' ? stored : undefined),
     options
   );
+}
+
+/**
+ * The boss films of a stored list, each once - a film the game no longer
+ * has is dropped; undefined for what is no list.
+ */
+function parseBossFilms(stored: unknown): readonly BossFilmId[] | undefined {
+  return Array.isArray(stored)
+    ? [...new Set(stored.filter(isBossFilm))]
+    : undefined;
 }
 
 /** A slider volume; not reported, since a slider changes it many times in one go. */

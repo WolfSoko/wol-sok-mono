@@ -71,6 +71,16 @@ describe('SETTINGS', () => {
     }
   });
 
+  it('reads back the boss films seen, each once, without films the game no longer has', () => {
+    const { bossFilmsSeen } = SETTINGS;
+
+    expect(bossFilmsSeen.default).toEqual([]);
+    expect(
+      bossFilmsSeen.parse(['leviathan', 'kraken', 'leviathan', 3, 'meltdown'])
+    ).toEqual(['leviathan', 'meltdown']);
+    expect(bossFilmsSeen.parse('leviathan')).toBeUndefined();
+  });
+
   it("reports what players pick, not the volumes, the owner's diagnostic, the films, the key bindings or what the game remembers", () => {
     const unreported = Object.entries(SETTINGS)
       .filter(([, spec]) => !spec.reported)
@@ -78,6 +88,7 @@ describe('SETTINGS', () => {
 
     expect(unreported.sort()).toEqual([
       'arena',
+      'bossFilmsSeen',
       'controls',
       'effectsVolume',
       'glDebug',

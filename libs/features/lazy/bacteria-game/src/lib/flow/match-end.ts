@@ -7,6 +7,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { tap } from 'rxjs/operators';
+import { CampaignService } from '../campaign.service';
+import { BossFilm } from '../films/boss-film';
 import { VictoryFilm } from '../films/victory-film';
 import { GameHapticsService } from '../haptics.service';
 import { HudState } from '../hud/hud-state';
@@ -47,6 +49,8 @@ export class MatchEnd {
   private readonly hud = inject(HudState);
   private readonly flow = inject(PlayFlow);
   private readonly victoryFilm = inject(VictoryFilm);
+  private readonly bossFilm = inject(BossFilm);
+  private readonly campaign = inject(CampaignService);
 
   constructor() {
     effect(() => {
@@ -60,7 +64,9 @@ export class MatchEnd {
    * Clears the arena after a match - turned to dust already, so without a
    * second effect - and, unless the player heads back to the
    * menu, kicks off the next one right away - on the following level for
-   * "next level".
+   * "next level". Where that match is the first on a boss level, its film
+   * plays first, begun on the tap over the arena turning to dust, and the
+   * match starts after it (`BossFilm`).
    */
   public onMatchEnd(action: MatchEndAction): void {
     if (action === 'next' && this.hud.upcomingLock() !== null) {
@@ -75,6 +81,7 @@ export class MatchEnd {
     // The reset ends a match set outside the setup: a rematch sets it again.
     const rematch =
       action === 'again' ? this.gameStateService.oneMatch() : null;
+    const film = this.bossFilmBefore(action, next?.id ?? null);
     if (action === 'levels') {
       this.flow.newGameEntry.set(levelsEntry(this.flow.playKind()));
     }
@@ -110,7 +117,7 @@ export class MatchEnd {
             void this.flow.playDaily();
             return;
           }
-          this.playOn(action, mission);
+          this.flow.startAfter(film, () => this.playOn(action, mission));
         }),
         takeUntilDestroyed(this.destroyRef)
       )
@@ -128,6 +135,42 @@ export class MatchEnd {
     } else if (STARTS_AT_ONCE.has(action) || mission !== null) {
       this.flow.startGame();
     }
+  }
+
+  /**
+   * The film of the boss level the way on starts a match on against the
+   * computer, begun now where it is due - null for none: the level after
+   * this one for "next level", the furthest open one for the campaign, this
+   * one again for "again".
+   */
+  private bossFilmBefore(
+    action: MatchEndAction,
+    nextLevelId: string | null
+  ): Promise<void> | null {
+    switch (action) {
+      case 'campaign':
+        return this.bossFilm.beforeMatch({
+          kind: 'campaign',
+          levelId: this.campaign.furthestLevel(),
+        });
+      case 'next':
+        return this.bossFilmVsComputer(nextLevelId);
+      case 'again':
+        return this.bossFilmVsComputer(this.hud.level().id);
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * The film of the boss level `levelId`, where it is due and the match
+   * that ended was one against the computer, as the next will be.
+   */
+  private bossFilmVsComputer(levelId: string | null): Promise<void> | null {
+    if (levelId === null || this.store.matchRules().kind !== 'vs-computer') {
+      return null;
+    }
+    return this.bossFilm.beforeMatch({ kind: this.flow.playKind(), levelId });
   }
 
   /**

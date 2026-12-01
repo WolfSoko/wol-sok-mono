@@ -24,6 +24,23 @@ frame, 3840 x 2160).
 in that order (`shots.json`), each fading into the next: the intro, without
 titles.
 
+**The boss reveals** carry the campaign: each shows the boss of a chapter's
+finale before the player first fights it, in the game's eclipse look (a
+glossy black body, veins pulsing in the boss's color, a corona along its rim:
+`materials.boss_cell()`), and how its weapon strikes. Each is 6 seconds (144
+frames), a film of its own length and music (D minor, under the boss's
+heart; `sound/films/boss.ts`), with a poster still.
+
+| Film                                     | Still                                          | Scene script      | Level             | Shows                                                                                       |
+| ---------------------------------------- | ---------------------------------------------- | ----------------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| [Meltdown](renders/meltdown.mp4)         | [`meltdown.jpg`](renders/meltdown.jpg)         | `meltdown.py`     | 16 · Meltdown     | a black seed drinks the reactor's molten middle, swells, and lobs a toxin bomb at orange    |
+| [Patient zero](renders/patient-zero.mp4) | [`patient-zero.jpg`](renders/patient-zero.jpg) | `patient_zero.py` | 17 · Patient Zero | one black cell in a ward divides into a colony; its phages turn orange's front into its own |
+| [Leviathan](renders/leviathan.mp4)       | [`leviathan.jpg`](renders/leviathan.jpg)       | `leviathan.py`    | 24 · Leviathan    | something four times orange's size rises out of the abyss; its cryo pulse freezes orange    |
+
+The game plays each before the first match on its level and lists it under
+"How to play" once the level is reached on the ladder
+(`libs/features/lazy/bacteria-game/src/lib/films/boss-film.ts`).
+
 **The first cinematic**, [`renders/bacteria-fight.mp4`](renders/bacteria-fight.mp4)
 (320 frames): three rod bacteria stab a coccus with poison needles inside a
 blood vessel until it bursts. The Bacteria Wars Short
@@ -53,20 +70,21 @@ blender/
                           poster frame, saving the .blend
     anim.py               keyframes, baked tracks, simple-expression drivers, visibility, fcurves
     swarm.py              colonies: cells that chase a crosshair, pile up, squeeze past walls,
-                          eat, are born, fight and change sides; simulated at build time,
-                          baked to keyframes
+                          eat, are born, fight and change sides, are struck by weapons (killed,
+                          or converted: `Strike.convert_to`); simulated at build time, baked to
+                          keyframes
     colonies.py           the game's team colors and the cells a colony is made of
     retouch.py            changing simulated tracks before baking: another clock, slimmer cells,
-                          a lit front line
+                          a lit front line, frozen cells (the cryo pulse)
     food.py               food pellets that shrink as they are eaten and light the cells round them
     levels.py             what a level is built from: walls, sliding gate leaves, gate posts with
                           a signal lamp, floor markings
     phages.py             bacteriophages (T4): meshes, materials, landing on a cell, the strike
     meshes.py             rod, sphere, needle, red blood cell, flagellum, shell fragments,
                           lathe (dishes, rings), wall bar, crosshair
-    materials.py          rim-lit cells, colony cells (color and glow per cell), toxic coccus,
-                          cytoplasm, glass, agar, wall, vessel wall, blood, fog,
-                          shockwave, dissolving membrane
+    materials.py          rim-lit cells, colony cells (color and glow per cell), boss cells (the
+                          eclipse look, for colonies.BOSS), toxic coccus, cytoplasm, glass, agar,
+                          wall, vessel wall, blood, fog, glowing clouds, shockwave, dissolving membrane
     organisms.py          rod bacteria (needles, flagella, pili), cocci, bring_to_life()
     environment.py        petri dish, bokeh lights, blood vessel, red blood cells, colony,
                           plankton, fog, lights, camera, Cycles, bloom and motion blur
@@ -220,7 +238,7 @@ run the export again and commit its files whenever a film it copies is
 rendered or cut anew. A render that is missing, or is the pointer a checkout
 without LFS has in its place, is refused.
 
-**The game** plays the title dish, the feeding shot and the first cinematic
+**The game** plays the title dish, the feeding shot, the first cinematic and the boss reveals
 (`game` in `shots.json`; a film added there needs a place in the game too,
 `libs/features/lazy/bacteria-game/src/lib/films`). Its site serves the
 folder as `/videos/`: `/videos/title-dish.mp4` and, beside it, the poster a

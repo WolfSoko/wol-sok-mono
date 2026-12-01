@@ -3,6 +3,7 @@
 Nodes are looked up by type, never by name, so the functions work in a
 Blender with a translated interface.
 """
+import math
 from typing import NamedTuple
 
 import bpy
@@ -420,4 +421,121 @@ def wall(name: str = "Wall", color=(0.55, 0.6, 0.68), edge_color=(0.55, 0.8, 1.0
     strength = _math(nt, "MULTIPLY", falloff.outputs[0], edge_glow)
     nt.links.new(strength.outputs[0], bsdf.inputs["Emission Strength"])
     m.diffuse_color = (*color, 1)
+    return m
+
+
+def boss_cell(name: str = "Boss cell", corona=(0.25, 0.45, 1.0), beat: int = 20, vein_strength: float = 7.0,
+              corona_strength: float = 6.0) -> bpy.types.Material:
+    """team_cell() for a match with a boss: a cell whose object color is all
+    but black (colonies.BOSS) wears the game's eclipse look, every other cell
+    stays a team cell.
+
+    Eclipse: a glossy black body that swallows the light, veins of a slowly
+    flowing noise glowing in `corona` with a heartbeat every `beat` frames
+    (brighter with the cell's glow, the object color's alpha), and a corona
+    blazing along the rim. A cell converted to the boss fades into it as its
+    color darkens. Animated by frame drivers with simple expressions.
+    """
+    from . import anim
+
+    m = team_cell(name)
+    nt = m.node_tree
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    team_surface = out.inputs["Surface"].links[0].from_socket
+    cell = next(n for n in nt.nodes if n.type == "OBJECT_INFO")
+
+    # how dark the cell's color is: 1 for the boss's all but black, 0 for a team color
+    rgb = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(cell.outputs["Color"], rgb.inputs[0])
+    brightest = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", rgb.outputs[0], rgb.outputs[1]).outputs[0], rgb.outputs[2])
+    dark = nt.nodes.new("ShaderNodeMapRange")
+    dark.inputs["From Min"].default_value = 0.12
+    dark.inputs["From Max"].default_value = 0.03
+    nt.links.new(brightest.outputs[0], dark.inputs["Value"])
+
+    black = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    black.inputs["Base Color"].default_value = (0.004, 0.004, 0.006, 1)
+    black.inputs["Roughness"].default_value = 0.3
+    black.inputs["Coat Weight"].default_value = 1.0
+    black.inputs["Coat Roughness"].default_value = 0.04
+
+    coords = nt.nodes.new("ShaderNodeTexCoord")
+    place = nt.nodes.new("ShaderNodeVectorMath")
+    nt.links.new(coords.outputs["Object"], place.inputs[0])
+    nt.links.new(cell.outputs["Random"], place.inputs[1])
+    flow = nt.nodes.new("ShaderNodeTexNoise")
+    flow.name = "Eclipse flow"
+    flow.noise_dimensions = "4D"
+    flow.inputs["Scale"].default_value = 1.6
+    flow.inputs["Detail"].default_value = 3
+    nt.links.new(place.outputs[0], flow.inputs["Vector"])
+    w = next(i for i, s in enumerate(flow.inputs) if s.name == "W")
+    anim.drive(nt, f'nodes["Eclipse flow"].inputs[{w}].default_value', "frame*0.015")
+    off_middle = _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", flow.outputs["Fac"], 0.5).outputs[0])
+    vein = nt.nodes.new("ShaderNodeMapRange")
+    vein.inputs["From Max"].default_value = 0.022
+    vein.inputs["To Min"].default_value = 1.0
+    vein.inputs["To Max"].default_value = 0.0
+    nt.links.new(off_middle.outputs[0], vein.inputs["Value"])
+
+    pulse = nt.nodes.new("ShaderNodeValue")
+    pulse.name = pulse.label = "Heartbeat"
+    anim.drive(nt, 'nodes["Heartbeat"].outputs[0].default_value',
+               f"0.35+0.65*max(0,sin(frame*{2 * math.pi / beat:.4f}))")
+    veins = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", vein.outputs[0], pulse.outputs[0]).outputs[0],
+                  cell.outputs["Alpha"])
+    veins_lit = _math(nt, "MULTIPLY", veins.outputs[0], vein_strength)
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.3
+    limb = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 4.0).outputs[0], corona_strength)
+    glow = nt.nodes.new("ShaderNodeEmission")
+    glow.inputs["Color"].default_value = (*corona, 1)
+    nt.links.new(_math(nt, "ADD", veins_lit.outputs[0], limb.outputs[0]).outputs[0], glow.inputs["Strength"])
+    eclipse = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(black.outputs[0], eclipse.inputs[0])
+    nt.links.new(glow.outputs[0], eclipse.inputs[1])
+
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(dark.outputs[0], mix.inputs[0])
+    nt.links.new(team_surface, mix.inputs[1])
+    nt.links.new(eclipse.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def cloud(name: str, color, density: float, glow: float) -> bpy.types.Material:
+    """A glowing volume (a toxin cloud): scatters and lights itself in color.
+    The Volume Principled node's Density and Emission Strength are keyable."""
+    m, nt = _new(name)
+    nt.nodes.clear()
+    vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vol.inputs["Color"].default_value = (*color, 1)
+    vol.inputs["Density"].default_value = density
+    vol.inputs["Emission Color"].default_value = (*color, 1)
+    vol.inputs["Emission Strength"].default_value = glow
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2.5
+    noise.inputs["Detail"].default_value = 4
+    lumps = nt.nodes.new("ShaderNodeMapRange")
+    lumps.inputs["From Min"].default_value = 0.4
+    lumps.inputs["From Max"].default_value = 0.7
+    nt.links.new(noise.outputs["Fac"], lumps.inputs["Value"])
+    # a ball that thins out to its edge, lumpy inside
+    coords = nt.nodes.new("ShaderNodeTexCoord")
+    reach = nt.nodes.new("ShaderNodeVectorMath")
+    reach.operation = "LENGTH"
+    nt.links.new(coords.outputs["Object"], reach.inputs[0])
+    edge = nt.nodes.new("ShaderNodeMapRange")
+    edge.inputs["From Min"].default_value = 1.0
+    edge.inputs["From Max"].default_value = 0.4
+    nt.links.new(reach.outputs["Value"], edge.inputs["Value"])
+    shape = _math(nt, "MULTIPLY", lumps.outputs[0], edge.outputs[0])
+    density_ = _math(nt, "MULTIPLY", shape.outputs[0], density)
+    density_.name = "Cloud density"
+    nt.links.new(density_.outputs[0], vol.inputs["Density"])
+    glow_ = _math(nt, "MULTIPLY", shape.outputs[0], glow)
+    glow_.name = "Cloud glow"
+    nt.links.new(glow_.outputs[0], vol.inputs["Emission Strength"])
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(vol.outputs[0], out.inputs["Volume"])
     return m
