@@ -82,19 +82,21 @@ test.describe('loading wave playground', () => {
     const playground = new LoadingWavePlaygroundPage(page);
     await playground.open();
 
+    await expect(playground.variant('Ripple')).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+
     await playground.cycleToggle.click();
 
     // which variant follows Ripple is not asserted, and the wait has room:
     // compiling a shader on SwiftShader blocks the page for seconds under
     // load, which delays the cycle or lets it pass the next variant unseen
-    await expect(playground.variant('Ripple')).toHaveAttribute(
-      'aria-selected',
-      'false',
+    await expect(playground.pickedVariant).toHaveAccessibleName(
+      new RegExp(
+        `^(${VARIANTS.filter((label) => label !== 'Ripple').join('|')})$`
+      ),
       { timeout: CYCLE_STEP_TIMEOUT_MS }
-    );
-    await expect(playground.variant('Custom')).toHaveAttribute(
-      'aria-selected',
-      'false'
     );
   });
 

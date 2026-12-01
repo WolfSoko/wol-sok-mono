@@ -11,6 +11,8 @@ export class LoadingWavePlaygroundPage {
   public readonly gpuStage: Locator;
   /** the chips of the variants at the top of the page */
   public readonly variantPicker: Locator;
+  /** the chip of the variant picked now */
+  public readonly pickedVariant: Locator;
   /** "Cycle variants", which lets the variants take turns */
   public readonly cycleToggle: Locator;
   /** "Edit in Custom", shown while an example shader is picked */
@@ -27,6 +29,9 @@ export class LoadingWavePlaygroundPage {
     this.smallElements = page.getByTestId('small-elements');
     this.gpuStage = page.getByTestId('gpu-stage');
     this.variantPicker = page.getByTestId('variant');
+    this.pickedVariant = this.variantPicker.getByRole('option', {
+      selected: true,
+    });
     this.cycleToggle = page.getByTestId('cycle').getByRole('switch');
     // the code editor (Ace), whose text arrives through its hidden text input
     this.customFragment = page
