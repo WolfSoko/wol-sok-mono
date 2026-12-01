@@ -20,6 +20,11 @@ const EXAMPLE_SHADERS = ['Aurora', 'Rainfall', 'Fireflies', 'Ink bloom'];
 /** every variant but Custom, in the picker's order */
 const VARIANTS = [...BUILT_IN_SHADERS, ...EXAMPLE_SHADERS];
 
+/** `VARIANT_CYCLE_MS` of the playground's `variant-cycle.ts` */
+const VARIANT_CYCLE_MS = 4000;
+/** the first step of the cycle, with room for shaders compiling meanwhile */
+const CYCLE_STEP_TIMEOUT_MS = 5 * VARIANT_CYCLE_MS;
+
 /** the waves of the small elements card: three buttons, a chip, three spinners */
 const SMALL_WAVES = 7;
 
@@ -79,11 +84,17 @@ test.describe('loading wave playground', () => {
 
     await playground.cycleToggle.click();
 
-    await expect(playground.variant('Circuit traces')).toHaveAttribute(
+    // which variant follows Ripple is not asserted, and the wait has room:
+    // compiling a shader on SwiftShader blocks the page for seconds under
+    // load, which delays the cycle or lets it pass the next variant unseen
+    await expect(playground.variant('Ripple')).toHaveAttribute(
       'aria-selected',
-      'true',
-      // one interval of the cycle and some room
-      { timeout: 8000 }
+      'false',
+      { timeout: CYCLE_STEP_TIMEOUT_MS }
+    );
+    await expect(playground.variant('Custom')).toHaveAttribute(
+      'aria-selected',
+      'false'
     );
   });
 

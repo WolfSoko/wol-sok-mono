@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { AngularExamplesPage } from './angular-examples.page';
 
 /** the loading wave playground: its variant picker and what draws each stage */
 export class LoadingWavePlaygroundPage {
@@ -37,8 +38,10 @@ export class LoadingWavePlaygroundPage {
     this.customFragmentText = this.customFragment.locator('.ace_content');
   }
 
+  /** opens the playground and waits until the loading screen has gone */
   public async open(): Promise<void> {
     await this.page.goto('/loadingWavePlayground');
+    await new AngularExamplesPage(this.page).waitForAppStart();
   }
 
   /** the chip of a variant, by its label */
