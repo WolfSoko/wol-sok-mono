@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.204.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.203.1...v74.204.0) (2026-12-01)
+
+### Features
+
+* **angular-examples:** full-screen loading wave as the loading screen, random shader per load ([#3337](https://github.com/WolfSoko/wol-sok-mono/issues/3337)) ([d9ccbca](https://github.com/WolfSoko/wol-sok-mono/commit/d9ccbcae8f46c5f986af54582f671c29ed796536)), references [#3335](https://github.com/WolfSoko/wol-sok-mono/issues/3335)
+
 ## [74.203.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.203.0...v74.203.1) (2026-12-01)
 
 ### Bug Fixes
