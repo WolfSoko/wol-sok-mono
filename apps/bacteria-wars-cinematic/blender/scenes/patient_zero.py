@@ -1,4 +1,4 @@
-"""Patient Zero: where it all began (144 frames, 24 fps, 1080p).
+"""Patient Zero: where it all began (204 frames, 24 fps, 1080p).
 
 The boss reveal of level 17. A quarantine ward: rows of beds in cold light,
 and in the aisle between them one black cell, its crimson veins beating.
@@ -14,8 +14,11 @@ Timeline:
      34- 80  it divides: a black colony spills between the beds; the camera backs off
      50- 90  orange comes up the aisle from the left
      84-100  the phages fall onto orange's front and land (crimson); poster: 100
+     86- 98  cut: over orange's front, the phages coming down on it
     100-124  the strike: the cells under them flash and turn black, one after the other
+    108-124  cut: low on orange's edge, its cells turning black
     104-144  the camera rises over the ward: the boss, grown by what it took, and what is left of orange
+    144-204  the hold: the camera sinks slowly back onto the ward; the boss's heart slows
 """
 import math
 import random
@@ -28,7 +31,8 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from microbe_kit import anim, colonies, effects, environment, levels, materials, phages, stage, swarm  # noqa: E402
 
-END = 144
+ACTION = 144  # the reveal itself; then the hold, to take in what was seen
+END = 204
 POSTER = 100
 DISH = 12.0
 FRAMES = list(range(1, END + 1))
@@ -56,6 +60,8 @@ PHAGE_SPACING = 0.95
 EARLY = 3
 FALL = phages.Fall(height=8.0, frames=26, brake=1.3, sway=0.3)
 LAMP_WATTS = 8.0
+LANDING = (86, 98)  # the cutaway onto the phages coming down on orange's front
+TURNING = (108, 124)  # the cutaway, low, onto orange's cells turning black
 
 BEDS = [  # rows of beds across the middle, the aisles between them (the game's ward map, point-symmetric)
     swarm.Wall((x, y - 0.95), (x, y + 0.95), 0.5)
@@ -67,15 +73,16 @@ def play() -> tuple[swarm.Tracks, swarm.Strike]:
     """Patient zero feeds (food that is never drawn) and divides; orange comes up the aisle; the
     phages' strike turns orange's front into the boss's cells."""
     feast = [swarm.Food((ZERO[0] + 0.35 * math.cos(a), ZERO[1] + 0.35 * math.sin(a)), ZERO_RESERVE // 4,
-                        radius=0.35, bite=0.45) for a in np.linspace(0, 2 * math.pi, 4, endpoint=False)]
+                        radius=0.35, bite=0.3, start=DIVIDE[0], most=3.6)
+             for a in np.linspace(0, 2 * math.pi, 4, endpoint=False)]
     strike = swarm.Strike(STRIKE_AT, STRIKE_RADIUS, STRIKE_FRAME, team=colonies.ORANGE_TEAM, delay=WAVE, fuse=4,
                           flash=0.12, convert_to=colonies.BOSS_TEAM)
     tracks = swarm.simulate(
         [
             swarm.Colony(colonies.ORANGE_TEAM, ORANGE_CELLS, ORANGE_HOME,
-                         [(1, ORANGE_HOME), (50, ORANGE_HOME), (STOPS, ORANGE_FRONT), (END, ORANGE_FRONT)],
+                         [(1, ORANGE_HOME), (50, ORANGE_HOME), (STOPS, ORANGE_FRONT), (ACTION, ORANGE_FRONT)],
                          speed=0.06),
-            swarm.Colony(colonies.BOSS_TEAM, 1, ZERO, [(1, ZERO), (DIVIDE[1], ZERO), (END, (-0.6, 0.0))],
+            swarm.Colony(colonies.BOSS_TEAM, 1, ZERO, [(1, ZERO), (DIVIDE[1], ZERO), (ACTION, (-0.6, 0.0))],
                          reserve=ZERO_RESERVE, speed=0.02, spread=0.01),
         ],
         END, seed=17, team_colors=colonies.TEAM_COLORS, arena=swarm.Arena(radius=DISH, walls=BEDS), foods=feast,
@@ -137,7 +144,7 @@ def shoot(scene, rig, tracks: swarm.Tracks) -> None:
         return (t * t * (3 - 2 * t))[:, None]
 
     look = zero + (front - zero) * ease(70, 96)
-    look = look + (wide - look) * ease(108, END)
+    look = look + (wide - look) * ease(108, ACTION)
     focus = anim.empty(rig, "Focus", look[0])
     anim.bake(focus, "location", FRAMES, look)
     camera = environment.camera_rig(scene, rig, target=look[0], focus=focus, lens=45, fstop=0.9)
@@ -147,9 +154,30 @@ def shoot(scene, rig, tracks: swarm.Tracks) -> None:
         (34, Vector((ZERO[0] + 1.3, ZERO[1] - 2.8, 1.0))),
         (DIVIDE[1], Vector((ZERO[0] + 1.5, ZERO[1] - 6.5, 2.6))),
         (100, Vector((STRIKE_AT[0] + 2.0, STRIKE_AT[1] - 5.6, 2.4))),
-        (END, Vector((1.0, -11.0, 10.5))),
+        (ACTION, Vector((1.0, -11.0, 10.5))),
+        (END, Vector((0.4, -9.2, 8.2))),  # the hold: slowly down onto the ward
     ])
-    anim.keys(camera.data.dof, "aperture_fstop", [(1, 0.9), (DIVIDE[1], 1.6), (100, 1.8), (END, 4.0)])
+    anim.keys(camera.data.dof, "aperture_fstop",
+              [(1, 0.9), (DIVIDE[1], 1.6), (100, 1.8), (ACTION, 4.0), (END, 4.5)])
+
+    # the cutaways: the phages coming down on orange's front, then, low, its cells turning black
+    land_from, land_to = LANDING
+    over = tracks.outside(colonies.ORANGE_TEAM, land_from, (STRIKE_AT[0] + 2.5, STRIKE_AT[1] - 5.0, 2.0), 2.2, 3.2)
+    rain_on = np.array([*STRIKE_AT, 0.4], np.float32)
+    landing = environment.close_up(rig, "Landing close-up",
+                                   [(land_from, Vector(over)), (land_to, Vector(over) + Vector((0.6, 0.2, -0.5)))],
+                                   [(land_from, Vector(rain_on) + Vector((0, 0, 0.6))), (land_to, Vector(rain_on))],
+                                   lens=35, fstop=2.4)
+    turn_from, turn_to = TURNING
+    toward = (STRIKE_AT[0] + 1.0, STRIKE_AT[1] - 5.0, 0.5)
+    low = tracks.outside(colonies.ORANGE_TEAM, turn_from, toward, 2.0, 0.8)
+    edge = tracks.outside(colonies.ORANGE_TEAM, turn_from, toward, -0.6, 0.3)
+    turning = environment.close_up(rig, "Turning close-up",
+                                   [(turn_from, Vector(low)), (turn_to, Vector(low) + Vector((-0.7, 0.0, 0.1)))],
+                                   [(turn_from, Vector(edge)), (turn_to, Vector(edge) + Vector((-0.4, 0.3, 0.0)))],
+                                   lens=45, fstop=2.2)
+    stage.cuts(scene, [(1, camera), (land_from, landing), (land_to, camera), (turn_from, turning),
+                       (turn_to, camera)])
 
 
 def build() -> None:
@@ -160,7 +188,7 @@ def build() -> None:
     rig = stage.collection(scene, "Camera and lights")
 
     tracks, strike = play()
-    tracks.report([1, DIVIDE[1], STRIKE_FRAME, END])
+    tracks.report([1, DIVIDE[1], STRIKE_FRAME, ACTION, END])
     rain(tracks, strike, weapon)
     colonies.populate(tracks, cells, seed=17, material=materials.boss_cell(corona=CORONA, beat=BEAT,
                                                                           vein_strength=3.0, corona_strength=1.2))

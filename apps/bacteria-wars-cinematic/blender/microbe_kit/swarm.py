@@ -61,6 +61,8 @@ class Food:
     cells: int
     radius: float = 0.6
     bite: float = 0.06  # how much of a cell every cell touching it eats per frame: more, and it is gone sooner
+    start: int = 1  # nothing eats it before this frame
+    most: float = math.inf  # how much of a cell it gives per frame at most, however many eat: spreads a feast out
 
 
 @dataclass
@@ -143,6 +145,23 @@ class Tracks:
         """Where a team's cells are on average at a frame."""
         mine = self.team[frame - 1] == team
         return self.position[frame - 1][mine].mean(axis=0)
+
+    def extent(self, team: int, frame: int, share: float = 90) -> float:
+        """How far from its middle a team reaches at a frame: `share` percent of its cells lie within."""
+        mine = self.team[frame - 1] == team
+        spread = np.linalg.norm(self.position[frame - 1][mine] - self.center(team, frame), axis=1)
+        return float(np.percentile(spread + self.radius[mine], share))
+
+    def outside(self, team: int, frame: int, toward, gap: float, height: float | None = None) -> np.ndarray:
+        """A point `gap` outside a team's extent at a frame, on the side toward `toward`: where a
+        close-up's camera can stand without ending up inside the colony."""
+        middle = self.center(team, frame)
+        side = np.asarray(toward, np.float32) - middle
+        side /= np.linalg.norm(side) + 1e-6
+        point = middle + side * (self.extent(team, frame) + gap)
+        if height is not None:
+            point[2] = height
+        return point
 
 
 def _along(keys: list, frame: float) -> np.ndarray:
@@ -308,14 +327,14 @@ def simulate(colonies: list[Colony], end: int, seed: int, team_colors: list, are
 
         # food: the cells touching a pellet eat it, and what they eat becomes new cells
         for k, pellet in enumerate(foods):
-            if food_left[k] <= 0:
+            if food_left[k] <= 0 or frame < pellet.start:
                 continue
             r = food_radius(k)
             away = position - np.array([*pellet.at, r], np.float32)
             eaters = np.nonzero(alive & ~dying & (np.linalg.norm(away, axis=1) < r + radius * 1.6))[0]
             if not len(eaters):
                 continue
-            bite = min(float(food_left[k]), pellet.bite * len(eaters))
+            bite = min(float(food_left[k]), pellet.bite * len(eaters), pellet.most)
             food_left[k] -= bite
             food_eaten[k] += bite
             while food_eaten[k] >= 1:

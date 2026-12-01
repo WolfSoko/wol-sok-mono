@@ -27,6 +27,15 @@ def poster(scene: bpy.types.Scene, frame: int) -> None:
     scene["poster_frame"] = frame
 
 
+def cuts(scene: bpy.types.Scene, shots: list) -> None:
+    """The edit: [(first frame, camera), ...], each camera seen from its frame on until the next cut.
+    Timeline markers bound to cameras, so a render of any single frame picks the right one."""
+    for frame, camera in shots:
+        marker = scene.timeline_markers.new(f"{camera.name} {frame}", frame=frame)
+        marker.camera = camera
+    scene.camera = shots[0][1]
+
+
 def save_from_command_line(script: str, build: Callable[[], None]) -> None:
     """Runs build() and saves the scene to the .blend given after "--".
 

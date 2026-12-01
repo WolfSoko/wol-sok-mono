@@ -19,6 +19,8 @@ import {
   swell,
 } from '../voices';
 import {
+  afterword,
+  BOSS_ACTION_FRAMES,
   BOSS_FILM_FRAMES,
   bossHeart,
   D_MINOR,
@@ -49,6 +51,7 @@ export function leviathan(mix: Mix): void {
   const end = frameSeconds(LEVIATHAN_FRAMES);
   const rising = frameSeconds(RISE.from);
   const up = frameSeconds(RISE.to);
+  const action = frameSeconds(BOSS_ACTION_FRAMES);
 
   mix.add(
     0,
@@ -63,11 +66,11 @@ export function leviathan(mix: Mix): void {
   for (const frame of PINGS) {
     mix.add(frameSeconds(frame), 2.5, ping(D_MINOR[2] + 24, 2.2), 0.3, 0.035);
   }
-  theme(mix, rising, end, (share) => Math.min(1, share * 1.6));
+  theme(mix, rising, action + 1, (share) => Math.min(1, share * 1.6));
   bossHeart(
     mix,
     RISE.from,
-    LEVIATHAN_FRAMES,
+    BOSS_ACTION_FRAMES,
     BEAT,
     noise,
     (frame) =>
@@ -86,6 +89,7 @@ export function leviathan(mix: Mix): void {
     0.05
   );
   stinger(mix, up, noise, 2.0);
+  afterword(mix, noise, BEAT);
 
   const pulse = frameSeconds(PULSE);
   for (const note of [D_MINOR[0] + 36, D_MINOR[2] + 36, D_MINOR[1] + 48]) {

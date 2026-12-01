@@ -21,8 +21,10 @@ import {
   warm,
 } from '../voices';
 
-/** Every boss reveal: 6 seconds, `END = 144` of its scene script. */
-export const BOSS_FILM_FRAMES = 144;
+/** Every boss reveal's action: 6 seconds, `ACTION = 144` of its scene script. */
+export const BOSS_ACTION_FRAMES = 144;
+/** Every boss reveal: its action and a hold of 2.5 seconds to take it in, `END = 204` of its scene script. */
+export const BOSS_FILM_FRAMES = 204;
 /** D minor: the boss's chord, a fifth under the feature shots' A minor. */
 export const D_MINOR: Chord = [50, 53, 57];
 
@@ -74,6 +76,56 @@ export function bossHeart(
       gain(frame)
     );
   }
+}
+
+/**
+ * The hold after the action: the theme dies away into a low drone on the
+ * boss's chord, its heart slows and fades, and one last, far ring.
+ */
+export function afterword(
+  mix: Mix,
+  noise: () => number,
+  beatFrames: number
+): void {
+  const from = frameSeconds(BOSS_ACTION_FRAMES);
+  const seconds = frameSeconds(BOSS_FILM_FRAMES) - from + 0.5;
+  for (const [note, pan] of [
+    [D_MINOR[0] - 24, -0.15],
+    [D_MINOR[2] - 24, 0.15],
+    [D_MINOR[0] - 12, 0],
+  ] as const) {
+    mix.add(
+      from - 0.5,
+      seconds,
+      shaped(oscillator(pitch(note), warm), swell(0.8, seconds, 1.2)),
+      pan,
+      0.07
+    );
+  }
+  const slower = Math.round(beatFrames * 1.5);
+  const hold = BOSS_FILM_FRAMES - BOSS_ACTION_FRAMES;
+  for (
+    let frame = BOSS_ACTION_FRAMES + beatFrames;
+    frame < BOSS_FILM_FRAMES - 8;
+    frame += slower
+  ) {
+    const fading = 1 - (frame - BOSS_ACTION_FRAMES) / hold;
+    heartbeat(
+      mix,
+      frameSeconds(frame),
+      slower / FPS,
+      noise,
+      0,
+      0.2 + 0.6 * fading
+    );
+  }
+  mix.add(
+    frameSeconds(BOSS_FILM_FRAMES - 40),
+    1.6,
+    ping(D_MINOR[0] + 24, 2.5),
+    0,
+    0.02
+  );
 }
 
 /** The boss shows itself at `at` seconds: noise rising into a deep hit and a low, dissonant brass stab. */

@@ -11,6 +11,8 @@ import { blip } from '../score';
 import { frameSeconds } from '../take';
 import { oscillator, pitch, shaped, swell, warm } from '../voices';
 import {
+  afterword,
+  BOSS_ACTION_FRAMES,
   BOSS_FILM_FRAMES,
   bossHeart,
   D_MINOR,
@@ -40,6 +42,7 @@ export function patientZero(mix: Mix): void {
   const noise = noiseFrom(rnd);
   const end = frameSeconds(PATIENT_ZERO_FRAMES);
   const quiet = frameSeconds(DIVIDE.from);
+  const action = frameSeconds(BOSS_ACTION_FRAMES);
 
   mix.add(
     0,
@@ -48,8 +51,8 @@ export function patientZero(mix: Mix): void {
     0.2,
     0.008
   );
-  theme(mix, quiet, end, (share) => Math.min(1, share * 1.8));
-  bossHeart(mix, 1, PATIENT_ZERO_FRAMES, BEAT, noise, (frame) =>
+  theme(mix, quiet, action + 1, (share) => Math.min(1, share * 1.8));
+  bossHeart(mix, 1, BOSS_ACTION_FRAMES, BEAT, noise, (frame) =>
     frame < DIVIDE.from ? 0.9 : 0.6
   );
 
@@ -67,6 +70,7 @@ export function patientZero(mix: Mix): void {
     }
   }
   stinger(mix, frameSeconds(PHAGES_LAND.from), noise);
+  afterword(mix, noise, BEAT);
 
   for (let k = 0; k < PHAGES; k++) {
     const touch =
