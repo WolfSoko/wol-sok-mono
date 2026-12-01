@@ -56,6 +56,21 @@ export const FILMS = {
    * of the weapon "phage strike", played as the player buys it.
    */
   phage: { file: 'phage-strike', captioned: false, titleFromMs: null },
+  /**
+   * The boss of "16 · Meltdown" rises in the melting reactor and throws its
+   * toxin bomb: the film before that level's first match (`BossFilm`).
+   */
+  meltdown: { file: 'meltdown', captioned: false, titleFromMs: null },
+  /**
+   * Patient zero waits in its ward, and its phage strike turns the bacteria
+   * it hits into its own: the film before "17 · Patient Zero".
+   */
+  patientZero: { file: 'patient-zero', captioned: false, titleFromMs: null },
+  /**
+   * The leviathan stirs in the abyss and breathes its cryo pulse: the film
+   * before "24 · Leviathan", the campaign's finale.
+   */
+  leviathan: { file: 'leviathan', captioned: false, titleFromMs: null },
 } as const satisfies Record<string, Film>;
 
 export type FilmId = keyof typeof FILMS;

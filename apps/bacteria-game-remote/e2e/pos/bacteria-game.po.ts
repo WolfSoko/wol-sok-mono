@@ -11,8 +11,9 @@ export interface Box {
 /**
  * Which of the game's films a device may start by itself: `none` of them,
  * the `tutorial` before the training's first missions and a new player's
- * first match, or `all` - the intro at the start as well, as on a device
- * that has never opened the game. The film of a bought weapon is no part
+ * first match, or `all` - the intro at the start and the boss films
+ * before the boss levels as well, as on a device that has never opened
+ * the game. The film of a bought weapon is no part
  * of it: a purchase asks for it, and no setting keeps it away.
  */
 export type OwnFilms = 'none' | 'tutorial' | 'all';
@@ -31,14 +32,17 @@ export interface Device {
 /** Where the game keeps the device's settings. */
 const SETTINGS_KEY = 'bacteria-game.settings';
 
+/** The boss films, as the device setting `bossFilmsSeen` names them. */
+const BOSS_FILMS = ['meltdown', 'patientZero', 'leviathan'];
+
 /**
  * The settings a device starts with, by the films it may start by itself:
- * the intro switched off, the tutorial already shown. A device that plays
- * them `all` starts with nothing stored.
+ * the intro switched off, the tutorial and the boss films already shown. A
+ * device that plays them `all` starts with nothing stored.
  */
 const FILM_SETTINGS: Readonly<Record<OwnFilms, object | null>> = {
-  none: { introFilm: false, tutorialFilmSeen: true },
-  tutorial: { introFilm: false },
+  none: { introFilm: false, tutorialFilmSeen: true, bossFilmsSeen: BOSS_FILMS },
+  tutorial: { introFilm: false, bossFilmsSeen: BOSS_FILMS },
   all: null,
 };
 
