@@ -28,6 +28,12 @@ export const settings: Translation<typeof en> = {
       normal: 'Normal',
       long: 'Lang',
     },
+    frontLook: 'Wer an den Fronten gewinnt',
+    frontLooks: {
+      glow: 'Leuchten und Pfeile',
+      chevrons: 'Nur Pfeile',
+      arrows: 'Scharfe Pfeile',
+    },
     ambience: 'Blasen und Nebel in der Schale',
     adaptiveQuality: 'Schärfe ans Gerät anpassen',
     adaptiveQualityNote:

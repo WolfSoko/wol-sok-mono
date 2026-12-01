@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
+import { FRONT_LOOKS } from '@wolsok/feat-bacteria-rendering';
 import { StatsConsent } from '../analytics/stats-consent.service';
 import { ControlsSettingsComponent } from '../controls/controls-settings.component';
 import { FeatureTogglesService } from '../feature-toggles.service';
@@ -122,6 +123,11 @@ export class SettingsComponent {
     label: `settings.display.simResolutions.${id}` satisfies TranslationKey,
   }));
   protected readonly screenResolutions = SCREEN_RESOLUTIONS;
+  /** How the arena may show who is winning at each front. */
+  protected readonly frontLooks = FRONT_LOOKS.map((id) => ({
+    id,
+    label: `settings.display.frontLooks.${id}` satisfies TranslationKey,
+  }));
   protected readonly vaporizeQualities = VAPORIZE_QUALITIES.map(({ id }) => ({
     id,
     label: `settings.display.vaporizeQualities.${id}` satisfies TranslationKey,

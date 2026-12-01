@@ -229,6 +229,46 @@ describe('FrontFx', () => {
   });
 });
 
+describe('FrontFx looks', () => {
+  it('draws glow and chevrons of two arms unless told otherwise', () => {
+    const fx = new FrontFx();
+    orangeAdvances(fx, { frontLook: undefined });
+
+    expect(fx.marks.ofKind('glow').length).toBeGreaterThan(0);
+    expect(fx.marks.ofKind('ellipse').length).toBeGreaterThan(0);
+    expect(fx.marks.ofKind('chevron')).toHaveLength(0);
+  });
+
+  it('draws the chevrons alone for chevrons only', () => {
+    const fx = new FrontFx();
+    orangeAdvances(fx, { frontLook: 'chevrons' });
+
+    expect(fx.marks.ofKind('glow')).toHaveLength(0);
+    expect(fx.marks.ofKind('ellipse').length).toBeGreaterThan(0);
+  });
+
+  it('draws each chevron as one shape on the glow for sharp chevrons', () => {
+    const fx = new FrontFx();
+    orangeAdvances(fx, { frontLook: 'arrows', reducedMotion: true });
+
+    expect(fx.marks.ofKind('glow').length).toBeGreaterThan(0);
+    expect(fx.marks.ofKind('ellipse')).toHaveLength(0);
+    const shapes = fx.marks.ofKind('chevron');
+    // A dark rim under each body.
+    const bodies = shapes.filter((mark) => mark.color[0] === ORANGE[0]);
+    const rims = shapes.filter((mark) => mark.color[0] !== ORANGE[0]);
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(rims).toHaveLength(bodies.length);
+    for (const body of bodies) {
+      // Pointing right, into blue, its tip ahead of the middle column.
+      expect(Math.cos(body.angle)).toBeGreaterThan(0.9);
+      expect(body.x).toBeGreaterThan(2.5 * CELL_SIZE);
+      expect(body.color2[2]).toBeGreaterThan(ORANGE[2]);
+    }
+    expect(rims[0].size).toBeGreaterThan(bodies[0].size);
+  });
+});
+
 describe('spaced', () => {
   it('keeps the strongest and drops those too close to a kept one', () => {
     const kept = spaced([

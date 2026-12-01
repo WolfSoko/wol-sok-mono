@@ -13,6 +13,7 @@ import {
   Zone,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { ArenaTheme } from './arena-theme';
+import type { FrontLook } from './front-fx';
 import type { PaintedColony } from './colony-renderer';
 
 export type { PaintedColony } from './colony-renderer';
@@ -94,6 +95,8 @@ export interface ArenaFrame {
    * simulation reported, and where no fronts are drawn.
    */
   blockCounts?: BlockCounts | null;
+  /** How the fronts are drawn - the player's setting, `glow` without. */
+  frontLook?: FrontLook;
   /**
    * The dish's bubbles, mist and depth, for a painter that draws them with
    * the arena ({@link ArenaPainter.paintsAmbience}) - null or absent where

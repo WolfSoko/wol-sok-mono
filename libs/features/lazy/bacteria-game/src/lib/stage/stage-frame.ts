@@ -519,6 +519,7 @@ export class StageFrame {
         seatColors: this.seatColors,
         screenResolution: this.settings.value('screenResolution'),
       }),
+      frontLook: this.settings.value('frontLook'),
       ambience:
         this.stage.painterAmbience() && this.settings.value('ambience')
           ? this.ambience

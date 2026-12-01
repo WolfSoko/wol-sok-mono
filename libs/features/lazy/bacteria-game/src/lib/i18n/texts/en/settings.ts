@@ -26,6 +26,12 @@ export const settings = {
       normal: 'Normal',
       long: 'Long',
     },
+    frontLook: 'Who is winning at the fronts',
+    frontLooks: {
+      glow: 'Glow and chevrons',
+      chevrons: 'Chevrons only',
+      arrows: 'Sharp chevrons',
+    },
     ambience: 'Bubbles and mist in the dish',
     adaptiveQuality: 'Adapt the sharpness to the device',
     adaptiveQualityNote:

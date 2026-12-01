@@ -56,6 +56,12 @@ export const SHAPE = {
    * `p2` - from the first colour at its base to the second at its tip.
    */
   ellipse: 9,
+  /**
+   * A chevron with its tip at the rect's centre, pointing the way `p0`
+   * turns, its arms `p1` long and `p2` wide on each side - from the first
+   * colour at their ends to the second at the tip.
+   */
+  chevron: 10,
 } as const;
 
 export type ShapeKind = (typeof SHAPE)[keyof typeof SHAPE];
@@ -407,6 +413,19 @@ export function pushWeaponMarks(batch: ShapeBatch, layer: MarkLayer): void {
         batch.push(
           SHAPE.ellipse,
           square(x, y, Math.max(radius, size)),
+          color,
+          alpha,
+          color2,
+          alpha,
+          angle,
+          radius,
+          size
+        );
+        break;
+      case 'chevron':
+        batch.push(
+          SHAPE.chevron,
+          square(x, y, radius + size),
           color,
           alpha,
           color2,

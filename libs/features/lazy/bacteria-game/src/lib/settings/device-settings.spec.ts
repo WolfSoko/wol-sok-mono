@@ -34,6 +34,7 @@ const SAMPLES: {
   vaporize: { valid: 'off', invalid: 'ultra' },
   vaporizeMs: { valid: 5000, invalid: 1234 },
   ambience: { valid: false, invalid: 'none' },
+  frontLook: { valid: 'arrows', invalid: 'arrowheads' },
   adaptiveQuality: { valid: false, invalid: [] },
   language: { valid: 'de', invalid: 'klingon' },
   matchLevel: {

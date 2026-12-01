@@ -14,6 +14,7 @@ import {
 import { LOOK_TUNING } from '../look-tuning';
 import { LOOKS } from '../lattice-cells';
 import { AMBIENCE } from '../ambience';
+import { CHEVRON_SPREAD } from '../weapon-fx';
 
 /** The looks' tuning and their `uLook` values, as GLSL constants. */
 const LOOK_CONSTANTS = [
@@ -1102,6 +1103,20 @@ float ellipseCoverage(vec2 q, vec2 radii, out vec2 unit) {
   return 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
 }
 
+/**
+ * How far a point is from a chevron's arms, its tip at the origin pointing
+ * along +x, each arm armLength long - and in along how far along its arm
+ * towards the tip, 0 at the arm's end and 1 at the tip.
+ */
+float chevronDistance(vec2 q, float armLength, out float along) {
+  vec2 arm = vec2(-cos(${CHEVRON_SPREAD.toFixed(4)}), sin(${CHEVRON_SPREAD.toFixed(4)})) * armLength;
+  // Both arms mirror each other across the x axis.
+  vec2 p = vec2(q.x, abs(q.y));
+  float t = clamp(dot(p, arm) / dot(arm, arm), 0.0, 1.0);
+  along = 1.0 - t;
+  return length(p - arm * t);
+}
+
 vec2 turn(vec2 q, float angle) {
   float s = sin(-angle);
   float c = cos(-angle);
@@ -1264,6 +1279,16 @@ void main() {
     vec2 unit;
     color.a *= ellipseCoverage(q, vExtra.zw, unit);
     color.rgb = mix(vColor.rgb, vColor2.rgb, clamp(unit.x * 0.5 + 0.5, 0.0, 1.0));
+  } else if (kind == 10) {
+    // A chevron, its tip at the centre, turned by p0, arms p1 long and p2
+    // wide on each side - from the first colour at their ends to the
+    // second at the tip.
+    vec2 q = turn(vWorld - center, vExtra.y);
+    float along;
+    float dist = chevronDistance(q, vExtra.z, along);
+    float aa = fwidth(dist);
+    color.a *= 1.0 - smoothstep(vExtra.w - aa, vExtra.w + aa, dist);
+    color.rgb = mix(vColor.rgb, vColor2.rgb, along);
   }
 
   if (color.a <= 0.0) {

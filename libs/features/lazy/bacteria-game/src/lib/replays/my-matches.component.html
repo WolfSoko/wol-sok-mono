@@ -2,6 +2,7 @@
   <feat-lazy-bac-game-replay-viewer
     [replay]="replay"
     [look]="look()"
+    [frontLook]="settings.value('frontLook')"
     [label]="'replay.viewer.title' | t"
     [gpu]="trustedGpu()"
     [title]="watchingTitle() | gameText"

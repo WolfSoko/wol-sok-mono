@@ -75,6 +75,29 @@ describe('ArenaRenderer weapons', () => {
     expect(cx['globalCompositeOperation']).toBe('source-over');
   });
 
+  it('strokes a chevron as two arms meeting at its tip', () => {
+    const cx = recordingContext();
+    const layer = new MarkLayer();
+    const chevron = layer.add('chevron', 40, 20, 10, [255, 140, 0], 1);
+    chevron.size = 1.5;
+
+    renderer.drawWeaponMarks(
+      cx as unknown as CanvasRenderingContext2D,
+      layer,
+      false
+    );
+
+    expect(cx.drawn.map(({ op }) => op)).toEqual(['stroke']);
+    expect(cx['lineWidth']).toBe(3);
+    // Pointing right: both arms end behind the tip, one above, one below.
+    const [[leftX, leftY]] = (cx['moveTo'] as jest.Mock).mock.calls;
+    const [tip, right] = (cx['lineTo'] as jest.Mock).mock.calls;
+    expect(tip).toEqual([40, 20]);
+    expect(leftX).toBeLessThan(40);
+    expect(right[0]).toBeCloseTo(leftX, 10);
+    expect(leftY - 20).toBeCloseTo(20 - right[1], 10);
+  });
+
   it.each(WEAPONS.map(({ id }) => id))(
     'draws %s, fired and acting, with the Canvas 2D API',
     (weapon) => {

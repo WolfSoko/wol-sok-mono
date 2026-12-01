@@ -23,25 +23,44 @@ import { hash, lerp, mix, smoothstep } from './canvas-math';
 
 type Color = [number, number, number];
 
-/** What a mark is drawn as. */
-export type MarkKind = 'glow' | 'ellipse' | 'ring' | 'hex' | 'field';
+/** Half the angle between a chevron mark's arms, in radians. */
+export const CHEVRON_SPREAD = 0.7;
 
-/** One shape of a weapon's effect, in arena cells. */
+/** What a mark is drawn as. */
+export type MarkKind =
+  | 'glow'
+  | 'ellipse'
+  | 'ring'
+  | 'hex'
+  | 'field'
+  | 'chevron';
+
+/**
+ * One shape of a weapon's effect - or of a front, see `FrontFx` - in arena
+ * cells.
+ */
 export interface WeaponMark {
   kind: MarkKind;
+  /** The centre - of a chevron, its tip. */
   x: number;
   y: number;
   /**
    * glow, ring, hex, field: the radius. ellipse: half its length, along
-   * `angle`.
+   * `angle`. chevron: the length of each arm.
    */
   radius: number;
-  /** ellipse: half its width. ring and hex: the line width - 0 fills a hex. */
+  /**
+   * ellipse: half its width. ring and hex: the line width - 0 fills a hex.
+   * chevron: half the width of its arms.
+   */
   size: number;
   /** Radians the shape is turned by. */
   angle: number;
   color: Color;
-  /** ellipse: the colour at its tip. field: the second colour of its pattern. */
+  /**
+   * ellipse and chevron: the colour at its tip. field: the second colour of
+   * its pattern.
+   */
   color2: Color;
   /** 0 to 1. */
   alpha: number;

@@ -17,7 +17,13 @@ import {
   valueNoise,
 } from './canvas-math';
 import { paintZoneLayer } from './zone-decal';
-import { ColonyTint, MarkLayer, sameRgb, WeaponMark } from './weapon-fx';
+import {
+  CHEVRON_SPREAD,
+  ColonyTint,
+  MarkLayer,
+  sameRgb,
+  WeaponMark,
+} from './weapon-fx';
 
 /**
  * Paints the floor of an arena into an RGBA pixel buffer: the theme's floor
@@ -421,10 +427,52 @@ function drawMark(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
       cx.fill();
       break;
     }
+    case 'chevron':
+      drawChevron(cx, mark);
+      break;
     case 'field':
       drawField(cx, mark);
       break;
   }
+}
+
+/**
+ * A chevron: two arms meeting at its tip, the mark's point, pointing the
+ * way it is turned - from its colour at the arms' ends to its second at the
+ * tip, as the WebGL shape draws it.
+ */
+function drawChevron(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
+  const { x, y, radius, size, angle, color, color2, alpha } = mark;
+  const back = Math.cos(CHEVRON_SPREAD) * radius;
+  const side = Math.sin(CHEVRON_SPREAD) * radius;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  // The arms' ends, behind the tip and off to either side.
+  const leftX = x - cos * back - sin * side;
+  const leftY = y - sin * back + cos * side;
+  const rightX = x - cos * back + sin * side;
+  const rightY = y - sin * back - cos * side;
+  if (sameRgb(color, color2)) {
+    cx.strokeStyle = rgba(color, alpha);
+  } else {
+    const gradient = cx.createLinearGradient(
+      x - cos * back,
+      y - sin * back,
+      x,
+      y
+    );
+    gradient.addColorStop(0, rgba(color, alpha));
+    gradient.addColorStop(1, rgba(color2, alpha));
+    cx.strokeStyle = gradient;
+  }
+  cx.lineWidth = size * 2;
+  cx.lineCap = 'round';
+  cx.lineJoin = 'round';
+  cx.beginPath();
+  cx.moveTo(leftX, leftY);
+  cx.lineTo(x, y);
+  cx.lineTo(rightX, rightY);
+  cx.stroke();
 }
 
 /**

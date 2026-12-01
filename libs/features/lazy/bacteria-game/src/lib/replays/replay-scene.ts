@@ -5,6 +5,7 @@ import {
   gpuSimulationsOf,
   type ArenaContent,
   type ArenaScene,
+  type FrontLook,
 } from '@wolsok/feat-bacteria-rendering';
 import {
   type BacteriaLook,
@@ -53,10 +54,14 @@ function gpuIntOn(gpu: GpuIntPainter, replay: Replay): SimulationFactory {
   };
 }
 
-/** How a replay is drawn: the device's look and its wish for less motion. */
+/**
+ * How a replay is drawn: the device's look, its wish for less motion and
+ * how it shows who is winning at each front.
+ */
 export interface ReplayLook {
   look: BacteriaLook;
   reducedMotion: boolean;
+  frontLook: FrontLook;
 }
 
 /**
@@ -203,18 +208,22 @@ export class ReplayScene implements ArenaScene {
   public content(alpha: number): ArenaContent {
     const { engine } = this.run;
     const { width, height } = this.replay.header;
-    return arenaContent({
-      players: engine.players,
-      crosshairAt: (player) => engine.crosshairAt(player, alpha, width, height),
-      simulation: engine.simulation,
-      walls: this.walls,
-      // The level's balance at the replay's scale, as `planMatch` made it.
-      balance: engine.balance,
-      looks: seatLooks(engine.players, this.look.look, this.computer),
-      reducedMotion: this.look.reducedMotion,
-      weaponFires: engine.takeFrameEvents().weapons,
-      seatColors: this.seatColors,
-    });
+    return {
+      ...arenaContent({
+        players: engine.players,
+        crosshairAt: (player) =>
+          engine.crosshairAt(player, alpha, width, height),
+        simulation: engine.simulation,
+        walls: this.walls,
+        // The level's balance at the replay's scale, as `planMatch` made it.
+        balance: engine.balance,
+        looks: seatLooks(engine.players, this.look.look, this.computer),
+        reducedMotion: this.look.reducedMotion,
+        weaponFires: engine.takeFrameEvents().weapons,
+        seatColors: this.seatColors,
+      }),
+      frontLook: this.look.frontLook,
+    };
   }
 
   /**

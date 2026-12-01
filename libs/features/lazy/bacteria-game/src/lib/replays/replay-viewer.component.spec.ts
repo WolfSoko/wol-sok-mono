@@ -68,7 +68,22 @@ function fakeGpu(
 }
 
 describe('ReplayScene', () => {
-  const look = { look: 'slime' as const, reducedMotion: false };
+  const look = {
+    look: 'slime' as const,
+    reducedMotion: false,
+    frontLook: 'glow' as const,
+  };
+
+  it('shows the fronts in the look it is given, and the block counts they read', () => {
+    const replay = recordedReplay('petri-dish', 60);
+    const scene = ReplayScene.of(replay, { ...look, frontLook: 'arrows' });
+    scene?.advance(10);
+
+    const content = scene?.content(0.5);
+    expect(content?.frontLook).toBe('arrows');
+    expect(content?.blockCounts?.counts.length).toBe(content?.colonies.length);
+    scene?.dispose();
+  });
 
   it('plays a recorded match to its end, and from the start again', () => {
     const replay = recordedReplay('petri-dish', 60);
