@@ -138,6 +138,9 @@
             "bannedExternalImports": [
               "firebase",
               "firebase/*",
+              "@firebase/*",
+              "firebase-admin",
+              "firebase-admin/*",
               "@angular/fire",
               "@angular/fire/*",
               "@ngrx/*"
