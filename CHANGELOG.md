@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.203.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.203.0...v74.203.1) (2026-12-01)
+
+### Bug Fixes
+
+* **ws-loading-wave:** 'auto' takes the 2D canvas on a software WebGL renderer ([#3336](https://github.com/WolfSoko/wol-sok-mono/issues/3336)) ([79d53d5](https://github.com/WolfSoko/wol-sok-mono/commit/79d53d5a6bf3e944f40facbd0652cdcb7e6f297c)), references [#3335](https://github.com/WolfSoko/wol-sok-mono/issues/3335)
+
+### Chore
+
+* **release:** publish ([0e92d1f](https://github.com/WolfSoko/wol-sok-mono/commit/0e92d1f9b966eab26ae52a5a6130c1cd731650c9))
+
 ## [74.203.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.202.0...v74.203.0) (2026-12-01)
 
 ### Features
