@@ -17,7 +17,7 @@ export const CAREER_SOURCE: CareerSource = {
   fileId: '1AGh0w3qCG5Nay_2G7EDGheZzMqbR91wg',
   fileName: '2026-11-26_Wolfram-Sokollek_QualifikationsProfil.pdf',
   profileDate: '2026-11-26',
-  checkedAt: '2026-11-26',
+  checkedAt: '2026-12-01',
 };
 
 export const CAREER_PROFILE: CareerProfile = {
