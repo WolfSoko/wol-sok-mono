@@ -31,7 +31,11 @@ function thanosParticleCount(): { maxParticleCount?: number } {
     : {};
 }
 
-bootstrapApplication(AppComponent, {
+/**
+ * Settles once the app has rendered: `true` when it started, `false` when it
+ * failed (reported here). `main.ts` ends the loading screen on it.
+ */
+export const appStarted: Promise<boolean> = bootstrapApplication(AppComponent, {
   providers: [
     provideZonelessChangeDetection(),
     provideAppRouter(),
@@ -47,7 +51,11 @@ bootstrapApplication(AppComponent, {
     // tooltips have to move into it while a page is fullscreen.
     { provide: OverlayContainer, useClass: FullscreenOverlayContainer },
   ],
-}).catch((err) => {
-  console.error(err);
-  reportError(err);
-});
+}).then(
+  () => true,
+  (err: unknown) => {
+    console.error(err);
+    reportError(err);
+    return false;
+  }
+);

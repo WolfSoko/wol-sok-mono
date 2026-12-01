@@ -1,0 +1,23 @@
+// The loading screen of index.html (#3335). It covers the screen from the
+// first paint, before any script; src/splash/splash.ts starts the loading
+// wave on it once federation is set up and fades it out over the rendered
+// app (SPLASH_FADE_TIMEOUT_MS there waits a little longer than this fade).
+#app-splash {
+  position: fixed;
+  inset: 0;
+  // above the app and its toolbar, which render below it
+  z-index: 1000;
+  background: var(--mat-sys-surface);
+  // the wave's dots take the element's colour
+  color: var(--mat-sys-primary);
+  transition: opacity 400ms ease;
+
+  &.app-splash--ending {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

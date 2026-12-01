@@ -62,10 +62,18 @@ renders, which cuts the spinner off without any transition.
    shaders bundle is fetched only on the loads that picked one of them, in
    parallel with the app's bundles. A spec checks that the list of
    variants names every export of the shaders entry, so a new built-in
-   shader joins the rotation or the spec fails.
+   shader joins the rotation or the spec fails. Since the app imports
+   `@wolsok/loading-wave` statically and now lazily too,
+   `@nx/enforce-module-boundaries` would call every static import of it a
+   static import of a lazy-loaded library; its option
+   `checkDynamicDependenciesExceptions` in `.oxlintrc.json` names the
+   lib's three entries, since bundling, not the rule, keeps the shaders
+   lazy here, and `check-lazy-shaders.mjs` proves it on every build.
 4. **The hand-off fades the splash element, not the wave.** `bootstrap.ts`
-   exports `appReady`, the promise of `bootstrapApplication`. Once it
-   resolves, the splash gets a class that fades its opacity to 0 in
+   exports `appStarted`, the promise of `bootstrapApplication` settled to
+   `true` once the app has rendered, or `false` after it reported a failed
+   start (so `main.ts` does not log it twice). Once it is `true`, the
+   splash gets a class that fades its opacity to 0 in
    400 ms and stops taking pointer events; on `transitionend` (or after
    a timeout a little longer than the transition, in case no transition
    runs) the wave is disposed and the element removed. This never waits
