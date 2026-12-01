@@ -62,7 +62,8 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    least 0.1 block apart), so a chevron never points into its own colony; only colonies with at least `MIN_PRESENT`
    bacteria around the block can win or lose there. A replay that seeks or starts over hands the painter `warJumped`,
    and the fronts start over: a jump of the war is no fight. So do they for another simulation (a new match on the
-   same painter), and a block that settles forgets the way its last fight went.
+   same painter), and a block that settles or whose lead drops below `LEAD_MIN` forgets the way its last fight went:
+   a fight that comes back shows only once its way is known again.
 6. **Drawn as marks, like the weapons' effects.** `FrontFx` fills a `MarkLayer` of `glow`, `ellipse` and (look C)
    `chevron` marks, which both painters draw: the WebGL painter in one instanced call of its shape batch, the Canvas
    2D painter as paths and gradients. Only look C adds to the shape shader (one more shape kind, no new program). It

@@ -91,7 +91,8 @@ export interface ArenaFrame {
   /**
    * Where the colonies are, coarsely - what the fronts read who is winning
    * from (`FrontFx`), at most ten times a second: the simulation itself,
-   * whose counts the CPU simulation makes only when asked. Absent where no
+   * whose counts the CPU simulation makes only when asked. The same object
+   * for a whole match (another one starts the fronts over); absent where no
    * fronts are drawn.
    */
   blockSource?: BlockSource | null;

@@ -43,7 +43,11 @@ export interface FrontFrame {
   timeSec: number;
   reducedMotion: boolean;
   view: Rect;
-  /** The simulation's block counts, per colony in the order of `colonies`. */
+  /**
+   * The simulation's block counts, per colony in the order of `colonies`.
+   * The same object for a whole match: another one is another war, and the
+   * fronts start over - a source made afresh each frame would show none.
+   */
   blockSource?: BlockSource | null;
   /** How the fronts are drawn - {@link DEFAULT_FRONT_LOOK} without. */
   frontLook?: FrontLook;
