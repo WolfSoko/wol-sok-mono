@@ -580,6 +580,20 @@ play each other.
   draw a quad of their box (`BOX_VERTEX`, `arena/gl/canvas-box.ts`), never
   a scissor, which Mali GPUs got wrong there.
 
+## The fight fronts (#3349)
+
+- Where one colony gains ground at a front, the arena shows it: a glow in
+  its colour along the front and chevrons, rimmed dark, pointing the way it
+  pushes (`arena/front-fx.ts`, `FrontFx`). A front that stands still shows
+  nothing; the orange fight glow of the GPU's effect texture stays as it is.
+  Who wins where is `FrontTracker` (`arena/fronts.ts`): each colony's share
+  of a block's bacteria, averaged quickly and slowly, from the block counts
+  every simulation reports (`Simulation.blockCounts()`, handed on by
+  `arenaContent` as `ArenaFrame.blockCounts`, in the order of the colonies).
+  It reads nothing else of the war and changes nothing, so the CPU, the GPU
+  and replays show it alike. Both painters draw its marks over the colonies,
+  under the weapons' effects; their number is capped by the particle budget.
+
 ## Usage statistics
 
 - The game measures through `injectGameAnalytics()`
