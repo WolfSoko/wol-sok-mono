@@ -63,6 +63,7 @@ import {
   WALLS_FRAGMENT,
 } from './shaders';
 import { AMBIENCE, DishAmbience } from '../ambience';
+import { FrontFx } from '../front-fx';
 import {
   pushAmbience,
   pushDynamicWalls,
@@ -284,6 +285,8 @@ export class GlArenaPainter implements ArenaPainter {
   private readonly foreground = new ShapeBatch();
   /** The weapons going off and acting, and a batch per layer of them. */
   private readonly weapons: WeaponFx;
+  /** Who is winning where the colonies fight. */
+  private readonly fronts = new FrontFx();
   private readonly weaponBatch = new ShapeBatch();
   /** The ambience's mist and bubbles, over the finished frame. */
   private readonly ambienceBatch = new ShapeBatch();
@@ -588,6 +591,8 @@ export class GlArenaPainter implements ArenaPainter {
       this.drawEffects(frame);
       checkGl(gl, 'glow');
     }
+    this.fronts.update(frame);
+    this.drawWeaponLayer(this.fronts.marks, false);
     // The weapons over the colonies - the clouds, the ice and the membrane,
     // then their flashes, shockwaves and sparks as light. The crosshairs
     // stay on top of it all.

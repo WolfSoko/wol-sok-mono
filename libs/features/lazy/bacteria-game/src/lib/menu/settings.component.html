@@ -108,6 +108,22 @@
         }
       </mat-button-toggle-group>
     </div>
+    <div class="option-picker">
+      <span class="option-label">{{ "settings.display.frontLook" | t }}</span>
+      <mat-button-toggle-group
+        class="front-look"
+        [attr.aria-label]="'settings.display.frontLook' | t"
+        hideSingleSelectionIndicator
+        [value]="settings.value('frontLook')"
+        (change)="settings.set('frontLook', $event.value)"
+      >
+        @for (option of frontLooks; track option.id) {
+          <mat-button-toggle [value]="option.id">
+            {{ option.label | t }}
+          </mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
     <mat-slide-toggle
       class="ambience"
       [checked]="settings.value('ambience')"

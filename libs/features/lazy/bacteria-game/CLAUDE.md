@@ -569,7 +569,7 @@ play each other.
   breakdown, the WebGL renderer and the GL errors per pass, and "Save GL
   layers" downloads the painter's layers (trail, glow, each colony's cells
   and density, colours and alpha) as one PNG. Nothing is sent. The owner
-  can also switch it on in Settings → Screen (`glDebug`, shown and in force
+  can also switch it on in Settings → Display (`glDebug`, shown and in force
   only while `GameAccount.owner()`, cleared on sign-out; `GlDebugService`),
   where no query can be typed, as in the Android app. The painter
   (`ArenaPainter.diagnose()`, `stop()`) and the GPU simulation then call
@@ -579,6 +579,34 @@ play each other.
   ids into an RGBA8 alpha. The colony and glow passes onto the kept trail
   draw a quad of their box (`BOX_VERTEX`, `arena/gl/canvas-box.ts`), never
   a scissor, which Mali GPUs got wrong there.
+
+## The fight fronts (#3349)
+
+- Where one colony gains ground at a front, the arena shows it in its
+  colour, the way it pushes readable without colour (`arena/front-fx.ts`,
+  `FrontFx`). The player picks one of four looks in Settings → Display, the
+  device setting `frontLook` (`FrontLook`): `surge` by default, the winner
+  surging forward over a glow (the `surge` mark, a shape of its own in the
+  WebGL shape shader, bowed crests on Canvas 2D, bigger the clearer it
+  wins); `glow`, chevrons rimmed dark on that glow; `chevrons` without the
+  glow; `sharp` with each chevron the `chevron` mark. The stage and the
+  replay viewer hand it to the painter as
+  `ArenaFrame.frontLook`; `/watch` shows the default. A front that stands
+  still shows nothing; the orange fight glow of the GPU's effect texture
+  stays as it is.
+  Who wins where is `FrontTracker` (`arena/fronts.ts`): each colony's share
+  of a block's bacteria, averaged quickly and slowly, from the block counts
+  every simulation reports (`Simulation.blockCounts()`, read by `FrontFx`
+  at most ten times a second from `ArenaFrame.blockSource`, the simulation
+  `arenaContent` hands on, in the order of the colonies: the CPU simulation
+  counts its blocks per read in a new tick). The fronts start over for
+  another simulation (a new match, a replay starting over or seeking back)
+  and on `warJumped`, which `ReplayScene` sets while it seeks ahead; so a
+  caller hands on the simulation itself, never a wrapper made per frame.
+  It reads nothing else of the war and changes nothing, so the CPU, the GPU
+  and replays show it alike. Both painters draw its marks over the colonies,
+  under the weapons' effects; their number is capped by a front budget per
+  screen resolution (`frontBudget`), the same with reduced motion.
 
 ## Usage statistics
 

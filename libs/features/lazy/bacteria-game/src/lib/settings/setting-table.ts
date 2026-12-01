@@ -14,6 +14,11 @@ import {
   SimResolution,
 } from '@wolsok/feat-shared-bacteria-engine';
 import {
+  DEFAULT_FRONT_LOOK,
+  type FrontLook,
+  isFrontLook,
+} from '@wolsok/feat-bacteria-rendering';
+import {
   DEFAULT_VAPORIZE_MS,
   DEFAULT_VAPORIZE_QUALITY,
   isVaporizeMs,
@@ -110,6 +115,12 @@ export const SETTINGS = {
   ),
   /** Whether bubbles rise and mist drifts through the dish. */
   ambience: flag(true, { reported: true }),
+  /** How the arena shows who is winning at each front (#3349). */
+  frontLook: setting<FrontLook>(
+    DEFAULT_FRONT_LOOK,
+    (stored) => (isFrontLook(stored) ? stored : undefined),
+    { reported: true }
+  ),
   /**
    * Whether a device too slow for every pixel of the arena paints it with
    * fewer, scaled up - steady frames before sharp ones.

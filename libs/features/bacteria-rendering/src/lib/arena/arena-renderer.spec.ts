@@ -75,6 +75,58 @@ describe('ArenaRenderer weapons', () => {
     expect(cx['globalCompositeOperation']).toBe('source-over');
   });
 
+  it('strokes a chevron as two arms meeting at its tip', () => {
+    const cx = recordingContext();
+    const layer = new MarkLayer();
+    const chevron = layer.add('chevron', 40, 20, 10, [255, 140, 0], 1);
+    chevron.size = 1.5;
+
+    renderer.drawWeaponMarks(
+      cx as unknown as CanvasRenderingContext2D,
+      layer,
+      false
+    );
+
+    expect(cx.drawn.map(({ op }) => op)).toEqual(['stroke']);
+    expect(cx['lineWidth']).toBe(3);
+    // Its round caps and joins go with it: the state is saved and restored.
+    expect(cx['save']).toHaveBeenCalledTimes(1);
+    expect(cx['restore']).toHaveBeenCalledTimes(1);
+    // Pointing right: both arms end behind the tip, one above, one below.
+    const [[leftX, leftY]] = (cx['moveTo'] as jest.Mock).mock.calls;
+    const [tip, right] = (cx['lineTo'] as jest.Mock).mock.calls;
+    expect(tip).toEqual([40, 20]);
+    expect(leftX).toBeLessThan(40);
+    expect(right[0]).toBeCloseTo(leftX, 10);
+    expect(leftY - 20).toBeCloseTo(20 - right[1], 10);
+  });
+
+  it('rolls a surge as bowed crests, keeping its line style to itself', () => {
+    const cx = recordingContext();
+    const layer = new MarkLayer();
+    const surge = layer.add('surge', 40, 20, 10, [40, 120, 255], 1);
+    surge.timeSec = 0.4;
+
+    renderer.drawWeaponMarks(
+      cx as unknown as CanvasRenderingContext2D,
+      layer,
+      false
+    );
+
+    const crests = cx.drawn.filter(({ op }) => op === 'arc');
+    expect(crests).toHaveLength(3);
+    // Each crest an arc bowed the way the surge rolls: centred behind it.
+    for (const { args } of crests) {
+      const [centreX, , radius, from, to] = args as number[];
+      expect(centreX).toBeLessThan(40 + 10);
+      expect(radius).toBeGreaterThan(0);
+      expect(from).toBeLessThan(0);
+      expect(to).toBeGreaterThan(0);
+    }
+    expect(cx['save']).toHaveBeenCalledTimes(1);
+    expect(cx['restore']).toHaveBeenCalledTimes(1);
+  });
+
   it.each(WEAPONS.map(({ id }) => id))(
     'draws %s, fired and acting, with the Canvas 2D API',
     (weapon) => {

@@ -23,6 +23,8 @@ import {
   arenaTheme,
   ArenaScene,
   ArenaViewComponent,
+  DEFAULT_FRONT_LOOK,
+  type FrontLook,
   GlArenaPainter,
   prefersReducedMotion,
 } from '@wolsok/feat-bacteria-rendering';
@@ -376,6 +378,8 @@ export class ReplayViewerComponent {
   public readonly replay = input.required<Replay>();
   /** How the colonies look - the device's skin in the game. */
   public readonly look = input<BacteriaLook>('slime');
+  /** How the fronts show who is winning - the device's setting in the game. */
+  public readonly frontLook = input<FrontLook>(DEFAULT_FRONT_LOOK);
   /** What a screen reader says of the arena. */
   public readonly label = input('');
   /**
@@ -493,7 +497,7 @@ export class ReplayViewerComponent {
   private readonly played = computed(() =>
     ReplayScene.of(
       this.replay(),
-      untracked(() => this.lookOf(this.look())),
+      untracked(() => this.lookOf(this.look(), this.frontLook())),
       untracked(this.gpuPainter)
     )
   );
@@ -577,7 +581,7 @@ export class ReplayViewerComponent {
     });
     effect(() => {
       const played = this.played();
-      const look = this.lookOf(this.look());
+      const look = this.lookOf(this.look(), this.frontLook());
       if (played !== null) {
         played.look = look;
       }
@@ -760,8 +764,8 @@ export class ReplayViewerComponent {
     }
   }
 
-  private lookOf(look: BacteriaLook): ReplayLook {
-    return { look, reducedMotion: untracked(this.reducedMotion) };
+  private lookOf(look: BacteriaLook, frontLook: FrontLook): ReplayLook {
+    return { look, reducedMotion: untracked(this.reducedMotion), frontLook };
   }
 
   /**

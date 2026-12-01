@@ -4,6 +4,7 @@ import { ArenaRenderer } from './arena-renderer';
 import { ArenaTheme } from './arena-theme';
 import { drawCursors } from './canvas-cursors';
 import { ColonyRenderer } from './colony-renderer';
+import { FrontFx } from './front-fx';
 import { drawJam } from './jam';
 import { WeaponFx } from './weapon-fx';
 
@@ -18,6 +19,8 @@ export class CanvasArenaPainter implements ArenaPainter {
   private readonly colonies: ColonyRenderer;
   /** The weapons going off and acting. */
   private readonly weapons: WeaponFx;
+  /** Who is winning where the colonies fight. */
+  private readonly fronts = new FrontFx();
   /** Cells per base cell - the jam and the crosshairs are as big on every grid. */
   private readonly unit: number;
 
@@ -76,6 +79,8 @@ export class CanvasArenaPainter implements ArenaPainter {
       cx.drawImage(layer.canvas, 0, 0, this.width, this.height);
     }
     cx.imageSmoothingEnabled = false;
+    this.fronts.update(frame);
+    this.arena.drawWeaponMarks(cx, this.fronts.marks, false);
     // The weapons over the colonies, then their light - under the jam and
     // the crosshairs, which stay readable.
     this.arena.drawWeaponMarks(cx, this.weapons.over, false);

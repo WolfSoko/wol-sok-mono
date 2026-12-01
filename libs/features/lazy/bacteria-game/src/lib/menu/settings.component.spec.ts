@@ -160,6 +160,39 @@ describe('SettingsComponent', () => {
     });
   });
 
+  describe('who is winning at the fronts', () => {
+    it('shows the surging fight by default, and stores another look', async () => {
+      const { toggle } = await render();
+      expect(
+        await (await toggle('Surging fight', '.front-look')).isChecked()
+      ).toBe(true);
+
+      await (await toggle('Sharp chevrons', '.front-look')).check();
+
+      expect(TestBed.inject(GameSettingsService).value('frontLook')).toBe(
+        'sharp'
+      );
+      expect(
+        JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')
+      ).toMatchObject({ frontLook: 'sharp' });
+    });
+
+    it('shows the stored look, in German too', async () => {
+      localStorage.setItem(
+        SETTINGS_STORAGE_KEY,
+        JSON.stringify({ frontLook: 'chevrons' })
+      );
+      const { fixture, text, toggle } = await render();
+      TestBed.inject(I18nService).setLanguage('de');
+      await fixture.whenStable();
+
+      expect(text()).toContain('Wer an den Fronten gewinnt');
+      expect(
+        await (await toggle('Nur Pfeile', '.front-look')).isChecked()
+      ).toBe(true);
+    });
+  });
+
   describe('the intro film', () => {
     const LABEL = 'Open the game with its intro film';
 
