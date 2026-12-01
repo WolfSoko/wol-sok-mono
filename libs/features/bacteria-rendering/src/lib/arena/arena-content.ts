@@ -67,6 +67,7 @@ export function arenaContent(source: ArenaSource): ArenaContent {
     })),
     weaponFires: source.weaponFires,
     weaponEffects: simulation.getActiveEffects(),
+    blockCounts: simulation.blockCounts(),
     seatColors: source.seatColors.of(players),
     particleBudget: particleBudget(
       source.screenResolution ?? DEFAULT_SCREEN_RESOLUTION,

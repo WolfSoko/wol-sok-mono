@@ -1,4 +1,8 @@
-import { Cells, gameBalance } from '@wolsok/feat-shared-bacteria-engine';
+import {
+  BlockCounts,
+  Cells,
+  gameBalance,
+} from '@wolsok/feat-shared-bacteria-engine';
 import type { ArenaFrame, PaintedColony } from '../arena-painter';
 import { arenaTheme } from '../arena-theme';
 import { ColonyTint, TINT_MODES, WHOLE_COLONY } from '../weapon-fx';
@@ -532,5 +536,97 @@ describe('GlArenaPainter trail', () => {
     const played = replay(fake);
     expect(played.frameTargets).toHaveLength(5);
     expect(sampledWhileDrawnInto(played)).toEqual([]);
+  });
+});
+
+describe('GlArenaPainter fronts', () => {
+  const WIDTH = 40;
+  const HEIGHT = 24;
+  const CELL_SIZE = 8;
+
+  /** A colony of the GPU simulation, in a colour of its own. */
+  function colony(color: number[], owner: number): PaintedColony {
+    return {
+      kind: 'state',
+      look: 'slime',
+      color,
+      boostTarget: null,
+      state: {},
+      effects: {},
+      owner,
+      bounds: { minX: 0, minY: 0, maxX: WIDTH - 1, maxY: HEIGHT - 1 },
+    } as unknown as PaintedColony;
+  }
+
+  const COLONIES = [
+    colony([255, 140, 0, 255], 1),
+    colony([40, 120, 255, 255], 2),
+  ];
+
+  /** Orange left, blue right, `orange` and `blue` in the middle column. */
+  function sideBySide(orange: number, blue: number): BlockCounts {
+    const blocksX = WIDTH / CELL_SIZE;
+    const blocksY = HEIGHT / CELL_SIZE;
+    const counts = [
+      new Uint32Array(blocksX * blocksY),
+      new Uint32Array(blocksX * blocksY),
+    ];
+    for (let block = 0; block < blocksX * blocksY; block++) {
+      const bx = block % blocksX;
+      counts[0][block] = bx < 2 ? 20 : bx === 2 ? orange : 0;
+      counts[1][block] = bx > 2 ? 20 : bx === 2 ? blue : 0;
+    }
+    return { blocksX, blocksY, cellSize: CELL_SIZE, counts };
+  }
+
+  function frame(blockCounts: BlockCounts | null, timeSec: number): ArenaFrame {
+    return {
+      clear: false,
+      deltaTimeSec: 1 / 30,
+      timeSec,
+      view: { x: 0, y: 0, width: WIDTH, height: HEIGHT },
+      walls: [],
+      dynamicWalls: [],
+      colonies: COLONIES,
+      reducedMotion: false,
+      nutrients: [],
+      balance: gameBalance,
+      cursors: [],
+      weaponFires: [],
+      weaponEffects: [],
+      seatColors: new Map(),
+      particleBudget: 170,
+      blockCounts,
+    };
+  }
+
+  /** The instanced draws of the last frame painted. */
+  function instancedDraws(
+    blockCounts: (tick: number) => BlockCounts | null
+  ): number {
+    const { fake, painter } = painterOnFakeContext(WIDTH, HEIGHT);
+    painter.setFloor(arenaTheme('petri-dish'), []);
+    let before = 0;
+    for (let tick = 0; tick < 60; tick++) {
+      before = fake.callsOf('drawArraysInstanced');
+      painter.paint(frame(blockCounts(tick), tick / 30));
+    }
+    return fake.callsOf('drawArraysInstanced') - before;
+  }
+
+  it('draws the winning side at a moving front in one more instanced call', () => {
+    const still = instancedDraws(() => sideBySide(15, 15));
+    const moving = instancedDraws((tick) => {
+      const orange = tick < 30 ? 15 : Math.min(28, 15 + (tick - 30));
+      return sideBySide(orange, 30 - orange);
+    });
+
+    expect(moving).toBe(still + 1);
+  });
+
+  it('draws no fronts before the simulation reported its counts', () => {
+    expect(instancedDraws(() => null)).toBe(
+      instancedDraws(() => sideBySide(15, 15))
+    );
   });
 });

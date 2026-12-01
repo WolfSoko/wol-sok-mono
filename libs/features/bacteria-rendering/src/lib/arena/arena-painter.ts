@@ -3,6 +3,7 @@ import type { GpuTimer } from '../gl/gpu-timer';
 import type { DishAmbience } from './ambience';
 import {
   type ActiveEffect,
+  type BlockCounts,
   DynamicWall,
   GameBalance,
   Nutrient,
@@ -87,6 +88,12 @@ export interface ArenaFrame {
   seatColors: ReadonlyMap<number, readonly number[]>;
   /** How many particles the weapons' effects may fly at once. */
   particleBudget: number;
+  /**
+   * Where the colonies are, coarsely, in the order of `colonies` - what the
+   * fronts read who is winning from (`FrontFx`). Null or absent before the
+   * simulation reported, and where no fronts are drawn.
+   */
+  blockCounts?: BlockCounts | null;
   /**
    * The dish's bubbles, mist and depth, for a painter that draws them with
    * the arena ({@link ArenaPainter.paintsAmbience}) - null or absent where
