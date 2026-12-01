@@ -10,6 +10,7 @@ import {
 } from '@angular/router';
 import { reloadOnStaleBundle } from './core/reload-on-stale-bundle';
 import { InfoComponent } from './feature/lazy/info/info.component';
+import { LEGAL_ROUTES } from './legal/legal.routes';
 import { loadRemoteModule } from '@angular-architects/native-federation';
 
 export interface MainNavRouteData extends Data {
@@ -206,7 +207,7 @@ const DEFAULT_APP_ROUTE = { path: '**', redirectTo: '/home' };
 
 export const provideAppRouter = () =>
   provideRouter(
-    [...APP_ROUTES, DEFAULT_APP_ROUTE],
+    [...APP_ROUTES, ...LEGAL_ROUTES, DEFAULT_APP_ROUTE],
     withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     withComponentInputBinding(),
     withEnabledBlockingInitialNavigation(),

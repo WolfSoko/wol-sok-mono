@@ -64,4 +64,12 @@
     <loc>https://angularexamples.wolsok.de/webassemblyTests</loc>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://angularexamples.wolsok.de/privacy</loc>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://angularexamples.wolsok.de/impressum</loc>
+    <priority>0.3</priority>
+  </url>
 </urlset>
