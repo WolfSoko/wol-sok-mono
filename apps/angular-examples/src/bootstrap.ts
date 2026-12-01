@@ -31,23 +31,33 @@ function thanosParticleCount(): { maxParticleCount?: number } {
     : {};
 }
 
-bootstrapApplication(AppComponent, {
-  providers: [
-    provideZonelessChangeDetection(),
-    provideAppRouter(),
-    provideHttpClient(withFetch()),
-    provideCore(),
-    [
-      provideWsThanosOptions({
-        animationLength: 5000,
-        ...thanosParticleCount(),
-      }),
+/**
+ * Settles once the app has started or its start failed (reported here):
+ * `main.ts` uncovers the page on it either way.
+ */
+export const appStartSettled: Promise<void> = bootstrapApplication(
+  AppComponent,
+  {
+    providers: [
+      provideZonelessChangeDetection(),
+      provideAppRouter(),
+      provideHttpClient(withFetch()),
+      provideCore(),
+      [
+        provideWsThanosOptions({
+          animationLength: 5000,
+          ...thanosParticleCount(),
+        }),
+      ],
+      // Only the element that fills the screen is painted, so dialogs and
+      // tooltips have to move into it while a page is fullscreen.
+      { provide: OverlayContainer, useClass: FullscreenOverlayContainer },
     ],
-    // Only the element that fills the screen is painted, so dialogs and
-    // tooltips have to move into it while a page is fullscreen.
-    { provide: OverlayContainer, useClass: FullscreenOverlayContainer },
-  ],
-}).catch((err) => {
-  console.error(err);
-  reportError(err);
-});
+  }
+).then(
+  () => undefined,
+  (err: unknown) => {
+    console.error(err);
+    reportError(err);
+  }
+);
