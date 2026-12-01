@@ -18,7 +18,7 @@ unless they start with `apps/` or `docs/`.
   string or `undefined`, `swatch` for the chip), `COLOR_CHOICES`,
   `ACCENT_CHOICES`, `CUSTOM_COLOR` (the Custom chip's id) and the custom start
   colours; the constants leave the component.
-- `npx nx test angular-examples --testPathPattern=loading-wave-playground`.
+- `npx nx test angular-examples --testPathPatterns=loading-wave-playground`.
 
 ## 2. Swatch chips and the custom input, test first
 

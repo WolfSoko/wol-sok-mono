@@ -146,11 +146,14 @@ describe('WaveColorPickerComponent', () => {
   });
 
   it('keeps the picked chip when it is clicked again', async () => {
-    const { fixture, pick, picked } = await render();
+    const { fixture, listbox, pick, picked } = await render();
     await pick('violet');
 
+    // clicking the picked chip again leaves the listbox without a value
+    listbox.value = undefined;
     await pick(undefined);
 
+    expect(listbox.value).toBe('violet');
     expect(picked()).toEqual(['violet']);
     expect(fixture.componentInstance.color()).toBe(
       COLOR_CHOICES.find((choice) => choice.id === 'violet')?.value
