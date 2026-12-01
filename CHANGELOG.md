@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.207.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.206.1...v74.207.0) (2026-12-01)
+
+### Features
+
+* **bacteria-wars-cinematic:** recut boss reveals with close-ups and a hold ([#3352](https://github.com/WolfSoko/wol-sok-mono/issues/3352)) ([b059b01](https://github.com/WolfSoko/wol-sok-mono/commit/b059b018f26ed5db1beb7d9eed9e2e946a876b01))
+
+### Chore
+
+* **tools:** ban @firebase/* and firebase-admin in feature:game-kit libs ([#3350](https://github.com/WolfSoko/wol-sok-mono/issues/3350)) ([d134e50](https://github.com/WolfSoko/wol-sok-mono/commit/d134e50c7bfa8fe89b2e4fb6fabc1bf3b1fbb87a)), references [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262)
+
 ## [74.206.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.206.0...v74.206.1) (2026-12-01)
 
 ### Bug Fixes
