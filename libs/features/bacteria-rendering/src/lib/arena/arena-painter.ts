@@ -3,7 +3,6 @@ import type { GpuTimer } from '../gl/gpu-timer';
 import type { DishAmbience } from './ambience';
 import {
   type ActiveEffect,
-  type BlockCounts,
   DynamicWall,
   GameBalance,
   Nutrient,
@@ -13,7 +12,7 @@ import {
   Zone,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { ArenaTheme } from './arena-theme';
-import type { FrontLook } from './front-fx';
+import type { BlockSource, FrontLook } from './front-fx';
 import type { PaintedColony } from './colony-renderer';
 
 export type { PaintedColony } from './colony-renderer';
@@ -58,12 +57,6 @@ export interface CursorShape {
   color: Readonly<PlayerColorArray>;
   /** How much of a running boost is left, 0 to 1 - null without a boost. */
   boostLeft: number | null;
-}
-
-/** Where the block counts of a frame come from - a simulation. */
-export interface BlockSource {
-  /** The bacteria of each colony per block, null before the first report. */
-  blockCounts(): BlockCounts | null;
 }
 
 /** Everything one frame of the arena shows, in arena cells. */

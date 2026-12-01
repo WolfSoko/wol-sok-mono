@@ -267,6 +267,38 @@ describe('FrontTracker', () => {
     expect(fronts(tracker)).toEqual([]);
   });
 
+  it('finds the way afresh when a fight comes back to a block', () => {
+    const tracker = new FrontTracker();
+    // A pushes east through the middle: its way is known there.
+    play(tracker, 1, [15, 15]);
+    play(tracker, 1, [15, 15], [28, 2]);
+    expect(middleFront(tracker)?.winner).toBe(0);
+
+    // The block settles - A alone - and the fight comes back mixed: both
+    // colonies spread evenly, so no way can be told.
+    const mixed = (a: number, b: number): BlockCounts => ({
+      blocksX: WIDTH,
+      blocksY: HEIGHT,
+      cellSize: 8,
+      counts: [
+        new Uint32Array(WIDTH * HEIGHT).fill(a),
+        new Uint32Array(WIDTH * HEIGHT).fill(b),
+      ],
+    });
+    for (let tick = 0; tick < 60; tick++) {
+      tracker.update(mixed(30, 0), TICK_SEC);
+    }
+    for (let tick = 0; tick < 30; tick++) {
+      tracker.update(mixed(15, 15), TICK_SEC);
+    }
+    for (let tick = 1; tick <= 30; tick++) {
+      const a = 15 + Math.round((13 * tick) / 30);
+      tracker.update(mixed(a, 30 - a), TICK_SEC);
+    }
+
+    expect(middleFront(tracker)).toBeUndefined();
+  });
+
   it('forgets everything on a reset: a jump of the war is no fight', () => {
     const tracker = new FrontTracker();
     play(tracker, 1, [15, 15]);

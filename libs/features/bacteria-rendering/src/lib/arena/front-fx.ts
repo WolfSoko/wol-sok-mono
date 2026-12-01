@@ -1,7 +1,6 @@
 import type { BlockCounts, Rect } from '@wolsok/feat-shared-bacteria-engine';
 import { Rgb } from './arena-theme';
 import { hash, lerp } from './canvas-math';
-import type { BlockSource } from './arena-painter';
 import { Front, FrontTracker } from './fronts';
 import {
   CHEVRON_SPREAD,
@@ -30,6 +29,12 @@ export const DEFAULT_FRONT_LOOK: FrontLook = 'glow';
 /** True for a look this client knows - for a stored setting. */
 export function isFrontLook(value: unknown): value is FrontLook {
   return FRONT_LOOKS.includes(value as FrontLook);
+}
+
+/** Where the block counts of a frame come from - a simulation. */
+export interface BlockSource {
+  /** The bacteria of each colony per block, null before the first report. */
+  blockCounts(): BlockCounts | null;
 }
 
 /** What a frame hands the fronts - see `ArenaFrame`. */
@@ -139,8 +144,9 @@ export class FrontFx {
   /** The glow and chevrons of this frame - drawn over the colonies. */
   public readonly marks = new MarkLayer();
   private readonly tracker = new FrontTracker();
-  /** The block counts last read, and the seconds since. */
+  /** The block counts last read, where from, and the seconds since. */
   private blocks: BlockCounts | null = null;
+  private source: BlockSource | null = null;
   private sinceRead = Infinity;
   /** The fronts in view this frame, strongest first, from {@link pool}. */
   private readonly fronts: Front[] = [];
@@ -162,13 +168,18 @@ export class FrontFx {
 
   public update(frame: FrontFrame): void {
     this.marks.clear();
-    if (frame.warJumped) {
-      this.tracker.reset();
-      this.sinceRead = Infinity;
+    const source = frame.blockSource ?? null;
+    if (frame.warJumped || source !== this.source) {
+      // A jump, or another war - a new match: what was seen is no fight.
+      this.startOver(source);
+      if (frame.warJumped) {
+        // Nothing is read while the war jumps: the next frame reads at once.
+        return;
+      }
     }
     this.sinceRead += frame.deltaTimeSec;
     if (this.sinceRead >= READ_SEC) {
-      this.blocks = frame.blockSource?.blockCounts() ?? null;
+      this.blocks = source?.blockCounts() ?? null;
       this.sinceRead = 0;
     }
     const blocks = this.blocks;
@@ -203,6 +214,14 @@ export class FrontFx {
         }
       }
     }
+  }
+
+  /** Forgets every front: the next frame reads its counts at once. */
+  private startOver(source: BlockSource | null): void {
+    this.tracker.reset();
+    this.source = source;
+    this.blocks = null;
+    this.sinceRead = Infinity;
   }
 
   /**

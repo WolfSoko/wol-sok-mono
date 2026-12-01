@@ -225,6 +225,8 @@ export class FrontTracker {
     }
     this.target[block] = -1;
     this.strength[block] = 0;
+    // A fight that comes back later finds its way afresh.
+    this.aimWinner[block] = -1;
   }
 
   /** A block where colonies fight: who gains ground, how clearly, which way. */
@@ -272,6 +274,7 @@ export class FrontTracker {
     if (winner < 0 || loser < 0 || winner === loser || lead < LEAD_MIN) {
       this.target[block] = -1;
       this.strength[block] = 0;
+      this.aimWinner[block] = -1;
       return;
     }
     this.target[block] = winner;

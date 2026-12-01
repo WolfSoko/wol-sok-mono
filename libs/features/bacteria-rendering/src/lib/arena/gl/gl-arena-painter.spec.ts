@@ -579,6 +579,21 @@ describe('GlArenaPainter fronts', () => {
     return { blocksX, blocksY, cellSize: CELL_SIZE, counts };
   }
 
+  /**
+   * One war's block counts, handed on as a simulation does: the same source
+   * frame after frame - another source is another match.
+   */
+  const war = {
+    counts: null as BlockCounts | null,
+    blockCounts(): BlockCounts | null {
+      return this.counts;
+    },
+    showing(counts: BlockCounts | null) {
+      this.counts = counts;
+      return this;
+    },
+  };
+
   function frame(blockCounts: BlockCounts | null, timeSec: number): ArenaFrame {
     return {
       clear: false,
@@ -596,7 +611,7 @@ describe('GlArenaPainter fronts', () => {
       weaponEffects: [],
       seatColors: new Map(),
       particleBudget: 170,
-      blockSource: { blockCounts: () => blockCounts },
+      blockSource: war.showing(blockCounts),
     };
   }
 

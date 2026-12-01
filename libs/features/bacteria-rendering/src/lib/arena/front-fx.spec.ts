@@ -40,6 +40,21 @@ function sideBySide(orange: number, blue: number): BlockCounts {
   return { blocksX: WIDTH, blocksY: HEIGHT, cellSize: CELL_SIZE, counts };
 }
 
+/**
+ * One war's block counts, handed on as a simulation does: the same source
+ * frame after frame - another source is another match.
+ */
+const war = {
+  counts: null as BlockCounts | null,
+  blockCounts(): BlockCounts | null {
+    return this.counts;
+  },
+  showing(counts: BlockCounts | null) {
+    this.counts = counts;
+    return this;
+  },
+};
+
 function frame(
   blockCounts: BlockCounts | null,
   timeSec: number,
@@ -50,7 +65,7 @@ function frame(
     timeSec,
     reducedMotion: false,
     view: WHOLE_ARENA,
-    blockSource: { blockCounts: () => blockCounts },
+    blockSource: war.showing(blockCounts),
     colonies: [{ color: ORANGE }, { color: BLUE }],
     particleBudget: 170,
     ...overrides,
@@ -286,11 +301,49 @@ describe('FrontFx over time', () => {
     expect(reads).toBeGreaterThanOrEqual(9);
     expect(reads).toBeLessThanOrEqual(11);
 
+    // While the war jumps nothing is read; the frame after reads at once.
     reads = 0;
     fx.update(
       frame(null, 1.01, { blockSource, deltaTimeSec: 1 / 60, warJumped: true })
     );
+    expect(reads).toBe(0);
+    fx.update(frame(null, 1.02, { blockSource, deltaTimeSec: 1 / 60 }));
     expect(reads).toBe(1);
+  });
+
+  it('starts over for another war - a new match on the same painter', () => {
+    const fx = new FrontFx();
+    let timeSec = orangeAdvances(fx);
+    expect(fx.marks.count).toBeGreaterThan(0);
+
+    // The next match's simulation, with its colonies apart at first.
+    const next = { blockCounts: () => sideBySide(15, 15) };
+    for (let tick = 0; tick < 30; tick++) {
+      fx.update(frame(null, (timeSec += TICK_SEC), { blockSource: next }));
+    }
+    expect(fx.marks.count).toBe(0);
+  });
+
+  it('keeps its fronts apart as their number shrinks and grows again', () => {
+    const fx = new FrontFx();
+    let timeSec = orangeAdvances(fx);
+    const glowsOf = () =>
+      fx.marks.ofKind('glow').map((glow) => `${glow.x},${glow.y}`);
+    const before = glowsOf();
+    expect(new Set(before).size).toBe(before.length);
+
+    // The view narrows to the top row, then opens again.
+    fx.update(
+      frame(sideBySide(28, 2), (timeSec += TICK_SEC), {
+        view: { x: 0, y: 0, width: WIDTH * CELL_SIZE, height: CELL_SIZE },
+      })
+    );
+    // The view keeps a block's margin: the top two rows are left.
+    expect(glowsOf().length).toBeLessThan(before.length);
+    fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+    const after = glowsOf();
+    expect(new Set(after).size).toBe(after.length);
+    expect(after.sort()).toEqual([...before].sort());
   });
 
   it('draws as many fronts with reduced motion', () => {
