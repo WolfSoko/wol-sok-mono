@@ -15,6 +15,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate } from '@angular/service-worker';
 import { PlayInProgress } from '@wolsok/feat-lazy-bac-game';
 import {
+  distinctUntilChanged,
+  EMPTY,
   filter,
   first,
   firstValueFrom,
@@ -23,6 +25,7 @@ import {
   map,
   Observable,
   race,
+  startWith,
   switchMap,
   timer,
 } from 'rxjs';
@@ -180,15 +183,10 @@ function newReleaseFound(swUpdate: SwUpdate): Promise<boolean> {
 /** Offers, or forces, the reload into a release the visit came to have. */
 function followReleases(): void {
   const swUpdate = inject(SwUpdate);
-  const snackBar = inject(MatSnackBar);
   const reloadPage = inject(RELOAD_PAGE);
-  const injector = inject(Injector);
   const destroyRef = inject(DestroyRef);
-  const start = inject(START_CHECK);
-  const play = toObservable(inject(PlayInProgress).active);
-  /** Emits once the game started and no match or replay runs. */
-  const whenFree = (): Observable<unknown> =>
-    from(start).pipe(switchMap(() => play.pipe(first((active) => !active))));
+  const free = playerFree();
+  const offer = reloadOffer();
 
   swUpdate.versionUpdates
     .pipe(
@@ -198,24 +196,23 @@ function followReleases(): void {
         }
         return event.type === 'VERSION_READY';
       }),
-      switchMap(whenFree),
+      // Shown while the player is free; a match or replay that starts takes
+      // it away, and it comes back after.
+      switchMap(() =>
+        free.pipe(
+          switchMap((isFree) => (isFree ? offer : EMPTY)),
+          first()
+        )
+      ),
       takeUntilDestroyed(destroyRef)
     )
-    .subscribe(() => {
-      // In the game's language, which its settings choose. The game is
-      // loaded lazily, with its routes, so its texts come only now and
-      // never with the privacy page.
-      void import('./remote-entry/entry.routes').then(({ I18nService }) => {
-        const i18n = injector.get(I18nService);
-        snackBar
-          .open(i18n.t('stage.update.ready'), i18n.t('stage.update.reload'))
-          .onAction()
-          .subscribe(reloadPage);
-      });
-    });
+    .subscribe(reloadPage);
 
   swUpdate.unrecoverable
-    .pipe(switchMap(whenFree), takeUntilDestroyed(destroyRef))
+    .pipe(
+      switchMap(() => free.pipe(first(Boolean))),
+      takeUntilDestroyed(destroyRef)
+    )
     .subscribe(reloadPage);
 
   inject(ApplicationRef)
@@ -229,4 +226,49 @@ function followReleases(): void {
         .checkForUpdate()
         .catch((error) => console.error('Update check failed', error))
     );
+}
+
+/**
+ * Whether no match or replay runs, from the moment the game started (never
+ * while the start reloads), as it is now on every change.
+ */
+function playerFree(): Observable<boolean> {
+  const active = inject(PlayInProgress).active;
+  // Each change is read anew from the signal: the observable's own value
+  // may lag behind it until its effect ran.
+  const changes = toObservable(active);
+  return from(inject(START_CHECK)).pipe(
+    switchMap(() => changes.pipe(startWith(null))),
+    map(() => !active()),
+    distinctUntilChanged()
+  );
+}
+
+/**
+ * The reload offer: shown on subscription, taken away on unsubscription;
+ * emits when the player takes it.
+ */
+function reloadOffer(): Observable<unknown> {
+  const snackBar = inject(MatSnackBar);
+  const injector = inject(Injector);
+  // In the game's language, which its settings choose. The game is loaded
+  // lazily, with its routes, so its texts come only now and never with the
+  // privacy page.
+  return from(import('./remote-entry/entry.routes')).pipe(
+    switchMap(
+      ({ I18nService }) =>
+        new Observable<void>((taken) => {
+          const i18n = injector.get(I18nService);
+          const shown = snackBar.open(
+            i18n.t('stage.update.ready'),
+            i18n.t('stage.update.reload')
+          );
+          const action = shown.onAction().subscribe(() => taken.next());
+          return () => {
+            action.unsubscribe();
+            shown.dismiss();
+          };
+        })
+    )
+  );
 }

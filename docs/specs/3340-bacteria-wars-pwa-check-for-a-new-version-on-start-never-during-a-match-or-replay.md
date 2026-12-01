@@ -98,3 +98,7 @@ removes all three causes above. The native splash of the Android app (TWA) was n
 
 - Is 10 s the right cap for the start check? Longer means more starts land on the new release, at the cost of a
   longer loading screen on slow lines when a release is due.
+- While the start check downloads a release, the service worker's own update check (scheduled by the start navigation,
+  run once its fetches are idle for 5 s) can start a second download of the same release, since the first is not
+  installed yet. Not seen in the release simulation (fast line: one reload at 5 s; slow line: the offer came once the
+  download ended). If it shows on devices, the check could be asked for only after the worker's own one.

@@ -1,6 +1,7 @@
 import {
   computed,
-  effect,
+  DestroyRef,
+  inject,
   Injectable,
   signal,
   type Signal,
@@ -16,24 +17,23 @@ import {
  */
 @Injectable({ providedIn: 'root' })
 export class PlayInProgress {
-  private readonly holds = signal(0);
+  /** What each holder says, read live: no effect stands in between. */
+  private readonly holders = signal<readonly (() => boolean)[]>([]);
 
   /** True while any part holds the player's match or replay. */
-  public readonly active: Signal<boolean> = computed(() => this.holds() > 0);
+  public readonly active: Signal<boolean> = computed(() =>
+    this.holders().some((holds) => holds())
+  );
 
   /**
-   * Holds while `on` is true, and lets go once it turns false or the caller
-   * is destroyed. Call it in an injection context.
+   * Holds while `on` is true, until the caller is destroyed. Call it in an
+   * injection context; `on` may read signals.
    */
   public holdWhile(on: () => boolean): void {
-    // The caller's effect (outside an injection context it throws): it
-    // ends, and its cleanup lets go, with the caller.
-    effect((onCleanup) => {
-      if (!on()) {
-        return;
-      }
-      this.holds.update((count) => count + 1);
-      onCleanup(() => this.holds.update((count) => count - 1));
-    });
+    const destroyRef = inject(DestroyRef);
+    this.holders.update((holders) => [...holders, on]);
+    destroyRef.onDestroy(() =>
+      this.holders.update((holders) => holders.filter((holds) => holds !== on))
+    );
   }
 }

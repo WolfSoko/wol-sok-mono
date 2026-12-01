@@ -1,6 +1,7 @@
-import { LOCATION_INITIALIZED } from '@angular/common';
 import {
   ApplicationInitStatus,
+  EnvironmentProviders,
+  Provider,
   createEnvironmentInjector,
   EnvironmentInjector,
   runInInjectionContext,
@@ -8,6 +9,11 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import {
+  provideRouter,
+  Routes,
+  withEnabledBlockingInitialNavigation,
+} from '@angular/router';
 import {
   SwUpdate,
   UnrecoverableStateEvent,
@@ -51,23 +57,28 @@ describe('providePwaUpdates', () => {
   let unrecoverable: Subject<UnrecoverableStateEvent>;
   let snackAction: Subject<void>;
   let snackBar: { open: jest.Mock };
+  let dismiss: jest.Mock;
   let checkForUpdate: jest.Mock;
   let activateUpdate: jest.Mock;
   let reloadPage: jest.Mock;
   let reloadMark: { take: jest.Mock; set: jest.Mock };
 
   /** Configures the app's providers; nothing has started yet. */
-  function configure({
-    isEnabled = true,
-    servesPage = true,
-    found = false,
-    reloadedOnStart = false,
-  }: SetUp = {}): void {
+  function configure(
+    {
+      isEnabled = true,
+      servesPage = true,
+      found = false,
+      reloadedOnStart = false,
+    }: SetUp = {},
+    app: (Provider | EnvironmentProviders)[] = []
+  ): void {
     versionUpdates = new Subject();
     unrecoverable = new Subject();
     snackAction = new Subject();
+    dismiss = jest.fn();
     snackBar = {
-      open: jest.fn(() => ({ onAction: () => snackAction })),
+      open: jest.fn(() => ({ onAction: () => snackAction, dismiss })),
     };
     checkForUpdate = jest.fn(() => Promise.resolve(found));
     activateUpdate = jest.fn(() => Promise.resolve(true));
@@ -90,6 +101,7 @@ describe('providePwaUpdates', () => {
         { provide: RELOAD_PAGE, useValue: reloadPage },
         { provide: SERVICE_WORKER_SERVES_PAGE, useValue: () => servesPage },
         { provide: START_RELOAD_MARK, useValue: reloadMark },
+        ...app,
       ],
     });
   }
@@ -133,17 +145,22 @@ describe('providePwaUpdates', () => {
       expect(app.done()).toBe(false);
     });
 
-    it('holds the router’s first navigation, which loads the game, until it knows', async () => {
+    it('lets the router load the game only once it knows', async () => {
       let answer!: (found: boolean) => void;
-      configure({ found: new Promise((resolve) => (answer = resolve)) });
-      let located = false;
-      void TestBed.inject(LOCATION_INITIALIZED).then(() => (located = true));
+      const game = jest.fn(() => Promise.resolve<Routes>([]));
+      configure({ found: new Promise((resolve) => (answer = resolve)) }, [
+        provideRouter(
+          [{ path: '', loadChildren: game }],
+          withEnabledBlockingInitialNavigation()
+        ),
+      ]);
+      const started = TestBed.inject(ApplicationInitStatus).donePromise;
       await flush();
-      expect(located).toBe(false);
+      expect(game).not.toHaveBeenCalled();
 
       answer(false);
-      await flush();
-      expect(located).toBe(true);
+      await started;
+      expect(game).toHaveBeenCalledTimes(1);
     });
 
     it('starts the game as it is without a new release', async () => {
@@ -201,6 +218,21 @@ describe('providePwaUpdates', () => {
       await gameTexts();
       expect(reloadPage).not.toHaveBeenCalled();
       expect(snackBar.open).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers a release that became ready while the start still waited, once the game started', async () => {
+      jest.useFakeTimers();
+      start({ found: new Promise<boolean>(() => undefined) });
+      await jest.advanceTimersByTimeAsync(START_UPDATE_WAIT_MS - 1);
+      versionUpdates.next(VERSION_READY);
+      await jest.advanceTimersByTimeAsync(0);
+      expect(snackBar.open).not.toHaveBeenCalled();
+
+      await jest.advanceTimersByTimeAsync(1);
+      jest.useRealTimers();
+      await gameTexts();
+      expect(snackBar.open).toHaveBeenCalledTimes(1);
+      expect(reloadPage).not.toHaveBeenCalled();
     });
 
     it('offers nothing while the start reloads into the new release', async () => {
@@ -294,6 +326,23 @@ describe('providePwaUpdates', () => {
       match.end();
       await gameTexts();
       expect(snackBar.open).toHaveBeenCalledTimes(1);
+      expect(reloadPage).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes an offer shown in the menu away as a match starts, and shows it again after', async () => {
+      await setUp();
+      versionUpdates.next(VERSION_READY);
+      await gameTexts();
+      expect(snackBar.open).toHaveBeenCalledTimes(1);
+
+      const match = holdMatch();
+      await gameTexts();
+      expect(dismiss).toHaveBeenCalledTimes(1);
+
+      match.end();
+      await gameTexts();
+      expect(snackBar.open).toHaveBeenCalledTimes(2);
+      snackAction.next();
       expect(reloadPage).toHaveBeenCalledTimes(1);
     });
   });
