@@ -582,10 +582,16 @@ play each other.
 
 ## The fight fronts (#3349)
 
-- Where one colony gains ground at a front, the arena shows it: a glow in
-  its colour along the front and chevrons, rimmed dark, pointing the way it
-  pushes (`arena/front-fx.ts`, `FrontFx`). A front that stands still shows
-  nothing; the orange fight glow of the GPU's effect texture stays as it is.
+- Where one colony gains ground at a front, the arena shows it: chevrons in
+  its colour, rimmed dark, pointing the way it pushes, and a glow of that
+  colour along the front (`arena/front-fx.ts`, `FrontFx`). The player picks
+  one of three looks in Settings → Screen, the device setting `frontLook`
+  (`FrontLook`: `glow` by default, `chevrons` without the glow, `arrows`
+  with each chevron the `chevron` mark, a shape of its own in the WebGL
+  shape shader), which the stage and the replay viewer hand the painter as
+  `ArenaFrame.frontLook`; `/watch` shows the default. A front that stands
+  still shows nothing; the orange fight glow of the GPU's effect texture
+  stays as it is.
   Who wins where is `FrontTracker` (`arena/fronts.ts`): each colony's share
   of a block's bacteria, averaged quickly and slowly, from the block counts
   every simulation reports (`Simulation.blockCounts()`, handed on by
