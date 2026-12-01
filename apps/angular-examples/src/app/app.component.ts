@@ -4,7 +4,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { LoadingWaveDirective } from '@wolsok/loading-wave';
 import { Angulartics2GoogleTagManager } from 'angulartics2';
 import { Environment } from '../environments/environment.type';
@@ -25,6 +25,7 @@ import { ROUTER_LINKS } from './router-links.token';
     LoadingWaveDirective,
     MainToolbarComponent,
     SideNavComponent,
+    RouterLink,
     RouterOutlet,
   ],
 })

@@ -60,9 +60,9 @@ function expectNear(actual: number, expected: number, what: string): void {
 
 /** the page leaves room below it, so the test is about the shell, not it */
 function expectShortPage(layout: ShellLayout): void {
-  const versionHeight = layout.versionBottom - layout.versionTop;
+  const footerHeight = layout.footerBottom - layout.footerTop;
   expect(
-    layout.routedPageBottom + versionHeight,
+    layout.routedPageBottom + footerHeight,
     'the page is no longer shorter than the viewport: pick another short page'
   ).toBeLessThan(layout.viewportHeight);
 }
@@ -74,7 +74,7 @@ async function expectVersionAtScreenBottom(
     .poll(async () => {
       const layout = await app.shellLayout();
       return (
-        Math.abs(layout.versionBottom - layout.viewportHeight) <=
+        Math.abs(layout.footerBottom - layout.viewportHeight) <=
           PIXEL_TOLERANCE && layout.documentHeight <= layout.viewportHeight
       );
     }, 'the version number ends at the bottom edge and nothing scrolls')
@@ -103,11 +103,11 @@ for (const { name, size, shortPages } of [DESKTOP, MOBILE]) {
 
       const layout = await app.shellLayout();
       expect(layout.documentHeight).toBeGreaterThan(layout.viewportHeight);
-      expect(layout.versionTop).toBeGreaterThanOrEqual(
+      expect(layout.footerTop).toBeGreaterThanOrEqual(
         layout.contentBottom - PIXEL_TOLERANCE
       );
       expectNear(
-        layout.versionBottom,
+        layout.footerBottom,
         layout.documentHeight,
         'the version number ends the document'
       );

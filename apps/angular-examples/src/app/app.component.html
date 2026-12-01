@@ -7,5 +7,11 @@
       <router-outlet></router-outlet>
     </section>
   </app-side-nav>
-  <div class="app-version">{{ appVersion() }}</div>
+  <footer class="app-footer">
+    <nav class="legal-links" aria-label="Legal">
+      <a routerLink="/privacy">Privacy policy</a>
+      <a routerLink="/impressum">Legal notice</a>
+    </nav>
+    <span class="app-version">{{ appVersion() }}</span>
+  </footer>
 </div>

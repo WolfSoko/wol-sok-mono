@@ -11,8 +11,9 @@ export interface ShellLayout {
   viewportHeight: number;
   /** the document's scroll height: above the viewport height it scrolls */
   documentHeight: number;
-  versionTop: number;
-  versionBottom: number;
+  /** the shell's footer row: the legal links and the version number */
+  footerTop: number;
+  footerBottom: number;
   /** the bottom of the shell's content area (`.page-content`) */
   contentBottom: number;
   /** the bottom of the routed page inside the content area */
@@ -24,11 +25,14 @@ export interface ShellLayout {
 export class AngularExamplesPage {
   experimentsTitle: Locator;
   mainTitle: Locator;
+  /** the shell's footer: the legal links and the version number */
+  footer: Locator;
   /** the routed page inside the shell's content area */
   routedPage: Locator;
   constructor(private readonly page: Page) {
     this.experimentsTitle = page.locator('mat-card-title');
     this.mainTitle = page.locator('#main-toolbar');
+    this.footer = page.locator('.page-grid > .app-footer');
     this.routedPage = page.locator(
       '.page-grid .content-section > router-outlet + *'
     );
@@ -55,13 +59,13 @@ export class AngularExamplesPage {
         (element?.getBoundingClientRect().bottom ?? 0) + window.scrollY;
       const scrollsOnItsOwn = (element: Element | null): boolean =>
         element !== null && element.scrollHeight > element.clientHeight;
-      const version = shellPart('.app-version').getBoundingClientRect();
+      const footer = shellPart('.app-footer').getBoundingClientRect();
       const content = shellPart('.page-content');
       return {
         viewportHeight: window.innerHeight,
         documentHeight: document.documentElement.scrollHeight,
-        versionTop: version.top + window.scrollY,
-        versionBottom: version.bottom + window.scrollY,
+        footerTop: footer.top + window.scrollY,
+        footerBottom: footer.bottom + window.scrollY,
         contentBottom: bottomOf(content),
         routedPageBottom: bottomOf(
           content.querySelector('.content-section > router-outlet + *')

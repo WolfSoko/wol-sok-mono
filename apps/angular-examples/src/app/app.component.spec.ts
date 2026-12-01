@@ -79,6 +79,18 @@ describe('AppComponent', () => {
     expect(versionDiv.textContent).toEqual('angular-examples@next');
   });
 
+  it('links the privacy policy and the legal notice from the footer', () => {
+    const { fixture } = createComp();
+    const links = fixture.debugElement
+      .queryAll(By.css('footer a'))
+      .map((link) => link.nativeElement as HTMLAnchorElement)
+      .map((link) => [link.getAttribute('href'), link.textContent?.trim()]);
+    expect(links).toEqual([
+      ['/privacy', 'Privacy policy'],
+      ['/impressum', 'Legal notice'],
+    ]);
+  });
+
   it('lays the loading wave behind the content, idle while no page loads', () => {
     const { fixture } = createComp();
     const wave = fixture.debugElement

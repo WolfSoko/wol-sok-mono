@@ -20,6 +20,28 @@
     }
   }
 
+  // the footer row: the legal pages (#3254) and the version number
+  .app-footer {
+    grid-area: footer;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.25rem 1rem;
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+
+    .legal-links {
+      display: flex;
+      gap: 1rem;
+    }
+
+    a {
+      color: inherit;
+    }
+  }
+
   .page-content {
     grid-area: main;
     overflow-x: hidden;
