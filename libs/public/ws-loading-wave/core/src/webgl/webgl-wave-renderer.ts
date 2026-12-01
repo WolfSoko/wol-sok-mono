@@ -90,7 +90,7 @@ export class WebGlWaveRenderer implements WaveRenderer {
     canvas: HTMLCanvasElement,
     hardwareOnly = true
   ): WebGL2RenderingContext | null {
-    return canvas.getContext('webgl2', {
+    const gl = canvas.getContext('webgl2', {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
@@ -99,6 +99,13 @@ export class WebGlWaveRenderer implements WaveRenderer {
       powerPreference: 'low-power',
       failIfMajorPerformanceCaveat: hardwareOnly,
     });
+    // not every software renderer raises the caveat: ANGLE's SwiftShader on
+    // Vulkan (headless Chromium) does not, and drew each frame on the CPU
+    if (gl !== null && hardwareOnly && rendersInSoftware(gl)) {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return null;
+    }
+    return gl;
   }
 
   public resize(geometry: WaveGeometry, pixelRatio: number): void {
@@ -264,4 +271,31 @@ function setOwnUniform(
 export function echoRadius(geometry: WaveGeometry, elapsedMs: number): number {
   const echoElapsed = elapsedMs - ECHO_LAG * geometry.sweepMs;
   return echoElapsed < 0 ? -1 : frontRadius(geometry, echoElapsed);
+}
+
+/** a renderer that rasterises on the CPU, by the names drivers give it */
+const SOFTWARE_RENDERER =
+  /swiftshader|llvmpipe|softpipe|basic render driver|software/i;
+/** what Chromium and Safari answer for `RENDERER`, hiding the real one */
+const MASKED_RENDERER = 'WebKit WebGL';
+
+/**
+ * Whether `gl` draws on the CPU. `RENDERER` names the renderer in Firefox;
+ * Chromium and Safari mask it and name it only through
+ * `WEBGL_debug_renderer_info`, which is asked for only then (Firefox warns
+ * that the extension is deprecated). A renderer it cannot name counts as a
+ * GPU.
+ */
+function rendersInSoftware(gl: WebGL2RenderingContext): boolean {
+  const renderer = String(gl.getParameter(gl.RENDERER) ?? '');
+  if (renderer !== MASKED_RENDERER) {
+    return SOFTWARE_RENDERER.test(renderer);
+  }
+  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+  return (
+    debugInfo !== null &&
+    SOFTWARE_RENDERER.test(
+      String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) ?? '')
+    )
+  );
 }

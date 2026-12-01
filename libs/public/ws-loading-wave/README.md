@@ -15,7 +15,8 @@ Try it in the [playground](https://angularexamples.wolsok.de/loadingWavePlaygrou
   oscilloscope, electric arcs), or bring your own fragment shader (see
   [Shaders](#shaders)).
 - **Everywhere else on a 2D canvas:** without a GPU (or when the browser
-  would render WebGL on the CPU), when the shader fails, when more than 8
+  would render WebGL on the CPU: a software rasteriser such as SwiftShader
+  or llvmpipe counts, whether or not the browser flags it), when the shader fails, when more than 8
   waves run on one page or when the GPU context is lost.
 - **After loading** the dots fade away (`'hide'`) or stay as a quiet dotted
   background (`'keep'`).

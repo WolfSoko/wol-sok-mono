@@ -52,6 +52,56 @@ describe('WebGlWaveRenderer', () => {
     );
   });
 
+  describe('a context for a GPU only', () => {
+    function contextOn(options: Parameters<typeof fakeWebGl2>[0]) {
+      const canvas = document.createElement('canvas');
+      const fake = fakeWebGl2(options);
+      jest.spyOn(canvas, 'getContext').mockReturnValue(fake.gl);
+      return { fake, context: () => WebGlWaveRenderer.createContext(canvas) };
+    }
+
+    it('takes a hardware renderer', () => {
+      const { fake, context } = contextOn({});
+      expect(context()).toBe(fake.gl);
+      expect(fake.loseContext).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+      'llvmpipe (LLVM 15.0.7, 256 bits)',
+      'softpipe',
+      'Microsoft Basic Render Driver',
+      'Software Adapter',
+    ])('refuses and releases the software renderer %p', (unmasked) => {
+      const { fake, context } = contextOn({ unmaskedRenderer: unmasked });
+      expect(context()).toBeNull();
+      expect(fake.loseContext).toHaveBeenCalled();
+    });
+
+    it('reads an unmasked RENDERER without the debug extension', () => {
+      const { fake, context } = contextOn({
+        renderer: 'llvmpipe, or similar',
+        unmaskedRenderer: null,
+      });
+      expect(context()).toBeNull();
+      expect(fake.gl.getExtension).not.toHaveBeenCalledWith(
+        'WEBGL_debug_renderer_info'
+      );
+    });
+
+    it('takes a masked renderer it cannot unmask', () => {
+      const { fake, context } = contextOn({ unmaskedRenderer: null });
+      expect(context()).toBe(fake.gl);
+    });
+
+    it('takes a software renderer when asked for any context', () => {
+      const canvas = document.createElement('canvas');
+      const fake = fakeWebGl2({ unmaskedRenderer: 'SwiftShader driver' });
+      jest.spyOn(canvas, 'getContext').mockReturnValue(fake.gl);
+      expect(WebGlWaveRenderer.createContext(canvas, false)).toBe(fake.gl);
+    });
+  });
+
   it('throws a WaveShaderError when a shader does not compile', () => {
     const { create, gl } = setUp({ compiles: false });
     expect(create).toThrow(WaveShaderError);
