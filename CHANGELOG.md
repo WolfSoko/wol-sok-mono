@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.209.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.208.0...v74.209.0) (2026-12-01)
+
+### Features
+
+* **angular-examples:** privacy policy and legal notice ([#3356](https://github.com/WolfSoko/wol-sok-mono/issues/3356)) ([e7d67c4](https://github.com/WolfSoko/wol-sok-mono/commit/e7d67c40783d290826a7920afeb4b0836dab65eb)), references [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3236](https://github.com/WolfSoko/wol-sok-mono/issues/3236) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254)
+* **feat-bacteria-rendering:** show at each fight front which colony is winning ([#3351](https://github.com/WolfSoko/wol-sok-mono/issues/3351)) ([db90a10](https://github.com/WolfSoko/wol-sok-mono/commit/db90a100cbe6ca27b69bcc88ccbf1e24b309b8fe)), references [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349)
+
 ## [74.208.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.207.0...v74.208.0) (2026-12-01)
 
 ### Features
