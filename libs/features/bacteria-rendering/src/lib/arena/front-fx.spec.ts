@@ -282,7 +282,8 @@ describe('FrontFx over time', () => {
       fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
     }
     expect(arms(fx)).toHaveLength(0);
-    expect(lastAlpha).toBeLessThan(0.2);
+    // Nothing left to see by the time the front stops showing.
+    expect(lastAlpha).toBeLessThan(0.02);
   });
 
   it('reads the block counts ten times a second, and at once after a jump', () => {

@@ -244,6 +244,42 @@ describe('FrontTracker', () => {
     expect(middleFront(tracker)?.winner).toBe(0);
   });
 
+  it('keeps a colony that leaves the block for its neighbour out of its fight', () => {
+    const tracker = new FrontTracker();
+    /**
+     * A and B meet in the middle; a third colony holds the block above it
+     * and has `c` bacteria in the middle itself.
+     */
+    const withNeighbour = (a: number, b: number, c: number): BlockCounts => {
+      const blocks = sideBySide(a, b);
+      const third = new Uint32Array(WIDTH * HEIGHT);
+      third[(MIDDLE.by - 1) * WIDTH + MIDDLE.bx] = 30;
+      third[MIDDLE.by * WIDTH + MIDDLE.bx] = c;
+      return { ...blocks, counts: [...blocks.counts, third] };
+    };
+    for (let tick = 0; tick < 30; tick++) {
+      tracker.update(withNeighbour(10, 20, 30), TICK_SEC);
+    }
+    // The third colony leaves the middle within the first half second - its
+    // share there falls fastest - while A pushes B back for a second.
+    for (let tick = 1; tick <= 30; tick++) {
+      const t = tick / 30;
+      tracker.update(
+        withNeighbour(
+          Math.round(10 + 15 * t),
+          Math.round(20 - 15 * t),
+          Math.max(0, Math.round(30 * (1 - 2 * t)))
+        ),
+        TICK_SEC
+      );
+    }
+
+    const front = middleFront(tracker);
+    expect(front?.winner).toBe(0);
+    // Into B on the right, not up into the third colony.
+    expect(Math.cos(front?.angle ?? Math.PI)).toBeGreaterThan(0.9);
+  });
+
   it('shows no winner while the way it pushes is not known', () => {
     const tracker = new FrontTracker();
     /** Both colonies spread evenly over the same blocks: no way to tell. */

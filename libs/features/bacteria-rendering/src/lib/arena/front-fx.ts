@@ -1,7 +1,7 @@
 import type { BlockCounts, Rect } from '@wolsok/feat-shared-bacteria-engine';
 import { Rgb } from './arena-theme';
-import { hash, lerp } from './canvas-math';
-import { Front, FrontTracker } from './fronts';
+import { hash, lerp, smoothstep } from './canvas-math';
+import { Front, FrontTracker, SHOWN } from './fronts';
 import {
   CHEVRON_SPREAD,
   MarkLayer,
@@ -75,8 +75,9 @@ const ARM_HALF_WIDTH = 0.11;
 /** A chevron's opacity at the faintest and the clearest front. */
 const CHEVRON_ALPHA = { faint: 0.35, clear: 0.95 };
 /**
- * Below this strength a chevron fades out with its front, down to nothing,
- * rather than vanish at its faintest opacity.
+ * Below this strength a chevron fades out with its front, down to nothing
+ * at {@link SHOWN}, where the front stops showing - rather than vanish at
+ * its faintest opacity.
  */
 const CHEVRON_FADE_BELOW = 0.3;
 /** How far a chevron sways forward and back, in blocks, and how fast. */
@@ -297,7 +298,7 @@ export class FrontFx {
     chevron.halfWidth = ARM_HALF_WIDTH * size;
     chevron.alpha =
       lerp(CHEVRON_ALPHA.faint, CHEVRON_ALPHA.clear, intensity) *
-      Math.min(1, intensity / CHEVRON_FADE_BELOW);
+      smoothstep(SHOWN, CHEVRON_FADE_BELOW, intensity);
     setRgb(chevron.body, color);
     for (let channel = 0; channel < 3; channel++) {
       chevron.tip[channel] = lerp(
