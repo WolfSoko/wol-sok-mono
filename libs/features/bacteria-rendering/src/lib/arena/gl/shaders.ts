@@ -1279,6 +1279,26 @@ void main() {
     vec2 unit;
     color.a *= ellipseCoverage(q, vExtra.zw, unit);
     color.rgb = mix(vColor.rgb, vColor2.rgb, clamp(unit.x * 0.5 + 0.5, 0.0, 1.0));
+  } else if (kind == 11) {
+    // A front surging forward, +x the way it pushes: flowing tongues of
+    // the winner, crests bowed like a bow wave rolling into the loser and
+    // breaking into sparks at their edge - brightest ahead, where it bites.
+    vec2 q = turn(vWorld - center, vExtra.y) / (vRect.z * 0.5);
+    float r = length(q);
+    if (r >= 1.0) {
+      discard;
+    }
+    float t = vExtra.z;
+    vec2 flow = q * 2.4 - vec2(t * 1.6, 0.0);
+    float n = fbm(flow + vec2(0.0, fbm(flow * 0.7 + 3.1) * 1.2));
+    float crest = fract(q.x * 1.6 - q.y * q.y * 0.9 - t * 1.4 + n * 0.35);
+    float wave = smoothstep(0.0, 0.1, crest) * (1.0 - smoothstep(0.1, 0.45, crest));
+    float ahead = smoothstep(-0.8, 0.7, q.x);
+    float spark = step(0.965, hash21(vWorld * 1.5 + floor(t * 18.0) * 17.0))
+      * wave * ahead;
+    float body = 1.0 - smoothstep(0.45, 1.0, r);
+    color.rgb = mix(vColor.rgb, vColor2.rgb, clamp(wave * 0.75 + spark, 0.0, 1.0));
+    color.a *= body * (0.15 + 0.85 * wave * ahead + 0.25 * n * ahead) + spark * body;
   } else if (kind == 10) {
     // A chevron, its tip at the centre, turned by p0, arms p1 long and p2
     // wide on each side - from the first colour at their ends to the

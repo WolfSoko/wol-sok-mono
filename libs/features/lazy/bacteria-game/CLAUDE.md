@@ -582,13 +582,15 @@ play each other.
 
 ## The fight fronts (#3349)
 
-- Where one colony gains ground at a front, the arena shows it: chevrons in
-  its colour, rimmed dark, pointing the way it pushes, and a glow of that
-  colour along the front (`arena/front-fx.ts`, `FrontFx`). The player picks
-  one of three looks in Settings → Display, the device setting `frontLook`
-  (`FrontLook`: `glow` by default, `chevrons` without the glow, `sharp`
-  with each chevron the `chevron` mark, a shape of its own in the WebGL
-  shape shader), which the stage and the replay viewer hand the painter as
+- Where one colony gains ground at a front, the arena shows it in its
+  colour, the way it pushes readable without colour (`arena/front-fx.ts`,
+  `FrontFx`). The player picks one of four looks in Settings → Display, the
+  device setting `frontLook` (`FrontLook`): `surge` by default, the winner
+  surging forward over a glow (the `surge` mark, a shape of its own in the
+  WebGL shape shader, bowed crests on Canvas 2D, bigger the clearer it
+  wins); `glow`, chevrons rimmed dark on that glow; `chevrons` without the
+  glow; `sharp` with each chevron the `chevron` mark. The stage and the
+  replay viewer hand it to the painter as
   `ArenaFrame.frontLook`; `/watch` shows the default. A front that stands
   still shows nothing; the orange fight glow of the GPU's effect texture
   stays as it is.

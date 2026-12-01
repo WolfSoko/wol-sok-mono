@@ -10,21 +10,28 @@ import {
 } from './weapon-fx';
 
 /**
- * How the fronts are drawn - the player's choice, `glow` unless they made
+ * How the fronts are drawn - the player's choice, `surge` unless they made
  * one:
  * - `glow`: a glow in the winner's colour along the front, and chevrons on
  *   it, their arms two ellipses;
  * - `chevrons`: the chevrons alone, calmer;
  * - `sharp`: the glow, with each chevron one crisp shape of its own (the
- *   `chevron` mark).
+ *   `chevron` mark);
+ * - `surge`: the glow, and on it the winner surging forward - crests
+ *   rolling into the loser and breaking into sparks (the `surge` mark).
  */
-export type FrontLook = 'glow' | 'chevrons' | 'sharp';
+export type FrontLook = 'surge' | 'glow' | 'chevrons' | 'sharp';
 
 /** The looks, in the order the settings offer them. */
-export const FRONT_LOOKS: readonly FrontLook[] = ['glow', 'chevrons', 'sharp'];
+export const FRONT_LOOKS: readonly FrontLook[] = [
+  'surge',
+  'glow',
+  'chevrons',
+  'sharp',
+];
 
 /** The look the fronts have unless the player picked another. */
-export const DEFAULT_FRONT_LOOK: FrontLook = 'glow';
+export const DEFAULT_FRONT_LOOK: FrontLook = 'surge';
 
 /** True for a look this client knows - for a stored setting. */
 export function isFrontLook(value: unknown): value is FrontLook {
@@ -92,6 +99,16 @@ const SWAY_SALT = 11;
 /** The glow along a front: its radius in blocks, its opacity at full strength. */
 const GLOW_RADIUS = 1.1;
 const GLOW_ALPHA = 0.55;
+/**
+ * A surge's radius at the faintest and the clearest front - the clearer
+ * the colony wins, the bigger its surge - and how far ahead of its block
+ * it sits, in blocks.
+ */
+const SURGE_RADIUS = { faint: 0.9, clear: 2.1 };
+const SURGE_AHEAD = 0.3;
+/** A surge's opacity at the faintest and the clearest front. */
+const SURGE_ALPHA = { faint: 0.55, clear: 1 };
+
 /** The least distance between two chevrons' blocks, in blocks. */
 const SPACING = 1.8;
 /** How far the tip of an arm lightens towards white. */
@@ -201,9 +218,15 @@ export class FrontFx {
         this.addGlow(this.fronts[i], size, frame);
       }
     }
+    const spacedCount = spaceOut(this.fronts, this.inView);
+    if (look === 'surge') {
+      for (let i = 0; i < spacedCount; i++) {
+        this.addSurge(this.fronts[i], size, frame);
+      }
+      return;
+    }
     // The rims of all chevrons under the bodies of all: a rim never covers
     // a neighbour's arm.
-    const spacedCount = spaceOut(this.fronts, this.inView);
     for (const pass of CHEVRON_PASSES) {
       for (let i = 0; i < spacedCount; i++) {
         const front = this.fronts[i];
@@ -271,6 +294,37 @@ export class FrontFx {
       GLOW_ALPHA * front.intensity
     );
     setRgb(glow.color, color);
+  }
+
+  /**
+   * The winner surging forward at the front's block: one `surge` mark a
+   * little ahead of it, its clock set apart from its neighbours' so the
+   * crests along a front do not roll in step - and stopped with reduced
+   * motion, where its bowed crests still show the way.
+   */
+  private addSurge(front: Front, size: number, frame: FrontFrame): void {
+    const color = frame.colonies[front.winner]?.color;
+    if (color == null) {
+      return;
+    }
+    const { angle, intensity } = front;
+    const surge = this.marks.add(
+      'surge',
+      (front.bx + 0.5 + Math.cos(angle) * SURGE_AHEAD) * size,
+      (front.by + 0.5 + Math.sin(angle) * SURGE_AHEAD) * size,
+      lerp(SURGE_RADIUS.faint, SURGE_RADIUS.clear, intensity) * size,
+      WHITE,
+      lerp(SURGE_ALPHA.faint, SURGE_ALPHA.clear, intensity) *
+        smoothstep(SHOWN, CHEVRON_FADE_BELOW, intensity)
+    );
+    surge.angle = angle;
+    setRgb(surge.color, color);
+    for (let channel = 0; channel < 3; channel++) {
+      surge.color2[channel] = lerp(color[channel], WHITE[channel], TIP_LIGHT);
+    }
+    surge.timeSec = frame.reducedMotion
+      ? 0
+      : frame.timeSec + hash(front.bx, front.by, SWAY_SALT);
   }
 
   /**

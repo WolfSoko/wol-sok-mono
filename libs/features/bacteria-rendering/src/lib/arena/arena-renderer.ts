@@ -430,6 +430,9 @@ function drawMark(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
     case 'chevron':
       drawChevron(cx, mark);
       break;
+    case 'surge':
+      drawSurge(cx, mark);
+      break;
     case 'field':
       drawField(cx, mark);
       break;
@@ -475,6 +478,42 @@ function drawChevron(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
   cx.lineTo(x, y);
   cx.lineTo(rightX, rightY);
   cx.stroke();
+  cx.restore();
+}
+
+/** Crests a surge rolls at once on Canvas 2D, and how fast, per second. */
+const SURGE_CRESTS = 3;
+const SURGE_ROLL_PER_SEC = 0.9;
+
+/**
+ * A front surging forward on Canvas 2D: bowed crests of the winner's
+ * colour rolling the way the mark is turned, whitening as they break - the
+ * WebGL shape's flowing tongues and sparks, in a few strokes.
+ */
+function drawSurge(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
+  const { x, y, radius, angle, color, color2, alpha, timeSec } = mark;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const bow = radius * 0.7;
+  cx.save();
+  cx.lineCap = 'round';
+  cx.lineWidth = radius * 0.14;
+  for (let crest = 0; crest < SURGE_CRESTS; crest++) {
+    const phase = (timeSec * SURGE_ROLL_PER_SEC + crest / SURGE_CRESTS) % 1;
+    // From behind the centre to ahead of it, the arc's middle leading.
+    const along = (phase * 2 - 1) * radius * 0.6;
+    const fade = Math.sin(phase * Math.PI);
+    cx.strokeStyle = rgba(mix(color, color2, phase * 0.8), alpha * fade);
+    cx.beginPath();
+    cx.arc(
+      x + cos * (along - bow),
+      y + sin * (along - bow),
+      bow,
+      angle - 0.85,
+      angle + 0.85
+    );
+    cx.stroke();
+  }
   cx.restore();
 }
 

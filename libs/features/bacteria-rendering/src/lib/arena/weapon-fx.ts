@@ -33,7 +33,8 @@ export type MarkKind =
   | 'ring'
   | 'hex'
   | 'field'
-  | 'chevron';
+  | 'chevron'
+  | 'surge';
 
 /**
  * One shape of a weapon's effect - or of a front, see `FrontFx` - in arena

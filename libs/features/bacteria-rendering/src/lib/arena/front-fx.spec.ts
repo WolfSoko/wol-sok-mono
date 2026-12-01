@@ -68,6 +68,9 @@ function frame(
     blockSource: war.showing(blockCounts),
     colonies: [{ color: ORANGE }, { color: BLUE }],
     particleBudget: 170,
+    // The chevrons' specs draw the look with two ellipse arms; the
+    // surge's set their look themselves.
+    frontLook: 'glow',
     ...overrides,
   };
 }
@@ -364,13 +367,23 @@ describe('FrontFx over time', () => {
 });
 
 describe('FrontFx looks', () => {
-  it('draws glow and chevrons of two arms unless told otherwise', () => {
+  it('draws the surging fight unless told otherwise', () => {
     const fx = new FrontFx();
     orangeAdvances(fx, { frontLook: undefined });
 
     expect(fx.marks.ofKind('glow').length).toBeGreaterThan(0);
-    expect(fx.marks.ofKind('ellipse').length).toBeGreaterThan(0);
+    expect(fx.marks.ofKind('surge').length).toBeGreaterThan(0);
+    expect(fx.marks.ofKind('ellipse')).toHaveLength(0);
     expect(fx.marks.ofKind('chevron')).toHaveLength(0);
+  });
+
+  it('draws glow and chevrons of two arms for glow', () => {
+    const fx = new FrontFx();
+    orangeAdvances(fx, { frontLook: 'glow' });
+
+    expect(fx.marks.ofKind('glow').length).toBeGreaterThan(0);
+    expect(fx.marks.ofKind('ellipse').length).toBeGreaterThan(0);
+    expect(fx.marks.ofKind('surge')).toHaveLength(0);
   });
 
   it('draws the chevrons alone for chevrons only', () => {
@@ -400,6 +413,75 @@ describe('FrontFx looks', () => {
       expect(body.color2[2]).toBeGreaterThan(ORANGE[2]);
     }
     expect(rims[0].size).toBeGreaterThan(bodies[0].size);
+  });
+});
+
+describe('FrontFx surge', () => {
+  it("surges forward in the winner's colour, whitening where it breaks", () => {
+    const fx = new FrontFx();
+    orangeAdvances(fx, { frontLook: 'surge' });
+
+    const surges = fx.marks.ofKind('surge');
+    expect(surges.length).toBeGreaterThan(0);
+    for (const surge of surges) {
+      expect(surge.color).toEqual(ORANGE.slice(0, 3));
+      expect(surge.color2[2]).toBeGreaterThan(ORANGE[2]);
+      // Rolling right, into blue, from a little ahead of the middle column.
+      expect(Math.cos(surge.angle)).toBeGreaterThan(0.9);
+      expect(surge.x).toBeGreaterThan(2.5 * CELL_SIZE);
+    }
+    // On the glow: the glow is drawn first.
+    const kinds = marks(fx).map((mark) => mark.kind);
+    expect(kinds.lastIndexOf('glow')).toBeLessThan(kinds.indexOf('surge'));
+  });
+
+  it('surges bigger and brighter the clearer the colony wins', () => {
+    const clear = new FrontFx();
+    orangeAdvances(clear, { frontLook: 'surge' });
+    const faint = new FrontFx();
+    let timeSec = 0;
+    for (let tick = 0; tick < 30; tick++) {
+      faint.update(
+        frame(sideBySide(15, 15), (timeSec += TICK_SEC), { frontLook: 'surge' })
+      );
+    }
+    for (let tick = 1; tick <= 30; tick++) {
+      const orange = 15 + Math.round((2 * tick) / 30);
+      faint.update(
+        frame(sideBySide(orange, 30 - orange), (timeSec += TICK_SEC), {
+          frontLook: 'surge',
+        })
+      );
+    }
+
+    const [clearSurge] = clear.marks.ofKind('surge');
+    const [faintSurge] = faint.marks.ofKind('surge');
+    expect(faintSurge).toBeDefined();
+    expect(clearSurge.radius).toBeGreaterThan(faintSurge.radius * 1.3);
+    expect(clearSurge.alpha).toBeGreaterThan(faintSurge.alpha);
+  });
+
+  it('rolls on its own clock, which stands still with reduced motion', () => {
+    const rolling = new FrontFx();
+    const at = orangeAdvances(rolling, { frontLook: 'surge' });
+    const [surge] = rolling.marks.ofKind('surge');
+    expect(surge.timeSec).toBeGreaterThanOrEqual(at);
+    expect(surge.timeSec).toBeLessThan(at + 1);
+
+    const still = new FrontFx();
+    orangeAdvances(still, { frontLook: 'surge', reducedMotion: true });
+    expect(
+      still.marks.ofKind('surge').every((mark) => mark.timeSec === 0)
+    ).toBe(true);
+  });
+
+  it('surges once per spaced front, no more', () => {
+    const fx = new FrontFx();
+    orangeAdvances(fx, { frontLook: 'surge' });
+
+    // Three fronts in the middle column, the outer two far enough apart.
+    expect(fx.marks.ofKind('glow')).toHaveLength(3);
+    expect(fx.marks.ofKind('surge')).toHaveLength(2);
   });
 });
 

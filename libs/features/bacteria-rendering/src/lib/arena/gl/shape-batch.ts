@@ -62,6 +62,12 @@ export const SHAPE = {
    * colour at their ends to the second at the tip.
    */
   chevron: 10,
+  /**
+   * A front surging forward over the circle in the rect: crests of the
+   * first colour, breaking white (the second) at their edge, rolling the
+   * way `p0` turns, on the clock `p1`.
+   */
+  surge: 11,
 } as const;
 
 export type ShapeKind = (typeof SHAPE)[keyof typeof SHAPE];
@@ -433,6 +439,18 @@ export function pushWeaponMarks(batch: ShapeBatch, layer: MarkLayer): void {
           angle,
           radius,
           size
+        );
+        break;
+      case 'surge':
+        batch.push(
+          SHAPE.surge,
+          square(x, y, radius),
+          color,
+          alpha,
+          color2,
+          alpha,
+          angle,
+          mark.timeSec
         );
         break;
       case 'field':

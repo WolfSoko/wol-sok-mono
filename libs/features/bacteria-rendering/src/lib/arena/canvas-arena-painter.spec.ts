@@ -129,6 +129,6 @@ describe('CanvasArenaPainter', () => {
     const fronts = drawn[1];
     expect(fronts.light).toBe(false);
     expect(fronts.kinds).toContain('glow');
-    expect(fronts.kinds).toContain('ellipse');
+    expect(fronts.kinds).toContain('surge');
   });
 });

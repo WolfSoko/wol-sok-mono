@@ -161,10 +161,10 @@ describe('SettingsComponent', () => {
   });
 
   describe('who is winning at the fronts', () => {
-    it('shows glow and chevrons by default, and stores another look', async () => {
+    it('shows the surging fight by default, and stores another look', async () => {
       const { toggle } = await render();
       expect(
-        await (await toggle('Glow and chevrons', '.front-look')).isChecked()
+        await (await toggle('Surging fight', '.front-look')).isChecked()
       ).toBe(true);
 
       await (await toggle('Sharp chevrons', '.front-look')).check();

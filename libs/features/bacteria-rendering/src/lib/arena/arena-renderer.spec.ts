@@ -101,6 +101,32 @@ describe('ArenaRenderer weapons', () => {
     expect(leftY - 20).toBeCloseTo(20 - right[1], 10);
   });
 
+  it('rolls a surge as bowed crests, keeping its line style to itself', () => {
+    const cx = recordingContext();
+    const layer = new MarkLayer();
+    const surge = layer.add('surge', 40, 20, 10, [40, 120, 255], 1);
+    surge.timeSec = 0.4;
+
+    renderer.drawWeaponMarks(
+      cx as unknown as CanvasRenderingContext2D,
+      layer,
+      false
+    );
+
+    const crests = cx.drawn.filter(({ op }) => op === 'arc');
+    expect(crests).toHaveLength(3);
+    // Each crest an arc bowed the way the surge rolls: centred behind it.
+    for (const { args } of crests) {
+      const [centreX, , radius, from, to] = args as number[];
+      expect(centreX).toBeLessThan(40 + 10);
+      expect(radius).toBeGreaterThan(0);
+      expect(from).toBeLessThan(0);
+      expect(to).toBeGreaterThan(0);
+    }
+    expect(cx['save']).toHaveBeenCalledTimes(1);
+    expect(cx['restore']).toHaveBeenCalledTimes(1);
+  });
+
   it.each(WEAPONS.map(({ id }) => id))(
     'draws %s, fired and acting, with the Canvas 2D API',
     (weapon) => {

@@ -150,7 +150,7 @@ describe('StageFrame', () => {
   it("hands the painter the device's look for the fronts", () => {
     startMatch(LEVELS[0].id);
     frame.onPainterChange(painter());
-    expect(frame.scene.content(1).frontLook).toBe('glow');
+    expect(frame.scene.content(1).frontLook).toBe('surge');
 
     TestBed.inject(GameSettingsService).set('frontLook', 'sharp');
 

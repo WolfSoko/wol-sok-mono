@@ -375,6 +375,20 @@ describe('pushWeaponMarks', () => {
     );
   });
 
+  it('turns a surge into an instance of its circle, with its turn and clock', () => {
+    const layer = new MarkLayer();
+    const surge = layer.add('surge', 40, 30, 12, [40, 120, 255], 0.8);
+    surge.angle = Math.PI;
+    surge.timeSec = 4.5;
+    const batch = new ShapeBatch();
+
+    pushWeaponMarks(batch, layer);
+
+    expect(kinds(batch)).toEqual([SHAPE.surge]);
+    expect(rectOf(batch, 0)).toEqual([28, 18, 24, 24]);
+    expect(paramsOf(batch, 0).slice(0, 2)).toEqual([Math.fround(Math.PI), 4.5]);
+  });
+
   it("numbers each weapon's field as the simulation's shaders do", () => {
     const layer = new MarkLayer();
     for (const { id } of WEAPONS) {

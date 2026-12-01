@@ -28,6 +28,7 @@ export const settings = {
     },
     frontLook: 'Who is winning at the fronts',
     frontLooks: {
+      surge: 'Surging fight',
       glow: 'Glow and chevrons',
       chevrons: 'Chevrons only',
       sharp: 'Sharp chevrons',

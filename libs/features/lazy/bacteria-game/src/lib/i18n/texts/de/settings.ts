@@ -30,6 +30,7 @@ export const settings: Translation<typeof en> = {
     },
     frontLook: 'Wer an den Fronten gewinnt',
     frontLooks: {
+      surge: 'Wogender Kampf',
       glow: 'Leuchten und Pfeile',
       chevrons: 'Nur Pfeile',
       sharp: 'Scharfe Pfeile',
