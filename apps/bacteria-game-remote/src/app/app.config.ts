@@ -29,6 +29,8 @@ export const appConfig: ApplicationConfig = {
     // starts it); the shell reports to its own project.
     provideErrorReports(environment.sentry),
     provideAnimations(),
+    // Blocking: providePwaUpdates holds this first navigation, which loads
+    // the game, until its start check settled (LOCATION_INITIALIZED, #3340).
     provideRouter(appRoutes, withEnabledBlockingInitialNavigation()),
     provideServiceWorker('ngsw-worker.js', {
       enabled: environment.production,

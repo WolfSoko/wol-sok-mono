@@ -34,6 +34,7 @@ import {
   requestFullscreen,
 } from '../fullscreen';
 import { TranslatePipe } from '../i18n/translate.pipe';
+import { PlayInProgress } from '../play-in-progress';
 import type { TranslationKey } from '../i18n/game-texts';
 import {
   type BacteriaLook,
@@ -550,6 +551,9 @@ export class ReplayViewerComponent {
   });
 
   public constructor() {
+    // A reload of the page would end the replay, so the game's site holds
+    // back its update offer while the viewer shows (#3340).
+    inject(PlayInProgress).holdWhile(() => true);
     effect((onCleanup) => {
       const played = this.played();
       untracked(() => {
