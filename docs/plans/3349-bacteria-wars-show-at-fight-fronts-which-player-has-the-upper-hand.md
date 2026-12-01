@@ -48,7 +48,16 @@ One PR, branch `3349-fight-fronts-show-who-wins`, test first per task. All code 
   hand the look to the painter.
 - Commit: `feat(feat-lazy-bacteria-game): pick how the fronts show who is winning in Settings (#3349)`
 
-## 5. Check and document
+## 5. The surging fight (decided on request 2204, the user's message 366)
+
+- Files: `arena/front-fx.ts` (`surge` look, the default; size and opacity by strength), `arena/weapon-fx.ts` (mark kind
+  `surge`), `arena/gl/shape-batch.ts` and `arena/gl/shaders.ts` (shape kind 11), `arena/arena-renderer.ts` (Canvas 2D
+  crests), the `settings` texts in English and German, with their specs.
+- Specs: the surge's colour, way, place and clock; bigger and brighter for a clearer front; frozen with reduced
+  motion; one per spaced front; its instance and its Canvas 2D crests; the settings screen and the stage default to it.
+- Commit: `feat(feat-bacteria-rendering): a surging fight at the fronts, the default look (#3349)`
+
+## 6. Check and document
 
 - Production build of `bacteria-game-remote` before and after: `allScript` and the chunk holding the rendering lib,
   named in the PR. The perf e2e frame interval before and after on the same machine.

@@ -45,9 +45,17 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    - **Colour-blind players:** the chevrons' direction says who advances without any colour: the side they point
      away from is winning there. The dark rim keeps them visible on either colony, whatever its colour.
    - Chevrons are the common sign for "advancing" in games and maps; they need no legend.
-4. **Three looks, the player's choice (decided on requests 2196 and 2200).** Settings → Display offers "Who is winning
-   at the fronts" ("Wer an den Fronten gewinnt"), a device setting `frontLook` (`SETTINGS`, reported like the other
-   display settings), default `glow`:
+4. **Four looks, the player's choice (decided on requests 2196, 2200 and 2204).** Settings → Display offers "Who is
+   winning at the fronts" ("Wer an den Fronten gewinnt"), a device setting `frontLook` (`SETTINGS`, reported like the
+   other display settings), default `surge`:
+   - `surge` (D, "Surging fight", "Wogender Kampf", the user's message 366: a shader animation that looks like
+     fighting and winning): the glow, and on each spaced front the winner surging forward, a new mark kind `surge`.
+     In the WebGL shape shader it is flowing tongues of the winner's colour (two nested `fbm` noises), crests bowed
+     like a bow wave rolling forward into the loser and whitening and breaking into sparks at their edge, brightest
+     ahead where it bites. On Canvas 2D it is three bowed crests rolling forward. Its size grows with the strength
+     (0.9 to 2.1 blocks round, the user's wish on request 2204), and so does its opacity. Each surge rolls on its own
+     clock, so the crests along a front do not move in step. With reduced motion the clock stands still: the crests
+     keep their forward bulge, which still shows the way without colour;
    - `glow` (A, "Glow and chevrons"): the glow and the chevrons above, each arm an ellipse;
    - `chevrons` (B, "Chevrons only"): the chevrons alone, calmer;
    - `sharp` (C, "Sharp chevrons"): the glow, with each chevron one shape of its own, a new mark kind `chevron`
@@ -90,6 +98,8 @@ It reads without telling colours apart, costs little on a phone, and shows in re
 - No HUD element (a tug-of-war bar per front); the effect lives at the front.
 - The existing orange fight glow stays as it is.
 - No "off" among the looks; one can follow if players ask for it.
+- No real-device frame-time figures for the surge's shader: the owner checks on a phone after the deploy (request
+  2196); the shader is bounded like the weapons' fields (one quad per spaced front, capped by the particle budget).
 
 ## Acceptance
 
@@ -103,7 +113,7 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    production build's `allScript` and chunk sizes compared before and after and named in the PR.
 4. Replays show the effect alike: `arenaContent` hands the block counts to both the stage and `ReplayScene` (spec of
    `arenaContent`, of `ReplayScene`).
-5. Settings → Display offers the three looks, `glow` picked by default; the choice is stored on the device and shows in
+5. Settings → Display offers the four looks, `surge` picked by default; the choice is stored on the device and shows in
    the next frame of a match and in replays (specs of the settings screen, the setting table, `StageFrame` and
    `FrontFx`'s looks; screenshots of each look in the PR).
 
