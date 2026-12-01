@@ -460,8 +460,8 @@ describe('LoadingWavePlaygroundComponent', () => {
     );
   });
 
-  it('passes the custom colour typed into a colour row', async () => {
-    const { fixture, waves } = await render();
+  it('passes the custom colour typed into a colour row to every wave', async () => {
+    const { fixture, waves, smallWaves } = await render();
     const input: HTMLInputElement = byTestId(fixture, 'color').query(
       By.css('input[type="color"]')
     ).nativeElement;
@@ -470,7 +470,16 @@ describe('LoadingWavePlaygroundComponent', () => {
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
 
-    for (const options of stageOptions(waves)) {
+    const spinnerOptions = fixture.debugElement
+      .queryAll(By.directive(LoadingWaveSpinnerComponent))
+      .map((spinner) =>
+        spinner.injector.get(LoadingWaveSpinnerComponent).options()
+      );
+    for (const options of [
+      ...stageOptions(waves),
+      ...stageOptions(smallWaves),
+      ...spinnerOptions,
+    ]) {
       expect(options?.color).toBe('#123456');
     }
   });

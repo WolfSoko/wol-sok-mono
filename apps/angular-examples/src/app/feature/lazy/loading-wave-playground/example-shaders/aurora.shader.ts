@@ -26,7 +26,8 @@ float curtain(vec2 point, float index, float time, float lit) {
   float sway = lit * (0.8 * sin(0.7 * x + time * (0.6 + 0.3 * seed))
     + 0.4 * sin(1.9 * x - 1.1 * time));
   float hem = ws_size.y * (0.45 + 0.12 * index + 0.08 * sin(0.5 * x + 6.0 * seed + sway));
-  float rays = pow(0.5 + 0.5 * sin(3.0 * x + 2.0 * sway + seed * WS_TAU), RAY_SHARPNESS);
+  // max(): a sine a hair below -1 would give pow() a negative base, NaN on a GPU
+  float rays = pow(max(0.5 + 0.5 * sin(3.0 * x + 2.0 * sway + seed * WS_TAU), 0.0), RAY_SHARPNESS);
   float above = hem - point.y;
   float soft = 0.04 * ws_size.y + ws_spacing;
   float hang = above >= 0.0

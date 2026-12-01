@@ -79,15 +79,16 @@ point.
    picker, clicking the picked chip again keeps it picked, and every chip
    stays selectable (Material drops `aria-selected` from one that is not).
 4. **Custom is a chip too.** The row's last chip is "Custom", with the colour
-   input right after the listbox (`data-testid="color-custom"`,
-   `data-testid="accent-custom"`, each with an `aria-label`). Changing the
+   input right after the listbox (`data-testid="custom-input"` inside its row's
+   `data-testid="color"` or `"accent"`, each with an `aria-label`). Changing the
    input picks the Custom chip and sets the colour; picking the Custom chip
    takes the input's current colour. Its start value is `#ff4081` for the
    dots and `#00bcd4` for the accent, so the two differ.
 5. **The colour choices move out of the component** into
-   `color-choices.ts` beside `shader-choices.ts`: the list, the label, the
-   CSS value and the swatch colour of each choice. The component keeps only
-   the picks. Reason: the component file grows with every option, and the
+   `color-choices.ts` beside `shader-choices.ts`: the list, the label and
+   the CSS value of each choice. The picker shows that value as the chip's
+   swatch and derives the picked chip from the colour it is given, so a
+   colour set from outside shows too. Reason: the component file grows with every option, and the
    list is data its spec checks on its own.
 6. **The options JSON shows the CSS value as set** (`"color":
    "light-dark(#1565c0, #64b5f6)"`, `"var(--mat-sys-secondary)"` or the
@@ -107,12 +108,12 @@ point.
      veil.
    - **Rainfall:** slanted rain streaks in lanes; behind the front they fall
      and brighten, ahead of it a few faint still streaks.
-   - **Fireflies:** one soft glowing mote per cell, jittered; behind the
+   - **Fireflies:** a soft glowing mote in most cells of a loose grid, jittered; behind the
      front they drift on small loops and pulse in the accent, ahead of it
      they glow dimly in place.
    - **Ink bloom:** the wave soaks into paper like ink: the lit area fills
-     with soft pigment with a ragged, noisy edge and a darker rim where the
-     ink dries; a faint grain over the paper.
+     with soft pigment with a ragged, noisy edge and a stronger rim in the accent
+     where the ink dries; a faint grain over the paper.
      Each follows the lib's contract (README "The contract"): straight RGBA
      drawn with alpha over the host, colours from `ws_color`, `ws_accent` and
      `ws_ink`, and at `ws_wave == 0` a still resting state that does not read

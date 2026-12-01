@@ -23,7 +23,7 @@ import { keepPicked } from './keep-picked';
   imports: [MatChipsModule],
 })
 export class WaveColorPickerComponent {
-  /** the chips, the first one picked at the start */
+  /** the chips: the unset one first, Custom last */
   public readonly choices = input.required<readonly ColorChoice[]>();
   /** what the colour input starts with */
   public readonly customStart = input.required<string>();
@@ -32,16 +32,29 @@ export class WaveColorPickerComponent {
   /** the CSS colour picked; `undefined` leaves the option unset */
   public readonly color = model<string | undefined>();
 
-  /** the id of the picked chip; `null` until the first pick: the first chip */
-  private readonly pickedId = signal<string | null>(null);
   /** the colour input's value; `null` until it is first changed */
   private readonly customValue = signal<string | null>(null);
 
-  protected readonly picked = computed(
-    () => this.pickedId() ?? this.choices()[0].id
-  );
+  /**
+   * the chip of `color`: the first for no colour, the preset with that
+   * value, else Custom, so a colour set from outside shows too
+   */
+  protected readonly picked = computed(() => {
+    const color = this.color();
+    if (color === undefined) {
+      return this.choices()[0].id;
+    }
+    const preset = this.choices().find(
+      (choice) => choice.id !== CUSTOM_COLOR && choice.value === color
+    );
+    return preset?.id ?? CUSTOM_COLOR;
+  });
+  /** the colour of Custom: the one picked, else the input's last or start */
   protected readonly custom = computed(
-    () => this.customValue() ?? this.customStart()
+    () =>
+      (this.picked() === CUSTOM_COLOR ? this.color() : undefined) ??
+      this.customValue() ??
+      this.customStart()
   );
 
   /** the swatch of a chip: its colour, the custom one, or the stage's text */
@@ -61,11 +74,10 @@ export class WaveColorPickerComponent {
   /** a colour from the input picks Custom */
   protected onCustomInput(hex: string): void {
     this.customValue.set(hex);
-    this.pick(CUSTOM_COLOR);
+    this.color.set(hex);
   }
 
   private pick(id: string): void {
-    this.pickedId.set(id);
     const choice = this.choices().find((candidate) => candidate.id === id);
     this.color.set(id === CUSTOM_COLOR ? this.custom() : choice?.value);
   }

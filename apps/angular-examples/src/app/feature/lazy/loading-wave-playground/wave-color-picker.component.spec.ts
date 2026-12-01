@@ -10,6 +10,7 @@ import {
   COLOR_CHOICES,
   CUSTOM_COLOR,
   CUSTOM_START_COLOR,
+  UNSET_COLOR,
 } from './color-choices';
 import { WaveColorPickerComponent } from './wave-color-picker.component';
 
@@ -104,7 +105,7 @@ describe('WaveColorPickerComponent', () => {
     const { fixture, pick } = await render();
     await pick('primary');
 
-    await pick('unset');
+    await pick(UNSET_COLOR);
 
     expect(fixture.componentInstance.color()).toBeUndefined();
   });
@@ -124,6 +125,24 @@ describe('WaveColorPickerComponent', () => {
 
     expect(picked()).toEqual([CUSTOM_COLOR]);
     expect(fixture.componentInstance.color()).toBe('#123456');
+  });
+
+  it('shows a colour set from outside on its chip, an unknown one as Custom', async () => {
+    const { fixture, picked, input } = await render();
+    const teal = COLOR_CHOICES.find((choice) => choice.id === 'teal')?.value;
+
+    fixture.componentInstance.color.set(teal);
+    await fixture.whenStable();
+    expect(picked()).toEqual(['teal']);
+
+    fixture.componentInstance.color.set('#abcdef');
+    await fixture.whenStable();
+    expect(picked()).toEqual([CUSTOM_COLOR]);
+    expect(input().value).toBe('#abcdef');
+
+    fixture.componentInstance.color.set(undefined);
+    await fixture.whenStable();
+    expect(picked()).toEqual([UNSET_COLOR]);
   });
 
   it('keeps the picked chip when it is clicked again', async () => {

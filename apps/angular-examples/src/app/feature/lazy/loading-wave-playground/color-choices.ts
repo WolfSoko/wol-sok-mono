@@ -35,6 +35,9 @@ export interface ColorChoice {
   readonly value: string | undefined;
 }
 
+/** the id of the chip that leaves the option unset */
+export const UNSET_COLOR = 'unset';
+
 /** the id of the chip that takes its colour from the row's colour input */
 export const CUSTOM_COLOR = 'custom';
 
@@ -94,7 +97,7 @@ export function colorValue(preset: PresetColor): string {
 /** a row's chips: its unset choice, the presets, then Custom */
 function colorRow(unsetLabel: string): readonly ColorChoice[] {
   return [
-    { id: 'unset', label: unsetLabel, value: undefined },
+    { id: UNSET_COLOR, label: unsetLabel, value: undefined },
     ...[...THEME_ROLES, ...FIXED_HUES].map((preset) => ({
       id: preset.id,
       label: preset.label,
