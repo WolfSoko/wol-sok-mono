@@ -1,12 +1,13 @@
-// Keeps the `feat-shared` tag constraint in `.oxlintrc.json` the one guard of
-// what a `feat-shared` lib may import (#3237). The engine
+// Keeps the `feat-shared` and `feature:game-kit` tag constraints in
+// `.oxlintrc.json` the guards of what their libs may import. The `feat-shared`
+// constraint is the one guard for a `feat-shared` lib (#3237). The engine
 // (`feat-shared-bacteria-engine`) runs in the Cloud Functions too (ADR 0011),
 // so it must reach no Angular, NgRx, RxJS or Firebase package (the web SDK,
 // its `@firebase/*` sub-packages or the Admin SDK, #3262) and neither the
 // game's rendering nor its sound lib; no override of its own repeats that.
 // The `feature:game-kit` constraint (the game's rendering and sound libs)
-// keeps out of the same Firebase packages: the game's cloud code stays in the
-// game lib.
+// keeps out of the same Firebase packages: Firebase stays in the game lib and
+// the Cloud Functions app.
 import assert from 'node:assert/strict';
 import { matchesGlob } from 'node:path';
 import { describe, it } from 'node:test';
@@ -51,10 +52,6 @@ function missingBans(sourceTag, packages) {
   return packages.filter((name) => !banned.includes(name));
 }
 
-function featSharedConstraint() {
-  return constraintOf('feat-shared');
-}
-
 void describe('the feat-shared tag constraint', () => {
   void it('is an error', () => {
     const [severity] = readJson('.oxlintrc.json').rules[BOUNDARY_RULE];
@@ -70,7 +67,7 @@ void describe('the feat-shared tag constraint', () => {
   });
 
   void it("allows no tag of the game's rendering or sound lib", () => {
-    const allowed = featSharedConstraint().onlyDependOnLibsWithTags ?? [];
+    const allowed = constraintOf('feat-shared').onlyDependOnLibsWithTags ?? [];
     assert.notDeepEqual(allowed, [], 'feat-shared names no allowed tags');
     const reachable = BROWSER_ONLY_LIBS.filter((path) =>
       readJson(path).tags.some((tag) =>
