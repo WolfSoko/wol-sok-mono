@@ -278,8 +278,8 @@ export const EXPERIMENTS: Project[] = [
       de: 'Eine ruhige Welle leuchtender Punkte.',
     },
     description: {
-      en: 'Try every option of @wolsok/loading-wave: a round wave that lights a grid of dots behind any element, drawn by a WebGL2 shader and by a 2D canvas side by side, in your theme, on buttons, a chip and spinners too. Pick a shader (a ripple, circuit traces, a data bus, a chip powering up, an oscilloscope or electric arcs) or write your own GLSL in a code editor right on the page.',
-      de: 'Probiere jede Option von @wolsok/loading-wave: eine runde Welle, die ein Punkteraster hinter jedem Element aufleuchten lässt, gezeichnet von einem WebGL2-Shader und einem 2D-Canvas nebeneinander, im Theme der Seite, auch auf Buttons, einem Chip und Spinnern. Wähle einen Shader (eine Welle, Leiterbahnen, einen Datenbus, einen hochfahrenden Chip, ein Oszilloskop oder elektrische Blitze) oder schreibe dein eigenes GLSL in einem Code-Editor direkt auf der Seite.',
+      en: 'Try every option of @wolsok/loading-wave: a round wave that lights a grid of dots behind any element, drawn by a WebGL2 shader and by a 2D canvas side by side, in your theme, on buttons, a chip and spinners too. Pick a shader (a ripple, circuit traces, a data bus, a chip powering up, an oscilloscope or electric arcs) at the top of the page, let them take turns by themselves, or write your own GLSL in a code editor right on the page.',
+      de: 'Probiere jede Option von @wolsok/loading-wave: eine runde Welle, die ein Punkteraster hinter jedem Element aufleuchten lässt, gezeichnet von einem WebGL2-Shader und einem 2D-Canvas nebeneinander, im Theme der Seite, auch auf Buttons, einem Chip und Spinnern. Wähle oben auf der Seite einen Shader (eine Welle, Leiterbahnen, einen Datenbus, einen hochfahrenden Chip, ein Oszilloskop oder elektrische Blitze), lass sie von selbst durchwechseln oder schreibe dein eigenes GLSL in einem Code-Editor direkt auf der Seite.',
     },
     accent: '#22d3ee',
     tech: ['WebGL2', 'GLSL', 'Canvas', 'Angular'],

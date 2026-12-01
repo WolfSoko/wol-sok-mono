@@ -1,4 +1,4 @@
-<mat-card appearance="raised" class="controls">
+<mat-card appearance="raised" class="variants" data-testid="variants">
   <mat-card-header>
     <mat-card-title>Loading wave playground</mat-card-title>
     <mat-card-subtitle>
@@ -9,6 +9,33 @@
         >&#64;wolsok/loading-wave</a
       >, drawn by a WebGL2 shader and by a 2D canvas side by side.
     </mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content class="variant-bar">
+    <mat-chip-listbox
+      aria-label="variant: the shader of the WebGL stage and the small elements"
+      data-testid="variant"
+      [value]="shaderPick()"
+      (change)="onVariantChange($event)"
+    >
+      @for (choice of shaderChoices; track choice.name) {
+        <mat-chip-option [value]="choice.name">{{
+          choice.label
+        }}</mat-chip-option>
+      }
+      <mat-chip-option [value]="customPick">Custom</mat-chip-option>
+    </mat-chip-listbox>
+    <mat-slide-toggle
+      data-testid="cycle"
+      [checked]="autoCycle()"
+      (change)="autoCycle.set($event.checked)"
+      >Cycle variants</mat-slide-toggle
+    >
+  </mat-card-content>
+</mat-card>
+
+<mat-card appearance="raised" class="controls">
+  <mat-card-header>
+    <mat-card-title>Options</mat-card-title>
   </mat-card-header>
   <mat-card-content>
     <section>
@@ -166,61 +193,12 @@
       </mat-button-toggle-group>
     </section>
 
-    <section>
-      <mat-form-field
-        class="shader-picker"
-        appearance="outline"
-        subscriptSizing="dynamic"
-      >
-        <mat-label>Shader of the WebGL stage</mat-label>
-        <mat-select
-          data-testid="shader"
-          [value]="shaderPick()"
-          (selectionChange)="shaderPick.set($event.value)"
-        >
-          @for (choice of shaderChoices; track choice.name) {
-            <mat-option [value]="choice.name">{{ choice.label }}</mat-option>
-          }
-          <mat-option [value]="customPick">Custom</mat-option>
-        </mat-select>
-      </mat-form-field>
-    </section>
-
     <pre class="options" data-testid="options">{{ optionsJson() }}</pre>
     <pre class="options" data-testid="shader-option">{{ shaderOption() }}</pre>
   </mat-card-content>
 </mat-card>
 
 <div class="stages">
-  <figure
-    class="stage"
-    data-testid="gpu-stage"
-    [wsLoadingWave]="loading()"
-    [wsLoadingWaveOptions]="gpuOptions()"
-    #gpuWave="wsLoadingWave"
-  >
-    <figcaption>
-      <strong>Shader</strong>
-      <span data-testid="gpu-renderer"
-        >drawn by: {{ gpuWave.activeRenderer() ?? "nothing" }}</span
-      >
-    </figcaption>
-  </figure>
-  <figure
-    class="stage"
-    data-testid="canvas-stage"
-    [wsLoadingWave]="loading()"
-    [wsLoadingWaveOptions]="canvasOptions()"
-    #canvasWave="wsLoadingWave"
-  >
-    <figcaption>
-      <strong>2D canvas</strong>
-      <span data-testid="canvas-renderer"
-        >drawn by: {{ canvasWave.activeRenderer() ?? "nothing" }}</span
-      >
-    </figcaption>
-  </figure>
-
   <mat-card appearance="outlined" data-testid="small-elements">
     <mat-card-header>
       <mat-card-title>Small elements</mat-card-title>
@@ -273,6 +251,35 @@
       }
     </mat-card-content>
   </mat-card>
+
+  <figure
+    class="stage"
+    data-testid="gpu-stage"
+    [wsLoadingWave]="loading()"
+    [wsLoadingWaveOptions]="gpuOptions()"
+    #gpuWave="wsLoadingWave"
+  >
+    <figcaption>
+      <strong>Shader</strong>
+      <span data-testid="gpu-renderer"
+        >drawn by: {{ gpuWave.activeRenderer() ?? "nothing" }}</span
+      >
+    </figcaption>
+  </figure>
+  <figure
+    class="stage"
+    data-testid="canvas-stage"
+    [wsLoadingWave]="loading()"
+    [wsLoadingWaveOptions]="canvasOptions()"
+    #canvasWave="wsLoadingWave"
+  >
+    <figcaption>
+      <strong>2D canvas</strong>
+      <span data-testid="canvas-renderer"
+        >drawn by: {{ canvasWave.activeRenderer() ?? "nothing" }}</span
+      >
+    </figcaption>
+  </figure>
 </div>
 
 @if (shaderPick() === customPick) {

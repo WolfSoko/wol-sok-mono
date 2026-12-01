@@ -1,7 +1,12 @@
 import { DebugElement } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatButtonToggleGroup } from '@angular/material/button-toggle';
-import { MatSelect, MatSelectChange } from '@angular/material/select';
+import {
+  MatChipListbox,
+  MatChipListboxChange,
+  MatChipOption,
+} from '@angular/material/chips';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { By } from '@angular/platform-browser';
 import {
   LoadingWaveDirective,
@@ -18,6 +23,7 @@ import {
 } from '@wolsok/loading-wave/shaders';
 import { CUSTOM_SHADER_EXAMPLE } from './custom-shader-example';
 import { LoadingWavePlaygroundComponent } from './loading-wave-playground.component';
+import { SHADER_CHOICES, VARIANT_CYCLE_MS } from './variant-cycle';
 
 describe('LoadingWavePlaygroundComponent', () => {
   // jsdom draws nothing; without the stub it logs "not implemented" each time
@@ -63,11 +69,191 @@ describe('LoadingWavePlaygroundComponent', () => {
     fixture: Awaited<ReturnType<typeof render>>['fixture'],
     value: string
   ) {
-    const select = fixture.debugElement
-      .query(By.css('[data-testid="shader"]'))
-      .injector.get(MatSelect);
-    select.selectionChange.emit(new MatSelectChange(select, value));
+    const listbox = fixture.debugElement
+      .query(By.css('[data-testid="variant"]'))
+      .injector.get(MatChipListbox);
+    listbox.change.emit(new MatChipListboxChange(listbox, value));
   }
+
+  function variantChips(
+    fixture: Awaited<ReturnType<typeof render>>['fixture']
+  ): MatChipOption[] {
+    return fixture.debugElement
+      .query(By.css('[data-testid="variant"]'))
+      .queryAll(By.directive(MatChipOption))
+      .map((chip) => chip.injector.get(MatChipOption));
+  }
+
+  function setCycle(
+    fixture: Awaited<ReturnType<typeof render>>['fixture'],
+    checked: boolean
+  ) {
+    fixture.debugElement
+      .query(By.css('[data-testid="cycle"]'))
+      .triggerEventHandler('change', { checked });
+  }
+
+  function cycleToggle(
+    fixture: Awaited<ReturnType<typeof render>>['fixture']
+  ): MatSlideToggle {
+    return fixture.debugElement
+      .query(By.css('[data-testid="cycle"]'))
+      .injector.get(MatSlideToggle);
+  }
+
+  it('offers every variant at the top of the page, Ripple picked', async () => {
+    const { fixture } = await render();
+    const header = fixture.debugElement.query(
+      By.css('[data-testid="variants"]')
+    );
+    // the header card is the page's first element, above options and stages
+    expect(fixture.nativeElement.firstElementChild).toBe(header.nativeElement);
+    expect(header.query(By.css('[data-testid="cycle"]'))).not.toBeNull();
+
+    const chips = variantChips(fixture);
+    expect(chips.map((chip) => chip.value)).toEqual([
+      ...SHADER_CHOICES.map((choice) => choice.name),
+      'custom',
+    ]);
+    expect(
+      chips.filter((chip) => chip.selected).map((chip) => chip.value)
+    ).toEqual(['rippleShader']);
+    expect(cycleToggle(fixture).checked).toBe(false);
+  });
+
+  it('keeps the picked variant when its chip is clicked again', async () => {
+    const { fixture, waves } = await render();
+    pickShader(fixture, 'dieScanShader');
+    await fixture.whenStable();
+    const picked = () =>
+      fixture.debugElement.queryAll(
+        By.css('[data-testid="variant"] [role="option"][aria-selected="true"]')
+      );
+    expect(
+      picked().map((chip) => chip.nativeElement.textContent.trim())
+    ).toEqual(['Die scan']);
+
+    picked()[0].nativeElement.click();
+    await fixture.whenStable();
+
+    expect(
+      picked().map((chip) => chip.nativeElement.textContent.trim())
+    ).toEqual(['Die scan']);
+    expect(stageOptions(waves)[0]?.shader).toBe(dieScanShader);
+  });
+
+  it('puts the small elements above the two stages', async () => {
+    const { fixture } = await render();
+    const order = [
+      ...fixture.nativeElement.querySelectorAll(
+        '[data-testid="small-elements"], .stage'
+      ),
+    ].map((element: Element) => element.getAttribute('data-testid'));
+    expect(order).toEqual(['small-elements', 'gpu-stage', 'canvas-stage']);
+  });
+
+  describe('cycling the variants', () => {
+    afterEach(() => jest.useRealTimers());
+
+    /**
+     * renders with real timers, then fakes them: the zoneless scheduler's own
+     * timer would never fire under fake ones, so `settle` renders by hand
+     */
+    async function renderWithFakeTimers() {
+      const rendered = await render();
+      jest.useFakeTimers();
+      return rendered;
+    }
+
+    /** runs the effects (the cycle's timer among them) and renders */
+    const settle = () => TestBed.tick();
+
+    /** lets the cycle's timer run for the given time and renders */
+    async function wait(ms: number) {
+      await jest.advanceTimersByTimeAsync(ms);
+      settle();
+    }
+
+    const gpuShader = (waves: LoadingWaveDirective[]) =>
+      stageOptions(waves)[0]?.shader;
+
+    it('stays on the picked variant while the toggle is off', async () => {
+      const { waves } = await renderWithFakeTimers();
+
+      await wait(VARIANT_CYCLE_MS * 3);
+
+      expect(gpuShader(waves)).toBe(rippleShader);
+    });
+
+    it('shows the next shader every interval while on, and the first after the last', async () => {
+      const { fixture, waves } = await renderWithFakeTimers();
+      setCycle(fixture, true);
+      settle();
+
+      await wait(VARIANT_CYCLE_MS - 1);
+      expect(gpuShader(waves)).toBe(rippleShader);
+      await wait(1);
+      expect(gpuShader(waves)).toBe(circuitTracesShader);
+      expect(
+        variantChips(fixture)
+          .filter((chip) => chip.selected)
+          .map((chip) => chip.value)
+      ).toEqual(['circuitTracesShader']);
+
+      for (const shader of [
+        dataBusShader,
+        dieScanShader,
+        signalTraceShader,
+        sparkFrontShader,
+        rippleShader,
+      ]) {
+        await wait(VARIANT_CYCLE_MS);
+        expect(gpuShader(waves)).toBe(shader);
+      }
+
+      setCycle(fixture, false);
+      await wait(VARIANT_CYCLE_MS * 2);
+      expect(gpuShader(waves)).toBe(rippleShader);
+    });
+
+    it('shows a variant picked by hand for a full interval', async () => {
+      const { fixture, waves } = await renderWithFakeTimers();
+      setCycle(fixture, true);
+      await wait(VARIANT_CYCLE_MS - 1000);
+
+      pickShader(fixture, 'signalTraceShader');
+      await wait(VARIANT_CYCLE_MS - 1);
+      expect(gpuShader(waves)).toBe(signalTraceShader);
+      await wait(1);
+      expect(gpuShader(waves)).toBe(sparkFrontShader);
+    });
+
+    it('stops cycling once Custom is picked, so the editor stays', async () => {
+      const { fixture, waves } = await renderWithFakeTimers();
+      setCycle(fixture, true);
+      settle();
+
+      pickShader(fixture, 'custom');
+      await wait(VARIANT_CYCLE_MS * 2);
+
+      expect(cycleToggle(fixture).checked).toBe(false);
+      expect(gpuShader(waves)).toEqual({ fragment: CUSTOM_SHADER_EXAMPLE });
+      expect(
+        fixture.debugElement.query(By.css('[data-testid="shader-editor"]'))
+      ).not.toBeNull();
+    });
+
+    it('moves from Custom to the first shader when switched on there', async () => {
+      const { fixture, waves } = await renderWithFakeTimers();
+      pickShader(fixture, 'custom');
+      settle();
+
+      setCycle(fixture, true);
+      await wait(VARIANT_CYCLE_MS);
+
+      expect(gpuShader(waves)).toBe(rippleShader);
+    });
+  });
 
   it('starts loading with the defaults on both stages', async () => {
     const { waves } = await render();

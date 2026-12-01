@@ -46,9 +46,10 @@ two large stages instead of below them.
    `mat-chip-option` per variant, `data-testid="variant"`), not the
    `mat-select`, which is removed, so there is one picker. Chips show every
    variant at once and wrap on a narrow screen; a select hides them behind a
-   click and a button-toggle group does not wrap. The selected chip cannot be
-   clicked off (it is not `selectable` while selected), so one variant is
-   always picked.
+   click and a button-toggle group does not wrap. Clicking the picked chip
+   again leaves it picked (the listbox then names no value, and the playground
+   selects the chip again), so one variant is always picked; every chip stays
+   selectable, since Material drops `aria-selected` from a chip that is not.
 4. **The toggle "Cycle variants"** (`mat-slide-toggle`,
    `data-testid="cycle"`) is off on opening. While it is on, the playground
    picks the next built-in shader in the picker's order every

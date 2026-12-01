@@ -44,6 +44,43 @@ test.describe('loading wave playground', () => {
     });
   }
 
+  test('offers the variants without scrolling, with the small elements above the stages', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const playground = new LoadingWavePlaygroundPage(page);
+    await playground.open();
+
+    for (const label of [...BUILT_IN_SHADERS, 'Custom']) {
+      await expect(playground.variant(label)).toBeInViewport();
+    }
+    await expect(playground.variant('Ripple')).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(playground.cycleToggle).toBeInViewport();
+
+    const small = await playground.smallElements.boundingBox();
+    const stage = await playground.gpuStage.boundingBox();
+    expect(small?.y ?? Infinity).toBeLessThan(stage?.y ?? -Infinity);
+  });
+
+  test('cycles to the next variant by itself while the toggle is on', async ({
+    page,
+  }) => {
+    const playground = new LoadingWavePlaygroundPage(page);
+    await playground.open();
+
+    await playground.cycleToggle.click();
+
+    await expect(playground.variant('Circuit traces')).toHaveAttribute(
+      'aria-selected',
+      'true',
+      // one interval of the cycle and some room
+      { timeout: 8000 }
+    );
+  });
+
   test('lays a wave on every small element while loading', async ({ page }) => {
     const playground = new LoadingWavePlaygroundPage(page);
     await playground.open();
