@@ -1,4 +1,3 @@
-import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures/page-diagnostics';
 import {
   AngularExamplesPage,
@@ -6,8 +5,9 @@ import {
 } from './po/angular-examples.page';
 
 /**
- * The shell fills the screen height (#3345): the version number sits at the
- * bottom edge on a short page and follows the content on a long one.
+ * The shell fills the screen height (#3345): the footer (legal links and
+ * version number, #3254) sits at the bottom edge on a short page and follows
+ * the content on a long one.
  * Spec: docs/specs/3345-angular-examples-layout-does-not-fill-the-screen-height-version-number-not-at-the-bottom.md
  */
 
@@ -41,17 +41,6 @@ const MOBILE = {
  */
 const ADDRESS_BAR_HEIGHTS = [780, 844, 780];
 
-async function openPage(
-  page: Page,
-  { path, ready }: { path: string; ready: string }
-): Promise<AngularExamplesPage> {
-  await page.goto(path);
-  const app = new AngularExamplesPage(page);
-  await app.waitForAppStart();
-  await expect(app.routedPage.getByText(ready).first()).toBeVisible();
-  return app;
-}
-
 function expectNear(actual: number, expected: number, what: string): void {
   expect(Math.abs(actual - expected), what).toBeLessThanOrEqual(
     PIXEL_TOLERANCE
@@ -67,7 +56,7 @@ function expectShortPage(layout: ShellLayout): void {
   ).toBeLessThan(layout.viewportHeight);
 }
 
-async function expectVersionAtScreenBottom(
+async function expectFooterAtScreenBottom(
   app: AngularExamplesPage
 ): Promise<void> {
   await expect
@@ -77,7 +66,7 @@ async function expectVersionAtScreenBottom(
         Math.abs(layout.footerBottom - layout.viewportHeight) <=
           PIXEL_TOLERANCE && layout.documentHeight <= layout.viewportHeight
       );
-    }, 'the version number ends at the bottom edge and nothing scrolls')
+    }, 'the footer ends at the bottom edge and nothing scrolls')
     .toBe(true);
 }
 
@@ -86,20 +75,20 @@ for (const { name, size, shortPages } of [DESKTOP, MOBILE]) {
     test.use({ viewport: size });
 
     for (const shortPage of shortPages) {
-      test(`puts the version number at the bottom edge on ${shortPage.path}`, async ({
+      test(`puts the footer at the bottom edge on ${shortPage.path}`, async ({
         page,
       }) => {
-        const app = await openPage(page, shortPage);
+        const app = await AngularExamplesPage.open(page, shortPage);
         expectShortPage(await app.shellLayout());
 
-        await expectVersionAtScreenBottom(app);
+        await expectFooterAtScreenBottom(app);
       });
     }
 
-    test(`lets the version number follow the content on ${LONG_PAGE.path}`, async ({
+    test(`lets the footer follow the content on ${LONG_PAGE.path}`, async ({
       page,
     }) => {
-      const app = await openPage(page, LONG_PAGE);
+      const app = await AngularExamplesPage.open(page, LONG_PAGE);
 
       const layout = await app.shellLayout();
       expect(layout.documentHeight).toBeGreaterThan(layout.viewportHeight);
@@ -109,7 +98,7 @@ for (const { name, size, shortPages } of [DESKTOP, MOBILE]) {
       expectNear(
         layout.footerBottom,
         layout.documentHeight,
-        'the version number ends the document'
+        'the footer ends the document'
       );
       expect(layout.innerScroller).toBe(false);
     });
@@ -119,14 +108,14 @@ for (const { name, size, shortPages } of [DESKTOP, MOBILE]) {
 test.describe('shell height while the mobile address bar shows and hides', () => {
   test.use({ viewport: MOBILE.size });
 
-  test('keeps the version number at the bottom edge without a scroll', async ({
+  test('keeps the footer at the bottom edge without a scroll', async ({
     page,
   }) => {
-    const app = await openPage(page, PERFORMANCE_TESTS);
+    const app = await AngularExamplesPage.open(page, PERFORMANCE_TESTS);
 
     for (const height of ADDRESS_BAR_HEIGHTS) {
       await page.setViewportSize({ width: MOBILE.size.width, height });
-      await expectVersionAtScreenBottom(app);
+      await expectFooterAtScreenBottom(app);
     }
   });
 });

@@ -22,14 +22,33 @@ export interface ShellLayout {
   innerScroller: boolean;
 }
 
+/** a page of the shell and a text it shows once it has rendered its content */
+export interface ShellPage {
+  path: string;
+  ready: string;
+}
+
 export class AngularExamplesPage {
-  experimentsTitle: Locator;
-  mainTitle: Locator;
+  public readonly experimentsTitle: Locator;
+  public readonly mainTitle: Locator;
   /** the shell's footer: the legal links and the version number */
-  footer: Locator;
+  public readonly footer: Locator;
   /** the routed page inside the shell's content area */
-  routedPage: Locator;
-  constructor(private readonly page: Page) {
+  public readonly routedPage: Locator;
+
+  /** opens a page and waits until the app has started and the page rendered */
+  public static async open(
+    page: Page,
+    { path, ready }: ShellPage
+  ): Promise<AngularExamplesPage> {
+    await page.goto(path);
+    const app = new AngularExamplesPage(page);
+    await app.waitForAppStart();
+    await expect(app.routedPage.getByText(ready).first()).toBeVisible();
+    return app;
+  }
+
+  public constructor(private readonly page: Page) {
     this.experimentsTitle = page.locator('mat-card-title');
     this.mainTitle = page.locator('#main-toolbar');
     this.footer = page.locator('.page-grid > .app-footer');

@@ -44,9 +44,11 @@ describe('PrivacyComponent', () => {
     );
   });
 
-  it('names the hosting at AWS and the hosts the experiments load from', async () => {
+  it('names the hosting at AWS and the hosts every visit loads the experiments from', async () => {
     const hosting = section(await render(), 'de-hosting');
 
+    expect(hosting).toContain('Bei jedem Aufruf der Seite');
+    expect(hosting).toContain('remoteEntry.json');
     expect(hosting).toContain('Amazon Web Services');
     expect(hosting).toContain('fourier-analysis.wolsok.de');
     expect(hosting).toContain('shader-examples.wolsok.de');
@@ -54,15 +56,18 @@ describe('PrivacyComponent', () => {
     expect(hosting).toContain('Firebase Hosting');
   });
 
-  it('names what the browser keeps and that the sign-in is kept there only after signing in', async () => {
+  it('names what the browser keeps, and that only the sign-in state leaves the device', async () => {
     const storage = section(await render(), 'de-storage');
 
     expect(storage).toContain('Service Worker');
+    expect(storage).toContain('Sitzungsspeicher');
+    expect(storage).toContain('Nach einer Anmeldung deinen Anmeldestatus');
+    expect(storage).toContain('Bis auf den Anmeldestatus');
     expect(storage).toContain('§ 25 Abs. 2 Nr. 2 TDDDG');
     expect(storage).toContain('Abschnitt 6');
   });
 
-  it('names the Google sign-in and the shaders Firestore keeps under the account', async () => {
+  it('names the Google sign-in, its start on every visit and that no shader is saved', async () => {
     const page = await render();
 
     const signIn = section(page, 'de-sign-in');
@@ -70,9 +75,11 @@ describe('PrivacyComponent', () => {
     expect(signIn).toContain('Google-Konto');
     expect(signIn).toContain('Profilbild');
     expect(signIn).toContain('Art. 6 Abs. 1 lit. b DSGVO');
+    expect(signIn).toContain('startet bei jedem Aufruf der Seite');
+    expect(signIn).toContain('angularexamples-b69f4.firebaseapp.com');
     const database = section(page, 'de-database');
     expect(database).toContain('Cloud Firestore');
-    expect(database).toContain('Shader');
+    expect(database).toContain('schreibt nichts in die Datenbank');
   });
 
   it('names error reports to Sentry as the shell sends them: errors only, no IP address stored', async () => {

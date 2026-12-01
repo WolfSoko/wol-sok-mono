@@ -1,4 +1,3 @@
-import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures/page-diagnostics';
 import { AngularExamplesPage } from './po/angular-examples.page';
 
@@ -16,24 +15,13 @@ const LEGAL_PAGES = [
   { link: 'Legal notice', path: '/impressum', heading: 'Impressum' },
 ];
 
-async function openPage(
-  page: Page,
-  { path, ready }: { path: string; ready: string }
-): Promise<AngularExamplesPage> {
-  await page.goto(path);
-  const app = new AngularExamplesPage(page);
-  await app.waitForAppStart();
-  await expect(app.routedPage.getByText(ready).first()).toBeVisible();
-  return app;
-}
-
 test.describe('legal pages', () => {
   for (const start of PAGES) {
     for (const legal of LEGAL_PAGES) {
       test(`opens the ${legal.link.toLowerCase()} from the footer of ${start.path}`, async ({
         page,
       }) => {
-        const app = await openPage(page, start);
+        const app = await AngularExamplesPage.open(page, start);
 
         await app.footer.getByRole('link', { name: legal.link }).click();
 

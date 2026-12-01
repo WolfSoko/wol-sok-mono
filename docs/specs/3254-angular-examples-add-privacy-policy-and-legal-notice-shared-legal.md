@@ -18,7 +18,10 @@ page. The policy names exactly what the shell processes today.
     `eu-central-1`), no access logs configured. The remotes come from their
     own hosts (`federation.manifest.prod.json`): `fourier-analysis.wolsok.de`
     and `shader-examples.wolsok.de` (AWS, their `*-cdk` stacks) and
-    `bacteria-wars.wolsok.de` (Firebase Hosting, Google).
+    `bacteria-wars.wolsok.de` (Firebase Hosting, Google). `initFederation`
+    in `main.ts` fetches every remote's `remoteEntry.json` on every page
+    load, so all three hosts see each visitor, not only those who open an
+    experiment.
   - **Sentry** (`@wolsok/shared-error-reports`, since
     [#3236](https://github.com/WolfSoko/wol-sok-mono/issues/3236)): errors
     only; no tracing, Session Replay, sessions or feedback; no user, IP
@@ -29,10 +32,15 @@ page. The policy names exactly what the shell processes today.
     `AuthModule` of `@wolsok/feat-api-auth`): Google sign-in by popup
     (`AuthFacade.signin`), which gives the app uid, name, email and profile
     photo URL; the photo then loads from `lh3.googleusercontent.com` in the
-    toolbar. Firebase Auth keeps the session in the browser (IndexedDB).
-    Firestore: every visitor of the shader examples reads the default
-    shaders; a signed-in visitor's edited shader is written under
-    `angularExamples/shaderExamples/<uid>`.
+    toolbar. Firebase Auth keeps the session in the browser (IndexedDB) and
+    refreshes it with Google. `getAuth()` starts on every page load (the
+    toolbar's `LoginComponent`), and its popup resolver loads the auth frame
+    from `angularexamples-b69f4.firebaseapp.com` at once on Safari and mobile
+    browsers. Firestore: the shader examples read the default shaders. No
+    shader is written: `ShaderExamplesService` calls
+    `ShaderCodeService.update` without `permanent`, so
+    `ShaderCodeDataService.updateShader` is never reached (and
+    `streamShaders` reads no user shaders either); edits stay in the tab.
   - **Google Tag Manager** (`index.html`, container `GTM-MKBKMW5`) loads on
     every page view **without consent**, and `Angulartics2GoogleTagManager`
     (`app.component.ts`) pushes page views into its `dataLayer`;
@@ -104,9 +112,10 @@ page. The policy names exactly what the shell processes today.
    plus SCCs. The policy also says errors of the embedded game land there.
 6. **Firebase sections**: sign-in with Google (what Google passes, why,
    Art. 6 (1) (b) GDPR, the profile photo from Google's server, session in
-   the browser under § 25 (2) No. 2 TDDDG), Firestore (default shaders read
-   for everyone, edited shaders of a signed-in visitor stored under their
-   account until they ask for deletion), provider Google Ireland, possible
+   the browser under § 25 (2) No. 2 TDDDG, Firebase Auth starting on every
+   visit and its frame on Safari and mobile, the account kept until deletion
+   by email, and that no shader is saved to it today), Firestore (default
+   shaders read, edits stay in the tab), provider Google Ireland, possible
    transfer to the USA under the DPF.
 7. **Bacteria Wars and the other experiments**: the game's own policy
    (`https://bacteria-wars.wolsok.de/privacy`) applies to what the game

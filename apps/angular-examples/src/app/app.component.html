@@ -9,8 +9,9 @@
   </app-side-nav>
   <footer class="app-footer">
     <nav class="legal-links" aria-label="Legal">
-      <a routerLink="/privacy">Privacy policy</a>
-      <a routerLink="/impressum">Legal notice</a>
+      @for (route of legalRoutes; track route.path) {
+        <a [routerLink]="'/' + route.path">{{ route.data.linkText }}</a>
+      }
     </nav>
     <span class="app-version">{{ appVersion() }}</span>
   </footer>
