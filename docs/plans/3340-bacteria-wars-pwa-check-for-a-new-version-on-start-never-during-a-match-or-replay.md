@@ -23,7 +23,7 @@ One PR, branch `3340-pwa-update-on-start`, test first per task.
 - Files: `apps/bacteria-game-remote/src/app/pwa-updates.ts` (+ `pwa-updates.spec.ts`).
 - The initializer returns a promise. When the page is under service worker control (token `SERVICE_WORKER_CONTROLS_PAGE`,
   default `navigator.serviceWorker?.controller != null`), it runs `checkForUpdate()` raced against
-  `START_UPDATE_WAIT_MS` (10 s). A new release → `activateUpdate()` → `RELOAD_PAGE`, and the start waits for the reload.
+  `START_UPDATE_WAIT_MS` (10 s). A new release → `RELOAD_PAGE` (the reload gets the installed release, no `activateUpdate()`), and the start waits for it.
 - `VERSION_READY` (offer) and `UNRECOVERABLE_STATE` (reload) go out only once `PlayInProgress.active()` is false.
 - Specs (fake `SwUpdate`, fake timers): reloads once on a new release found on start; no reload without one, offline
   (check rejects), or without control (no check at all); 10 s cap lets the start go on; the offer and the unrecoverable reload

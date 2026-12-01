@@ -2,9 +2,6 @@ import {
   ApplicationInitStatus,
   EnvironmentProviders,
   Provider,
-  createEnvironmentInjector,
-  EnvironmentInjector,
-  runInInjectionContext,
   signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -59,7 +56,6 @@ describe('providePwaUpdates', () => {
   let snackBar: { open: jest.Mock };
   let dismiss: jest.Mock;
   let checkForUpdate: jest.Mock;
-  let activateUpdate: jest.Mock;
   let reloadPage: jest.Mock;
   let reloadMark: { take: jest.Mock; set: jest.Mock };
 
@@ -81,7 +77,6 @@ describe('providePwaUpdates', () => {
       open: jest.fn(() => ({ onAction: () => snackAction, dismiss })),
     };
     checkForUpdate = jest.fn(() => Promise.resolve(found));
-    activateUpdate = jest.fn(() => Promise.resolve(true));
     reloadPage = jest.fn();
     reloadMark = { take: jest.fn(() => reloadedOnStart), set: jest.fn() };
     TestBed.configureTestingModule({
@@ -94,7 +89,6 @@ describe('providePwaUpdates', () => {
             versionUpdates,
             unrecoverable,
             checkForUpdate,
-            activateUpdate,
           },
         },
         { provide: MatSnackBar, useValue: snackBar },
@@ -133,12 +127,11 @@ describe('providePwaUpdates', () => {
   }
 
   describe('on start', () => {
-    it('loads a new release the service worker found: activates it and reloads once', async () => {
+    it('loads a new release the service worker found: reloads once', async () => {
       const app = start({ found: true });
       await flush();
 
       expect(checkForUpdate).toHaveBeenCalledTimes(1);
-      expect(activateUpdate).toHaveBeenCalledTimes(1);
       expect(reloadMark.set).toHaveBeenCalledTimes(1);
       expect(reloadPage).toHaveBeenCalledTimes(1);
       // The old release does not start meanwhile.
@@ -167,7 +160,6 @@ describe('providePwaUpdates', () => {
       await setUp({ found: false });
 
       expect(checkForUpdate).toHaveBeenCalledTimes(1);
-      expect(activateUpdate).not.toHaveBeenCalled();
       expect(reloadPage).not.toHaveBeenCalled();
     });
 
@@ -302,14 +294,9 @@ describe('providePwaUpdates', () => {
     /** Holds the page as the stage does while a match is on. */
     function holdMatch(): { end: () => void } {
       const running = signal(true);
-      const stage = createEnvironmentInjector(
-        [],
-        TestBed.inject(EnvironmentInjector)
-      );
-      runInInjectionContext(stage, () =>
+      TestBed.runInInjectionContext(() =>
         TestBed.inject(PlayInProgress).holdWhile(running)
       );
-      TestBed.tick();
       return { end: () => running.set(false) };
     }
 

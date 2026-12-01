@@ -15,6 +15,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate } from '@angular/service-worker';
 import { PlayInProgress } from '@wolsok/feat-lazy-bac-game';
 import {
+  defer,
   distinctUntilChanged,
   EMPTY,
   filter,
@@ -24,10 +25,11 @@ import {
   interval,
   map,
   Observable,
-  race,
+  of,
   startWith,
   switchMap,
-  timer,
+  tap,
+  timeout,
 } from 'rxjs';
 
 /** An installed game can stay open for days, so look for releases hourly. */
@@ -142,31 +144,25 @@ export function providePwaUpdates(): EnvironmentProviders {
   ]);
 }
 
-function checkOnStart(): Promise<void> {
+async function checkOnStart(): Promise<void> {
   const swUpdate = inject(SwUpdate);
   const reloadMark = inject(START_RELOAD_MARK);
   const reloadPage = inject(RELOAD_PAGE);
   // Taken on every start, so the mark never outlives the reload it made.
   const reloaded = reloadMark.take();
-  if (
-    !swUpdate.isEnabled ||
-    reloaded ||
-    !inject(SERVICE_WORKER_SERVES_PAGE)()
-  ) {
-    return Promise.resolve();
+  const servesPage = inject(SERVICE_WORKER_SERVES_PAGE)();
+  if (!swUpdate.isEnabled || reloaded || !servesPage) {
+    return;
   }
-  return newReleaseFound(swUpdate).then(async (found) => {
-    if (!found) {
-      return;
-    }
-    await swUpdate
-      .activateUpdate()
-      .catch((error) => console.error('Update activation failed', error));
-    reloadMark.set();
-    reloadPage();
-    // The old release does not start while the page goes.
-    return new Promise<void>(() => undefined);
-  });
+  if (!(await newReleaseFound(swUpdate))) {
+    return;
+  }
+  // The reload's navigation gets the release the service worker installed
+  // last, so the page needs no activateUpdate().
+  reloadMark.set();
+  reloadPage();
+  // The old release does not start while the page goes.
+  await new Promise<never>(() => undefined);
 }
 
 /** True once the service worker installed a new release, false on time. */
@@ -176,7 +172,9 @@ function newReleaseFound(swUpdate: SwUpdate): Promise<boolean> {
     return false;
   });
   return firstValueFrom(
-    race(from(check), timer(START_UPDATE_WAIT_MS).pipe(map(() => false)))
+    from(check).pipe(
+      timeout({ first: START_UPDATE_WAIT_MS, with: () => of(false) })
+    )
   );
 }
 
@@ -190,12 +188,12 @@ function followReleases(): void {
 
   swUpdate.versionUpdates
     .pipe(
-      filter((event) => {
+      tap((event) => {
         if (event.type === 'VERSION_INSTALLATION_FAILED') {
           console.error('Could not install the new version', event.error);
         }
-        return event.type === 'VERSION_READY';
       }),
+      filter((event) => event.type === 'VERSION_READY'),
       // Shown while the player is free; a match or replay that starts takes
       // it away, and it comes back after.
       switchMap(() =>
@@ -254,7 +252,7 @@ function reloadOffer(): Observable<unknown> {
   // In the game's language, which its settings choose. The game is loaded
   // lazily, with its routes, so its texts come only now and never with the
   // privacy page.
-  return from(import('./remote-entry/entry.routes')).pipe(
+  return defer(() => import('./remote-entry/entry.routes')).pipe(
     switchMap(
       ({ I18nService }) =>
         new Observable<void>((taken) => {

@@ -43,7 +43,8 @@ removes all three causes above. The native splash of the Android app (TWA) was n
    visit, no service worker), there is no check: `checkForUpdate` would wait for a worker that registers only once the
    app is stable. The router's blocking first navigation waits for `LOCATION_INITIALIZED`, which the check provides,
    so the game's routes load only once the check settled.
-   - New release installed → `activateUpdate()`, then reload the page once. The reload keeps the address, so the
+   - New release installed → reload the page once (its navigation gets the release the worker installed last, so no
+     `activateUpdate()` is needed). The reload keeps the address, so the
      Android app's `#play-games=` code, which the game takes only after the initializer, survives it.
    - The page the start reloaded carries a mark in its history entry's state (`START_RELOAD_MARK`), which a reload
      keeps and a new start does not have: that page asks nothing, so a start reloads at most once (manager's
