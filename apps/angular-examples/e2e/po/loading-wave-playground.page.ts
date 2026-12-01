@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { AngularExamplesPage } from './angular-examples.page';
 
 /** the loading wave playground: its variant picker and what draws each stage */
 export class LoadingWavePlaygroundPage {
@@ -10,6 +11,8 @@ export class LoadingWavePlaygroundPage {
   public readonly gpuStage: Locator;
   /** the chips of the variants at the top of the page */
   public readonly variantPicker: Locator;
+  /** the chip of the variant picked now */
+  public readonly pickedVariant: Locator;
   /** "Cycle variants", which lets the variants take turns */
   public readonly cycleToggle: Locator;
   /** "Edit in Custom", shown while an example shader is picked */
@@ -26,6 +29,9 @@ export class LoadingWavePlaygroundPage {
     this.smallElements = page.getByTestId('small-elements');
     this.gpuStage = page.getByTestId('gpu-stage');
     this.variantPicker = page.getByTestId('variant');
+    this.pickedVariant = this.variantPicker.getByRole('option', {
+      selected: true,
+    });
     this.cycleToggle = page.getByTestId('cycle').getByRole('switch');
     // the code editor (Ace), whose text arrives through its hidden text input
     this.customFragment = page
@@ -37,8 +43,10 @@ export class LoadingWavePlaygroundPage {
     this.customFragmentText = this.customFragment.locator('.ace_content');
   }
 
+  /** opens the playground and waits until the loading screen has gone */
   public async open(): Promise<void> {
     await this.page.goto('/loadingWavePlayground');
+    await new AngularExamplesPage(this.page).waitForAppStart();
   }
 
   /** the chip of a variant, by its label */
