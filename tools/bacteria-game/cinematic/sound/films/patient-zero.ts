@@ -8,7 +8,7 @@
 import { Mix, seededRandom } from '../../../promo-video/synth';
 import { noiseFrom, scatter, turn } from '../effects';
 import { blip } from '../score';
-import { frameSeconds } from '../take';
+import { frameSeconds, Track } from '../take';
 import { oscillator, pitch, shaped, swell, warm } from '../voices';
 import {
   afterword,
@@ -28,7 +28,7 @@ const SEED = 17;
 /** `BEAT = 20`: patient zero's heart. */
 const BEAT = 20;
 /** `DIVIDE = (34, 80)`: it divides. */
-const DIVIDE = { from: 34, to: 80 };
+export const DIVIDE = { from: 34, to: 80 };
 /** The phages touch down from about here (`FALL.frames` before the strike's wave reaches their cells). */
 const PHAGES_LAND = { from: 90, to: 104 };
 /** `STRIKE_FRAME = 100`: the strike's wave turns orange's cells, outwards for about 12 frames. */
@@ -36,6 +36,36 @@ const STRIKE = { from: 100, to: 124 };
 const PHAGES = 9;
 
 export const PATIENT_ZERO_FRAMES = BOSS_FILM_FRAMES;
+
+/** How loud a dividing cell blips in the reveal, under its theme. */
+const DIVISION_GAIN = 0.04;
+
+/**
+ * Patient zero divides: over the film's frames `from` to `to` a blip per
+ * new cell, rare at first, then a rush, climbing an octave over the whole
+ * of its division. Laid `shift` seconds from where the film has them.
+ */
+export function division(
+  track: Track,
+  { from, to }: { from: number; to: number },
+  rnd: () => number,
+  shift = 0,
+  gain = DIVISION_GAIN
+): void {
+  const starts = frameSeconds(DIVIDE.from);
+  for (const t of scatter(from, to, 2, rnd)) {
+    const share = (t - starts) / (frameSeconds(DIVIDE.to) - starts);
+    if (rnd() < 0.35 + 0.65 * share) {
+      blip(
+        track,
+        t + shift,
+        D_MINOR[Math.floor(rnd() * 3)] + 12 + Math.round(share * 12),
+        rnd() * 1.4 - 0.7,
+        gain
+      );
+    }
+  }
+}
 
 export function patientZero(mix: Mix): void {
   const rnd = seededRandom(SEED);
@@ -56,19 +86,7 @@ export function patientZero(mix: Mix): void {
     frame < DIVIDE.from ? 0.9 : 0.6
   );
 
-  // division: rare, then a rush, climbing
-  for (const t of scatter(DIVIDE.from, DIVIDE.to, 2, rnd)) {
-    const share = (t - quiet) / (frameSeconds(DIVIDE.to) - quiet);
-    if (rnd() < 0.35 + 0.65 * share) {
-      blip(
-        mix,
-        t,
-        D_MINOR[Math.floor(rnd() * 3)] + 12 + Math.round(share * 12),
-        rnd() * 1.4 - 0.7,
-        0.04
-      );
-    }
-  }
+  division(mix, DIVIDE, rnd);
   stinger(mix, frameSeconds(PHAGES_LAND.from), noise);
   afterword(mix, noise, BEAT);
 

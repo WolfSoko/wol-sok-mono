@@ -5,10 +5,10 @@
  * effects over them, at the frames of its scene script.
  */
 import { kick } from '../../../promo-video/short/short-audio';
-import { Mix, Sound } from '../../../promo-video/synth';
+import { Sound } from '../../../promo-video/synth';
 import { heartbeat } from '../effects';
 import { Chord, pad } from '../score';
-import { FPS, frameSeconds } from '../take';
+import { FPS, frameSeconds, Track } from '../take';
 import {
   decay,
   glassy,
@@ -34,7 +34,7 @@ export const D_MINOR: Chord = [50, 53, 57];
  * that time), and a dark pad an octave under the chord.
  */
 export function theme(
-  mix: Mix,
+  mix: Track,
   from: number,
   to: number,
   growth: (share: number) => number
@@ -59,7 +59,7 @@ export function theme(
 
 /** The boss's heart: a beat every `beatFrames` frames from `first` to `last`, louder with `gain(frame)`. */
 export function bossHeart(
-  mix: Mix,
+  mix: Track,
   first: number,
   last: number,
   beatFrames: number,
@@ -83,7 +83,7 @@ export function bossHeart(
  * boss's chord, its heart slows and fades, and one last, far ring.
  */
 export function afterword(
-  mix: Mix,
+  mix: Track,
   noise: () => number,
   beatFrames: number
 ): void {
@@ -130,7 +130,7 @@ export function afterword(
 
 /** The boss shows itself at `at` seconds: noise rising into a deep hit and a low, dissonant brass stab. */
 export function stinger(
-  mix: Mix,
+  mix: Track,
   at: number,
   noise: () => number,
   lead = 1.5

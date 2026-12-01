@@ -7,7 +7,7 @@
  */
 import { Mix, seededRandom } from '../../../promo-video/synth';
 import { boost, hit, noiseFrom, scatter } from '../effects';
-import { frameSeconds } from '../take';
+import { frameSeconds, Track } from '../take';
 import { decay, hiss, oscillator, shaped, slide, swell } from '../voices';
 import {
   afterword,
@@ -28,8 +28,8 @@ const BEAT = 20;
 /** `FEED = (30, 84)`: the seed drinks the heat and swells. */
 const FEED = { from: 30, to: 84 };
 /** `THROW, LANDS = 90, 104`: the bomb's flight. */
-const THROW = 90;
-const LANDS = 104;
+export const THROW = 90;
+export const LANDS = 104;
 /** The warning lamps switch every 12 frames (`f // 12` in `reactor()`), lamp 2 on first. */
 const LAMP_FRAMES = 12;
 /** The orange cells in the cloud wither until about here. */
@@ -64,13 +64,7 @@ export function meltdown(mix: Mix): void {
   afterword(mix, noise, BEAT);
   stinger(mix, frameSeconds(FEED.to), noise);
 
-  const [at, seconds, fall] = whistle(
-    frameSeconds(THROW),
-    frameSeconds(LANDS) - frameSeconds(THROW),
-    1400,
-    300
-  );
-  mix.add(at, seconds, fall, -0.3, 0.06);
+  bombFlight(mix, frameSeconds(THROW), frameSeconds(LANDS));
   hit(mix, frameSeconds(LANDS), noise, 1.1);
   mix.add(
     frameSeconds(LANDS),
@@ -94,6 +88,12 @@ export function meltdown(mix: Mix): void {
       0.05
     );
   }
+}
+
+/** The toxin bomb's flight: a whistle that falls from the second it is thrown to the second it lands. */
+export function bombFlight(track: Track, thrown: number, lands: number): void {
+  const [at, seconds, fall] = whistle(thrown, lands - thrown, 1400, 300);
+  track.add(at, seconds, fall, -0.3, 0.06);
 }
 
 /** The reactor's alarm: a two-tone blare while a lamp is on, every other 12 frames. */

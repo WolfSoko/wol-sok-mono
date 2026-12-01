@@ -1,7 +1,7 @@
 /**
  * The films as they leave the cinematic: the ones the game plays
  * (apps/bacteria-game-remote/src/videos, exported by web-films.ts) and the
- * reel for YouTube (exported by youtube-reel.ts). They are committed as
+ * trailer for YouTube (exported by youtube-trailer.ts). They are committed as
  * plain files, since CI and the deploys check out without Git LFS, and this
  * keeps the game from shipping a broken one: every film on the list is
  * there with its poster, is the file itself and not a pointer, plays in
@@ -33,7 +33,7 @@ import {
   sceneName,
   sceneScript,
   shots,
-  youtubeReel,
+  youtubeTrailer,
 } from './scenes.ts';
 
 /**
@@ -43,8 +43,12 @@ import {
 const MAX_FILM_BYTES = 3_000_000;
 /** A poster is there at once, before its film: a fraction of it. */
 const MAX_POSTER_BYTES = 100_000;
-/** A video for YouTube is a plain git blob: as heavy as the others there, no more. */
-const MAX_YOUTUBE_BYTES = 12_000_000;
+/**
+ * A video for YouTube is a plain git blob: no heavier than its length needs.
+ * The trailer's 36 seconds at the bit rate of the folder's other videos
+ * (youtube-trailer.ts) come to 13.5 MB.
+ */
+const MAX_YOUTUBE_BYTES = 14_000_000;
 /** How an MP4's index names the picture and sound every browser plays: H.264 and AAC. */
 const H264 = 'avc1';
 const AAC = 'mp4a';
@@ -163,35 +167,35 @@ void describe('the films of the game', () => {
   });
 });
 
-void describe('the reel for YouTube', () => {
+void describe('the trailer for YouTube', () => {
   const videos = JSON.parse(
-    readFileSync(join(dirname(youtubeReel), 'videos.json'), 'utf8')
+    readFileSync(join(dirname(youtubeTrailer), 'videos.json'), 'utf8')
   );
 
   void it('is the film itself, as a file git can hold', () => {
     assert.equal(
-      fileKind(youtubeReel),
+      fileKind(youtubeTrailer),
       'mp4',
-      `${youtubeReel}: export it with \`npx nx run bacteria-wars-cinematic:youtube-reel\``
+      `${youtubeTrailer}: export it with \`npx nx run bacteria-wars-cinematic:youtube-trailer\``
     );
-    assert.ok(statSync(youtubeReel).size <= MAX_YOUTUBE_BYTES);
-    assertPlaysWhileLoading(youtubeReel);
+    assert.ok(statSync(youtubeTrailer).size <= MAX_YOUTUBE_BYTES);
+    assertPlaysWhileLoading(youtubeTrailer);
   });
 
   void it('is on the list of the Android deploy once, unlisted, and no Play listing shows it', () => {
     const entries = videos.filter(
-      (video) => video.file === basename(youtubeReel)
+      (video) => video.file === basename(youtubeTrailer)
     );
     assert.equal(entries.length, 1);
-    const [reel] = entries;
-    assert.equal(reel.meta.privacy, 'unlisted');
+    const [trailer] = entries;
+    assert.equal(trailer.meta.privacy, 'unlisted');
     // With a listing the deploy would put it in place of that listing's promo video.
-    assert.equal(reel.listing, undefined);
+    assert.equal(trailer.listing, undefined);
   });
 
   void it('stands beside videos that are all files themselves: the deploy uploads what it finds', () => {
     for (const { file } of videos) {
-      const video = join(dirname(youtubeReel), file);
+      const video = join(dirname(youtubeTrailer), file);
       assert.equal(fileKind(video), 'mp4', video);
     }
   });

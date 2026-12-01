@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <!-- The game's name for the trailer's end card, on a transparent page of
+         1920 x 1080; title-card.ts screenshots it and ffmpeg fades it in over
+         the title dish. It is written as the game's intro writes it over the
+         same shot (film-player.component.scss of the game lib): the face from
+         the installed Fontsource package, two lines, "Wars" in orange's
+         colour. Only the name: the trailer stays without a language. -->
+    <style>
+      @font-face {
+        font-family: "Bricolage Grotesque";
+        font-weight: 800;
+        src: url("../../../node_modules/@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff2");
+      }
+      :root {
+        /* The title dish at rest, in the frame: its glow ends here, and the
+           calm dark space the shot leaves for a title begins. */
+        --dish-ends: 44%;
+        /* With this margin at the frame's edge the title, centred between
+           the two, stands as far from the dish's ring as from the edge. */
+        --frame-margin: 3%;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      .title {
+        position: absolute;
+        top: 50%;
+        left: var(--dish-ends);
+        right: var(--frame-margin);
+        margin: 0;
+        transform: translateY(-50%);
+        font:
+          800 192px/0.9 "Bricolage Grotesque",
+          sans-serif;
+        letter-spacing: -0.035em;
+        text-align: center;
+        color: #e8eef5;
+        text-shadow: 0 0 0.4em rgb(0 0 0 / 60%);
+      }
+      .war {
+        display: block;
+        color: #ff7a2e;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="title">Bacteria <span class="war">Wars</span></p>
+    <script>
+      /** Resolves once the title is drawn in the game's face. */
+      window.titleReady = async () => {
+        const face = await document.fonts.load('800 192px "Bricolage Grotesque"');
+        if (face.length === 0) {
+          throw new Error("The game's title face did not load: npm ci?");
+        }
+      };
+    </script>
+  </body>
+</html>

@@ -1,7 +1,8 @@
 /**
  * Encodes the films of apps/bacteria-wars-cinematic, each with its sound:
  * a film from its frames, a film that exists with a soundtrack laid onto
- * it, and the reel cut from films. The picture is H.264 (CRF 18), the sound
+ * it, the reel cut from films and the trailer cut from clips of them, under
+ * the game's name. The picture is H.264 (CRF 18), the sound
  * the scene's synthesised soundtrack (sound/soundtracks.ts) as AAC,
  * loudness-normalised to -14 LUFS as the promo videos.
  *
@@ -15,7 +16,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { renameSync, statSync, writeFileSync } from 'node:fs';
 import { ffmpeg } from '../promo-video/ffmpeg';
 import { assertFileKind } from './film-files';
-import { crossfades, reelLength } from './reel-cut';
+import {
+  Clip,
+  crossfades,
+  cutFrames,
+  joinedClips,
+  reelLength,
+} from './reel-cut';
 import { Soundtrack } from './sound/soundtracks';
 
 const PICTURE_CODEC = [
@@ -240,6 +247,89 @@ export function cutReel(
     ...SOUND_CODEC,
     '-t',
     String(reelLength(lengths, fade)),
+    ...FAST_START,
+    out,
+  ]);
+}
+
+/** A picture of the films' size laid over a cut: the game's name on the trailer. */
+export interface Title {
+  /** A PNG, transparent but for the title. */
+  png: string;
+  /** The frame of the cut (0 is its first) on which it starts to fade in. */
+  fromFrame: number;
+  fadeSeconds: number;
+}
+
+/** A film cut from clips of other films. */
+export interface ClipCut {
+  /** The film each clip is taken from, clip by clip. */
+  films: string[];
+  clips: Clip[];
+  fps: number;
+  /** How many frames a clip that fades in takes to. */
+  fadeFrames: number;
+  title: Title;
+  /** How many frames the cut's end takes to fade to black. */
+  fadeOutFrames: number;
+}
+
+/**
+ * The ffmpeg filter graph of a cut of clips: the clips joined (`[cut]`),
+ * the title faded in over them and the end faded to black, as `[film]`.
+ * The title is the input after the clips' films.
+ *
+ * The title is laid on at full colour resolution and the picture brought
+ * back to the films' afterwards: laid straight onto their halved colour
+ * planes, the orange of its second line would fray at the edges. The way
+ * there and back leaves the films' own colour as it was.
+ */
+function clipCutPicture(cut: ClipCut, frames: number): string {
+  const { clips, fps, fadeFrames, title, fadeOutFrames } = cut;
+  const titleIn = `fade=in:st=${asSeconds(title.fromFrame, fps)}:d=${title.fadeSeconds}:alpha=1`;
+  const toBlack =
+    `fade=out:st=${asSeconds(frames - fadeOutFrames, fps)}` +
+    `:d=${asSeconds(fadeOutFrames, fps)}`;
+  return [
+    joinedClips(clips, fadeFrames, fps),
+    '[cut]format=yuv444p[picture]',
+    `[${clips.length}:v]format=rgba,${titleIn}[title]`,
+    `[picture][title]overlay=format=yuv444,${toBlack},format=yuv420p[film]`,
+  ].join(';');
+}
+
+/** A frame count as seconds, to the millisecond, as ffmpeg's options take them. */
+function asSeconds(frames: number, fps: number): string {
+  return (frames / fps).toFixed(3);
+}
+
+/**
+ * Cuts clips of films into one film under one soundtrack, the title over
+ * it; the films' own sound is left out.
+ */
+export function cutClips(cut: ClipCut, wav: string, out: string): void {
+  const frames = cutFrames(cut.clips, cut.fadeFrames);
+  const length = asSeconds(frames, cut.fps);
+  const sound = cut.films.length + 1;
+  // A still picture, shown at the films' rate for as long as the cut runs.
+  const still = ['-loop', '1', '-framerate', String(cut.fps), '-t', length];
+  runFfmpeg([
+    ...cut.films.flatMap((film) => ['-i', film]),
+    ...still,
+    '-i',
+    cut.title.png,
+    '-i',
+    wav,
+    '-filter_complex',
+    clipCutPicture(cut, frames),
+    '-map',
+    '[film]',
+    '-map',
+    `${sound}:a:0`,
+    ...PICTURE_CODEC,
+    ...SOUND_CODEC,
+    '-t',
+    length,
     ...FAST_START,
     out,
   ]);

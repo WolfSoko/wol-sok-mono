@@ -21,8 +21,8 @@ frame, 3840 x 2160).
 | [Title dish](renders/title-dish.mp4)     | [`title-dish.jpg`](renders/title-dish.jpg)     | `title_dish.py`   | the app icon in 3D, with room for a title: the end card |
 
 [`renders/bacteria-wars-reel.mp4`](renders/bacteria-wars-reel.mp4) is all six
-in that order (`shots.json`), each fading into the next: the intro, without
-titles.
+in that order (`reel` in `shots.json`), each fading into the next: the
+footage without any text, 27.5 seconds.
 
 **The boss reveals** carry the campaign: each shows the boss of a chapter's
 finale before the player first fights it, in the game's eclipse look (a
@@ -43,6 +43,29 @@ The game plays each before the first match on its level and lists it under
 "How to play" once the level is reached on the ladder
 (`libs/features/lazy/bacteria-game/src/lib/films/boss-film.ts`).
 
+**The trailer**, [`renders/bacteria-wars-trailer.mp4`](renders/bacteria-wars-trailer.mp4)
+(36 seconds), is a cut of its own, made from those films by a tool and
+described as data (`trailer` in `shots.json`):
+
+| From   | Is                                                                                                    | Comes in                             |
+| ------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 0:00   | the first five feature shots, as in the reel: dish duel, feeding, gate boost, phage strike, heartbeat | each fading into the next            |
+| 0:22.5 | the boss montage, two bars of the music: a snippet of each boss reveal (`bosses`, with its frames)    | cut hard, each cut on a beat         |
+| 0:27   | the end card: the title dish, held on four seconds after its last frame (`endCard`)                   | cut hard, on the bar line            |
+| 0:31.5 | the game's name over it, in the free space right of the dish, written as the game's intro writes it   | fading in, the camera standing still |
+| 0:35.5 | the end                                                                                               | half a second to black               |
+
+Each boss snippet is the most striking second or so of its film, chosen by
+looking at the frames; `shows` says what they are. A snippet starts and ends
+on one of the film's own cuts (`stage.cuts()` in its scene script) or well
+inside a take of one camera, never a frame or two beside a cut, which would
+leave a stray flash of the other camera. The hold does not freeze the
+picture: from the frame where the title dish's camera stands still
+(`stillFrom`) its last second plays back and forth, so the cells keep
+jostling under the title. The name is the trailer's only text
+(`tools/bacteria-game/cinematic/title-card.html`, drawn by a browser with the
+game's face), so it is the same film in every language.
+
 **The first cinematic**, [`renders/bacteria-fight.mp4`](renders/bacteria-fight.mp4)
 (320 frames): three rod bacteria stab a coccus with poison needles inside a
 blood vessel until it bursts. The Bacteria Wars Short
@@ -59,9 +82,16 @@ The feature shots share that music's key (A minor) and tempo (two bars per
 each plays one chord of a progression by its place in `shots.json`: Am, F, C,
 G, Em and Am again on the end card. So the reel's soundtrack is not the six
 faded into each other but one piece: every shot's sound laid where the shot
-starts. A scene script that moves an event moves its cue in
-`sound/films/<name>.ts` too; a new scene needs a soundtrack there before it
-renders.
+starts. The trailer's is such a piece too: the five shots on their chords,
+then two bars in the bosses' D minor (the fourth degree of A minor, so it
+leads from the heartbeat's Em home to Am: `sound/films/boss-montage.ts`)
+with the reveals' stinger on the first cut, a hit on the beat of each other
+one and each boss's own sound where its snippet shows it (the toxin bomb's
+whistle, patient zero's division, the cryo pulse), and on the end card the
+title dish's bells, ringing through the hold, with a low note and one more
+bell where the name appears. A scene script that moves an event moves its
+cue in `sound/films/<name>.ts` too; a new scene needs a soundtrack there
+before it renders.
 
 ## Layout
 
@@ -101,8 +131,8 @@ assets/
   microbe-kit.blend       asset library (Git LFS)
   blender_assets.cats.txt its catalogs
 renders/                  the films (.mp4) and poster stills (.jpg), Git LFS
-shots.json                the shots of the reel, in order (`reel`), and the films
-                          the game plays (`game`)
+shots.json                the shots of the reel, in order (`reel`), the films the game
+                          plays (`game`) and the trailer's cut (`trailer`)
 ```
 
 ## Making a shot
@@ -191,6 +221,7 @@ npx nx run bacteria-wars-cinematic:render -- --scene dish_duel --frames 61-120  
 npx nx run bacteria-wars-cinematic:render -- --scene dish_duel --encode  # encode again from the frames in dist
 npx nx run bacteria-wars-cinematic:render -- --scene bacteria_fight --dub   # new sound onto the film as it is
 npx nx run bacteria-wars-cinematic:reel                                  # cut the reel from the films
+npx nx run bacteria-wars-cinematic:trailer                               # cut the trailer from the films
 ```
 
 `tools/bacteria-game/cinematic/render.ts` builds the scene, writes the farm's
@@ -221,6 +252,20 @@ Two options need neither the farm, its storage nor Blender, only ffmpeg
 `reel` cuts the films of `shots.json` from `renders/` and lays the reel's own
 soundtrack under them; `-- --films <folder>` takes the films from another
 folder, `--out <file>` writes the reel elsewhere.
+
+`trailer` cuts `renders/bacteria-wars-trailer.mp4` the same way, with the
+same two options, from the clips `trailer` in `shots.json` names
+(`tools/bacteria-game/cinematic/trailer.ts`; the cut's arithmetic is
+`trailer-cut.ts` and `reel-cut.ts`, the ffmpeg work `cutClips` in `film.ts`).
+Besides ffmpeg it needs Playwright's Chromium, which draws the title. It is
+no render: nothing of it comes from Blender or the farm. **Cut it again
+whenever a film it takes from is rendered anew** (the five feature shots,
+the three boss reveals, the title dish), then export it for YouTube (below)
+and commit both files. To change the cut, change `shots.json`: look at the
+boss film frame by frame first, and keep the montage at two bars (108
+frames) with its cuts on beats (13.5 frames each), which
+`tools/bacteria-game/cinematic/cinematic.test.mjs` checks.
+
 `FLAMENCO_STORAGE` is the storage as this machine sees it (`{storage}` of the
 farm). On Windows run it from PowerShell or cmd: Git Bash rewrites `\\host\share`
 paths.
@@ -230,15 +275,21 @@ paths.
 The renders stay here. What is shown elsewhere is a lighter copy, exported
 from them and committed where it is used:
 
-| Copy                                                                            | From                                | Export                                            | Is                                                                  |
-| ------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
-| `apps/bacteria-game-remote/src/videos/<name>.mp4` and `.jpg`                    | the films of `game` in `shots.json` | `npx nx run bacteria-wars-cinematic:web-films`    | 1280 x 720 at 1.45 Mbit/s, and the film's first frame as its poster |
-| `apps/bacteria-wars-android/store/promo-video/bacteria-wars-reel-landscape.mp4` | `renders/bacteria-wars-reel.mp4`    | `npx nx run bacteria-wars-cinematic:youtube-reel` | 1920 x 1080 at 2.8 Mbit/s                                           |
+| Copy                                                                               | From                                | Export                                               | Is                                                                  |
+| ---------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------- |
+| `apps/bacteria-game-remote/src/videos/<name>.mp4` and `.jpg`                       | the films of `game` in `shots.json` | `npx nx run bacteria-wars-cinematic:web-films`       | 1280 x 720 at 1.45 Mbit/s, and the film's first frame as its poster |
+| `apps/bacteria-wars-android/store/promo-video/bacteria-wars-trailer-landscape.mp4` | `renders/bacteria-wars-trailer.mp4` | `npx nx run bacteria-wars-cinematic:youtube-trailer` | 1920 x 1080 at 2.8 Mbit/s                                           |
 
 Both need only ffmpeg (`FFMPEG`, or `ffmpeg` on the PATH) and the renders:
 run the export again and commit its files whenever a film it copies is
 rendered or cut anew. A render that is missing, or is the pointer a checkout
 without LFS has in its place, is refused.
+
+The trailer has a master in `renders/` like every other film (CRF 18, Git
+LFS), and its copy is exported from that, not cut straight into the store's
+folder: the copy is then made by the one export every copy goes through
+(`copyFilm`), the master is there to upload by hand or to export at another
+size without cutting again, and the export needs no browser.
 
 **The game** plays the title dish, the feeding shot, the first cinematic and the boss reveals
 (`game` in `shots.json`; a film added there needs a place in the game too,
@@ -247,11 +298,14 @@ folder as `/videos/`: `/videos/title-dish.mp4` and, beside it, the poster a
 player shows until the film starts, `/videos/title-dish.jpg`. A 5 second
 film is about 1 MB, the first cinematic 2.8 MB, a poster about 60 kB.
 
-**YouTube** gets the reel alone, as one video: it has no text, so the same
-file serves every language, and its name carries none. It is in
-`videos.json` of the Android app's `store/promo-video/` as an unlisted video
-that belongs to no Play listing; the Android deploy uploads it with the
-promo videos (`apps/bacteria-wars-android/README.md`).
+**YouTube** gets the trailer alone, as one video: its only text is the
+game's name, so the same file serves every language, and its name carries
+none. It is in `videos.json` of the Android app's `store/promo-video/` as an
+unlisted video that belongs to no Play listing; the Android deploy uploads
+it with the promo videos (`apps/bacteria-wars-android/README.md`). The
+deploy knows a video by its file's hash: a trailer cut anew is uploaded as a
+new video, and the one before it stays on the channel until its owner
+deletes it there. The trailer's 36 seconds weigh 13.3 MB.
 
 What a copy keeps and what it changes (`copyFilm` in
 `tools/bacteria-game/cinematic/film.ts`):
@@ -279,8 +333,9 @@ git can hold, under paths `.gitattributes` gives no LFS filter.
 `tools/bacteria-game/cinematic/web-films.test.mjs` (`npx nx test tools`)
 fails when a film of `game` or its poster is missing, is a pointer, is no
 H.264 film with its index first or weighs more than 3 MB (a poster: 100 kB),
-when the folder holds a film `game` no longer lists, and when a video of
-`videos.json` is not the file itself.
+when the folder holds a film `game` no longer lists, when the trailer for
+YouTube is missing, weighs more than 14 MB, has a Play listing or is not
+unlisted, and when a video of `videos.json` is not the file itself.
 
 **Online only.** The game is a PWA and plays offline, the films do not: its
 service worker caches none of them (`apps/bacteria-game-remote/ngsw-config.json`
