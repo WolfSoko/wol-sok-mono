@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.203.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.202.0...v74.203.0) (2026-12-01)
+
+### Features
+
+* **angular-examples:** pick and cycle loading wave variants at the top of the playground ([#3334](https://github.com/WolfSoko/wol-sok-mono/issues/3334)) ([8cc4a9c](https://github.com/WolfSoko/wol-sok-mono/commit/8cc4a9ccc56cdead3e686ab78c7872205b294841)), closes [#3333](https://github.com/WolfSoko/wol-sok-mono/issues/3333), references [#3333](https://github.com/WolfSoko/wol-sok-mono/issues/3333)
+
 ## [74.202.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.201.0...v74.202.0) (2026-11-30)
 
 ### Features
