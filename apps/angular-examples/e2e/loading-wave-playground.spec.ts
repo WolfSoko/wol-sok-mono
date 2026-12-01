@@ -52,13 +52,13 @@ test.describe('loading wave playground', () => {
     await playground.open();
 
     for (const label of [...BUILT_IN_SHADERS, 'Custom']) {
-      await expect(playground.variant(label)).toBeInViewport();
+      await expect(playground.variant(label)).toBeInViewport({ ratio: 1 });
     }
     await expect(playground.variant('Ripple')).toHaveAttribute(
       'aria-selected',
       'true'
     );
-    await expect(playground.cycleToggle).toBeInViewport();
+    await expect(playground.cycleToggle).toBeInViewport({ ratio: 1 });
 
     const small = await playground.smallElements.boundingBox();
     const stage = await playground.gpuStage.boundingBox();

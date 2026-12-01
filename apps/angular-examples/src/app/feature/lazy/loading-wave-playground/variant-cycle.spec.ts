@@ -1,4 +1,5 @@
-import { CUSTOM_PICK, SHADER_CHOICES, nextVariant } from './variant-cycle';
+import { CUSTOM_PICK, SHADER_CHOICES } from './shader-choices';
+import { nextVariant } from './variant-cycle';
 
 describe('nextVariant', () => {
   const names = SHADER_CHOICES.map((choice) => choice.name);

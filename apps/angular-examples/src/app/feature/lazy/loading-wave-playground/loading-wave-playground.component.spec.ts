@@ -23,7 +23,8 @@ import {
 } from '@wolsok/loading-wave/shaders';
 import { CUSTOM_SHADER_EXAMPLE } from './custom-shader-example';
 import { LoadingWavePlaygroundComponent } from './loading-wave-playground.component';
-import { SHADER_CHOICES, VARIANT_CYCLE_MS } from './variant-cycle';
+import { CUSTOM_PICK, SHADER_CHOICES } from './shader-choices';
+import { VARIANT_CYCLE_MS } from './variant-cycle';
 
 describe('LoadingWavePlaygroundComponent', () => {
   // jsdom draws nothing; without the stub it logs "not implemented" each time
@@ -50,56 +51,39 @@ describe('LoadingWavePlaygroundComponent', () => {
     return { fixture, waves, smallWaves };
   }
 
+  type Fixture = Awaited<ReturnType<typeof render>>['fixture'];
+
   /** the options each stage gets: the shader stage's first */
   const stageOptions = (waves: LoadingWaveDirective[]) =>
     waves.map((wave) => wave.wsLoadingWaveOptions());
 
-  function pickToggle(
-    fixture: Awaited<ReturnType<typeof render>>['fixture'],
-    testId: string,
-    value: unknown
-  ) {
-    fixture.debugElement
-      .query(By.css(`[data-testid="${testId}"]`))
+  function pickToggle(fixture: Fixture, testId: string, value: unknown) {
+    byTestId(fixture, testId)
       .injector.get(MatButtonToggleGroup)
       .change.emit({ value, source: null as never });
   }
 
-  function pickShader(
-    fixture: Awaited<ReturnType<typeof render>>['fixture'],
-    value: string
-  ) {
-    const listbox = fixture.debugElement
-      .query(By.css('[data-testid="variant"]'))
-      .injector.get(MatChipListbox);
+  /** an element of the page by its `data-testid` */
+  const byTestId = (fixture: Fixture, testId: string): DebugElement =>
+    fixture.debugElement.query(By.css(`[data-testid="${testId}"]`));
+
+  function pickShader(fixture: Fixture, value: string) {
+    const listbox = byTestId(fixture, 'variant').injector.get(MatChipListbox);
     listbox.change.emit(new MatChipListboxChange(listbox, value));
   }
 
-  function variantChips(
-    fixture: Awaited<ReturnType<typeof render>>['fixture']
-  ): MatChipOption[] {
-    return fixture.debugElement
-      .query(By.css('[data-testid="variant"]'))
+  function variantChips(fixture: Fixture): MatChipOption[] {
+    return byTestId(fixture, 'variant')
       .queryAll(By.directive(MatChipOption))
       .map((chip) => chip.injector.get(MatChipOption));
   }
 
-  function setCycle(
-    fixture: Awaited<ReturnType<typeof render>>['fixture'],
-    checked: boolean
-  ) {
-    fixture.debugElement
-      .query(By.css('[data-testid="cycle"]'))
-      .triggerEventHandler('change', { checked });
+  function setCycle(fixture: Fixture, checked: boolean) {
+    byTestId(fixture, 'cycle').triggerEventHandler('change', { checked });
   }
 
-  function cycleToggle(
-    fixture: Awaited<ReturnType<typeof render>>['fixture']
-  ): MatSlideToggle {
-    return fixture.debugElement
-      .query(By.css('[data-testid="cycle"]'))
-      .injector.get(MatSlideToggle);
-  }
+  const cycleToggle = (fixture: Fixture): MatSlideToggle =>
+    byTestId(fixture, 'cycle').injector.get(MatSlideToggle);
 
   it('offers every variant at the top of the page, Ripple picked', async () => {
     const { fixture } = await render();
@@ -113,7 +97,7 @@ describe('LoadingWavePlaygroundComponent', () => {
     const chips = variantChips(fixture);
     expect(chips.map((chip) => chip.value)).toEqual([
       ...SHADER_CHOICES.map((choice) => choice.name),
-      'custom',
+      CUSTOM_PICK,
     ]);
     expect(
       chips.filter((chip) => chip.selected).map((chip) => chip.value)
@@ -233,7 +217,7 @@ describe('LoadingWavePlaygroundComponent', () => {
       setCycle(fixture, true);
       settle();
 
-      pickShader(fixture, 'custom');
+      pickShader(fixture, CUSTOM_PICK);
       await wait(VARIANT_CYCLE_MS * 2);
 
       expect(cycleToggle(fixture).checked).toBe(false);
@@ -245,7 +229,7 @@ describe('LoadingWavePlaygroundComponent', () => {
 
     it('moves from Custom to the first shader when switched on there', async () => {
       const { fixture, waves } = await renderWithFakeTimers();
-      pickShader(fixture, 'custom');
+      pickShader(fixture, CUSTOM_PICK);
       settle();
 
       setCycle(fixture, true);

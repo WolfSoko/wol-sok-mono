@@ -10,8 +10,9 @@ unless they start with `apps/` or `docs/`.
 - `variant-cycle.spec.ts`: `nextVariant` goes through the built-in shaders in
   order, wraps after the last, and moves from Custom (or an unknown name) to
   the first.
-- `variant-cycle.ts`: `SHADER_CHOICES`, `CUSTOM_PICK`, `ShaderChoice` and the
-  entry-point constants move here from the component, beside
+- `shader-choices.ts`: `SHADER_CHOICES`, `CUSTOM_PICK`, `ShaderChoice` and the
+  entry-point constants move here from the component (review: the catalogue
+  gets a file named after it); `variant-cycle.ts` holds
   `VARIANT_CYCLE_MS = 4000` and `nextVariant(current: string): string`.
 - `npx nx test angular-examples --testPathPattern=loading-wave-playground`.
 

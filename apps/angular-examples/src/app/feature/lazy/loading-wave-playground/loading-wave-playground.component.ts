@@ -23,12 +23,8 @@ import {
 } from '@wolsok/loading-wave';
 import { CodeEditorComponent } from '@wolsok/ui-kit/code-editor';
 import { CUSTOM_SHADER_EXAMPLE } from './custom-shader-example';
-import {
-  CUSTOM_PICK,
-  SHADER_CHOICES,
-  VARIANT_CYCLE_MS,
-  nextVariant,
-} from './variant-cycle';
+import { CUSTOM_PICK, SHADER_CHOICES } from './shader-choices';
+import { VARIANT_CYCLE_MS, nextVariant } from './variant-cycle';
 
 /** the options the playground offers; renderer and shader are each stage's own */
 export type PlaygroundOptions = Omit<LoadingWaveOptions, 'renderer' | 'shader'>;
