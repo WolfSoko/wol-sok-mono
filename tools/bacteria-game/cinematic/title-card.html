@@ -56,7 +56,9 @@
     <script>
       /** Resolves once the title is drawn in the game's face. */
       window.titleReady = async () => {
-        const face = await document.fonts.load('800 192px "Bricolage Grotesque"');
+        const face = await document.fonts.load(
+          '800 192px "Bricolage Grotesque"'
+        );
         if (face.length === 0) {
           throw new Error("The game's title face did not load: npm ci?");
         }
