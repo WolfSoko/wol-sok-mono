@@ -10,8 +10,14 @@ export class LoadingWavePlaygroundPage {
   public readonly gpuStage: Locator;
   /** the chips of the variants at the top of the page */
   public readonly variantPicker: Locator;
-  /** "Cycle variants", which lets the built-in shaders take turns */
+  /** "Cycle variants", which lets the variants take turns */
   public readonly cycleToggle: Locator;
+  /** "Edit in Custom", shown while an example shader is picked */
+  public readonly editExample: Locator;
+  /** the options as JSON, to copy */
+  public readonly options: Locator;
+  /** the text of the custom shader's editor */
+  public readonly customFragmentText: Locator;
   private readonly customFragment: Locator;
   private readonly applyFragment: Locator;
 
@@ -26,6 +32,9 @@ export class LoadingWavePlaygroundPage {
       .getByTestId('custom-fragment')
       .locator('.ace_editor');
     this.applyFragment = page.getByTestId('apply-fragment');
+    this.editExample = page.getByTestId('edit-example');
+    this.options = page.getByTestId('options');
+    this.customFragmentText = this.customFragment.locator('.ace_content');
   }
 
   public async open(): Promise<void> {
@@ -35,6 +44,13 @@ export class LoadingWavePlaygroundPage {
   /** the chip of a variant, by its label */
   public variant(label: string): Locator {
     return this.variantPicker.getByRole('option', { name: label, exact: true });
+  }
+
+  /** the chip of a dot colour, by its label */
+  public color(label: string): Locator {
+    return this.page
+      .getByTestId('color')
+      .getByRole('option', { name: label, exact: true });
   }
 
   /** picks a shader for the WebGL stage by its label in the picker */

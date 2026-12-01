@@ -14,6 +14,12 @@ const BUILT_IN_SHADERS = [
   'Spark front',
 ];
 
+/** the playground's own example shaders, after the built-in ones */
+const EXAMPLE_SHADERS = ['Aurora', 'Rainfall', 'Fireflies', 'Ink bloom'];
+
+/** every variant but Custom, in the picker's order */
+const VARIANTS = [...BUILT_IN_SHADERS, ...EXAMPLE_SHADERS];
+
 /** the waves of the small elements card: three buttons, a chip, three spinners */
 const SMALL_WAVES = 7;
 
@@ -30,7 +36,7 @@ test.describe('loading wave playground', () => {
     'the shaders are checked on SwiftShader, which only Chromium brings'
   );
 
-  for (const label of BUILT_IN_SHADERS) {
+  for (const label of VARIANTS) {
     test(`draws the ${label} shader with WebGL`, async ({ page }) => {
       const playground = new LoadingWavePlaygroundPage(page);
       await playground.open();
@@ -51,7 +57,7 @@ test.describe('loading wave playground', () => {
     const playground = new LoadingWavePlaygroundPage(page);
     await playground.open();
 
-    for (const label of [...BUILT_IN_SHADERS, 'Custom']) {
+    for (const label of [...VARIANTS, 'Custom']) {
       await expect(playground.variant(label)).toBeInViewport({ ratio: 1 });
     }
     await expect(playground.variant('Ripple')).toHaveAttribute(
@@ -101,5 +107,39 @@ test.describe('loading wave playground', () => {
     await playground.applyCustomFragment(BROKEN_FRAGMENT);
 
     await expect(playground.gpuRenderer).toHaveText('drawn by: canvas');
+  });
+
+  test('opens an example in the custom editor and draws it there', async ({
+    page,
+  }) => {
+    const playground = new LoadingWavePlaygroundPage(page);
+    await playground.open();
+    await playground.pickShader('Fireflies');
+
+    await playground.editExample.click();
+
+    await expect(playground.variant('Custom')).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(playground.customFragmentText).toContainText('fireflies move');
+    await expect(playground.gpuRenderer).toHaveText('drawn by: webgl');
+  });
+
+  test('colours the wave with a picked hue and shows it in the options', async ({
+    page,
+  }) => {
+    const playground = new LoadingWavePlaygroundPage(page);
+    await playground.open();
+
+    await playground.color('Teal').click();
+
+    await expect(playground.color('Teal')).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(playground.options).toContainText(
+      '"color": "light-dark(#00796b, #4db6ac)"'
+    );
   });
 });

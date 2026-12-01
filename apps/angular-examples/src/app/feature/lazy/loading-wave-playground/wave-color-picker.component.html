@@ -1,0 +1,27 @@
+<!-- no check mark: it would take the swatch's place on the picked chip -->
+<mat-chip-listbox
+  hideSingleSelectionIndicator
+  [attr.aria-label]="label()"
+  [value]="picked()"
+  (change)="onPick($event)"
+>
+  @for (choice of choices(); track choice.id) {
+    <mat-chip-option [value]="choice.id">
+      <span
+        matChipAvatar
+        class="swatch"
+        aria-hidden="true"
+        [style.background]="swatch(choice)"
+      ></span>
+      {{ choice.label }}
+    </mat-chip-option>
+  }
+</mat-chip-listbox>
+<input
+  #customInput
+  type="color"
+  data-testid="custom-input"
+  [attr.aria-label]="'custom ' + label()"
+  [value]="custom()"
+  (input)="onCustomInput(customInput.value)"
+/>
