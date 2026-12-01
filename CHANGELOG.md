@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.206.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.205.1...v74.206.0) (2026-12-01)
+
+### Features
+
+* **feat-lazy-bacteria-game:** boss reveal films for meltdown, patient zero and leviathan ([#3344](https://github.com/WolfSoko/wol-sok-mono/issues/3344)) ([976b49e](https://github.com/WolfSoko/wol-sok-mono/commit/976b49e72f622b29ddcb11b73af9e6e5c12944cb))
+
 ## [74.205.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.205.0...v74.205.1) (2026-12-01)
 
 ### Bug Fixes
