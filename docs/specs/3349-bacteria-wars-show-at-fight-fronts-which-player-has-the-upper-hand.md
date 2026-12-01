@@ -50,10 +50,10 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    other display settings), default `surge`:
    - `surge` (D, "Surging fight", "Wogender Kampf", the user's message 366: a shader animation that looks like
      fighting and winning): the glow, and on each spaced front the winner surging forward, a new mark kind `surge`.
-     In the WebGL shape shader it is flowing tongues of the winner's colour (two nested `fbm` noises), crests bowed
+     In the WebGL shape shader it is flowing tongues of the winner's colour (one `fbm` noise), crests bowed
      like a bow wave rolling forward into the loser and whitening and breaking into sparks at their edge, brightest
      ahead where it bites. On Canvas 2D it is three bowed crests rolling forward. Its size grows with the strength
-     (0.9 to 2.1 blocks round, the user's wish on request 2204), and so does its opacity. Each surge rolls on its own
+     (a radius of 0.9 to 2.1 blocks, the user's wish on request 2204), and so does its opacity. Each surge rolls on its own
      clock, so the crests along a front do not move in step. With reduced motion the clock stands still: the crests
      keep their forward bulge, which still shows the way without colour;
    - `glow` (A, "Glow and chevrons"): the glow and the chevrons above, each arm an ellipse;

@@ -499,7 +499,9 @@ function drawSurge(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
   cx.lineCap = 'round';
   cx.lineWidth = radius * 0.14;
   for (let crest = 0; crest < SURGE_CRESTS; crest++) {
-    const phase = (timeSec * SURGE_ROLL_PER_SEC + crest / SURGE_CRESTS) % 1;
+    // Half a step in, so all three show where the clock stands still.
+    const phase =
+      (timeSec * SURGE_ROLL_PER_SEC + (crest + 0.5) / SURGE_CRESTS) % 1;
     // From behind the centre to ahead of it, the arc's middle leading.
     const along = (phase * 2 - 1) * radius * 0.6;
     const fade = Math.sin(phase * Math.PI);

@@ -1289,16 +1289,24 @@ void main() {
       discard;
     }
     float t = vExtra.z;
-    vec2 flow = q * 2.4 - vec2(t * 1.6, 0.0);
-    float n = fbm(flow + vec2(0.0, fbm(flow * 0.7 + 3.1) * 1.2));
-    float crest = fract(q.x * 1.6 - q.y * q.y * 0.9 - t * 1.4 + n * 0.35);
-    float wave = smoothstep(0.0, 0.1, crest) * (1.0 - smoothstep(0.1, 0.45, crest));
+    // One noise for the tongues, its flow carried forward with the crests.
+    float n = fbm(q * 2.4 - vec2(t * 1.6, 0.0));
+    // The crests' middle leads and their flanks trail, as a bow wave's do;
+    // they roll forward with t.
+    float crest = fract(q.x * 1.6 + q.y * q.y * 0.9 - t * 1.4 + n * 0.35);
+    // A steep face ahead, a long tail behind it.
+    float front = 1.0 - crest;
+    float wave = smoothstep(0.0, 0.1, front) * (1.0 - smoothstep(0.1, 0.45, front));
     float ahead = smoothstep(-0.8, 0.7, q.x);
     float spark = step(0.965, hash21(vWorld * 1.5 + floor(t * 18.0) * 17.0))
       * wave * ahead;
     float body = 1.0 - smoothstep(0.45, 1.0, r);
     color.rgb = mix(vColor.rgb, vColor2.rgb, clamp(wave * 0.75 + spark, 0.0, 1.0));
-    color.a *= body * (0.15 + 0.85 * wave * ahead + 0.25 * n * ahead) + spark * body;
+    color.a *= clamp(
+      body * (0.15 + 0.7 * wave * ahead + 0.15 * n * ahead + spark),
+      0.0,
+      1.0
+    );
   } else if (kind == 10) {
     // A chevron, its tip at the centre, turned by p0, arms p1 long and p2
     // wide on each side - from the first colour at their ends to the

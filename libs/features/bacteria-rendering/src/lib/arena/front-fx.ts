@@ -100,9 +100,9 @@ const SWAY_SALT = 11;
 const GLOW_RADIUS = 1.1;
 const GLOW_ALPHA = 0.55;
 /**
- * A surge's radius at the faintest and the clearest front - the clearer
- * the colony wins, the bigger its surge - and how far ahead of its block
- * it sits, in blocks.
+ * A surge's radius, in blocks, at the faintest and the clearest front -
+ * the clearer the colony wins, the bigger its surge - and how far ahead of
+ * its block it sits.
  */
 const SURGE_RADIUS = { faint: 0.9, clear: 2.1 };
 const SURGE_AHEAD = 0.3;
