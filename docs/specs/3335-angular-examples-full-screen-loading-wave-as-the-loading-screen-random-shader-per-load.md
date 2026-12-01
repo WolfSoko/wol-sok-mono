@@ -20,9 +20,10 @@ renders, which cuts the spinner off without any transition.
 
 ## Non-goals
 
-- No change to `@wolsok/loading-wave` itself. The completion signal for the
-  fade-out is [#3316](https://github.com/WolfSoko/wol-sok-mono/issues/3316);
-  this hand-off does not depend on it (see decision 4).
+- No change to `@wolsok/loading-wave` in this PR beyond step 1 (decision
+  7). The completion signal for the fade-out is
+  [#3316](https://github.com/WolfSoko/wol-sok-mono/issues/3316); this
+  hand-off does not depend on it (see decision 4).
 - No change to the wave behind the content while a lazy page loads
   (`navigationLoading`, `app.component.html`).
 - No splash in the remotes on their own ports.
@@ -89,6 +90,16 @@ renders, which cuts the spinner off without any transition.
    `startSplash(element, deps)` that starts the wave and returns
    `end(): Promise<void>`; both are covered by Jest specs with the wave
    starter, storage and shader loader injected.
+
+7. **The lib's `'auto'` must leave CPU renderers to the 2D canvas
+   (step 1, PR [#3336](https://github.com/WolfSoko/wol-sok-mono/pull/3336)).**
+   Measured in headless Chromium, WebGL there runs on SwiftShader without
+   `failIfMajorPerformanceCaveat`, so the full-screen shader drew on the
+   CPU and delayed the app's first render from about 0.45 s to 1–7 s. The
+   core now also refuses a software renderer by its name (the manager's
+   decision: fix the lib first, then this splash). On a real GPU every
+   variant shows; without one the splash draws the dot wave on the 2D
+   canvas, at no measurable cost to the start.
 
 ## Acceptance
 
