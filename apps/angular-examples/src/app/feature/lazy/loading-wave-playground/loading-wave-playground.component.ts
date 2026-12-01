@@ -2,15 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
+import { MatChipListboxChange, MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
 import {
@@ -21,15 +21,10 @@ import {
   LoadingWaveSpinnerComponent,
   rippleShader,
 } from '@wolsok/loading-wave';
-import {
-  circuitTracesShader,
-  dataBusShader,
-  dieScanShader,
-  signalTraceShader,
-  sparkFrontShader,
-} from '@wolsok/loading-wave/shaders';
 import { CodeEditorComponent } from '@wolsok/ui-kit/code-editor';
 import { CUSTOM_SHADER_EXAMPLE } from './custom-shader-example';
+import { CUSTOM_PICK, SHADER_CHOICES } from './shader-choices';
+import { VARIANT_CYCLE_MS, nextVariant } from './variant-cycle';
 
 /** the options the playground offers; renderer and shader are each stage's own */
 export type PlaygroundOptions = Omit<LoadingWaveOptions, 'renderer' | 'shader'>;
@@ -79,59 +74,6 @@ const SPINNER_DIAMETERS = [24, 40, 64] as const;
 /** how tall the custom shader's editor opens, in lines */
 const EDITOR_LINES = 30;
 
-/** a built-in shader, by the name and entry point it is exported from */
-interface ShaderChoice {
-  readonly name: string;
-  readonly label: string;
-  readonly shader: LoadingWaveShader;
-  readonly entryPoint: string;
-}
-
-const MAIN_ENTRY = '@wolsok/loading-wave';
-const SHADERS_ENTRY = '@wolsok/loading-wave/shaders';
-
-const SHADER_CHOICES: readonly ShaderChoice[] = [
-  {
-    name: 'rippleShader',
-    label: 'Ripple',
-    shader: rippleShader,
-    entryPoint: MAIN_ENTRY,
-  },
-  {
-    name: 'circuitTracesShader',
-    label: 'Circuit traces',
-    shader: circuitTracesShader,
-    entryPoint: SHADERS_ENTRY,
-  },
-  {
-    name: 'dataBusShader',
-    label: 'Data bus',
-    shader: dataBusShader,
-    entryPoint: SHADERS_ENTRY,
-  },
-  {
-    name: 'dieScanShader',
-    label: 'Die scan',
-    shader: dieScanShader,
-    entryPoint: SHADERS_ENTRY,
-  },
-  {
-    name: 'signalTraceShader',
-    label: 'Signal trace',
-    shader: signalTraceShader,
-    entryPoint: SHADERS_ENTRY,
-  },
-  {
-    name: 'sparkFrontShader',
-    label: 'Spark front',
-    shader: sparkFrontShader,
-    entryPoint: SHADERS_ENTRY,
-  },
-];
-
-/** the pick of one's own fragment; every other pick names a built-in shader */
-const CUSTOM_PICK = 'custom';
-
 /** try every option of @wolsok/loading-wave on the GPU and on a 2D canvas side by side */
 @Component({
   selector: 'app-loading-wave-playground',
@@ -148,7 +90,6 @@ const CUSTOM_PICK = 'custom';
     MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
-    MatSelectModule,
     MatSlideToggleModule,
     MatSliderModule,
   ],
@@ -175,6 +116,8 @@ export class LoadingWavePlaygroundComponent {
   });
   /** what the shader stage draws with: a built-in shader's name or `CUSTOM_PICK` */
   public readonly shaderPick = signal<string>(SHADER_CHOICES[0].name);
+  /** whether the built-in shaders take turns by themselves */
+  public readonly autoCycle = signal(false);
   /** the custom fragment as typed */
   protected readonly customDraft = signal(CUSTOM_SHADER_EXAMPLE);
   /** the custom fragment the stage draws, set by "Apply" */
@@ -225,6 +168,43 @@ export class LoadingWavePlaygroundComponent {
         `shader: { fragment: ${JSON.stringify(this.customFragment())} }`
       : `shader: ${builtIn.name} (import { ${builtIn.name} } from '${builtIn.entryPoint}')`;
   });
+
+  public constructor() {
+    // every pick, by hand or by the cycle, shows for a full interval
+    effect((onCleanup) => {
+      if (!this.autoCycle()) {
+        return;
+      }
+      const current = this.shaderPick();
+      const timer = setTimeout(
+        () => this.shaderPick.set(nextVariant(current)),
+        VARIANT_CYCLE_MS
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  /**
+   * a pick by hand; clicking the picked chip again unselects it in the
+   * listbox, which then names no variant: one stays picked, so it is selected
+   * again
+   */
+  protected onVariantChange(change: MatChipListboxChange): void {
+    const name: string | undefined = change.value;
+    if (name == null) {
+      change.source.value = this.shaderPick();
+      return;
+    }
+    this.pickVariant(name);
+  }
+
+  /** the custom fragment stops the cycle, so its editor stays */
+  private pickVariant(name: string): void {
+    this.shaderPick.set(name);
+    if (name === CUSTOM_PICK) {
+      this.autoCycle.set(false);
+    }
+  }
 
   protected setOption<K extends keyof PlaygroundOptions>(
     key: K,

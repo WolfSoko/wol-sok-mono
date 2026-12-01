@@ -13,13 +13,21 @@ section {
   margin-bottom: 0.75rem;
 }
 
-mat-slider,
-.shader-picker {
+mat-slider {
   width: 100%;
 }
 
+.variants,
 .shader-editor {
   grid-column: 1 / -1;
+}
+
+/* the chips wrap on a narrow screen; the toggle follows them */
+.variant-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
 }
 
 .small-elements {
