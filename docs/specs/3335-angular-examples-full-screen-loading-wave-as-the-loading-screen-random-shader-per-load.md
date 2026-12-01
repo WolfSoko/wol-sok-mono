@@ -1,0 +1,102 @@
+# Spec: angular-examples full-screen loading wave as the loading screen, random shader per load
+
+Issue: [#3335](https://github.com/WolfSoko/wol-sok-mono/issues/3335)
+
+## Goal
+
+While angular-examples starts, the whole screen shows the
+`@wolsok/loading-wave` animation instead of the small CSS spinner that today
+sits at the top edge. Each load picks one of the built-in shaders at random,
+so over several loads every variant shows. Once the app has rendered, the
+loading screen fades out and leaves nothing behind.
+
+## Today
+
+`index.html` puts `.app-loading` (an SVG spinner) inside `<app-root>`.
+`.app-loading` takes `height: 100%` of an `<app-root>` without a height, so
+the spinner's `margin: auto` centres it in a box of zero height: it sticks
+to the top edge. Angular replaces the content of `<app-root>` when it
+renders, which cuts the spinner off without any transition.
+
+## Non-goals
+
+- No change to `@wolsok/loading-wave` itself. The completion signal for the
+  fade-out is [#3316](https://github.com/WolfSoko/wol-sok-mono/issues/3316);
+  this hand-off does not depend on it (see decision 4).
+- No change to the wave behind the content while a lazy page loads
+  (`navigationLoading`, `app.component.html`).
+- No splash in the remotes on their own ports.
+- The light theme (`body.theme-alternate`, set by Angular after start) is
+  not known before Angular: the loading screen uses the default dark theme.
+
+## Decisions
+
+1. **A splash beside `<app-root>`, not inside it.** `index.html` gets
+   `<div id="app-splash" role="progressbar" aria-label="Loading Angular
+   Examples">` before `<app-root>`, `position: fixed; inset: 0`, above the
+   app, on the theme's surface colour (`--mat-sys-surface`, dots in
+   `--mat-sys-primary`, accent `--mat-sys-tertiary`). Its CSS comes with
+   the global stylesheet, so the full-screen background is there from the
+   first paint, before any script. Angular renders below it, so the
+   splash can fade out over the rendered app instead of being cut off.
+   The old spinner markup and `_app-loading-style.scss` go.
+2. **The wave starts after `initFederation`.** `@wolsok/loading-wave/core`
+   is a shared bundle reached through the import map, which exists only
+   once `initFederation` has run. Bundling a copy of the core into
+   `main.ts` would load it twice (the directive in `app.component` takes
+   the shared one). So `main.ts` loads a new relative module `./splash`
+   with `import()` once federation is set up, beside `./bootstrap`, and
+   the splash shows its plain background until then.
+3. **Random shader, lazily loaded, never the same twice in a row.** The
+   choice is `rippleShader` (in the core, already loaded) or one of the
+   five exports of `@wolsok/loading-wave/shaders`, uniformly among the
+   variants other than the one shown on the last load (kept in
+   `localStorage` through `@wolsok/utils-browser-storage`, key
+   `angular-examples.splash-shader`). For a variant of the shaders entry
+   the splash loads that entry with a dynamic `import()` of its bare name,
+   and starts the wave once the shader is there; a failed import starts
+   the wave with `rippleShader`. The splash module never imports the
+   shaders entry statically, so the shaders stay out of the scripts loaded
+   at start and `check-lazy-shaders.mjs` (#3278) passes unchanged: it
+   follows the static imports and `main`'s relative `import()`s, and the
+   shaders bundle is fetched only on the loads that picked one of them, in
+   parallel with the app's bundles. A spec checks that the list of
+   variants names every export of the shaders entry, so a new built-in
+   shader joins the rotation or the spec fails.
+4. **The hand-off fades the splash element, not the wave.** `bootstrap.ts`
+   exports `appReady`, the promise of `bootstrapApplication`. Once it
+   resolves, the splash gets a class that fades its opacity to 0 in
+   400 ms and stops taking pointer events; on `transitionend` (or after
+   a timeout a little longer than the transition, in case no transition
+   runs) the wave is disposed and the element removed. This never waits
+   for `onRendererChange(null)`, the trap #3316 describes. Under
+   `prefers-reduced-motion: reduce` there is no transition and the splash
+   goes at once. If the bootstrap fails, the splash stays, as the spinner
+   did; the failure is reported as before.
+5. **Reduced motion.** The core already shows no wave under
+   `prefers-reduced-motion` (the resting dots only); the fade-out is
+   skipped as said above.
+6. **The logic is a small testable module.** `apps/angular-examples/src/splash/`
+   holds a pure `pickSplashShader(random, last)` with the variant list and
+   `startSplash(element, deps)` that starts the wave and returns
+   `end(): Promise<void>`; both are covered by Jest specs with the wave
+   starter, storage and shader loader injected.
+
+## Acceptance
+
+1. At start the animation covers the whole viewport (the splash element's
+   box equals the viewport); no spinner sits at the top edge.
+2. Several loads show different shaders: the pick never repeats the
+   previous load's variant, and over the loads every one of the six
+   variants can be chosen.
+3. After the app has rendered, the splash is removed from the DOM and the
+   app takes clicks; no canvas of the splash remains.
+4. With `prefers-reduced-motion: reduce` the splash shows no moving wave and
+   goes without a fade.
+5. The shell's production build passes `check-lazy-shaders.mjs`: no shader
+   source reaches a script loaded at start.
+6. Lint, tests and the angular-examples e2e pass.
+
+## Open questions
+
+None.
