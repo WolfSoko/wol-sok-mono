@@ -27,9 +27,11 @@ titles.
 **The boss reveals** carry the campaign: each shows the boss of a chapter's
 finale before the player first fights it, in the game's eclipse look (a
 glossy black body, veins pulsing in the boss's color, a corona along its rim:
-`materials.boss_cell()`), and how its weapon strikes. Each is 6 seconds (144
-frames), a film of its own length and music (D minor, under the boss's
-heart; `sound/films/boss.ts`), with a poster still.
+`materials.boss_cell()`), and how its weapon strikes. Each is 8.5 seconds
+(204 frames): 6 of action (`ACTION = 144`), cut with close-ups of what
+matters (`environment.close_up()`, switched by `stage.cuts()`), then a hold
+of 2.5 to take it in. Each has its own music (D minor, under the boss's
+heart, dying away in the hold; `sound/films/boss.ts`) and a poster still.
 
 | Film                                     | Still                                          | Scene script      | Level             | Shows                                                                                       |
 | ---------------------------------------- | ---------------------------------------------- | ----------------- | ----------------- | ------------------------------------------------------------------------------------------- |

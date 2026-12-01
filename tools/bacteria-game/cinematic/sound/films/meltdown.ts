@@ -10,6 +10,8 @@ import { boost, hit, noiseFrom, scatter } from '../effects';
 import { frameSeconds } from '../take';
 import { decay, hiss, oscillator, shaped, slide, swell } from '../voices';
 import {
+  afterword,
+  BOSS_ACTION_FRAMES,
   BOSS_FILM_FRAMES,
   bossHeart,
   D_MINOR,
@@ -39,22 +41,27 @@ export function meltdown(mix: Mix): void {
   const rnd = seededRandom(SEED);
   const noise = noiseFrom(rnd);
   const end = frameSeconds(MELTDOWN_FRAMES);
+  const action = frameSeconds(BOSS_ACTION_FRAMES);
 
-  theme(mix, 0, end, (share) =>
+  theme(mix, 0, action + 1, (share) =>
     Math.min(
       1,
-      Math.max(0, (share * MELTDOWN_FRAMES - FEED.from) / (FEED.to - FEED.from))
+      Math.max(
+        0,
+        (share * (BOSS_ACTION_FRAMES + 24) - FEED.from) / (FEED.to - FEED.from)
+      )
     )
   );
   bossHeart(
     mix,
     1,
-    MELTDOWN_FRAMES,
+    BOSS_ACTION_FRAMES,
     BEAT,
     noise,
     (frame) => 0.6 + 0.6 * Math.min(1, frame / FEED.to)
   );
   alarm(mix);
+  afterword(mix, noise, BEAT);
   stinger(mix, frameSeconds(FEED.to), noise);
 
   const [at, seconds, fall] = whistle(

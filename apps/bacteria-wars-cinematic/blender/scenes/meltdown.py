@@ -1,4 +1,4 @@
-"""Meltdown: the reactor's boss is born and throws its poison (144 frames, 24 fps, 1080p).
+"""Meltdown: the reactor's boss is born and throws its poison (204 frames, 24 fps, 1080p).
 
 The boss reveal of level 16. The core is gone, its heat is left: a molten
 middle between the reactor's rods, warning lamps blinking red. A few black
@@ -13,10 +13,13 @@ Timeline:
       1- 30  low over the reactor floor: orange in front, a black seed in the molten middle,
              the heart beating every 20 frames; lamps blink
      30- 84  the seed drinks the heat and swells to twice orange's size; the camera closes in
+     66- 82  cut: close on the boss's veined skin as it swells
      84- 96  it turns on orange; the bomb leaves its middle (90) and arcs over
          104 the bomb lands: the cloud bursts over orange, which boosts away
     104-144  the orange cells caught in the cloud wither; the camera rises and pulls back over the
              boss; poster: 88
+    110-124  cut: from where orange flees, its runners, the poisoned glowing in the cloud behind them
+    144-204  the hold: the cloud thins away, the boss's heart slows; the camera drifts back onto it
 """
 import math
 import random
@@ -29,7 +32,8 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from microbe_kit import anim, colonies, effects, environment, levels, materials, meshes, phages, stage, swarm  # noqa: E402
 
-END = 144
+ACTION = 144  # the reveal itself; then the hold, to take in what was seen
+END = 204
 POSTER = 88
 DISH = 12.0
 FRAMES = list(range(1, END + 1))
@@ -51,9 +55,11 @@ ORANGE_FLEES_TO = (-8.6, 3.6)
 THROW, LANDS = 90, 104
 BOMB_HEIGHT = 5.5
 CLOUD_RADIUS = 2.8
-CLOUD_GONE = END + 20
+CLOUD_GONE = END - 6  # the cloud thins away during the hold
 WITHER = 4.0  # frames the poison needs per scene unit outwards
 SPARKS = 50
+SWELLS = (66, 82)  # the cutaway onto the boss's skin as it swells
+WITHERS = (110, 124)  # the cutaway from where orange flees: its runners, the poisoned glowing behind them
 
 RODS = [  # the reactor's rods above and below the middle, as in the game's meltdown map
     swarm.Wall((CORE[0] - 1.5, CORE[1] + 3.4), (CORE[0] - 1.5, CORE[1] + 8.4), 0.3),
@@ -66,15 +72,16 @@ RODS = [  # the reactor's rods above and below the middle, as in the game's melt
 def play() -> tuple[swarm.Tracks, swarm.Strike]:
     """The seed eats the heat (food that is never drawn) and grows; the cloud kills orange's rear."""
     heat = [swarm.Food((CORE[0] + 0.5 * math.cos(a), CORE[1] + 0.5 * math.sin(a)), BOSS_RESERVE // 6,
-                       radius=0.5, bite=0.5) for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
+                       radius=0.5, bite=0.5, start=FEED[0], most=2.0)
+            for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
     poison = swarm.Strike(ORANGE_HOME, CLOUD_RADIUS, LANDS, team=colonies.ORANGE_TEAM, delay=WITHER, fuse=6,
                           flash=0.04)
     tracks = swarm.simulate(
         [
             swarm.Colony(colonies.ORANGE_TEAM, ORANGE_CELLS, ORANGE_HOME,
-                         [(1, ORANGE_HOME), (LANDS, ORANGE_HOME), (END, ORANGE_FLEES_TO)],
-                         boosts=((LANDS, END),), speed=0.03),
-            swarm.Colony(colonies.BOSS_TEAM, SEED_CELLS, CORE, [(1, CORE), (THROW, CORE), (END, (0.6, 0.3))],
+                         [(1, ORANGE_HOME), (LANDS, ORANGE_HOME), (ACTION, ORANGE_FLEES_TO)],
+                         boosts=((LANDS, ACTION),), speed=0.03),
+            swarm.Colony(colonies.BOSS_TEAM, SEED_CELLS, CORE, [(1, CORE), (THROW, CORE), (ACTION, (0.6, 0.3))],
                          reserve=BOSS_RESERVE, speed=0.02, spread=0.6),
         ],
         END, seed=16, team_colors=colonies.TEAM_COLORS, arena=swarm.Arena(radius=DISH, walls=RODS), foods=heat,
@@ -215,12 +222,14 @@ def shoot(scene, rig, tracks: swarm.Tracks) -> None:
     boss = np.array([tracks.center(colonies.BOSS_TEAM, f) for f in FRAMES], np.float32)
     look = boss.copy()
     look[:, 2] = 0.5
-    rise = np.clip((np.array(FRAMES, np.float32) - 96) / (END - 96), 0, 1)
-    eased = (rise * rise * (3 - 2 * rise))[:, None]
+    frames = np.array(FRAMES, np.float32)
+    rise = smooth((frames - 96) / (ACTION - 96))[:, None]
+    settle = smooth((frames - ACTION) / (END - ACTION))[:, None]
     wide = np.array([-3.0, 0.2, 0.0], np.float32)  # past the boss onto orange
-    target = look + (wide - look) * eased
+    target = look + (wide - look) * rise
+    target = target + (look - target) * settle * 0.6  # the hold: back onto the boss, what is left of orange beyond
     focus = anim.empty(rig, "Focus", look[0])
-    anim.bake(focus, "location", FRAMES, look + (np.array([*CORE, 0.6], np.float32) - look) * eased * 0.4)
+    anim.bake(focus, "location", FRAMES, look + (np.array([*CORE, 0.6], np.float32) - look) * rise * 0.4)
     camera = environment.camera_rig(scene, rig, target=target[0], focus=focus, lens=30, fstop=1.2)
     anim.bake(camera.constraints[0].target, "location", FRAMES, target)
     anim.keys(camera, "location", [
@@ -228,9 +237,33 @@ def shoot(scene, rig, tracks: swarm.Tracks) -> None:
         (FEED[1], Vector((-5.4, -5.6, 1.5))),
         (96, Vector((-5.0, -6.2, 2.0))),
         (120, Vector((1.5, -9.5, 4.2))),
-        (END, Vector((7.0, -6.5, 5.6))),
+        (ACTION, Vector((7.0, -6.5, 5.6))),
+        (END, Vector((9.0, -8.6, 6.6))),  # slowly further back and up
     ])
-    anim.keys(camera.data.dof, "aperture_fstop", [(96, 1.2), (END, 3.5)])
+    anim.keys(camera.data.dof, "aperture_fstop", [(96, 1.2), (ACTION, 3.5), (END, 4.5)])
+
+    # the cutaways: the boss's skin as it swells, then orange's cells withering in the cloud
+    swell_from, swell_to = SWELLS
+    side = (-5.4, -5.6, 0.8)
+    near, far = (tracks.outside(colonies.BOSS_TEAM, f, side, 2.6, 1.3) for f in (swell_from, swell_to))
+    skin = tracks.outside(colonies.BOSS_TEAM, swell_to, side, -0.8, 0.4)
+    swelling = environment.close_up(rig, "Boss close-up", [(swell_from, Vector(near)), (swell_to, Vector(far))],
+                                    [(swell_from, Vector(skin)), (swell_to, Vector(skin))], lens=40, fstop=2.0)
+    sick_from, sick_to = WITHERS
+    toward = (-10.0, 5.5, 1.5)  # the side orange flees to
+    low = tracks.outside(colonies.ORANGE_TEAM, LANDS, toward, 3.0, 1.6)  # outside the cloud
+    edge = tracks.outside(colonies.ORANGE_TEAM, LANDS, toward, -0.5, 0.3)
+    withering = environment.close_up(rig, "Wither close-up",
+                                     [(sick_from, Vector(low)), (sick_to, Vector(low) + Vector((0.6, -0.5, 0.4)))],
+                                     [(sick_from, Vector(edge)), (sick_to, Vector(edge))], lens=38, fstop=2.8)
+    stage.cuts(scene, [(1, camera), (swell_from, swelling), (swell_to, camera), (sick_from, withering),
+                       (sick_to, camera)])
+
+
+def smooth(t):
+    """0 before, 1 after, eased in and out between: t from 0 to 1."""
+    t = np.clip(t, 0, 1)
+    return t * t * (3 - 2 * t)
 
 
 def build() -> None:
@@ -241,7 +274,7 @@ def build() -> None:
     rig = stage.collection(scene, "Camera and lights")
 
     tracks, poison = play()
-    tracks.report([1, FEED[1], LANDS, END])
+    tracks.report([1, FEED[1], LANDS, ACTION, END])
     wither(tracks, poison, weapon)
     colonies.populate(tracks, cells, seed=16, material=materials.boss_cell(corona=CORONA, beat=BEAT,
                                                                           vein_strength=3.0, corona_strength=1.2))
