@@ -81,7 +81,9 @@ describe('ReplayScene', () => {
 
     const content = scene?.content(0.5);
     expect(content?.frontLook).toBe('sharp');
-    expect(content?.blockCounts?.counts.length).toBe(content?.colonies.length);
+    expect(content?.blockSource?.blockCounts()?.counts.length).toBe(
+      content?.colonies.length
+    );
     scene?.dispose();
   });
 

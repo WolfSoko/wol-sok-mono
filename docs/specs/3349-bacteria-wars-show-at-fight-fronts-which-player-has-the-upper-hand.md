@@ -66,15 +66,18 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    `chevron` marks, which both painters draw: the WebGL painter in one instanced call of its shape batch, the Canvas
    2D painter as paths and gradients. Only look C adds to the shape shader (one more shape kind, no new program). It
    is drawn over the colonies and the fight glow, under the weapons, the jam and the crosshairs.
-7. **Cheap on phones.** New counts are judged once per tick or report (blocks × colonies × 9 additions, about
+7. **Cheap on phones.** New counts are judged at most ten times a second (blocks × colonies × 9 additions, about
    40 × 23 blocks on the base grid); each frame only eases what shows and lays the marks. The fronts drawn are capped
    by the particle budget of the screen resolution (`particleBudget / 5`, at most 48), only fronts in the camera's view
    count, and the chevrons are spaced. Reduced motion keeps the effect and its number of fronts (it is information; the
    cap undoes the particle budget's cut for reduced motion) but without the chevrons' sway. Once its pools have grown, a
    frame allocates nothing.
-8. **Data path.** `ArenaFrame` gets an optional `blockCounts` (absent in the previews, null before the first report),
-   filled by `arenaContent` from `simulation.blockCounts()`, which both the stage and the replay viewer use. The block
-   counts are per colony in the order of `colonyLayers()`, which gives each front's colour.
+8. **Data path.** `ArenaFrame` gets an optional `blockSource` (the simulation, absent in the previews), filled by
+   `arenaContent`, which both the stage and the replay viewer use. `FrontFx` reads `blockCounts()` from it at most ten
+   times a second (`READ_SEC`, as often as the minimap), and at once after a war jump: the CPU simulation counts its
+   bacteria into blocks once per tick when asked (about 0.7 ms a tick in Node for the base arena, as much as half an
+   engine tick), so reading every frame would add that to every tick; the GPU's counts come with its report anyway.
+   The block counts are per colony in the order of `colonyLayers()`, which gives each front's colour.
 9. **Script budget (#3331).** Two small modules in `feat-bacteria-rendering` (no new dependency), the chevron shape and
    the setting; the growth is measured on the production build and named in the PR. No budget is raised in this PR: if it pushes `allScript`
    over its error, the code is cut, and the warning itself stays #3331's.

@@ -596,7 +596,7 @@ describe('GlArenaPainter fronts', () => {
       weaponEffects: [],
       seatColors: new Map(),
       particleBudget: 170,
-      blockCounts,
+      blockSource: { blockCounts: () => blockCounts },
     };
   }
 

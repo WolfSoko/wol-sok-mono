@@ -89,6 +89,9 @@ describe('ArenaRenderer weapons', () => {
 
     expect(cx.drawn.map(({ op }) => op)).toEqual(['stroke']);
     expect(cx['lineWidth']).toBe(3);
+    // Its round caps and joins go with it: the state is saved and restored.
+    expect(cx['save']).toHaveBeenCalledTimes(1);
+    expect(cx['restore']).toHaveBeenCalledTimes(1);
     // Pointing right: both arms end behind the tip, one above, one below.
     const [[leftX, leftY]] = (cx['moveTo'] as jest.Mock).mock.calls;
     const [tip, right] = (cx['lineTo'] as jest.Mock).mock.calls;

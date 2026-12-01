@@ -82,7 +82,7 @@ function frame(blockCounts: BlockCounts, timeSec: number): ArenaFrame {
     weaponEffects: [],
     seatColors: new Map(),
     particleBudget: 170,
-    blockCounts,
+    blockSource: { blockCounts: () => blockCounts },
   };
 }
 

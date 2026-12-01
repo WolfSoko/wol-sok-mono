@@ -452,6 +452,8 @@ function drawChevron(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
   const leftY = y - sin * back + cos * side;
   const rightX = x - cos * back + sin * side;
   const rightY = y - sin * back - cos * side;
+  // Its round caps and joins are its own: later strokes keep theirs.
+  cx.save();
   if (sameRgb(color, color2)) {
     cx.strokeStyle = rgba(color, alpha);
   } else {
@@ -473,6 +475,7 @@ function drawChevron(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
   cx.lineTo(x, y);
   cx.lineTo(rightX, rightY);
   cx.stroke();
+  cx.restore();
 }
 
 /**

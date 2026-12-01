@@ -72,7 +72,7 @@ export function arenaContent(source: ArenaSource): ArenaContent {
     })),
     weaponFires: source.weaponFires,
     weaponEffects: simulation.getActiveEffects(),
-    blockCounts: simulation.blockCounts(),
+    blockSource: simulation,
     frontLook: source.frontLook,
     warJumped: source.warJumped,
     seatColors: source.seatColors.of(players),

@@ -45,10 +45,10 @@ describe('arenaContent', () => {
 
   afterEach(() => engine.simulation.dispose());
 
-  it("hands the painter the simulation's block counts, for the fronts", () => {
+  it('hands the painter the simulation to read block counts from, for the fronts', () => {
     const content = contentOf(engine);
 
-    expect(content.blockCounts).toEqual(engine.simulation.blockCounts());
+    expect(content.blockSource).toBe(engine.simulation);
   });
 
   it('hands on the look of the fronts and a jump of the war', () => {
@@ -71,7 +71,7 @@ describe('arenaContent', () => {
 
   it('counts each colony in the order of the colonies it paints', () => {
     const content = contentOf(engine);
-    const counts = content.blockCounts?.counts ?? [];
+    const counts = content.blockSource?.blockCounts()?.counts ?? [];
 
     // The fronts take a colony's colour by its index in the counts.
     expect(counts.length).toBe(content.colonies.length);

@@ -594,8 +594,10 @@ play each other.
   stays as it is.
   Who wins where is `FrontTracker` (`arena/fronts.ts`): each colony's share
   of a block's bacteria, averaged quickly and slowly, from the block counts
-  every simulation reports (`Simulation.blockCounts()`, handed on by
-  `arenaContent` as `ArenaFrame.blockCounts`, in the order of the colonies).
+  every simulation reports (`Simulation.blockCounts()`, read by `FrontFx`
+  at most ten times a second from `ArenaFrame.blockSource`, the simulation
+  `arenaContent` hands on, in the order of the colonies: the CPU simulation
+  counts its blocks per read in a new tick).
   It reads nothing else of the war and changes nothing, so the CPU, the GPU
   and replays show it alike. Both painters draw its marks over the colonies,
   under the weapons' effects; their number is capped by the particle budget.

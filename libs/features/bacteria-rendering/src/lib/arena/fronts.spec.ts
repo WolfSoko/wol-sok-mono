@@ -224,6 +224,26 @@ describe('FrontTracker', () => {
     expect(Math.cos(front?.angle ?? Math.PI)).toBeGreaterThan(0.9);
   });
 
+  it('keeps a colony beside the block out of the fight in it', () => {
+    const tracker = new FrontTracker();
+    /** A and B meet in the middle; a third colony sits just above it. */
+    const withNeighbour = (a: number, b: number): BlockCounts => {
+      const blocks = sideBySide(a, b);
+      const neighbour = new Uint32Array(WIDTH * HEIGHT);
+      neighbour[(MIDDLE.by - 1) * WIDTH + MIDDLE.bx] = 30;
+      return { ...blocks, counts: [...blocks.counts, neighbour] };
+    };
+    for (let tick = 0; tick < 30; tick++) {
+      tracker.update(withNeighbour(15, 15), TICK_SEC);
+    }
+    for (let tick = 1; tick <= 30; tick++) {
+      const a = 15 + Math.round((13 * tick) / 30);
+      tracker.update(withNeighbour(a, 30 - a), TICK_SEC);
+    }
+
+    expect(middleFront(tracker)?.winner).toBe(0);
+  });
+
   it('shows no winner while the way it pushes is not known', () => {
     const tracker = new FrontTracker();
     /** Both colonies spread evenly over the same blocks: no way to tell. */

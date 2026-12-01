@@ -253,8 +253,9 @@ export class FrontTracker {
         fast[at] += (share - fast[at]) * fastStep;
         slow[at] += (share - slow[at]) * slowStep;
       }
-      if (near[colony] < MIN_PRESENT) {
-        // Strays fight no one: never the winner, never the loser.
+      if (near[colony] < MIN_PRESENT || blocks.counts[colony][block] === 0) {
+        // Strays fight no one, and nor does a colony beside the block: the
+        // winner and the loser are among those that meet in it.
         continue;
       }
       const momentum = fast[at] - slow[at];
@@ -268,13 +269,7 @@ export class FrontTracker {
       }
     }
     const lead = most - least;
-    if (
-      winner < 0 ||
-      loser < 0 ||
-      winner === loser ||
-      lead < LEAD_MIN ||
-      !this.meetIn(blocks, block, winner, loser)
-    ) {
+    if (winner < 0 || loser < 0 || winner === loser || lead < LEAD_MIN) {
       this.target[block] = -1;
       this.strength[block] = 0;
       return;
@@ -286,19 +281,6 @@ export class FrontTracker {
       this.aim[block] = way;
       this.aimWinner[block] = winner;
     }
-  }
-
-  /**
-   * True where both colonies have bacteria in the block itself - the line
-   * they fight along, not the blocks behind it.
-   */
-  private meetIn(
-    blocks: BlockCounts,
-    block: number,
-    winner: number,
-    loser: number
-  ): boolean {
-    return blocks.counts[winner][block] > 0 && blocks.counts[loser][block] > 0;
   }
 
   /** True for a block whose averages hold nothing yet. */

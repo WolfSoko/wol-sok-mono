@@ -60,6 +60,12 @@ export interface CursorShape {
   boostLeft: number | null;
 }
 
+/** Where the block counts of a frame come from - a simulation. */
+export interface BlockSource {
+  /** The bacteria of each colony per block, null before the first report. */
+  blockCounts(): BlockCounts | null;
+}
+
 /** Everything one frame of the arena shows, in arena cells. */
 export interface ArenaFrame {
   /** Paint the floor fully instead of fading the last frame into a trail. */
@@ -90,11 +96,12 @@ export interface ArenaFrame {
   /** How many particles the weapons' effects may fly at once. */
   particleBudget: number;
   /**
-   * Where the colonies are, coarsely, in the order of `colonies` - what the
-   * fronts read who is winning from (`FrontFx`). Null or absent before the
-   * simulation reported, and where no fronts are drawn.
+   * Where the colonies are, coarsely - what the fronts read who is winning
+   * from (`FrontFx`), at most ten times a second: the simulation itself,
+   * whose counts the CPU simulation makes only when asked. Absent where no
+   * fronts are drawn.
    */
-  blockCounts?: BlockCounts | null;
+  blockSource?: BlockSource | null;
   /** How the fronts are drawn - the player's setting, `glow` without. */
   frontLook?: FrontLook;
   /**

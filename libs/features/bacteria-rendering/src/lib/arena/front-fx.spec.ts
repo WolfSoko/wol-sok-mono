@@ -50,7 +50,7 @@ function frame(
     timeSec,
     reducedMotion: false,
     view: WHOLE_ARENA,
-    blockCounts,
+    blockSource: { blockCounts: () => blockCounts },
     colonies: [{ color: ORANGE }, { color: BLUE }],
     particleBudget: 170,
     ...overrides,
@@ -255,6 +255,42 @@ describe('FrontFx over time', () => {
       unwarned.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
     }
     expect(unwarned.marks.count).toBeGreaterThan(0);
+  });
+
+  it('fades a chevron out with its front, rather than drop it', () => {
+    const fx = new FrontFx();
+    let timeSec = orangeAdvances(fx);
+    let lastAlpha = 1;
+    // The front stands still: its chevrons fade until they are gone.
+    for (let tick = 0; tick < 120 && arms(fx).length > 0; tick++) {
+      lastAlpha = Math.max(...arms(fx).map((arm) => arm.alpha));
+      fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+    }
+    expect(arms(fx)).toHaveLength(0);
+    expect(lastAlpha).toBeLessThan(0.2);
+  });
+
+  it('reads the block counts ten times a second, and at once after a jump', () => {
+    const fx = new FrontFx();
+    let reads = 0;
+    const blockSource = {
+      blockCounts: () => {
+        reads++;
+        return sideBySide(15, 15);
+      },
+    };
+    for (let tick = 0; tick < 60; tick++) {
+      fx.update(frame(null, tick / 60, { blockSource, deltaTimeSec: 1 / 60 }));
+    }
+    // A second of frames at 60 per second: about ten reads.
+    expect(reads).toBeGreaterThanOrEqual(9);
+    expect(reads).toBeLessThanOrEqual(11);
+
+    reads = 0;
+    fx.update(
+      frame(null, 1.01, { blockSource, deltaTimeSec: 1 / 60, warJumped: true })
+    );
+    expect(reads).toBe(1);
   });
 
   it('draws as many fronts with reduced motion', () => {

@@ -1,6 +1,7 @@
 import type { BlockCounts, Rect } from '@wolsok/feat-shared-bacteria-engine';
 import { Rgb } from './arena-theme';
 import { hash, lerp } from './canvas-math';
+import type { BlockSource } from './arena-painter';
 import { Front, FrontTracker } from './fronts';
 import {
   CHEVRON_SPREAD,
@@ -38,7 +39,7 @@ export interface FrontFrame {
   reducedMotion: boolean;
   view: Rect;
   /** The simulation's block counts, per colony in the order of `colonies`. */
-  blockCounts?: BlockCounts | null;
+  blockSource?: BlockSource | null;
   /** How the fronts are drawn - {@link DEFAULT_FRONT_LOOK} without. */
   frontLook?: FrontLook;
   /**
@@ -51,6 +52,13 @@ export interface FrontFrame {
   particleBudget: number;
 }
 
+/**
+ * Seconds between two reads of the block counts - as often as the minimap
+ * reads them, since the CPU simulation counts its bacteria into blocks for
+ * every read in a new tick. The fronts' averages take the gaps in stride.
+ */
+const READ_SEC = 0.1;
+
 /** The most fronts drawn at once, and the particle budget's share they take. */
 const MAX_FRONTS = 48;
 const BUDGET_PER_FRONT = 5;
@@ -61,6 +69,11 @@ const ARM_LENGTH = { faint: 0.6, clear: 1.05 };
 const ARM_HALF_WIDTH = 0.11;
 /** A chevron's opacity at the faintest and the clearest front. */
 const CHEVRON_ALPHA = { faint: 0.35, clear: 0.95 };
+/**
+ * Below this strength a chevron fades out with its front, down to nothing,
+ * rather than vanish at its faintest opacity.
+ */
+const CHEVRON_FADE_BELOW = 0.3;
 /** How far a chevron sways forward and back, in blocks, and how fast. */
 const SWAY = 0.14;
 const SWAY_PER_SEC = 1.3;
@@ -126,6 +139,9 @@ export class FrontFx {
   /** The glow and chevrons of this frame - drawn over the colonies. */
   public readonly marks = new MarkLayer();
   private readonly tracker = new FrontTracker();
+  /** The block counts last read, and the seconds since. */
+  private blocks: BlockCounts | null = null;
+  private sinceRead = Infinity;
   /** The fronts in view this frame, strongest first, from {@link pool}. */
   private readonly fronts: Front[] = [];
   /** The fronts' objects, kept from frame to frame. */
@@ -148,8 +164,14 @@ export class FrontFx {
     this.marks.clear();
     if (frame.warJumped) {
       this.tracker.reset();
+      this.sinceRead = Infinity;
     }
-    const blocks = frame.blockCounts ?? null;
+    this.sinceRead += frame.deltaTimeSec;
+    if (this.sinceRead >= READ_SEC) {
+      this.blocks = frame.blockSource?.blockCounts() ?? null;
+      this.sinceRead = 0;
+    }
+    const blocks = this.blocks;
     this.tracker.update(blocks, frame.deltaTimeSec);
     if (blocks == null) {
       return;
@@ -254,7 +276,9 @@ export class FrontFx {
     chevron.angle = angle;
     chevron.length = length;
     chevron.halfWidth = ARM_HALF_WIDTH * size;
-    chevron.alpha = lerp(CHEVRON_ALPHA.faint, CHEVRON_ALPHA.clear, intensity);
+    chevron.alpha =
+      lerp(CHEVRON_ALPHA.faint, CHEVRON_ALPHA.clear, intensity) *
+      Math.min(1, intensity / CHEVRON_FADE_BELOW);
     setRgb(chevron.body, color);
     for (let channel = 0; channel < 3; channel++) {
       chevron.tip[channel] = lerp(
