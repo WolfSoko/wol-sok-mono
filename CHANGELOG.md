@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.206.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.206.0...v74.206.1) (2026-12-01)
+
+### Bug Fixes
+
+* **angular-examples:** fill the screen height so the version number sits at the bottom ([#3347](https://github.com/WolfSoko/wol-sok-mono/issues/3347)) ([f7575d2](https://github.com/WolfSoko/wol-sok-mono/commit/f7575d2a4b2f7e9c5c78092928fd2e90d444a72d)), closes [#3345](https://github.com/WolfSoko/wol-sok-mono/issues/3345) [#3338](https://github.com/WolfSoko/wol-sok-mono/issues/3338), references [#3345](https://github.com/WolfSoko/wol-sok-mono/issues/3345)
+
+### Chore
+
+* **tools:** ban @firebase/* and firebase-admin in feat-shared libs ([#3348](https://github.com/WolfSoko/wol-sok-mono/issues/3348)) ([01339c2](https://github.com/WolfSoko/wol-sok-mono/commit/01339c24216610cd940a8804f11df4e42fad0b18)), closes [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262), references [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262) [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262)
+
 ## [74.206.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.205.1...v74.206.0) (2026-12-01)
 
 ### Features
