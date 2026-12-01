@@ -152,7 +152,10 @@
               "rxjs",
               "rxjs/*",
               "firebase",
-              "firebase/*"
+              "firebase/*",
+              "@firebase/*",
+              "firebase-admin",
+              "firebase-admin/*"
             ]
           },
           {

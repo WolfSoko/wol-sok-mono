@@ -1,7 +1,8 @@
 // Keeps the `feat-shared` tag constraint in `.oxlintrc.json` the one guard of
 // what a `feat-shared` lib may import (#3237). The engine
 // (`feat-shared-bacteria-engine`) runs in the Cloud Functions too (ADR 0011),
-// so it must reach no Angular, NgRx, RxJS or Firebase package and neither the
+// so it must reach no Angular, NgRx, RxJS or Firebase package (the web SDK,
+// its `@firebase/*` sub-packages or the Admin SDK, #3262) and neither the
 // game's rendering nor its sound lib; no override of its own repeats that.
 import assert from 'node:assert/strict';
 import { matchesGlob } from 'node:path';
@@ -15,6 +16,9 @@ const BANNED_PACKAGES = [
   'rxjs/*',
   'firebase',
   'firebase/*',
+  '@firebase/*',
+  'firebase-admin',
+  'firebase-admin/*',
 ];
 const ENGINE_PROJECT = 'libs/features/bacteria-engine/project.json';
 const BROWSER_ONLY_LIBS = [
