@@ -74,6 +74,9 @@ import { ProfileGate } from './profile-gate';
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // For the e2e tests and for debugging: a lifted curtain does not tell
+  // whether the profile is known or the wait for it ran out.
+  host: { '[attr.data-profile]': "gate.known() ? 'known' : 'loading'" },
 })
 export class ProfileCurtainComponent {
   protected readonly gate = inject(ProfileGate);

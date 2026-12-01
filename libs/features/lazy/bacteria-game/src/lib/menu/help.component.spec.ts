@@ -1,4 +1,8 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FilmScreen } from '../films/film-screen';
+import { VictoryFilm } from '../films/victory-film';
+import { WeaponFilm } from '../films/weapon-film';
 import { GameAds } from '../support/ads/game-ads.service';
 import { GAME_SUPPORT } from '../support/game-support';
 import { GameSupport } from '../support/game-support.service';
@@ -8,15 +12,40 @@ import {
   GAME_SUPPORT_OPTIONS,
 } from '../../testing/game-support-options';
 import { PRIVACY_POLICY_URL } from '@wolsok/feat-shared-bacteria-engine';
+import { rebind } from '../controls/control-bindings';
+import { ControlBindings } from '../controls/control-bindings.service';
 import { HelpComponent } from './help.component';
 
 describe('HelpComponent', () => {
+  // The stage's own, which the list of films takes.
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [FilmScreen, VictoryFilm, WeaponFilm],
+    })
+  );
+
   function render(): HTMLElement {
     const fixture = TestBed.createComponent(HelpComponent);
     fixture.componentRef.setInput('colorNames', ['Orange', 'Blue']);
     fixture.detectChanges();
     return fixture.nativeElement;
   }
+
+  it('offers the game’s films to watch again, played on the stage’s screen', async () => {
+    const screen = TestBed.inject(FilmScreen);
+    screen.attach();
+    const section = render().querySelector('.films');
+    // The list is a chunk of its own, loaded as the screen opens.
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(section?.querySelector('h3')?.textContent?.trim()).toBe('Films');
+    const tutorial = Array.from(section?.querySelectorAll('button') ?? []).find(
+      (button) => button.textContent?.includes('Move and eat')
+    );
+    tutorial?.click();
+
+    expect(screen.showing()?.id).toBe('tutorial');
+  });
 
   it('explains evolution: the DNA, the genes, the weapons and where they count', () => {
     const section = render().querySelector('.evolution');
@@ -27,11 +56,35 @@ describe('HelpComponent', () => {
     expect(section?.textContent).toContain('daily level, endless runs');
   });
 
-  it('names the weapon keys for the one weapon a match ever arms', () => {
-    const keys = render().querySelector('.weapon-keys');
+  function seatLines(host: HTMLElement): string[] {
+    return Array.from(host.querySelectorAll('.seat-keys')).map(
+      (line) => line.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+    );
+  }
 
-    expect(keys?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'In a match against the computer, E or the right Shift fires your weapon.'
+  it("names each seat's keys in force", () => {
+    expect(seatLines(render())).toEqual([
+      'Orange steers with W A S D, boosts with Space and fires with E.',
+      'Blue steers with arrow keys, boosts with Enter and fires with Right Shift.',
+    ]);
+  });
+
+  it('shows a rebound key, in English and German', () => {
+    const bindings = TestBed.inject(ControlBindings);
+    const result = rebind(
+      bindings.table(),
+      { seat: 'right', action: 'weapon' },
+      'Mouse2'
+    );
+    bindings.set(result.ok ? result.table : bindings.table());
+
+    expect(seatLines(render())[1]).toBe(
+      'Blue steers with arrow keys, boosts with Enter and fires with Right mouse button.'
+    );
+
+    TestBed.inject(I18nService).setLanguage('de');
+    expect(seatLines(render())[1]).toBe(
+      'Blau steuert mit Pfeiltasten, boostet mit Eingabe und feuert mit Rechte Maustaste.'
     );
   });
 
@@ -54,10 +107,12 @@ describe('HelpComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
     expect(text).toContain('Spielanleitung');
-    expect(text).toContain('Blau die');
     expect(text).toContain('Bakterien teilen sich doppelt so schnell.');
     expect(text.replace(/\s+/g, ' ')).toContain(
-      'Im Match gegen den Computer feuert E oder die rechte Umschalttaste deine Waffe ab.'
+      'Blau steuert mit Pfeiltasten, boostet mit Eingabe und feuert mit Umschalt rechts.'
+    );
+    expect(text).toContain(
+      'Eine Waffe trägt nur, wer gegen den Computer spielt.'
     );
     expect(text).toContain('Datenschutzerklärung');
   });

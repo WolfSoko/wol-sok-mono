@@ -1,7 +1,7 @@
 {
   "name": "@wolsok/loading-wave",
-  "version": "0.0.5",
-  "description": "An Angular directive that lays a calm loading wave of lit dots behind any element, on the GPU with a 2D canvas fallback",
+  "version": "0.0.7",
+  "description": "A calm loading wave of lit dots behind any element, on the GPU with a 2D canvas fallback: an Angular directive and spinner, and a framework-free core for pages before Angular has loaded",
   "bugs": {
     "url": "https://github.com/WolfSoko/wol-sok-mono/issues"
   },
@@ -20,10 +20,22 @@
     "webgl",
     "shader",
     "dots",
-    "wave"
+    "wave",
+    "vanilla",
+    "framework-agnostic",
+    "splash-screen"
   ],
   "peerDependencies": {
+    "@angular/common": "^22.0.0",
     "@angular/core": "^22.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/common": {
+      "optional": true
+    },
+    "@angular/core": {
+      "optional": true
+    }
   },
   "dependencies": {},
   "publishConfig": {

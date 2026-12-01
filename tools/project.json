@@ -26,6 +26,8 @@
         "{workspaceRoot}/tools/**/*.{js,cjs,ts,mts,cts}",
         "{workspaceRoot}/tools/vite/**/*",
         "{workspaceRoot}/apps/bacteria-wars-cinematic/blender/scenes/*.py",
+        "{workspaceRoot}/apps/bacteria-game-remote/src/videos/*",
+        "{workspaceRoot}/apps/bacteria-wars-android/store/promo-video/*.mp4",
         "{workspaceRoot}/.nx/workflows/workers.yml",
         "{workspaceRoot}/jest.preset.cjs",
         "{workspaceRoot}/.nx/ci-config.yaml",

@@ -3,9 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { LEVELS } from '@wolsok/feat-shared-bacteria-engine';
 import type { AnimationState, WsThanosDirective } from '@wolsok/thanos';
 import { EMPTY, Observable, Subject } from 'rxjs';
-import { keyEvent } from '../../testing/fullscreen-stubs';
+import { aMatchRecord } from '@wolsok/feat-shared-bacteria-engine/testing';
+import { keyEvent, settle } from '../../testing/fullscreen-stubs';
+import { FILM_START_TIMEOUT_MS, FilmScreen } from '../films/film-screen';
+import { VICTORY_FANFARE_MS, VICTORY_LEVEL_ID } from '../films/victory-film';
 import { GameHapticsService } from '../haptics.service';
 import { HudState } from '../hud/hud-state';
+import { ProgressService } from '../progress.service';
 import { GameSettingsService } from '../settings.service';
 import { GameSoundService } from '../sound/game-sound.service';
 import { StageInput } from '../stage/stage-input';
@@ -242,5 +246,85 @@ describe('MatchEnd: the dust before the result', () => {
 
     expect(flow.panel()).toBe('menu');
     expect(runs).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * The first win on the film's level plays its film between the dust and
+   * the result.
+   */
+  describe('the film before the result', () => {
+    let films: FilmScreen;
+
+    /** Ends the match on the film's level as a win, judged and recorded. */
+    function winTheFilmLevel(): void {
+      const earnings = TestBed.inject(ProgressService).recordMatch(
+        aMatchRecord({ levelId: VICTORY_LEVEL_ID })
+      );
+      store.update({
+        currentState: GameState.END,
+        endedBy: 'annihilation',
+        earnings,
+      });
+      TestBed.tick();
+    }
+
+    // A stage with a film player on it, playing the film's level in free
+    // play - a new player's ladder has not opened it yet.
+    beforeEach(() => {
+      jest.useFakeTimers();
+      films = TestBed.inject(FilmScreen);
+      films.attach();
+      TestBed.inject(GameSettingsService).set('freePlay', true);
+      gameState.setLevel(VICTORY_LEVEL_ID);
+      TestBed.tick();
+    });
+
+    afterEach(() => jest.useRealTimers());
+
+    it('plays once the dust settled and the fanfare rang out, and shows the result after it', async () => {
+      winTheFilmLevel();
+      expect(store.matchRules().levelId).toBe(VICTORY_LEVEL_ID);
+      jest.advanceTimersByTime(VICTORY_FANFARE_MS);
+      await settle();
+      // The dust still blows: no film over it.
+      expect(films.showing()).toBeNull();
+
+      vaporized.complete();
+      await settle();
+
+      expect(films.showing()?.id).toBe('victory');
+      expect(flow.panel()).toBeNull();
+
+      films.close();
+      await settle();
+
+      expect(flow.dissolving()).toBe(false);
+      expect(flow.panel()).toBe('over');
+    });
+
+    it('shows the result all the same when the film fails', async () => {
+      winTheFilmLevel();
+      vaporized.complete();
+      jest.advanceTimersByTime(VICTORY_FANFARE_MS);
+      await settle();
+      const film = films.showing();
+      expect(film?.id).toBe('victory');
+
+      // The file never came: the screen's deadline ends the film.
+      jest.advanceTimersByTime(FILM_START_TIMEOUT_MS);
+      await settle();
+
+      expect(films.showing()).toBeNull();
+      expect(flow.panel()).toBe('over');
+    });
+
+    it('goes straight from the dust to the result after any other match', () => {
+      endMatch();
+
+      vaporized.complete();
+
+      expect(films.showing()).toBeNull();
+      expect(flow.panel()).toBe('over');
+    });
   });
 });

@@ -5,11 +5,16 @@
  * the scene's synthesised soundtrack (sound/soundtracks.ts) as AAC,
  * loudness-normalised to -14 LUFS as the promo videos.
  *
+ * And the lighter copies of those films for where they are shown, the game
+ * and YouTube (`copyFilm`), with a poster (`writePoster`): a smaller
+ * picture at a set bit rate, the sound as it is.
+ *
  * Needs an ffmpeg with libx264 (see ../promo-video/ffmpeg.ts).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { renameSync, writeFileSync } from 'node:fs';
+import { renameSync, statSync, writeFileSync } from 'node:fs';
 import { ffmpeg } from '../promo-video/ffmpeg';
+import { assertFileKind } from './film-files';
 import { crossfades, reelLength } from './reel-cut';
 import { Soundtrack } from './sound/soundtracks';
 
@@ -40,6 +45,56 @@ const SOUND_CODEC = [
 ];
 /** The index first in the file, so a player starts before all of it has loaded. */
 const FAST_START = ['-movflags', '+faststart'];
+
+/**
+ * swscale's exact arithmetic. Its default is faster and, converting a
+ * picture from one YUV matrix to another, about 1.5 of 255 steps too dark.
+ */
+const EXACT = 'accurate_rnd+full_chroma_int';
+/**
+ * The picture of a copy: H.264 as every browser and phone plays it (High
+ * profile, level 4.0, which also caps the reference frames `veryslow` would
+ * take beyond what hardware decoders hold), spending its bits by how dark a
+ * place is (aq-mode 3) and keeping the faint detail of flat places that x264
+ * would drop to save bits (the dither below is such detail).
+ */
+const COPY_CODEC = [
+  '-c:v',
+  'libx264',
+  '-preset',
+  'veryslow',
+  '-profile:v',
+  'high',
+  '-level:v',
+  '4.0',
+  '-pix_fmt',
+  'yuv420p',
+  '-x264-params',
+  'aq-mode=3:no-dct-decimate=1:no-fast-pskip=1',
+];
+/**
+ * The matrix a copy's picture is converted to and named with. The films
+ * encoded from frames (`encodeFilm`) hold BT.601 without saying so, which is
+ * what ffmpeg writes and reads when no matrix is named; a browser takes
+ * BT.709 for a picture of this size and would show their colours a little
+ * off. A copy says what it holds.
+ */
+const COPY_MATRIX = 'bt709';
+/**
+ * Dark, even places band once the render's grain is scaled and encoded
+ * away: 8 bits have too few steps for a slow gradient near black. So a copy
+ * gets a fine noise there, in the brightness only: at full strength up to
+ * `DITHER_FULL_UP_TO` (luma, 16 is black), fading out towards
+ * `DITHER_ENDS_AT`, above which the picture stays as it is and no bits go
+ * into noise.
+ */
+const DITHER_STRENGTH = 3;
+const DITHER_FULL_UP_TO = 24;
+const DITHER_ENDS_AT = 56;
+const FULL_MASK = 255;
+/** A JPEG's quality on ffmpeg's scale, from 2 (best) to 31. */
+const POSTER_QUALITY = '4';
+const BYTES_PER_KILOBYTE = 1000;
 
 /** A film's picture: how many frames, at how many a second. */
 export interface Picture {
@@ -190,14 +245,115 @@ export function cutReel(
   ]);
 }
 
-/** One line about a film file: its streams and length, as ffmpeg reports them. */
+/**
+ * A copy of a film for where it is shown: the picture it is scaled to, and
+ * the bits a second of that picture takes on average. The size of a copy
+ * follows from its length.
+ */
+export interface FilmCopy {
+  width: number;
+  height: number;
+  /** In kbit/s. */
+  pictureKbps: number;
+}
+
+/** The ffmpeg filter graph that turns a film's picture into a copy's. */
+function copyPicture({ width, height }: FilmCopy): string {
+  const scaled =
+    `scale=${width}:${height}:flags=lanczos+${EXACT}` +
+    `:out_color_matrix=${COPY_MATRIX}:out_range=tv,format=yuv420p`;
+  const fade = FULL_MASK / (DITHER_ENDS_AT - DITHER_FULL_UP_TO);
+  const darkness = `lutyuv=y='clip((${DITHER_ENDS_AT}-val)*${fade},0,${FULL_MASK})'`;
+  return [
+    `[0:v]${scaled},split=3[clean][to_dither][to_mask]`,
+    `[to_dither]noise=c0s=${DITHER_STRENGTH}:c0f=t[dithered]`,
+    `[to_mask]${darkness}[dark]`,
+    // Plane 1 is the brightness: the colour stays the clean picture's.
+    '[clean][dithered][dark]maskedmerge=planes=1[picture]',
+  ].join(';');
+}
+
+/**
+ * Writes a lighter copy of a film. The picture is encoded in two passes, so
+ * it meets its bit rate and spends the bits where the film needs them;
+ * `passLog` is where the first pass leaves its notes for the second. The
+ * sound is copied as it is: it is loudness-normalised already, and encoding
+ * it again would only lose.
+ *
+ * A film that is not there is refused, and so is the pointer a checkout
+ * without Git LFS has in its place.
+ */
+export function copyFilm(
+  film: string,
+  out: string,
+  copy: FilmCopy,
+  passLog: string
+): void {
+  assertFileKind(film, 'mp4');
+  const picture = [
+    '-i',
+    film,
+    '-filter_complex',
+    copyPicture(copy),
+    '-map',
+    '[picture]',
+    ...COPY_CODEC,
+    '-colorspace',
+    COPY_MATRIX,
+    '-b:v',
+    `${copy.pictureKbps}k`,
+    '-passlogfile',
+    passLog,
+  ];
+  runFfmpeg([...picture, '-pass', '1', '-an', '-f', 'null', '-']);
+  runFfmpeg([
+    ...picture,
+    '-pass',
+    '2',
+    '-map',
+    '0:a:0',
+    '-c:a',
+    'copy',
+    ...FAST_START,
+    out,
+  ]);
+}
+
+/**
+ * Writes a film's first frame as a JPEG of the film's size: the picture a
+ * player shows until the film starts, so the two must be the same. A JPEG
+ * holds BT.601 over the full range by its standard, so the frame is
+ * converted to that.
+ */
+export function writePoster(film: string, poster: string): void {
+  runFfmpeg([
+    '-i',
+    film,
+    '-frames:v',
+    '1',
+    '-vf',
+    `scale=flags=${EXACT}:out_color_matrix=bt601:out_range=pc,format=yuv420p`,
+    '-q:v',
+    POSTER_QUALITY,
+    '-update',
+    '1',
+    poster,
+  ]);
+}
+
+/**
+ * One line about a film file: its length, picture size and streams, as
+ * ffmpeg reports them, and how heavy it is.
+ */
 export function describeFilm(film: string): string {
   const report = ffmpegReport(['-i', film]);
   const length = /Duration: ([\d:.]+)/.exec(report)?.[1] ?? 'unknown length';
+  const size = /Video:.*?, (\d+x\d+)/.exec(report)?.[1] ?? 'unknown size';
+  const kiloBytes = Math.round(statSync(film).size / BYTES_PER_KILOBYTE);
   const streams = [
     ...report.matchAll(/Stream #\d+:\d+.*?: (Video|Audio): (\w+)/g),
   ]
     .map((stream) => `${stream[1].toLowerCase()} ${stream[2]}`)
     .join(', ');
-  return `${film}: ${length}, ${streams}`;
+  return `${film}: ${length}, ${size}, ${streams}, ${kiloBytes} kB`;
 }

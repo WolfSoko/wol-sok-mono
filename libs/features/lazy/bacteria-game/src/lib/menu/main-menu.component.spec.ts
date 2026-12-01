@@ -6,6 +6,7 @@ import {
   TestBed,
 } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { FakeGameAccount } from '../../testing/fake-game-account';
@@ -26,6 +27,7 @@ import { SupportDialogComponent } from '../support/support-dialog.component';
 import { I18nService } from '../i18n/i18n.service';
 import { LabPass } from '../guest/lab-pass.service';
 import { InstallOffer } from '../support/install-offer.service';
+import { BacteriumMenuComponent } from './bacterium-menu.component';
 import { MainMenuComponent } from './main-menu.component';
 import { BACTERIUM_RENDERER } from './bacterium/bacterium-renderer';
 
@@ -288,6 +290,18 @@ describe('MainMenuComponent', () => {
     toggles.next({ leaderboards: 'off' });
     menu.detectChanges();
     expect(tile()).toBeNull();
+  });
+
+  it('tells the bacterium while a film covers the menu, so it holds still', () => {
+    const bacterium = fixture.debugElement.query(
+      By.directive(BacteriumMenuComponent)
+    ).componentInstance as BacteriumMenuComponent;
+    expect(bacterium.covered()).toBe(false);
+
+    fixture.componentRef.setInput('covered', true);
+    fixture.detectChanges();
+
+    expect(bacterium.covered()).toBe(true);
   });
 
   it('shows the bacterium, the utilities as tiles', () => {

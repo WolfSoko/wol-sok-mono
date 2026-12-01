@@ -29,6 +29,7 @@
           "apps/bacteria-game-remote/src/sitemap.xml",
           "apps/bacteria-game-remote/src/icons",
           "apps/bacteria-game-remote/src/assets",
+          "apps/bacteria-game-remote/src/videos",
           {
             "glob": "assetlinks.json",
             "input": "apps/bacteria-game-remote/src/.well-known",
@@ -81,7 +82,7 @@
             },
             {
               "type": "allScript",
-              "baseline": "1976kb",
+              "baseline": "1995kb",
               "maximumWarning": "5%",
               "maximumError": "10%"
             },

@@ -125,6 +125,15 @@
     <p class="section-note">
       {{ "settings.display.adaptiveQualityNote" | t }}
     </p>
+    @if (opensWithFilm) {
+      <mat-slide-toggle
+        class="intro-film"
+        [checked]="settings.value('introFilm')"
+        (change)="settings.set('introFilm', $event.checked)"
+      >
+        {{ "settings.display.introFilm" | t }}
+      </mat-slide-toggle>
+    }
     @if (locked()) {
       <span class="resolution-hint">{{ "settings.display.locked" | t }}</span>
     }
@@ -206,6 +215,12 @@
       </mat-slide-toggle>
       <p class="section-note">{{ "settings.sound.vibrationNote" | t }}</p>
     }
+  </section>
+  <section class="screen-section" aria-labelledby="settings-controls">
+    <h3 id="settings-controls" class="section-title">
+      {{ "settings.controls.title" | t }}
+    </h3>
+    <feat-lazy-bac-game-controls-settings />
   </section>
   <section class="screen-section switches" aria-labelledby="settings-screen">
     <h3 id="settings-screen" class="section-title">

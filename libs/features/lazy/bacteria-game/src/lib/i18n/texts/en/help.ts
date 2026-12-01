@@ -33,18 +33,19 @@ export const help = {
     },
   },
   /*
-   * The keyboard lines, in pieces around the keys:
-   * "{left} uses W A S D and Space, {right} the arrow keys and Enter."
+   * The keyboard lines, in pieces around each seat's keys, from the
+   * bindings in force:
+   * "{name} steers with W A S D, boosts with Space and fires with E."
    */
   keyboard: {
     title: 'Keyboard',
-    leftUses: '{name} uses',
-    and: 'and',
-    space: 'Space',
-    rightUses: '{name} the',
+    steers: '{name} steers with',
+    boosts: ', boosts with',
+    fires: 'and fires with',
     arrows: 'arrow keys',
-    enter: 'Enter',
     both: 'Against the computer both sets are yours.',
+    weapon: 'Only a match against the computer arms anyone with a weapon.',
+    change: 'Settings → Controls changes the keys.',
     or: 'or',
     pauses: 'pauses,',
     fullscreen: 'toggles fullscreen.',

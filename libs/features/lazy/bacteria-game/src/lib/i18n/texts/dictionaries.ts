@@ -43,6 +43,8 @@ import { replay as deReplay } from './de/replay';
 import { replay as enReplay } from './en/replay';
 import { moderation as deModeration } from './de/moderation';
 import { moderation as enModeration } from './en/moderation';
+import { films as deFilms } from './de/films';
+import { films as enFilms } from './en/films';
 
 /*
  * The game's texts, one area per screen or topic, so areas grow apart. The
@@ -73,6 +75,7 @@ export const EN = {
   boards: enBoards,
   replay: enReplay,
   moderation: enModeration,
+  films: enFilms,
 } satisfies Dictionary;
 
 export const DE: Translation<typeof EN> = {
@@ -97,6 +100,7 @@ export const DE: Translation<typeof EN> = {
   boards: deBoards,
   replay: deReplay,
   moderation: deModeration,
+  films: deFilms,
 };
 
 export const DICTIONARIES: Readonly<Record<Language, Dictionary>> = {

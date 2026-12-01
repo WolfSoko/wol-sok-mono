@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EvolutionService } from '../evolution.service';
+import { FilmScreen } from '../films/film-screen';
 import { I18nService } from '../i18n/i18n.service';
 import { getLevel, LEVELS } from '@wolsok/feat-shared-bacteria-engine';
 import {
@@ -14,6 +15,10 @@ import type { RankedOffer } from '../ranked/ranked.service';
 
 describe('NewGameComponent', () => {
   let fixture: ComponentFixture<NewGameComponent>;
+
+  // The stage's own, which the training's film button takes.
+  beforeEach(() => TestBed.configureTestingModule({ providers: [FilmScreen] }));
+
   const DAILY = {
     levelId: 'gen:corridor:42:5',
     attemptsLeft: 3,
@@ -77,6 +82,40 @@ describe('NewGameComponent', () => {
     expect(modes[2]).toContain('3 of 3 attempts left');
     expect(modes[3]).toContain('best 4');
     expect(stepLabels()).toEqual(['Mode', 'Level', 'Start']);
+  });
+
+  it('offers the film of the first two missions above the training’s list', async () => {
+    const films = TestBed.inject(FilmScreen);
+    films.attach();
+    await render({
+      entry: { kind: 'training', step: 'level' } satisfies NewGameEntry,
+    });
+    const offer = host().querySelector('.missions-film');
+
+    expect(offer?.textContent).toContain('The film to missions 1 and 2.');
+    const watch = offer?.querySelector('button');
+    expect(watch?.getAttribute('aria-label')).toBe('Watch: Move and eat');
+    // Before the missions it is for, not among them.
+    expect(
+      offer?.compareDocumentPosition(host().querySelector('.mission')!)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    watch?.click();
+
+    expect(films.showing()?.id).toBe('tutorial');
+  });
+
+  it('names those missions in German too', async () => {
+    TestBed.inject(I18nService).setLanguage('de');
+    await render({
+      entry: { kind: 'training', step: 'level' } satisfies NewGameEntry,
+    });
+
+    const offer = host().querySelector('.missions-film');
+    expect(offer?.textContent).toContain('Der Film zu Mission 1 und 2.');
+    expect(offer?.querySelector('button')?.getAttribute('aria-label')).toBe(
+      'Ansehen: Bewegen und fressen'
+    );
   });
 
   it('goes from the training to its missions, then to a briefing', async () => {

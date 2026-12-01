@@ -25,6 +25,17 @@
   color: var(--bw-gold);
 }
 
+// The film of the first missions: its button, and which ones it is for.
+.missions-film {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--bw-soft);
+}
+
 .mission-list {
   display: flex;
   flex-direction: column;

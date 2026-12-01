@@ -14,10 +14,9 @@ import {
   SHADERS_ENTRY,
 } from './check-lazy-shaders.mjs';
 
-const SHADER =
-  'libs/public/ws-loading-wave/src/lib/webgl/shaders/spark-front.shader.ts';
+const SHADER = 'libs/public/ws-loading-wave/shaders/src/spark-front.shader.ts';
 const RIPPLE =
-  'libs/public/ws-loading-wave/src/lib/webgl/shaders/ripple.shader.ts';
+  'libs/public/ws-loading-wave/core/src/webgl/shaders/ripple.shader.ts';
 
 afterEach(() => {
   removeDistFixtures();
@@ -94,8 +93,8 @@ void describe('shaderSources', () => {
     );
 
     assert.deepEqual(shaderSources(root), [
-      'libs/public/ws-loading-wave/src/lib/a.shader.ts',
-      'libs/public/ws-loading-wave/src/lib/b.shader.ts',
+      'libs/public/ws-loading-wave/shaders/src/lib/a.shader.ts',
+      'libs/public/ws-loading-wave/shaders/src/lib/b.shader.ts',
     ]);
   });
 
@@ -106,7 +105,7 @@ void describe('shaderSources', () => {
     );
 
     assert.deepEqual(shaderSources(root), [
-      'libs/public/ws-loading-wave/src/lib/a.shader.ts',
+      'libs/public/ws-loading-wave/shaders/src/lib/a.shader.ts',
     ]);
   });
 
@@ -153,7 +152,7 @@ void describe('checkLazyShaders', () => {
     assert.equal(checkLazyShaders(dist, [SHADER]), 1);
     assert.match(
       output.error.mock.calls[0].arguments[0],
-      /_wolsok_loading_wave_shaders-S\.js: \.\.\/\.\.\/\.\.\/libs\/public\/ws-loading-wave\/src\/lib\/webgl\/shaders\/spark-front\.shader\.ts/
+      /_wolsok_loading_wave_shaders-S\.js: \.\.\/\.\.\/\.\.\/libs\/public\/ws-loading-wave\/shaders\/src\/spark-front\.shader\.ts/
     );
   });
 

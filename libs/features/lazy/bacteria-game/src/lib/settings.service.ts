@@ -3,6 +3,7 @@ import { isObject } from '@wolsok/feat-shared-bacteria-engine';
 import { take } from 'rxjs';
 import { injectGameAnalytics } from './analytics/game-analytics';
 import { settingChange } from './analytics/setting-change';
+import { ControlBindings } from './controls/control-bindings.service';
 import { I18nService } from './i18n/i18n.service';
 import { DeviceSettings } from './settings/device-settings';
 import {
@@ -51,6 +52,7 @@ export class GameSettingsService {
   private readonly recorder = inject(MatchRecorder);
   private readonly storage = inject(DeviceStorage);
   private readonly i18n = inject(I18nService);
+  private readonly controls = inject(ControlBindings);
   private readonly analytics = injectGameAnalytics();
   private readonly settings = new DeviceSettings(SETTINGS);
   private readonly matchSetup = new StoredMatchSetup(
@@ -105,6 +107,7 @@ export class GameSettingsService {
     this.settings.restore(stored);
     this.syncReplayPrefs();
     this.syncLanguage();
+    this.syncControls();
     this.reported = this.settings.toStore();
     this.restored.set(true);
     this.persist();
@@ -116,6 +119,8 @@ export class GameSettingsService {
       this.syncReplayPrefs();
     } else if (key === 'language') {
       this.syncLanguage();
+    } else if (key === 'controls') {
+      this.syncControls();
     }
   }
 
@@ -129,6 +134,11 @@ export class GameSettingsService {
 
   private syncLanguage(): void {
     this.i18n.setLanguage(this.value('language'));
+  }
+
+  /** Hands the bindings to whatever reads the players' input. */
+  private syncControls(): void {
+    this.controls.set(this.value('controls'));
   }
 
   private report(key: SettingKey, settings: StoredDeviceSettings): void {

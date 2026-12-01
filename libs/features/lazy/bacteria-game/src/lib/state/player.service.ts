@@ -23,7 +23,13 @@ import {
   SimulationRequest,
   SteeringVector,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { Injectable, inject, signal, untracked } from '@angular/core';
+import { computed, Injectable, inject, signal, untracked } from '@angular/core';
+import { ControlBindings } from '../controls/control-bindings.service';
+import {
+  seatsOf,
+  type SteeringSet,
+  steeringSets,
+} from '../controls/seat-input';
 import { GameStateStore } from './game.states';
 import { PlayerStore } from './player.store';
 import { injectGameAnalytics } from '../analytics/game-analytics';
@@ -36,27 +42,6 @@ export type {
 } from '@wolsok/feat-shared-bacteria-engine';
 
 /**
- * The keys that steer a crosshair, one set per human player: WASD for the
- * first one, the arrow keys for the second one. Each key asks for one axis
- * at -1 or 1; the keys and the joystick of a player are summed, and the
- * engine caps the sum at unit length.
- */
-const KEY_SETS: readonly Record<string, SteeringVector>[] = [
-  {
-    w: { x: 0, y: -1 },
-    s: { x: 0, y: 1 },
-    a: { x: -1, y: 0 },
-    d: { x: 1, y: 0 },
-  },
-  {
-    arrowup: { x: 0, y: -1 },
-    arrowdown: { x: 0, y: 1 },
-    arrowleft: { x: -1, y: 0 },
-    arrowright: { x: 1, y: 0 },
-  },
-];
-
-/**
  * Runs the match of the page: a {@link MatchEngine} whose players are
  * mirrored into the player store after every change, for the scoreboard and
  * the rest of the UI.
@@ -66,6 +51,11 @@ export class PlayerService {
   private playerStore = inject(PlayerStore);
   private gameStateStore = inject(GameStateStore);
   private readonly analytics = injectGameAnalytics();
+  private readonly bindings = inject(ControlBindings);
+  /** Each seat's steering keys, from the bindings in force. */
+  private readonly keySets = computed(() =>
+    steeringSets(this.bindings.table())
+  );
 
   /** Which simulation plays each match, and what stands in for the GPU. */
   private simulations: SimulationProvider = CPU_SIMULATIONS;
@@ -354,40 +344,42 @@ export class PlayerService {
    * Turns the held keys and the pushed sticks into one steering vector per
    * human.
    *
-   * Each key set belongs to one human player, in order. With a single human
-   * every set steers that one crosshair, so against the computer WASD and the
-   * arrow keys both work - and the keys never touch a bot's crosshair.
+   * Each seat's keys belong to one human player, in order. With a single
+   * human every seat steers that one crosshair, so against the computer both
+   * seats' keys work - and the keys never touch a bot's crosshair.
    */
   private steerHumans(keysPressed: readonly string[]): void {
     const humans = this.engine.players.filter((player) =>
       this.engine.isLive(player.id)
     );
+    const keySets = untracked(this.keySets);
     humans.forEach((human, index) => {
-      // The last human also takes the key sets nobody else has.
-      const lastSet = index === humans.length - 1 ? KEY_SETS.length - 1 : index;
+      const seats = seatsOf(index, humans.length);
       this.engine.setSteering(
         human.id,
-        this.steering(human.id, keysPressed, index, lastSet)
+        this.steering(
+          human.id,
+          keysPressed,
+          seats.map((seat) => keySets[seat])
+        )
       );
     });
   }
 
   /**
-   * A player's stick and the held keys of their key sets - `firstSet` to
-   * `lastSet` of {@link KEY_SETS} - summed.
+   * A player's stick and the held keys of their seats' steering sets -
+   * every seat's unless named - summed.
    */
   private steering(
     playerId: number,
     keysPressed: readonly string[],
-    firstSet = 0,
-    lastSet = KEY_SETS.length - 1
+    keySets: readonly SteeringSet[] = Object.values(untracked(this.keySets))
   ): SteeringVector {
     const stick = this.sticks.get(playerId);
     const direction = { x: stick?.x ?? 0, y: stick?.y ?? 0 };
-    for (let set = firstSet; set <= lastSet; set++) {
-      const keySet = KEY_SETS[set];
+    for (const keySet of keySets) {
       for (const key of keysPressed) {
-        const step = keySet[key.toLowerCase()];
+        const step = keySet.get(key);
         if (step != null) {
           direction.x += step.x;
           direction.y += step.y;

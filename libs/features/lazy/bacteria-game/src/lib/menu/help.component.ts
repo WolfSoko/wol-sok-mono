@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { rgba, ZONE_COLORS } from '@wolsok/feat-bacteria-rendering';
+import { FilmListComponent } from '../films/film-list.component';
 import {
   TranslationParams,
   PRIVACY_POLICY_URL,
@@ -20,6 +21,9 @@ import {
   zoneKey,
   TranslationKey,
 } from '../i18n/game-texts';
+import { SEATS } from '../controls/control-bindings';
+import { ControlBindings } from '../controls/control-bindings.service';
+import { inputText, steeringText } from '../controls/input-label';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { AdSlotComponent } from '../support/ads/ad-slot.component';
@@ -43,14 +47,15 @@ const ZONE_PARAMS: Readonly<Record<ZoneKind, TranslationParams>> = {
 };
 
 /**
- * How to play: the rules in three steps, the ground some levels lay out,
- * the keys and the touch layout - where the privacy policy is, and how
- * to support the game.
+ * How to play: the rules in three steps, the game's films to watch
+ * again, the ground some levels lay out, the keys in force and the touch
+ * layout - where the privacy policy is, and how to support the game.
  */
 @Component({
   selector: 'feat-lazy-bac-game-help',
   imports: [
     AdSlotComponent,
+    FilmListComponent,
     MatButtonModule,
     ScreenHeaderComponent,
     SupportCardComponent,
@@ -62,6 +67,7 @@ const ZONE_PARAMS: Readonly<Record<ZoneKind, TranslationParams>> = {
 })
 export class HelpComponent {
   private readonly i18n = inject(I18nService);
+  private readonly bindings = inject(ControlBindings);
 
   /** The names of the left and the right colour, for the keys. */
   public readonly colorNames = input.required<readonly string[]>();
@@ -81,6 +87,24 @@ export class HelpComponent {
         : renderGameText(text, (key, params) => this.i18n.t(key, params));
     })
   );
+
+  /** Each seat's keys in force, under the name of its colour. */
+  protected readonly seatKeys = computed(() => {
+    const table = this.bindings.table();
+    const layout = this.bindings.layout();
+    const t = (key: TranslationKey) => this.i18n.t(key);
+    return SEATS.map((seat, index) => ({
+      seat,
+      name: this.names()[index] ?? '',
+      steer: steeringText(table[seat], layout, t, 'help.keyboard.arrows'),
+      boost: inputText(table[seat].boost, layout, t),
+      weapon: inputText(table[seat].weapon, layout, t),
+    }));
+  });
+
+  public constructor() {
+    this.bindings.loadLayout();
+  }
 
   /** What each kind of ground does, for the rules - every kind has one. */
   protected readonly zones = computed(() => {

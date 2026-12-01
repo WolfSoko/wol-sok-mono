@@ -2,6 +2,60 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.203.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.203.0...v74.203.1) (2026-12-01)
+
+### Bug Fixes
+
+* **ws-loading-wave:** 'auto' takes the 2D canvas on a software WebGL renderer ([#3336](https://github.com/WolfSoko/wol-sok-mono/issues/3336)) ([79d53d5](https://github.com/WolfSoko/wol-sok-mono/commit/79d53d5a6bf3e944f40facbd0652cdcb7e6f297c)), references [#3335](https://github.com/WolfSoko/wol-sok-mono/issues/3335)
+
+### Chore
+
+* **release:** publish ([0e92d1f](https://github.com/WolfSoko/wol-sok-mono/commit/0e92d1f9b966eab26ae52a5a6130c1cd731650c9))
+
+## [74.203.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.202.0...v74.203.0) (2026-12-01)
+
+### Features
+
+* **angular-examples:** pick and cycle loading wave variants at the top of the playground ([#3334](https://github.com/WolfSoko/wol-sok-mono/issues/3334)) ([8cc4a9c](https://github.com/WolfSoko/wol-sok-mono/commit/8cc4a9ccc56cdead3e686ab78c7872205b294841)), closes [#3333](https://github.com/WolfSoko/wol-sok-mono/issues/3333), references [#3333](https://github.com/WolfSoko/wol-sok-mono/issues/3333)
+
+## [74.202.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.201.0...v74.202.0) (2026-11-30)
+
+### Features
+
+* **feat-lazy-bacteria-game:** intro shows the title, then hands over to the logo page ([#3329](https://github.com/WolfSoko/wol-sok-mono/issues/3329)) ([e1d45db](https://github.com/WolfSoko/wol-sok-mono/commit/e1d45dbe02416fa92e8064c29de48fe250a44b62)), closes [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328), references [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328) [#3328](https://github.com/WolfSoko/wol-sok-mono/issues/3328)
+
+### Bug Fixes
+
+* **tools:** count a root .gitignore change as the files it flips in release-affected ([#3325](https://github.com/WolfSoko/wol-sok-mono/issues/3325)) ([4dd9d1a](https://github.com/WolfSoko/wol-sok-mono/commit/4dd9d1a6873e13b263b1eb67c401785a8f9794b4)), closes [#3321](https://github.com/WolfSoko/wol-sok-mono/issues/3321)
+
+## [74.201.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.200.0...v74.201.0) (2026-11-30)
+
+### Features
+
+* **feat-lazy-bacteria-game:** configurable controls, key and mouse bindings per seat ([#3326](https://github.com/WolfSoko/wol-sok-mono/issues/3326)) ([91d0511](https://github.com/WolfSoko/wol-sok-mono/commit/91d0511cac1729741bee554f2742cf5e1ff7750a)), closes [#3317](https://github.com/WolfSoko/wol-sok-mono/issues/3317)
+
+## [74.200.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.199.0...v74.200.0) (2026-11-30)
+
+### Features
+
+* **feat-lazy-bacteria-game:** ✨ play the rendered films in the game ([#3313](https://github.com/WolfSoko/wol-sok-mono/issues/3313)) ([1139156](https://github.com/WolfSoko/wol-sok-mono/commit/113915652da35397e2313a7145ca7c95a68bcaec))
+
+### Chore
+
+* **nx:** keep one Nx configuration block in CLAUDE.md ([#3323](https://github.com/WolfSoko/wol-sok-mono/issues/3323)) ([acba12b](https://github.com/WolfSoko/wol-sok-mono/commit/acba12b4f425ec9c2c7375d04f7db97248020ae8)), closes [#3319](https://github.com/WolfSoko/wol-sok-mono/issues/3319), references [#3319](https://github.com/WolfSoko/wol-sok-mono/issues/3319) [#3319](https://github.com/WolfSoko/wol-sok-mono/issues/3319)
+* **release:** publish ([fce1d45](https://github.com/WolfSoko/wol-sok-mono/commit/fce1d45e646cc32ad78319fae4ceaaa97bfde115))
+* **tools:** add graphify code knowledge graph for agent sessions ([#3320](https://github.com/WolfSoko/wol-sok-mono/issues/3320)) ([4fe0cde](https://github.com/WolfSoko/wol-sok-mono/commit/4fe0cdeabb8c485537220f93ba5d4b254fab1a36)), closes [#3318](https://github.com/WolfSoko/wol-sok-mono/issues/3318), references [#3318](https://github.com/WolfSoko/wol-sok-mono/issues/3318)
+
+## [74.199.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.198.1...v74.199.0) (2026-11-30)
+
+### Features
+
+* **ws-loading-wave:** framework-free core @wolsok/loading-wave/core under the Angular wrapper ([#3315](https://github.com/WolfSoko/wol-sok-mono/issues/3315)) ([d6398e2](https://github.com/WolfSoko/wol-sok-mono/commit/d6398e2fa01fe2c2384e5fc22746f535b2cef0eb)), references [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314) [#3314](https://github.com/WolfSoko/wol-sok-mono/issues/3314)
+
+### Chore
+
+* **release:** publish ([24110df](https://github.com/WolfSoko/wol-sok-mono/commit/24110df89626fcfdc6392d16031084b37887592f))
+
 ## [74.198.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.198.0...v74.198.1) (2026-11-30)
 
 ### Refactorings

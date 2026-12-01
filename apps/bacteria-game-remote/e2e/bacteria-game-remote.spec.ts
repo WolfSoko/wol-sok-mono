@@ -195,6 +195,24 @@ test('should fire the boost with the keyboard', async ({ page }) => {
   await expect(po.boostCta).toContainText('Boosting');
 });
 
+test('should fire the boost with a key rebound in the settings, after a reload too', async ({
+  page,
+}) => {
+  const po = new BacteriaGamePo(page);
+  await po.goto();
+  await po.settingsCta.click();
+
+  await po.rebind('left-boost', 'KeyQ');
+  await expect(po.binding('left-boost')).toHaveText('Q');
+
+  await page.reload();
+  await po.startMatch();
+  await expect(po.boostCta).toBeEnabled();
+  await page.keyboard.press('KeyQ');
+
+  await expect(po.boostCta).toContainText('Boosting');
+});
+
 test('should show the stick under the finger while it is pushed', async ({
   page,
 }) => {

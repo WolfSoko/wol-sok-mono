@@ -20,6 +20,11 @@ import {
   isVaporizeQuality,
   VaporizeQuality,
 } from '../vaporize-effect';
+import {
+  type ControlBindingsTable,
+  DEFAULT_CONTROL_BINDINGS,
+  parseControlBindings,
+} from '../controls/control-bindings';
 
 /** The volume sliders run from 0 to this. */
 export const MAX_VOLUME = 100;
@@ -146,6 +151,26 @@ export const SETTINGS = {
    * the game remembers for itself, so not reported.
    */
   recordingHintShown: flag(false),
+  /**
+   * Whether the logo film opens the game (`IntroFilm`). Not reported: the
+   * films send no statistics.
+   */
+  introFilm: flag(true),
+  /**
+   * Whether the film "move and eat" was on this device's screen, before a
+   * first match or from "How to play" (`TutorialFilm`) - something the
+   * game remembers for itself.
+   */
+  tutorialFilmSeen: flag(false),
+  /**
+   * Which key or mouse button steers, boosts and fires for each seat
+   * (`controls/control-bindings.ts`). Not reported: the statistics take
+   * no keys.
+   */
+  controls: setting<ControlBindingsTable>(
+    DEFAULT_CONTROL_BINDINGS,
+    parseControlBindings
+  ),
 } satisfies SettingTable;
 
 /** Any table of settings, keyed by name. */

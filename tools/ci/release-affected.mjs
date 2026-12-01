@@ -6,10 +6,11 @@
 // `eslint.config.mjs` for `lint-templates`) made every app affected. Nx's list
 // stays the start: it maps the lockfile, root `package.json`,
 // `tsconfig.base.json` and `nx.json` to the projects they touch, which a file
-// list cannot, so a change to one of them keeps its verdict. A deleted file
-// counts for the project it lay in, its dependents and the candidates
-// reading files of that project (#3054);
-// one outside every project keeps Nx's verdict. The filter only drops a
+// list cannot, so a change to one of them keeps its verdict. A root
+// `.gitignore` change counts as the files it flips (`gitignoreChanges`,
+// #3321). A deleted file counts for the project it lay in, its dependents and
+// the candidates reading files of that project (#3054); one outside every
+// project keeps Nx's verdict. The filter only drops a
 // candidate whose task reads none of the changed files, and keeps every
 // candidate where it cannot judge.
 //
@@ -27,12 +28,14 @@ import {
   openSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
 const TSCONFIG_BASE = 'tsconfig.base.json';
+const GITIGNORE = '.gitignore';
 
 /**
  * Root files that keep Nx's verdict: Nx resolves the lockfile and root
@@ -105,6 +108,29 @@ function isWildcard(aliasOrTarget) {
 function withoutPaths(tsconfig) {
   const { paths: _paths, ...compilerOptions } = tsconfig.compilerOptions ?? {};
   return { ...tsconfig, compilerOptions };
+}
+
+/**
+ * What a change to the root `.gitignore` touches. Nx lists the file among
+ * every task's inputs, but a task reads it only through the files it
+ * ignores: Nx leaves an ignored file out of its inputs, and the asset copy of
+ * `@nx/js` (`tsc`, `swc`, `esbuild`) skips it. So the change counts as the
+ * files whose ignored state it flips, and one that flips none (a pattern for
+ * an untracked folder) as nothing (#3321). A file it ignores is gone from
+ * Nx's view at the head, where the inputs are read, so it counts as deleted;
+ * a file it no longer ignores appears there, so it counts as changed.
+ *
+ * @param {string[]} ignoredBefore the head's files the base's patterns ignore
+ * @param {string[]} ignoredAfter the head's files the head's patterns ignore
+ * @returns {{ changedFiles: string[], deletedFiles: string[] }} each sorted
+ */
+export function gitignoreChanges(ignoredBefore, ignoredAfter) {
+  const before = new Set(ignoredBefore);
+  const after = new Set(ignoredAfter);
+  return {
+    changedFiles: [...before].filter((file) => !after.has(file)).sort(),
+    deletedFiles: [...after].filter((file) => !before.has(file)).sort(),
+  };
 }
 
 /**
@@ -327,14 +353,26 @@ function runNx(args, outFile) {
   });
 }
 
-/** The file list of `git diff`, NUL-separated so no path comes quoted. */
+/** The NUL-separated list a git command prints, so no path comes quoted. */
+async function gitList(args, env = process.env) {
+  const { stdout } = await execFileAsync('git', args, {
+    cwd: ROOT,
+    env,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return stdout.split('\0').filter((field) => field !== '');
+}
+
+/** The file list of `git diff`. */
 async function gitChanges(base, head) {
-  const { stdout } = await execFileAsync(
-    'git',
-    ['diff', '-z', '--name-status', '--no-renames', base, head],
-    { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }
-  );
-  const fields = stdout.split('\0').filter((field) => field !== '');
+  const fields = await gitList([
+    'diff',
+    '-z',
+    '--name-status',
+    '--no-renames',
+    base,
+    head,
+  ]);
   const changes = [];
   for (let i = 0; i < fields.length; i += 2) {
     changes.push({ status: fields[i], file: fields[i + 1] });
@@ -351,52 +389,87 @@ async function changesOf({ base, head, files, target }) {
     };
   }
   const changes = await gitChanges(base, head);
-  const modified = changes.filter(({ status }) => status !== 'D');
+  const refined = await Promise.all(
+    changes
+      .filter(({ status }) => status !== 'D')
+      .map((change) => refineChange(change, { base, head, target }))
+  );
   return {
-    changedFiles: (
-      await Promise.all(
-        modified.map((change) => refineChange(change, { base, head, target }))
-      )
-    ).flat(),
-    deletedFiles: changes
-      .filter(({ status }) => status === 'D')
-      .map(({ file }) => file),
+    changedFiles: refined.flatMap(({ changedFiles }) => changedFiles),
+    deletedFiles: [
+      ...changes.filter(({ status }) => status === 'D').map(({ file }) => file),
+      ...refined.flatMap(({ deletedFiles }) => deletedFiles),
+    ],
   };
 }
 
-async function jsonAt(ref, file) {
+async function textAt(ref, file) {
   const { stdout } = await execFileAsync('git', ['show', `${ref}:${file}`], {
     cwd: ROOT,
     maxBuffer: 16 * 1024 * 1024,
   });
-  return JSON.parse(stdout);
+  return stdout;
+}
+
+async function jsonAt(ref, file) {
+  return JSON.parse(await textAt(ref, file));
 }
 
 /** The files (blobs, never a directory) of a ref's tree. */
 async function filesAt(ref) {
-  const { stdout } = await execFileAsync(
-    'git',
-    ['ls-tree', '-r', '-z', '--name-only', ref],
-    { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }
-  );
-  return new Set(stdout.split('\0').filter((path) => path !== ''));
+  return new Set(await gitList(['ls-tree', '-r', '-z', '--name-only', ref]));
 }
 
 /**
- * A changed file as the files that count, from both sides of the diff; the
- * file itself where either side can't be read as JSON.
+ * The files of the head's tree that the base's root `.gitignore` ignores, and
+ * those the head's ignores, as Git matches them. The tree is read into an
+ * index of its own, so the checkout and its index stay as they are.
+ */
+async function ignoredByEachSide(base, head) {
+  const dir = mkdtempSync(join(tmpdir(), 'release-affected-gitignore-'));
+  const env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') };
+  try {
+    await execFileAsync('git', ['read-tree', head], { cwd: ROOT, env });
+    return await Promise.all(
+      [base, head].map(async (ref, side) => {
+        const patterns = join(dir, `gitignore-${side}`);
+        writeFileSync(patterns, await textAt(ref, GITIGNORE));
+        return gitList(
+          [
+            'ls-files',
+            '-z',
+            '--cached',
+            '--ignored',
+            `--exclude-from=${patterns}`,
+          ],
+          env
+        );
+      })
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * A changed file as the files that count as changed or deleted, from both
+ * sides of the diff; the file itself where a side can't be read.
  */
 async function refineChange(change, refs) {
   try {
     return await refinedFiles(change, refs);
   } catch (error) {
     console.error(`${change.file}: counted as changed: ${error.message}`);
-    return [change.file];
+    return changed([change.file]);
   }
 }
 
+function changed(files) {
+  return { changedFiles: files, deletedFiles: [] };
+}
+
 async function refinedFiles({ status, file }, { base, head, target }) {
-  if (status !== 'M') return [file];
+  if (status !== 'M') return changed([file]);
   if (file === TSCONFIG_BASE) {
     const [before, after, filesBefore, filesAfter] = await Promise.all([
       jsonAt(base, file),
@@ -404,20 +477,26 @@ async function refinedFiles({ status, file }, { base, head, target }) {
       filesAt(base),
       filesAt(head),
     ]);
-    return tsconfigBaseChanges(
-      before,
-      after,
-      (path) => filesBefore.has(path) || filesAfter.has(path)
+    return changed(
+      tsconfigBaseChanges(
+        before,
+        after,
+        (path) => filesBefore.has(path) || filesAfter.has(path)
+      )
     );
+  }
+  if (file === GITIGNORE) {
+    const [ignoredBefore, ignoredAfter] = await ignoredByEachSide(base, head);
+    return gitignoreChanges(ignoredBefore, ignoredAfter);
   }
   if (target === 'deploy' && file.endsWith('/package.json')) {
     const bumpOnly = isVersionBumpOnly(
       await jsonAt(base, file),
       await jsonAt(head, file)
     );
-    return bumpOnly ? [] : [file];
+    return changed(bumpOnly ? [] : [file]);
   }
-  return [file];
+  return changed([file]);
 }
 
 async function candidatesOf({ base, head, files, target, exclude, projects }) {

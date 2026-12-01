@@ -1,0 +1,153 @@
+@use 'sass:math';
+
+// The films' frame: 1280x720.
+$film-width: 16;
+$film-height: 9;
+// The width of the picture the film fills (`object-fit: contain`) inside
+// the film's size container: the whole width on a wide stage, the whole
+// height on a tall one.
+$picture-width: min(100cqw, 100cqh * math.div($film-width, $film-height));
+// The game's name as the loading screen and the main menu write it (those
+// tokens are the menu screens', not the stage's).
+$title-face: 'Bricolage Grotesque', 'Roboto', sans-serif;
+$title-colour: #e8eef5;
+$title-war-colour: #ff7a2e;
+// Its size, a share of the picture's width: two lines that fill most of
+// the right half.
+$title-size: 0.1;
+// Its margin from the picture's right edge, as a share of its width.
+$title-margin: 2%;
+$title-fade: 600ms;
+
+// Out of the stage's grid: the film covers the stage itself.
+:host {
+  display: contents;
+}
+
+// Above everything on the stage, the busy veil included. A tap anywhere
+// skips, so the whole of it takes the pointer - and so does the shield
+// that stands in for a moment once the film is gone.
+.film,
+.shield {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.film {
+  display: grid;
+  // The title is placed and sized against the picture inside it.
+  container-type: size;
+  background: #000;
+  cursor: pointer;
+
+  // The shield takes the pointer from here on. The fade's length is the
+  // component's (`FILM_LEAVE_MS`), which waits for it.
+  &.leaving {
+    pointer-events: none;
+    animation: leave var(--film-leave) ease-in forwards;
+  }
+}
+
+.picture,
+.caption,
+.frame {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+// The whole frame, whatever the stage's shape: a phone held upright shows
+// a wide film between bars rather than a slice of it.
+.picture {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+// The box the picture fills.
+.frame {
+  position: relative;
+  place-self: center;
+  width: $picture-width;
+  aspect-ratio: #{$film-width} / #{$film-height};
+  pointer-events: none;
+}
+
+// In the right half of the picture, which the intro leaves dark once its
+// dish has settled in the left third.
+.film-title {
+  position: absolute;
+  top: 50%;
+  // Centred in the right half: the same margin on both sides.
+  left: calc(50% + #{$title-margin});
+  right: $title-margin;
+  margin: 0;
+  transform: translateY(-50%);
+  font-family: $title-face;
+  font-weight: 800;
+  font-size: calc(#{$picture-width} * #{$title-size});
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  text-align: center;
+  color: $title-colour;
+  text-shadow: 0 0 0.4em rgb(0 0 0 / 60%);
+  opacity: 0;
+  transition: opacity $title-fade ease-out;
+
+  &.shown {
+    opacity: 1;
+  }
+}
+
+.war {
+  display: block;
+  color: $title-war-colour;
+}
+
+.caption {
+  align-self: end;
+  justify-self: center;
+  max-width: min(34rem, calc(100% - 2rem));
+  margin: 0 1rem calc(5rem + env(safe-area-inset-bottom));
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.skip {
+  --mat-button-filled-container-color: rgb(11 15 20 / 72%);
+  --mat-button-filled-label-text-color: #fff;
+
+  position: absolute;
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  border: 1px solid rgb(255 255 255 / 45%);
+
+  &:focus-visible {
+    outline: 3px solid #e9b949;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film.leaving {
+    animation: none;
+  }
+
+  .film-title {
+    transition: none;
+  }
+}

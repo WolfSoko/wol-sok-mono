@@ -10,6 +10,8 @@ import { SettingsComponent } from './settings.component';
 import { FakeGameAccount } from '../../testing/fake-game-account';
 import { GameAccount } from '../storage/game-account';
 import { GlDebugService } from '../gl-debug/gl-debug.service';
+import { GAME_SUPPORT_OPTIONS } from '../../testing/game-support-options';
+import { GAME_SUPPORT } from '../support/game-support';
 
 describe('SettingsComponent', () => {
   beforeEach(() => {
@@ -155,6 +157,62 @@ describe('SettingsComponent', () => {
         await (await slideToggle('Meine Matches speichern')).isChecked()
       ).toBe(true);
       expect(text()).toContain('Online-Matches werden immer aufbewahrt.');
+    });
+  });
+
+  describe('the intro film', () => {
+    const LABEL = 'Open the game with its intro film';
+
+    function onTheGamesSite(): void {
+      TestBed.configureTestingModule({
+        providers: [{ provide: GAME_SUPPORT, useValue: GAME_SUPPORT_OPTIONS }],
+      });
+    }
+
+    it('is on by default, and can be switched off for good', async () => {
+      onTheGamesSite();
+      const { slideToggle } = await render();
+      const intro = await slideToggle(LABEL);
+      expect(await intro.isChecked()).toBe(true);
+
+      await intro.toggle();
+
+      expect(TestBed.inject(GameSettingsService).value('introFilm')).toBe(
+        false
+      );
+      expect(
+        JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')
+      ).toMatchObject({ introFilm: false });
+    });
+
+    it('shows as stored', async () => {
+      localStorage.setItem(
+        SETTINGS_STORAGE_KEY,
+        JSON.stringify({ introFilm: false })
+      );
+      onTheGamesSite();
+      const { slideToggle } = await render();
+
+      expect(await (await slideToggle(LABEL)).isChecked()).toBe(false);
+    });
+
+    it('speaks German', async () => {
+      onTheGamesSite();
+      const { fixture, slideToggle } = await render();
+      TestBed.inject(I18nService).setLanguage('de');
+      await fixture.whenStable();
+
+      expect(
+        await (
+          await slideToggle('Das Spiel mit dem Intro-Film eröffnen')
+        ).isChecked()
+      ).toBe(true);
+    });
+
+    it('is left out inside the showcase, where no film opens the game', async () => {
+      const { text } = await render();
+
+      expect(text()).not.toContain(LABEL);
     });
   });
 

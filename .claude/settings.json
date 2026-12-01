@@ -22,6 +22,28 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v graphify >/dev/null 2>&1 && GRAPHIFY_OUT=\"$CLAUDE_PROJECT_DIR/graphify-out\" graphify hook-guard search || true",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v graphify >/dev/null 2>&1 && GRAPHIFY_OUT=\"$CLAUDE_PROJECT_DIR/graphify-out\" graphify hook-guard read || true",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "sandbox": {

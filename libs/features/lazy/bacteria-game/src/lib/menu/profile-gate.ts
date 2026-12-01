@@ -58,7 +58,11 @@ export class ProfileGate {
 
   private readonly waitedOut = signal(false);
 
-  private readonly known = computed(() =>
+  /**
+   * True once every part of the player profile that applies has answered -
+   * while {@link ready} also turns true when the wait for it ran out.
+   */
+  public readonly known = computed(() =>
     profileKnown({
       settings: this.settings.loaded(),
       progress: this.progress.loaded(),

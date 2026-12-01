@@ -4,6 +4,7 @@ import {
   MATCH_LEVELS,
   playableOnline,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { DEFAULT_CONTROL_BINDINGS } from '../controls/control-bindings';
 import { DeviceSettings } from './device-settings';
 import { SETTINGS, type SettingKey, type SettingValues } from './setting-table';
 
@@ -43,6 +44,15 @@ const SAMPLES: {
   saveMatches: { valid: false, invalid: {} },
   ranked: { valid: false, invalid: 'practice' },
   recordingHintShown: { valid: true, invalid: 'once' },
+  introFilm: { valid: false, invalid: 'never' },
+  tutorialFilmSeen: { valid: true, invalid: 1 },
+  controls: {
+    valid: {
+      ...DEFAULT_CONTROL_BINDINGS,
+      left: { ...DEFAULT_CONTROL_BINDINGS.left, weapon: 'Mouse2' },
+    },
+    invalid: 'wasd',
+  },
 };
 
 const KEYS = Object.keys(SETTINGS) as SettingKey[];

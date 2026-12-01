@@ -1,25 +1,38 @@
 import { StageBusy } from './busy/stage-busy';
-import { Provider, signal } from '@angular/core';
+import { EnvironmentProviders, Provider, signal } from '@angular/core';
 import {
   ComponentFixture,
   ComponentFixtureAutoDetect,
   TestBed,
 } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Observable, Subject } from 'rxjs';
 import { type ArenaFrame, arenaTheme } from '@wolsok/feat-bacteria-rendering';
 import { recordingPainters } from '../testing/recording-painter';
 import { BacteriaGameComponent } from './bacteria-game.component';
 import { CampaignService } from './campaign.service';
+import {
+  FILM_SKIP_GUARD_MS,
+  type FilmEnding,
+  FilmScreen,
+} from './films/film-screen';
+import { IntroFilm } from './films/intro-film';
 import { I18nService } from './i18n/i18n.service';
+import { MainMenuComponent } from './menu/main-menu.component';
 import { ProfileGate } from './menu/profile-gate';
-import { SPLASH_ID } from './splash';
+import { endLogoPage, showLogoPage, SPLASH_ID } from './splash';
 import { PROGRESS_STORAGE_KEY } from './progress.service';
 import { GameSettingsService } from './settings.service';
 import { GameStateService } from './state/game-state.service';
 import { GameState, GameStateStore } from './state/game.states';
 import { LEVELS, levelTitle } from '@wolsok/feat-shared-bacteria-engine';
 import { PlayerStore } from './state/player.store';
+import { GameSoundService } from './sound/game-sound.service';
+import { GAME_SUPPORT } from './support/game-support';
+import { provideRouter } from '@angular/router';
+import { GAME_SUPPORT_OPTIONS } from '../testing/game-support-options';
+import { type MediaPlayback, stubMediaPlayback } from '../testing/media-stubs';
 import {
   keyEvent,
   settle,
@@ -47,7 +60,7 @@ describe('BacteriaGameComponent', () => {
     granted = false,
     touch = true,
     autoDetect = true,
-    providers: Provider[] = []
+    providers: (Provider | EnvironmentProviders)[] = []
   ) {
     stubTouch(touch);
     TestBed.resetTestingModule();
@@ -167,7 +180,7 @@ describe('BacteriaGameComponent', () => {
     function createWithGate(): void {
       create(false, true, true, [
         recordingPainters(),
-        { provide: ProfileGate, useValue: { ready } },
+        { provide: ProfileGate, useValue: { ready, known: ready } },
       ]);
     }
 
@@ -182,6 +195,29 @@ describe('BacteriaGameComponent', () => {
       expect(splash.classList).toContain('done');
     });
 
+    it('leaves it to the game’s opening: a film that opens the game covers the menu first, the logo page follows', async () => {
+      createWithGate();
+      let opened = (): void => undefined;
+      const opening = jest
+        .spyOn(fixture.debugElement.injector.get(IntroFilm), 'opening')
+        .mockReturnValue(new Promise<void>((resolve) => (opened = resolve)));
+      await fixture.whenStable();
+      expect(opening).not.toHaveBeenCalled();
+
+      ready.set(true);
+      await fixture.whenStable();
+
+      expect(opening).toHaveBeenCalledTimes(1);
+      expect(splash.classList).not.toContain('done');
+
+      opened();
+      await fixture.whenStable();
+
+      // The opening took it away, or kept it: the stage does neither.
+      expect(splash.classList).not.toContain('done');
+      expect(opening).toHaveBeenCalledTimes(1);
+    });
+
     it('holds the menu back behind the profile curtain', async () => {
       createWithGate();
       await fixture.whenStable();
@@ -192,6 +228,205 @@ describe('BacteriaGameComponent', () => {
           '.screens feat-lazy-bac-game-profile-curtain .content.pending feat-lazy-bac-game-main-menu'
         )
       ).not.toBeNull();
+    });
+  });
+
+  describe('the films', () => {
+    let playback: MediaPlayback;
+
+    stubRendering();
+    beforeEach(() => (playback = stubMediaPlayback()));
+    afterEach(() => playback.restore());
+
+    /** Renders the stage with its film player, and gives back its screen. */
+    async function createWithFilms(
+      providers: (Provider | EnvironmentProviders)[] = []
+    ): Promise<FilmScreen> {
+      create(false, true, true, [recordingPainters(), ...providers]);
+      await fixture.whenStable();
+      return component['films'];
+    }
+
+    function film(): HTMLVideoElement | null {
+      return (fixture.nativeElement as HTMLElement).querySelector(
+        '.stage feat-lazy-bac-game-film-player video'
+      );
+    }
+
+    it('silences the game’s music while a film plays, and brings it back after', async () => {
+      const films = await createWithFilms();
+      const setMusic = jest.spyOn(TestBed.inject(GameSoundService), 'setMusic');
+
+      void films.play('victory');
+      await fixture.whenStable();
+
+      expect(film()).not.toBeNull();
+      expect(setMusic).toHaveBeenLastCalledWith(null, expect.any(Number));
+
+      film()?.dispatchEvent(new Event('ended'));
+      await fixture.whenStable();
+
+      expect(setMusic).toHaveBeenLastCalledWith('menu', expect.any(Number));
+    });
+
+    it('stills the main menu under a film, and lets it move again after', async () => {
+      const films = await createWithFilms();
+      const menu = fixture.debugElement.query(By.directive(MainMenuComponent))
+        .componentInstance as MainMenuComponent;
+      expect(menu.covered()).toBe(false);
+
+      void films.play('victory');
+      await fixture.whenStable();
+
+      expect(menu.covered()).toBe(true);
+
+      film()?.dispatchEvent(new Event('ended'));
+      await fixture.whenStable();
+
+      expect(menu.covered()).toBe(false);
+    });
+
+    it('brings the music back after a film that failed, too', async () => {
+      const films = await createWithFilms();
+      const setMusic = jest.spyOn(TestBed.inject(GameSoundService), 'setMusic');
+      void films.play('intro');
+      await fixture.whenStable();
+
+      film()?.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+
+      expect(setMusic).toHaveBeenLastCalledWith('menu', expect.any(Number));
+    });
+
+    it('gives a film the keys: Escape skips it and backs out of no screen', async () => {
+      const films = await createWithFilms();
+      component['flow'].show('help');
+      void films.play('tutorial');
+      await new Promise((resolve) => setTimeout(resolve, FILM_SKIP_GUARD_MS));
+
+      component.onKeyDown(keyEvent('Escape', document.body));
+
+      expect(films.showing()).toBeNull();
+      expect(component['flow'].screen()).toBe('help');
+
+      // A second Escape right after it was still meant for the film.
+      component.onKeyDown(keyEvent('Escape', document.body));
+      expect(component['flow'].screen()).toBe('help');
+
+      await new Promise((resolve) => setTimeout(resolve, FILM_SKIP_GUARD_MS));
+      component.onKeyDown(keyEvent('Escape', document.body));
+
+      expect(component['flow'].screen()).toBe('menu');
+    });
+
+    it('keeps the release of the key that skipped a film from the game', async () => {
+      const films = await createWithFilms();
+      const released = jest.spyOn(
+        TestBed.inject(GameStateService),
+        'removeKeyPress'
+      );
+      void films.play('tutorial');
+      await new Promise((resolve) => setTimeout(resolve, FILM_SKIP_GUARD_MS));
+      component.onKeyDown(keyEvent('Enter', document.body));
+      const release = keyEvent('Enter', document.body);
+
+      component.onKeyUp(release);
+
+      expect(released).not.toHaveBeenCalled();
+      expect(release.preventDefault).toHaveBeenCalled();
+
+      component.onKeyUp(keyEvent('Enter', document.body));
+
+      expect(released).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a match that starts by itself take the screen from a film', async () => {
+      const films = await createWithFilms();
+      void films.play('victory');
+      await fixture.whenStable();
+
+      startMatch('vs-computer');
+      await fixture.whenStable();
+
+      expect(films.showing()).toBeNull();
+      expect(film()).toBeNull();
+    });
+
+    describe('with the logo page after the intro', () => {
+      let splash: HTMLElement;
+
+      beforeEach(() => {
+        splash = document.createElement('div');
+        splash.id = SPLASH_ID;
+        document.body.append(splash);
+      });
+
+      afterEach(() => {
+        endLogoPage();
+        splash.remove();
+      });
+
+      it('takes it away as the stage goes: it must not hold the keys over the next page', async () => {
+        await createWithFilms();
+        void showLogoPage(document);
+
+        fixture.destroy();
+
+        expect(splash.classList).toContain('done');
+        expect(endLogoPage()).toBe(false);
+      });
+
+      it('lets a match that starts by itself take the screen from it', async () => {
+        await createWithFilms();
+        void showLogoPage(document);
+
+        startMatch('vs-computer');
+        await fixture.whenStable();
+
+        expect(splash.classList).toContain('done');
+      });
+    });
+
+    describe('on the game’s own site', () => {
+      const ready = signal(false);
+      let splash: HTMLElement;
+
+      beforeEach(() => {
+        ready.set(false);
+        splash = document.createElement('div');
+        splash.id = SPLASH_ID;
+        document.body.append(splash);
+      });
+
+      afterEach(() => {
+        // The intro's end brings the logo page; it must not outlive the test.
+        endLogoPage();
+        splash.remove();
+      });
+
+      it('opens with the intro, the loading screen going once the film covers the menu', async () => {
+        // The site's footer links to its legal pages.
+        await createWithFilms([
+          provideRouter([]),
+          { provide: ProfileGate, useValue: { ready, known: ready } },
+          { provide: GAME_SUPPORT, useValue: GAME_SUPPORT_OPTIONS },
+        ]);
+
+        await fixture.whenStable();
+        expect(splash.classList).not.toContain('done');
+
+        ready.set(true);
+        await fixture.whenStable();
+
+        expect(film()?.getAttribute('src')).toBe('/videos/title-dish.mp4');
+        expect(splash.classList).toContain('done');
+
+        film()?.dispatchEvent(new Event('ended'));
+        await fixture.whenStable();
+
+        expect(film()).toBeNull();
+        expect(component['flow'].panel()).toBe('menu');
+      });
     });
   });
 
@@ -222,6 +457,68 @@ describe('BacteriaGameComponent', () => {
       screenTakenOffStage(arena);
 
       expect(component['stageFullscreen'].fullscreen()).toBe(false);
+    });
+
+    /**
+     * In the browser's fullscreen Escape never reaches the page: the
+     * browser takes it to leave. For a film that Escape was its skip.
+     */
+    describe('while a film shows', () => {
+      /** Shows a film on the bare stage and collects how it ends. */
+      function showFilm(): FilmEnding[] {
+        const films = component['films'];
+        films.attach();
+        const endings: FilmEnding[] = [];
+        void films.play('tutorial').then((ending) => endings.push(ending));
+        return endings;
+      }
+
+      it('skips the film, as the Escape the browser took would have', async () => {
+        const arena = create();
+        const endings = showFilm();
+
+        screenTakenOffStage(arena);
+        await settle();
+
+        expect(endings).toEqual(['skipped']);
+        expect(component['films'].showing()).toBeNull();
+      });
+
+      it('does nothing else: the stage stays over the viewport for the match the film came before', async () => {
+        const arena = create();
+        // On the main menu an Escape without a film leaves for the page.
+        expect(component['flow'].panel()).toBe('menu');
+        showFilm();
+
+        screenTakenOffStage(arena);
+
+        expect(component['stageFullscreen'].fullscreen()).toBe(true);
+      });
+
+      it('takes the logo page after the intro away instead, and does nothing else', () => {
+        const arena = create();
+        const splash = document.createElement('div');
+        splash.id = SPLASH_ID;
+        document.body.append(splash);
+        void showLogoPage(document);
+
+        screenTakenOffStage(arena);
+
+        expect(splash.classList).toContain('done');
+        expect(component['stageFullscreen'].fullscreen()).toBe(true);
+        splash.remove();
+      });
+
+      it('asks for the browser’s screen again with the next gesture', async () => {
+        const arena = create();
+        showFilm();
+        screenTakenOffStage(arena);
+        arena.requestFullscreen.mockClear();
+
+        component['flow'].togglePause();
+
+        expect(arena.requestFullscreen).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('pauses a running match instead when the browser leaves fullscreen', () => {
