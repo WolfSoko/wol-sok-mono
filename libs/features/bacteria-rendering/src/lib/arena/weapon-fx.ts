@@ -95,7 +95,7 @@ export class MarkLayer {
     x: number,
     y: number,
     radius: number,
-    color: Rgb,
+    color: readonly number[],
     alpha: number
   ): WeaponMark {
     let mark = this.marks[this.count];
@@ -188,7 +188,7 @@ export interface WeaponFrame {
 }
 
 /** The share of the particles a player who asked for less motion gets. */
-export const REDUCED_MOTION_SHARE = 0.35;
+const REDUCED_MOTION_SHARE = 0.35;
 
 /**
  * How many particles the weapons may fly at once: as many as the canvas
@@ -1338,7 +1338,8 @@ function removeWhere<T>(items: T[], gone: (item: T) => boolean): void {
   items.length = kept;
 }
 
-function copyColor(into: Color, from: readonly number[]): void {
+/** Copies a colour's red, green and blue into a mark's. */
+export function copyColor(into: Color, from: readonly number[]): void {
   into[0] = from[0];
   into[1] = from[1];
   into[2] = from[2];

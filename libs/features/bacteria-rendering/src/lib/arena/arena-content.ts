@@ -12,7 +12,7 @@ import {
   type WeaponFire,
 } from '@wolsok/feat-shared-bacteria-engine';
 import type { ArenaContent } from './arena-view.component';
-import type { FrontLook } from './front-fx';
+import { frontBudget, type FrontLook } from './front-fx';
 import { particleBudget } from './weapon-fx';
 
 /** What a frame of a match is drawn from - the game's or a replay's. */
@@ -79,6 +79,9 @@ export function arenaContent(source: ArenaSource): ArenaContent {
     particleBudget: particleBudget(
       source.screenResolution ?? DEFAULT_SCREEN_RESOLUTION,
       reducedMotion
+    ),
+    frontBudget: frontBudget(
+      source.screenResolution ?? DEFAULT_SCREEN_RESOLUTION
     ),
   };
 }

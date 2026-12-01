@@ -600,12 +600,13 @@ play each other.
   at most ten times a second from `ArenaFrame.blockSource`, the simulation
   `arenaContent` hands on, in the order of the colonies: the CPU simulation
   counts its blocks per read in a new tick). The fronts start over for
-  another simulation (a new match) and on `warJumped`, which `ReplayScene`
-  sets after a seek or restart; so a caller hands on the simulation itself,
-  never a wrapper made per frame.
+  another simulation (a new match, a replay starting over or seeking back)
+  and on `warJumped`, which `ReplayScene` sets while it seeks ahead; so a
+  caller hands on the simulation itself, never a wrapper made per frame.
   It reads nothing else of the war and changes nothing, so the CPU, the GPU
   and replays show it alike. Both painters draw its marks over the colonies,
-  under the weapons' effects; their number is capped by the particle budget.
+  under the weapons' effects; their number is capped by a front budget per
+  screen resolution (`frontBudget`), the same with reduced motion.
 
 ## Usage statistics
 

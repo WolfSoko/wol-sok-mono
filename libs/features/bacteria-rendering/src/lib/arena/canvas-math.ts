@@ -25,6 +25,21 @@ export function mix(a: Rgb, b: Rgb, t: number): Rgb {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 }
 
+/**
+ * The colour `t` of the way from `a` to `b`, written into `target` - for
+ * a frame that allocates nothing.
+ */
+export function mixInto(
+  target: [number, number, number],
+  a: readonly number[],
+  b: Rgb,
+  t: number
+): void {
+  target[0] = lerp(a[0], b[0], t);
+  target[1] = lerp(a[1], b[1], t);
+  target[2] = lerp(a[2], b[2], t);
+}
+
 /** The colour as a CSS `rgba()` string, its channels rounded. */
 export function rgba([r, g, b]: Rgb, alpha = 1): string {
   return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${alpha})`;

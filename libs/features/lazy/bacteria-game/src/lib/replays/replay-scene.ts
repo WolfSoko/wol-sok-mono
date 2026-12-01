@@ -84,8 +84,8 @@ export class ReplayScene implements ArenaScene {
   private readonly seatColors = new SeatColors();
   private disposed = false;
   /**
-   * True from a seek or a restart until the next frame was drawn: the war
-   * jumped there, it did not play on, and the fronts start over.
+   * True from a seek until the next frame was drawn: the war jumped there,
+   * it did not play on, and the fronts start over.
    */
   private jumped = false;
 
@@ -163,10 +163,12 @@ export class ReplayScene implements ArenaScene {
     this.jumped = true;
   }
 
-  /** The match from its first tick again - none once disposed. */
+  /**
+   * The match from its first tick again - none once disposed. Its new
+   * engine brings a new simulation, which starts the fronts over itself.
+   */
   public restart(): void {
     this.run.restart();
-    this.jumped = true;
   }
 
   /**

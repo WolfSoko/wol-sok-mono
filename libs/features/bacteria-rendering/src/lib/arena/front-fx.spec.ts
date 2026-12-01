@@ -1,11 +1,11 @@
 import type { BlockCounts, Rect } from '@wolsok/feat-shared-bacteria-engine';
 import { FrontFrame, FrontFx, spaceOut } from './front-fx';
-import { REDUCED_MOTION_SHARE, WeaponMark } from './weapon-fx';
+import type { Front } from './fronts';
+import { aWar, FRONT_ARENA, sideBySide } from './testing/fronts';
+import { WeaponMark } from './weapon-fx';
 
 const TICK_SEC = 1 / 30;
-const CELL_SIZE = 8;
-const WIDTH = 5;
-const HEIGHT = 3;
+const { cellSize: CELL_SIZE, blocksX: WIDTH, blocksY: HEIGHT } = FRONT_ARENA;
 const ORANGE = [255, 140, 0, 255];
 const BLUE = [40, 120, 255, 255];
 const WHOLE_ARENA: Rect = {
@@ -15,45 +15,8 @@ const WHOLE_ARENA: Rect = {
   height: HEIGHT * CELL_SIZE,
 };
 
-/**
- * Orange holds the two left columns, blue the two right ones, and they
- * share the middle column - `orange` and `blue` bacteria in each block.
- */
-function sideBySide(orange: number, blue: number): BlockCounts {
-  const counts = [
-    new Uint32Array(WIDTH * HEIGHT),
-    new Uint32Array(WIDTH * HEIGHT),
-  ];
-  for (let by = 0; by < HEIGHT; by++) {
-    for (let bx = 0; bx < WIDTH; bx++) {
-      const block = by * WIDTH + bx;
-      if (bx < 2) {
-        counts[0][block] = 20;
-      } else if (bx > 2) {
-        counts[1][block] = 20;
-      } else {
-        counts[0][block] = orange;
-        counts[1][block] = blue;
-      }
-    }
-  }
-  return { blocksX: WIDTH, blocksY: HEIGHT, cellSize: CELL_SIZE, counts };
-}
-
-/**
- * One war's block counts, handed on as a simulation does: the same source
- * frame after frame - another source is another match.
- */
-const war = {
-  counts: null as BlockCounts | null,
-  blockCounts(): BlockCounts | null {
-    return this.counts;
-  },
-  showing(counts: BlockCounts | null) {
-    this.counts = counts;
-    return this;
-  },
-};
+/** Orange (the first colony) holds the left, blue the right. */
+const war = aWar();
 
 function frame(
   blockCounts: BlockCounts | null,
@@ -67,7 +30,6 @@ function frame(
     view: WHOLE_ARENA,
     blockSource: war.showing(blockCounts),
     colonies: [{ color: ORANGE }, { color: BLUE }],
-    particleBudget: 170,
     // The chevrons' specs draw the look with two ellipse arms; the
     // surge's set their look themselves.
     frontLook: 'glow',
@@ -240,9 +202,9 @@ describe('FrontFx', () => {
     expect(fx.marks.count).toBe(0);
   });
 
-  it('draws no more fronts than the particle budget allows', () => {
+  it('draws no more fronts than its budget allows', () => {
     const fx = new FrontFx();
-    orangeAdvances(fx, { particleBudget: 5 });
+    orangeAdvances(fx, { frontBudget: 1 });
     expect(fx.marks.ofKind('glow')).toHaveLength(1);
   });
 });
@@ -351,14 +313,10 @@ describe('FrontFx over time', () => {
   });
 
   it('draws as many fronts with reduced motion', () => {
-    const budget = 5;
     const full = new FrontFx();
-    orangeAdvances(full, { particleBudget: budget });
+    orangeAdvances(full, { frontBudget: 2 });
     const reduced = new FrontFx();
-    orangeAdvances(reduced, {
-      reducedMotion: true,
-      particleBudget: Math.round(budget * REDUCED_MOTION_SHARE),
-    });
+    orangeAdvances(reduced, { reducedMotion: true, frontBudget: 2 });
 
     expect(reduced.marks.ofKind('glow')).toHaveLength(
       full.marks.ofKind('glow').length
@@ -486,28 +444,28 @@ describe('FrontFx surge', () => {
 });
 
 describe('spaceOut', () => {
+  const at = (bx: number, by: number): Front => ({
+    bx,
+    by,
+    winner: 0,
+    intensity: 1,
+    angle: 0,
+  });
+  const places = (fronts: Front[]) => fronts.map(({ bx, by }) => [bx, by]);
+
   it('puts the strongest first and those too close to a kept one behind', () => {
-    const fronts = [
-      { bx: 4, by: 4 },
-      { bx: 5, by: 4 },
-      { bx: 4, by: 6 },
-      { bx: 6, by: 5 },
-    ];
-    const kept = spaceOut(fronts);
+    const fronts = [at(4, 4), at(5, 4), at(4, 6), at(6, 5)];
+    const kept = spaceOut(fronts, fronts.length);
     expect(kept).toBe(3);
-    expect(fronts.slice(0, kept)).toEqual([
-      { bx: 4, by: 4 },
-      { bx: 4, by: 6 },
-      { bx: 6, by: 5 },
+    expect(places(fronts.slice(0, kept))).toEqual([
+      [4, 4],
+      [4, 6],
+      [6, 5],
     ]);
-    expect(fronts[3]).toEqual({ bx: 5, by: 4 });
+    expect(places(fronts.slice(kept))).toEqual([[5, 4]]);
   });
 
   it('spaces only the first fronts it is told', () => {
-    const fronts = [
-      { bx: 0, by: 0 },
-      { bx: 9, by: 9 },
-    ];
-    expect(spaceOut(fronts, 1)).toBe(1);
+    expect(spaceOut([at(0, 0), at(9, 9)], 1)).toBe(1);
   });
 });

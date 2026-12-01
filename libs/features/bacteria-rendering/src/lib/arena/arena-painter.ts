@@ -96,8 +96,10 @@ export interface ArenaFrame {
    * fronts are drawn.
    */
   blockSource?: BlockSource | null;
-  /** How the fronts are drawn - the player's setting, `glow` without. */
+  /** How the fronts are drawn - the player's setting, `surge` without. */
   frontLook?: FrontLook;
+  /** How many fronts may show at once - see `frontBudget`. */
+  frontBudget?: number;
   /**
    * True where the war jumped instead of playing on - a replay seeking or
    * starting over: the fronts start over too.

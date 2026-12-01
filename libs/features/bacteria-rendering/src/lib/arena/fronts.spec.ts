@@ -1,38 +1,9 @@
 import type { BlockCounts } from '@wolsok/feat-shared-bacteria-engine';
 import { Front, FrontTracker, MIN_PRESENT, SHOWN, turnTowards } from './fronts';
+import { FRONT_ARENA, MIDDLE, sideBySide } from './testing/fronts';
 
 const TICK_SEC = 1 / 30;
-const WIDTH = 5;
-const HEIGHT = 3;
-/** The block in the middle, where the two colonies meet. */
-const MIDDLE = { bx: 2, by: 1 };
-
-/**
- * Two colonies side by side: A holds the two left columns, B the two right
- * ones, and they share the middle column - `a` and `b` bacteria in each of
- * its blocks.
- */
-function sideBySide(a: number, b: number, width = WIDTH): BlockCounts {
-  const counts = [
-    new Uint32Array(width * HEIGHT),
-    new Uint32Array(width * HEIGHT),
-  ];
-  const middle = Math.floor(width / 2);
-  for (let by = 0; by < HEIGHT; by++) {
-    for (let bx = 0; bx < width; bx++) {
-      const block = by * width + bx;
-      if (bx < middle) {
-        counts[0][block] = 20;
-      } else if (bx > middle) {
-        counts[1][block] = 20;
-      } else {
-        counts[0][block] = a;
-        counts[1][block] = b;
-      }
-    }
-  }
-  return { blocksX: width, blocksY: HEIGHT, cellSize: 8, counts };
-}
+const { blocksX: WIDTH, blocksY: HEIGHT } = FRONT_ARENA;
 
 /** Plays `seconds` of ticks, the middle going from one split to another. */
 function play(

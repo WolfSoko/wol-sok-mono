@@ -1,13 +1,13 @@
-import type { BlockCounts, Rect } from '@wolsok/feat-shared-bacteria-engine';
+import type {
+  BlockCounts,
+  Rect,
+  ScreenResolution,
+} from '@wolsok/feat-shared-bacteria-engine';
 import { Rgb } from './arena-theme';
-import { hash, lerp, smoothstep } from './canvas-math';
+import { hash, lerp, mixInto, smoothstep } from './canvas-math';
 import { Front, FrontTracker, SHOWN } from './fronts';
-import {
-  CHEVRON_SPREAD,
-  MarkLayer,
-  REDUCED_MOTION_SHARE,
-  WeaponMark,
-} from './weapon-fx';
+import { WHITE } from './look-shading';
+import { CHEVRON_SPREAD, copyColor, MarkLayer, WeaponMark } from './weapon-fx';
 
 /**
  * How the fronts are drawn - the player's choice, `surge` unless they made
@@ -65,8 +65,25 @@ export interface FrontFrame {
   warJumped?: boolean;
   /** Each colony's colour, RGBA. */
   colonies: readonly { color: readonly number[] }[];
-  particleBudget: number;
+  /** How many fronts may show at once - {@link frontBudget}'s medium without. */
+  frontBudget?: number;
 }
+
+/**
+ * How many fronts a frame may draw on a screen of that resolution: as many
+ * as the canvas has pixels for - the same with reduced motion, since the
+ * fronts carry information, not just motion.
+ */
+export function frontBudget(screen: ScreenResolution): number {
+  return FRONT_BUDGETS[screen] ?? FRONT_BUDGETS.medium;
+}
+
+const FRONT_BUDGETS: Record<ScreenResolution, number> = {
+  low: 18,
+  medium: 34,
+  high: 48,
+  'full-hd': 48,
+};
 
 /**
  * Seconds between two reads of the block counts - as often as the minimap
@@ -74,10 +91,6 @@ export interface FrontFrame {
  * every read in a new tick. The fronts' averages take the gaps in stride.
  */
 const READ_SEC = 0.1;
-
-/** The most fronts drawn at once, and the particle budget's share they take. */
-const MAX_FRONTS = 48;
-const BUDGET_PER_FRONT = 5;
 
 /** A chevron's arm, in blocks: its length at the faintest and the clearest front. */
 const ARM_LENGTH = { faint: 0.6, clear: 1.05 };
@@ -111,9 +124,8 @@ const SURGE_ALPHA = { faint: 0.55, clear: 1 };
 
 /** The least distance between two chevrons' blocks, in blocks. */
 const SPACING = 1.8;
-/** How far the tip of an arm lightens towards white. */
+/** How far the tip of an arm or a surge's breaking crest lightens towards white. */
 const TIP_LIGHT = 0.6;
-const WHITE: Rgb = [255, 255, 255];
 /** The two arms of a chevron, either side of the way it points. */
 const SIDES = [-1, 1] as const;
 
@@ -174,8 +186,6 @@ export class FrontFx {
   private readonly fronts: Front[] = [];
   /** The fronts' objects, kept from frame to frame. */
   private readonly pool: Front[] = [];
-  /** How many of {@link fronts} are drawn: the strongest, up to the limit. */
-  private inView = 0;
   /** The chevron being laid. */
   private readonly chevron: Chevron = {
     tipX: 0,
@@ -210,15 +220,19 @@ export class FrontFx {
       return;
     }
     const look = frame.frontLook ?? DEFAULT_FRONT_LOOK;
-    this.collectInView(blocks, frame.view, frontLimit(frame));
+    const inView = this.collectInView(
+      blocks,
+      frame.view,
+      frame.frontBudget ?? FRONT_BUDGETS.medium
+    );
     const size = blocks.cellSize;
     if (look !== 'chevrons') {
       // The glow first, along every front, so the chevrons stand on it.
-      for (let i = 0; i < this.inView; i++) {
+      for (let i = 0; i < inView; i++) {
         this.addGlow(this.fronts[i], size, frame);
       }
     }
-    const spacedCount = spaceOut(this.fronts, this.inView);
+    const spacedCount = spaceOut(this.fronts, inView);
     if (look === 'surge') {
       for (let i = 0; i < spacedCount; i++) {
         this.addSurge(this.fronts[i], size, frame);
@@ -230,7 +244,7 @@ export class FrontFx {
     for (const pass of CHEVRON_PASSES) {
       for (let i = 0; i < spacedCount; i++) {
         const front = this.fronts[i];
-        const color = frame.colonies[front.winner]?.color;
+        const color = winnerColor(front, frame);
         if (color == null) {
           continue;
         }
@@ -253,16 +267,21 @@ export class FrontFx {
   }
 
   /**
-   * Gathers the fronts whose block the view shows into the pool, the
-   * strongest `limit` of them, strongest first.
+   * Gathers the fronts whose block the view shows into {@link fronts},
+   * strongest first, and returns how many of them are drawn: the strongest,
+   * up to `limit`.
    */
-  private collectInView(blocks: BlockCounts, view: Rect, limit: number): void {
+  private collectInView(
+    blocks: BlockCounts,
+    view: Rect,
+    limit: number
+  ): number {
     const size = blocks.cellSize;
     const { fronts, pool } = this;
     fronts.length = 0;
     this.tracker.forEach((front) => {
-      const x = (front.bx + 0.5) * size;
-      const y = (front.by + 0.5) * size;
+      const x = blockCentre(front.bx, size);
+      const y = blockCentre(front.by, size);
       if (
         x < view.x - size ||
         x > view.x + view.width + size ||
@@ -276,24 +295,23 @@ export class FrontFx {
       fronts.push(Object.assign(kept, front));
     });
     fronts.sort(strongestFirst);
-    this.inView = Math.min(fronts.length, limit);
+    return Math.min(fronts.length, limit);
   }
 
   /** The glow of the winner's colour around the front's block. */
   private addGlow(front: Front, size: number, frame: FrontFrame): void {
-    const color = frame.colonies[front.winner]?.color;
+    const color = winnerColor(front, frame);
     if (color == null) {
       return;
     }
-    const glow = this.marks.add(
+    this.marks.add(
       'glow',
-      (front.bx + 0.5) * size,
-      (front.by + 0.5) * size,
+      blockCentre(front.bx, size),
+      blockCentre(front.by, size),
       GLOW_RADIUS * size,
-      WHITE,
+      color,
       GLOW_ALPHA * front.intensity
     );
-    setRgb(glow.color, color);
   }
 
   /**
@@ -303,25 +321,21 @@ export class FrontFx {
    * motion, where its bowed crests still show the way.
    */
   private addSurge(front: Front, size: number, frame: FrontFrame): void {
-    const color = frame.colonies[front.winner]?.color;
+    const color = winnerColor(front, frame);
     if (color == null) {
       return;
     }
     const { angle, intensity } = front;
     const surge = this.marks.add(
       'surge',
-      (front.bx + 0.5 + Math.cos(angle) * SURGE_AHEAD) * size,
-      (front.by + 0.5 + Math.sin(angle) * SURGE_AHEAD) * size,
+      blockCentre(front.bx, size) + Math.cos(angle) * SURGE_AHEAD * size,
+      blockCentre(front.by, size) + Math.sin(angle) * SURGE_AHEAD * size,
       lerp(SURGE_RADIUS.faint, SURGE_RADIUS.clear, intensity) * size,
-      WHITE,
-      lerp(SURGE_ALPHA.faint, SURGE_ALPHA.clear, intensity) *
-        smoothstep(SHOWN, CHEVRON_FADE_BELOW, intensity)
+      color,
+      lerp(SURGE_ALPHA.faint, SURGE_ALPHA.clear, intensity) * fadeOut(intensity)
     );
     surge.angle = angle;
-    setRgb(surge.color, color);
-    for (let channel = 0; channel < 3; channel++) {
-      surge.color2[channel] = lerp(color[channel], WHITE[channel], TIP_LIGHT);
-    }
+    mixInto(surge.color2, color, WHITE, TIP_LIGHT);
     surge.timeSec = frame.reducedMotion
       ? 0
       : frame.timeSec + hash(front.bx, front.by, SWAY_SALT);
@@ -349,22 +363,16 @@ export class FrontFx {
     const length = lerp(ARM_LENGTH.faint, ARM_LENGTH.clear, intensity) * size;
     const reach = length / 2 + sway * size;
     const chevron = this.chevron;
-    chevron.tipX = (front.bx + 0.5) * size + Math.cos(angle) * reach;
-    chevron.tipY = (front.by + 0.5) * size + Math.sin(angle) * reach;
+    chevron.tipX = blockCentre(front.bx, size) + Math.cos(angle) * reach;
+    chevron.tipY = blockCentre(front.by, size) + Math.sin(angle) * reach;
     chevron.angle = angle;
     chevron.length = length;
     chevron.halfWidth = ARM_HALF_WIDTH * size;
     chevron.alpha =
       lerp(CHEVRON_ALPHA.faint, CHEVRON_ALPHA.clear, intensity) *
-      smoothstep(SHOWN, CHEVRON_FADE_BELOW, intensity);
-    setRgb(chevron.body, color);
-    for (let channel = 0; channel < 3; channel++) {
-      chevron.tip[channel] = lerp(
-        chevron.body[channel],
-        WHITE[channel],
-        TIP_LIGHT
-      );
-    }
+      fadeOut(intensity);
+    copyColor(chevron.body, color);
+    mixInto(chevron.tip, color, WHITE, TIP_LIGHT);
     return chevron;
   }
 
@@ -422,7 +430,7 @@ export class FrontFx {
     );
     mark.size = halfWidth * pass.width;
     if (pass.color == null) {
-      setRgb(mark.color2, chevron.tip);
+      copyColor(mark.color2, chevron.tip);
     }
     return mark;
   }
@@ -433,25 +441,26 @@ function strongestFirst(a: Front, b: Front): number {
   return b.intensity - a.intensity;
 }
 
-/**
- * How many fronts a frame draws: the particle budget's share, the same
- * with reduced motion - the fronts carry information, not just motion.
- */
-function frontLimit(frame: FrontFrame): number {
-  const budget = frame.reducedMotion
-    ? frame.particleBudget / REDUCED_MOTION_SHARE
-    : frame.particleBudget;
-  return Math.min(MAX_FRONTS, Math.round(budget / BUDGET_PER_FRONT));
+/** A block's centre along one axis, in arena cells. */
+function blockCentre(block: number, size: number): number {
+  return (block + 0.5) * size;
 }
 
-/** Copies a colour's red, green and blue into `target`. */
-function setRgb(
-  target: [number, number, number],
-  color: readonly number[]
-): void {
-  target[0] = color[0];
-  target[1] = color[1];
-  target[2] = color[2];
+/** The winning colony's colour at a front, null where it has none. */
+function winnerColor(
+  front: Front,
+  frame: FrontFrame
+): readonly number[] | null {
+  return frame.colonies[front.winner]?.color ?? null;
+}
+
+/**
+ * How much of a mark shows at a front of this strength: all of it from
+ * {@link CHEVRON_FADE_BELOW} up, fading to nothing at {@link SHOWN}, where
+ * the front stops showing - so no mark vanishes at its faintest opacity.
+ */
+function fadeOut(intensity: number): number {
+  return smoothstep(SHOWN, CHEVRON_FADE_BELOW, intensity);
 }
 
 /**
@@ -460,10 +469,7 @@ function setRgb(
  * returns how many those are - so the chevrons along a front do not
  * overlap. The rest keep their places behind them.
  */
-export function spaceOut<T extends Pick<Front, 'bx' | 'by'>>(
-  fronts: T[],
-  count = fronts.length
-): number {
+export function spaceOut(fronts: Front[], count: number): number {
   let kept = 0;
   for (let i = 0; i < count; i++) {
     const front = fronts[i];

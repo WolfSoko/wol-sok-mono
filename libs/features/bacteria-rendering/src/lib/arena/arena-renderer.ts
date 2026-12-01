@@ -405,23 +405,10 @@ function drawMark(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
       }
       break;
     case 'ellipse': {
-      const { color2 } = mark;
-      if (sameRgb(color, color2)) {
-        cx.fillStyle = rgba(color, alpha);
-      } else {
-        // From its base to its tip, along the way it is turned.
-        const dx = Math.cos(angle) * radius;
-        const dy = Math.sin(angle) * radius;
-        const gradient = cx.createLinearGradient(
-          x - dx,
-          y - dy,
-          x + dx,
-          y + dy
-        );
-        gradient.addColorStop(0, rgba(color, alpha));
-        gradient.addColorStop(1, rgba(color2, alpha));
-        cx.fillStyle = gradient;
-      }
+      // From its base to its tip, along the way it is turned.
+      const dx = Math.cos(angle) * radius;
+      const dy = Math.sin(angle) * radius;
+      cx.fillStyle = twoTone(cx, mark, x - dx, y - dy, x + dx, y + dy);
       cx.beginPath();
       cx.ellipse(x, y, radius, Math.max(0.01, size), angle, 0, Math.PI * 2);
       cx.fill();
@@ -440,12 +427,34 @@ function drawMark(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
 }
 
 /**
+ * A mark's colour as a fill or stroke: plain where both its colours are
+ * one, else running from the first at (x0, y0) to the second at (x1, y1).
+ */
+function twoTone(
+  cx: CanvasRenderingContext2D,
+  mark: WeaponMark,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number
+): string | CanvasGradient {
+  const { color, color2, alpha } = mark;
+  if (sameRgb(color, color2)) {
+    return rgba(color, alpha);
+  }
+  const gradient = cx.createLinearGradient(x0, y0, x1, y1);
+  gradient.addColorStop(0, rgba(color, alpha));
+  gradient.addColorStop(1, rgba(color2, alpha));
+  return gradient;
+}
+
+/**
  * A chevron: two arms meeting at its tip, the mark's point, pointing the
  * way it is turned - from its colour at the arms' ends to its second at the
  * tip, as the WebGL shape draws it.
  */
 function drawChevron(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
-  const { x, y, radius, size, angle, color, color2, alpha } = mark;
+  const { x, y, radius, size, angle } = mark;
   const back = Math.cos(CHEVRON_SPREAD) * radius;
   const side = Math.sin(CHEVRON_SPREAD) * radius;
   const cos = Math.cos(angle);
@@ -457,19 +466,7 @@ function drawChevron(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
   const rightY = y - sin * back - cos * side;
   // Its round caps and joins are its own: later strokes keep theirs.
   cx.save();
-  if (sameRgb(color, color2)) {
-    cx.strokeStyle = rgba(color, alpha);
-  } else {
-    const gradient = cx.createLinearGradient(
-      x - cos * back,
-      y - sin * back,
-      x,
-      y
-    );
-    gradient.addColorStop(0, rgba(color, alpha));
-    gradient.addColorStop(1, rgba(color2, alpha));
-    cx.strokeStyle = gradient;
-  }
+  cx.strokeStyle = twoTone(cx, mark, x - cos * back, y - sin * back, x, y);
   cx.lineWidth = size * 2;
   cx.lineCap = 'round';
   cx.lineJoin = 'round';

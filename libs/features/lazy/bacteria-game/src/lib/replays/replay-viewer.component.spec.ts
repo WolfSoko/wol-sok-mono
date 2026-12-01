@@ -87,15 +87,33 @@ describe('ReplayScene', () => {
     scene?.dispose();
   });
 
-  it('tells the painter once that the war jumped, after a restart or a seek', () => {
+  it('tells the painter that the war jumped while a seek ahead plays on', () => {
+    const replay = recordedReplay('petri-dish', 60);
+    const scene = ReplayScene.of(replay, look);
+    if (scene === null) {
+      throw new Error('The replay did not play');
+    }
+    scene.advance(5);
+    expect(scene.content(0.5).warJumped).toBe(false);
+
+    // Ahead on the same engine: only the flag tells the fronts it jumped.
+    scene.seek(40);
+    const source = scene.content(0.5).blockSource;
+    expect(scene.content(0.5).warJumped).toBe(true);
+    finishSeek(scene);
+    expect(scene.content(0.5).warJumped).toBe(false);
+    expect(scene.content(0.5).blockSource).toBe(source);
+    scene.dispose();
+  });
+
+  it('hands the painter a new simulation after a restart, which starts the fronts over', () => {
     const replay = recordedReplay('petri-dish', 60);
     const scene = ReplayScene.of(replay, look);
     scene?.advance(20);
-    expect(scene?.content(0.5).warJumped).toBe(false);
+    const before = scene?.content(0.5).blockSource;
 
     scene?.restart();
-    expect(scene?.content(0.5).warJumped).toBe(true);
-    expect(scene?.content(0.5).warJumped).toBe(false);
+    expect(scene?.content(0.5).blockSource).not.toBe(before);
     scene?.dispose();
   });
 

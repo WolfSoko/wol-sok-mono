@@ -17,8 +17,8 @@ const SLOW_SEC = 1.2;
  * the trailing one's, both against their slow averages, before a front
  * shows - and where it shows at full strength.
  */
-export const LEAD_MIN = 0.025;
-export const LEAD_FULL = 0.16;
+const LEAD_MIN = 0.025;
+const LEAD_FULL = 0.16;
 
 /**
  * Time constants, in seconds, of a front showing, fading once its lead is
@@ -104,6 +104,9 @@ export class FrontTracker {
   private lastCounts: readonly Uint32Array[] | null = null;
   /** Seconds since the counts last changed. */
   private sinceCounts = 0;
+  /** Scratch: the centre {@link centreOf} found last. */
+  private centreX = 0;
+  private centreY = 0;
   /** Scratch: each colony's bacteria in a block's neighbourhood. */
   private near = new Float64Array(0);
 
@@ -173,8 +176,6 @@ export class FrontTracker {
     this.shown = new Float32Array(blocks);
     this.shownAngle = new Float32Array(blocks);
     this.near = new Float64Array(counts.length);
-    // The first counts start every average where they are.
-    this.lastCounts = null;
   }
 
   /** Reads new counts, `gapSec` after the last ones. */
@@ -223,9 +224,15 @@ export class FrontTracker {
       this.fast[block * colonies + colony] = share;
       this.slow[block * colonies + colony] = share;
     }
+    this.forget(block);
+  }
+
+  /**
+   * No colony wins the block now: what shows fades, and a fight that comes
+   * back later finds its way afresh.
+   */
+  private forget(block: number): void {
     this.target[block] = -1;
-    this.strength[block] = 0;
-    // A fight that comes back later finds its way afresh.
     this.aimWinner[block] = -1;
   }
 
@@ -272,18 +279,17 @@ export class FrontTracker {
     }
     const lead = most - least;
     if (winner < 0 || loser < 0 || winner === loser || lead < LEAD_MIN) {
-      this.target[block] = -1;
-      this.strength[block] = 0;
-      this.aimWinner[block] = -1;
+      this.forget(block);
       return;
     }
-    this.target[block] = winner;
     this.strength[block] = smoothstep(LEAD_MIN, LEAD_FULL, lead);
     const way = this.wayFrom(blocks, block, winner, loser);
     if (way != null) {
       this.aim[block] = way;
       this.aimWinner[block] = winner;
     }
+    // A winner whose way is not known yet shows as no winner.
+    this.target[block] = this.aimWinner[block] === winner ? winner : -1;
   }
 
   /** True for a block whose averages hold nothing yet. */
@@ -306,24 +312,28 @@ export class FrontTracker {
     winner: number,
     loser: number
   ): number | null {
-    const from = this.centreOf(blocks.counts[winner], block);
-    const to = this.centreOf(blocks.counts[loser], block);
-    if (from == null || to == null) {
+    if (!this.centreOf(blocks.counts[winner], block)) {
       return null;
     }
-    const dx = to[0] - from[0];
-    const dy = to[1] - from[1];
+    const fromX = this.centreX;
+    const fromY = this.centreY;
+    if (!this.centreOf(blocks.counts[loser], block)) {
+      return null;
+    }
+    const dx = this.centreX - fromX;
+    const dy = this.centreY - fromY;
     if (dx * dx + dy * dy < MIN_WAY * MIN_WAY) {
       return null;
     }
     return Math.atan2(dy, dx);
   }
 
-  /** A colony's centre in the block's neighbourhood, in blocks from it. */
-  private centreOf(
-    counts: Uint32Array,
-    block: number
-  ): [number, number] | null {
+  /**
+   * Puts a colony's centre in the block's neighbourhood, in blocks from
+   * it, into {@link centreX} and {@link centreY} - false where the colony
+   * has no bacteria there.
+   */
+  private centreOf(counts: Uint32Array, block: number): boolean {
     let sum = 0;
     let x = 0;
     let y = 0;
@@ -337,7 +347,12 @@ export class FrontTracker {
       x += n * NEIGHBOUR_DX[i];
       y += n * NEIGHBOUR_DY[i];
     }
-    return sum > 0 ? [x / sum, y / sum] : null;
+    if (sum === 0) {
+      return false;
+    }
+    this.centreX = x / sum;
+    this.centreY = y / sum;
+    return true;
   }
 
   /** Moves what is shown towards what the counts said, `deltaSec` on. */
@@ -347,9 +362,7 @@ export class FrontTracker {
     const flip = 1 - Math.exp(-deltaSec / FLIP_SEC);
     const turn = 1 - Math.exp(-deltaSec / TURN_SEC);
     for (let block = 0; block < this.shown.length; block++) {
-      // A winner whose way is not known yet shows as no winner.
-      const target =
-        this.aimWinner[block] === this.target[block] ? this.target[block] : -1;
+      const target = this.target[block];
       const shownWinner = this.shownWinner[block];
       if (target >= 0 && shownWinner >= 0 && target !== shownWinner) {
         // The fight turned: fade the old winner out before the new one shows.

@@ -68,9 +68,9 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    time constant of about 0.15 s and fades with 0.45 s once its lead is gone, so a flickering lead does not flicker on
    screen. A winner shows only once the way it pushes is known (the two colonies' centres in the neighbourhood at
    least 0.1 block apart), so a chevron never points into its own colony; only colonies with at least `MIN_PRESENT`
-   bacteria around the block can win or lose there. A replay that seeks or starts over hands the painter `warJumped`,
-   and the fronts start over: a jump of the war is no fight. So do they for another simulation (a new match on the
-   same painter), and a block that settles or whose lead drops below `LEAD_MIN` forgets the way its last fight went:
+   bacteria around the block can win or lose there. A replay that seeks ahead hands the painter `warJumped`, and the
+   fronts start over: a jump of the war is no fight. So do they for another simulation (a new match on the same
+   painter, a replay starting over or seeking back, which builds a new engine), and a block that settles or whose lead drops below `LEAD_MIN` forgets the way its last fight went:
    a fight that comes back shows only once its way is known again.
 6. **Drawn as marks, like the weapons' effects.** `FrontFx` fills a `MarkLayer` of `glow`, `ellipse` and (look C)
    `chevron` marks, which both painters draw: the WebGL painter in one instanced call of its shape batch, the Canvas
@@ -78,9 +78,9 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    is drawn over the colonies and the fight glow, under the weapons, the jam and the crosshairs.
 7. **Cheap on phones.** New counts are judged at most ten times a second (blocks × colonies × 9 additions, about
    40 × 23 blocks on the base grid); each frame only eases what shows and lays the marks. The fronts drawn are capped
-   by the particle budget of the screen resolution (`particleBudget / 5`, at most 48), only fronts in the camera's view
-   count, and the chevrons are spaced. Reduced motion keeps the effect and its number of fronts (it is information; the
-   cap undoes the particle budget's cut for reduced motion) but without the chevrons' sway. Once its pools have grown, a
+   by a budget of their own per screen resolution (`frontBudget`: 18 low, 34 medium, 48 high and full HD; replays take
+   medium), only fronts in the camera's view count, and the chevrons and surges are spaced. Reduced motion keeps the
+   effect and its number of fronts (it is information) but without the chevrons' sway and the surges' roll. Once its pools have grown, a
    frame allocates nothing.
 8. **Data path.** `ArenaFrame` gets an optional `blockSource` (the simulation, absent in the previews), filled by
    `arenaContent`, which both the stage and the replay viewer use. `FrontFx` reads `blockCounts()` from it at most ten
@@ -99,7 +99,7 @@ It reads without telling colours apart, costs little on a phone, and shows in re
 - The existing orange fight glow stays as it is.
 - No "off" among the looks; one can follow if players ask for it.
 - No real-device frame-time figures for the surge's shader: the owner checks on a phone after the deploy (request
-  2196); the shader is bounded like the weapons' fields (one quad per spaced front, capped by the particle budget).
+  2196); the shader is bounded like the weapons' fields (one quad per spaced front, capped by the front budget).
 
 ## Acceptance
 

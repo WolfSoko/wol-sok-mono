@@ -3,11 +3,11 @@ import type { ArenaFrame, PaintedColony } from './arena-painter';
 import { ArenaRenderer } from './arena-renderer';
 import { arenaTheme } from './arena-theme';
 import { CanvasArenaPainter } from './canvas-arena-painter';
+import { aWar, sideBySide } from './testing/fronts';
 import { MarkLayer } from './weapon-fx';
 
 const WIDTH = 40;
 const HEIGHT = 24;
-const CELL_SIZE = 8;
 
 /**
  * A 2D context that takes every call and draws nothing - jsdom has no
@@ -49,36 +49,8 @@ function colony(color: number[]): PaintedColony {
   } as unknown as PaintedColony;
 }
 
-/** Orange left, blue right, `orange` and `blue` in the middle column. */
-function sideBySide(orange: number, blue: number): BlockCounts {
-  const blocksX = WIDTH / CELL_SIZE;
-  const blocksY = HEIGHT / CELL_SIZE;
-  const counts = [
-    new Uint32Array(blocksX * blocksY),
-    new Uint32Array(blocksX * blocksY),
-  ];
-  for (let block = 0; block < blocksX * blocksY; block++) {
-    const bx = block % blocksX;
-    counts[0][block] = bx < 2 ? 20 : bx === 2 ? orange : 0;
-    counts[1][block] = bx > 2 ? 20 : bx === 2 ? blue : 0;
-  }
-  return { blocksX, blocksY, cellSize: CELL_SIZE, counts };
-}
-
-/**
- * One war's block counts, handed on as a simulation does: the same source
- * frame after frame - another source is another match.
- */
-const war = {
-  counts: null as BlockCounts | null,
-  blockCounts(): BlockCounts | null {
-    return this.counts;
-  },
-  showing(counts: BlockCounts | null) {
-    this.counts = counts;
-    return this;
-  },
-};
+/** Orange (the first colony) holds the left, blue the right. */
+const war = aWar();
 
 function frame(blockCounts: BlockCounts, timeSec: number): ArenaFrame {
   return {
