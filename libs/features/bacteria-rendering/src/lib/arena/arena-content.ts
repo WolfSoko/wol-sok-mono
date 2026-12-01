@@ -12,6 +12,7 @@ import {
   type WeaponFire,
 } from '@wolsok/feat-shared-bacteria-engine';
 import type { ArenaContent } from './arena-view.component';
+import type { FrontLook } from './front-fx';
 import { particleBudget } from './weapon-fx';
 
 /** What a frame of a match is drawn from - the game's or a replay's. */
@@ -33,6 +34,10 @@ export interface ArenaSource {
   seatColors: SeatColors;
   /** What the weapons' particles are budgeted for - the default without. */
   screenResolution?: ScreenResolution;
+  /** How the fronts show who is winning - the default without. */
+  frontLook?: FrontLook;
+  /** True where the war jumped instead of playing on - see `ArenaFrame`. */
+  warJumped?: boolean;
 }
 
 /** What the arena shows of a match in a frame, for the painter. */
@@ -68,6 +73,8 @@ export function arenaContent(source: ArenaSource): ArenaContent {
     weaponFires: source.weaponFires,
     weaponEffects: simulation.getActiveEffects(),
     blockCounts: simulation.blockCounts(),
+    frontLook: source.frontLook,
+    warJumped: source.warJumped,
     seatColors: source.seatColors.of(players),
     particleBudget: particleBudget(
       source.screenResolution ?? DEFAULT_SCREEN_RESOLUTION,

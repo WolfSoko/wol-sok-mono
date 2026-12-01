@@ -76,12 +76,24 @@ describe('ReplayScene', () => {
 
   it('shows the fronts in the look it is given, and the block counts they read', () => {
     const replay = recordedReplay('petri-dish', 60);
-    const scene = ReplayScene.of(replay, { ...look, frontLook: 'arrows' });
+    const scene = ReplayScene.of(replay, { ...look, frontLook: 'sharp' });
     scene?.advance(10);
 
     const content = scene?.content(0.5);
-    expect(content?.frontLook).toBe('arrows');
+    expect(content?.frontLook).toBe('sharp');
     expect(content?.blockCounts?.counts.length).toBe(content?.colonies.length);
+    scene?.dispose();
+  });
+
+  it('tells the painter once that the war jumped, after a restart or a seek', () => {
+    const replay = recordedReplay('petri-dish', 60);
+    const scene = ReplayScene.of(replay, look);
+    scene?.advance(20);
+    expect(scene?.content(0.5).warJumped).toBe(false);
+
+    scene?.restart();
+    expect(scene?.content(0.5).warJumped).toBe(true);
+    expect(scene?.content(0.5).warJumped).toBe(false);
     scene?.dispose();
   });
 

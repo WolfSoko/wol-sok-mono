@@ -186,6 +186,9 @@ export interface WeaponFrame {
   particleBudget: number;
 }
 
+/** The share of the particles a player who asked for less motion gets. */
+export const REDUCED_MOTION_SHARE = 0.35;
+
 /**
  * How many particles the weapons may fly at once: as many as the canvas
  * has pixels for, and fewer for players who asked for less motion.
@@ -195,7 +198,7 @@ export function particleBudget(
   reducedMotion: boolean
 ): number {
   const budget = PARTICLE_BUDGETS[screen] ?? PARTICLE_BUDGETS.medium;
-  return reducedMotion ? Math.round(budget * 0.35) : budget;
+  return reducedMotion ? Math.round(budget * REDUCED_MOTION_SHARE) : budget;
 }
 
 const PARTICLE_BUDGETS: Record<ScreenResolution, number> = {

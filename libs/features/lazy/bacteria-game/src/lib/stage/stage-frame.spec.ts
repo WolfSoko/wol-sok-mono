@@ -152,9 +152,9 @@ describe('StageFrame', () => {
     frame.onPainterChange(painter());
     expect(frame.scene.content(1).frontLook).toBe('glow');
 
-    TestBed.inject(GameSettingsService).set('frontLook', 'arrows');
+    TestBed.inject(GameSettingsService).set('frontLook', 'sharp');
 
-    expect(frame.scene.content(1).frontLook).toBe('arrows');
+    expect(frame.scene.content(1).frontLook).toBe('sharp');
   });
 
   describe('the GL diagnostic', () => {

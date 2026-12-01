@@ -20,10 +20,15 @@ const SLOW_SEC = 1.2;
 export const LEAD_MIN = 0.025;
 export const LEAD_FULL = 0.16;
 
-/** Seconds a front takes to show, to fade, and to fade for a flip. */
+/**
+ * Time constants, in seconds, of a front showing, fading once its lead is
+ * gone, fading for a flip (gone in about three of them) and turning its
+ * chevron the way the fight goes.
+ */
 const RISE_SEC = 0.15;
 const FADE_SEC = 0.45;
 const FLIP_SEC = 0.1;
+const TURN_SEC = 0.15;
 
 /** Below this a front is gone - and a flipped one may change sides. */
 export const SHOWN = 0.05;
@@ -31,8 +36,17 @@ export const SHOWN = 0.05;
 /** The longest a gap between two block counts is taken as, in seconds. */
 const MAX_GAP_SEC = 0.5;
 
+/**
+ * How far apart, in blocks, the two colonies' centres in a neighbourhood
+ * must be for the way from one to the other to count - closer, they are
+ * mixed and no way is known.
+ */
+const MIN_WAY = 0.1;
+
 /** The offsets of a block's neighbourhood: itself and the eight around. */
-const NEIGHBOURS = [-1, 0, 1];
+const NEIGHBOUR_DX = [-1, 0, 1, -1, 0, 1, -1, 0, 1];
+const NEIGHBOUR_DY = [-1, -1, -1, 0, 0, 0, 1, 1, 1];
+const NEIGHBOURHOOD = NEIGHBOUR_DX.length;
 
 /** What a front shows where it is drawn - see {@link FrontTracker}. */
 export interface Front {
@@ -52,14 +66,17 @@ export interface Front {
  * block counts: the arena cut into blocks of cells, the bacteria of each
  * colony in each block.
  *
- * A block is a front where two colonies or more have bacteria in it and
- * the blocks around it. Who wins there is who gains ground: each colony's
- * share of the bacteria there, averaged quickly and slowly - the quick
- * average above the slow one means the share rises. The colony whose share
+ * A block is a front where two colonies or more have at least
+ * {@link MIN_PRESENT} bacteria in it and the blocks around it, and the two
+ * that fight it out both have bacteria in the block itself. Who wins there
+ * is who gains ground: each colony's share of the block's bacteria,
+ * averaged quickly and slowly - the quick average above the slow one means
+ * the share rises. Of the colonies fighting there, the one whose share
  * rises the most against the one whose share falls the most has the upper
  * hand; the further apart they are, the clearer the front shows. A fight
  * that stands still shows nothing, and a front that turns fades out and
- * comes back in the other colony's colour.
+ * comes back in the other colony's colour. A winner shows only once the
+ * way it pushes is known, so a chevron never points into its own colony.
  *
  * It reads only what every simulation reports - the CPU's, the GPU's and a
  * replay's - and changes nothing of the war.
@@ -75,6 +92,10 @@ export class FrontTracker {
   private target = new Int8Array(0);
   private strength = new Float32Array(0);
   private aim = new Float32Array(0);
+  /** Per block, the winner `aim` was taken for (-1: none yet). */
+  private aimWinner = new Int8Array(0);
+  /** Per block, its neighbourhood's blocks: -1 beyond the arena's edge. */
+  private neighbourhood = new Int32Array(0);
   /** Per block, what is shown: the winner (-1: none), how clearly, which way. */
   private shownWinner = new Int8Array(0);
   private shown = new Float32Array(0);
@@ -100,6 +121,15 @@ export class FrontTracker {
       this.read(blocks, gapSec);
     }
     this.ease(Math.min(MAX_GAP_SEC, deltaSec));
+  }
+
+  /** Starts over, as after a seek in a replay: nothing shows, nothing is known. */
+  public reset(): void {
+    this.blocksX = 0;
+    this.blocksY = 0;
+    this.colonies = 0;
+    this.shown = new Float32Array(0);
+    this.lastCounts = null;
   }
 
   /** Calls `visit` with every front that shows now. */
@@ -137,6 +167,8 @@ export class FrontTracker {
     this.target = new Int8Array(blocks).fill(-1);
     this.strength = new Float32Array(blocks);
     this.aim = new Float32Array(blocks);
+    this.aimWinner = new Int8Array(blocks).fill(-1);
+    this.neighbourhood = neighbourhoodOf(blocksX, blocksY);
     this.shownWinner = new Int8Array(blocks).fill(-1);
     this.shown = new Float32Array(blocks);
     this.shownAngle = new Float32Array(blocks);
@@ -149,16 +181,11 @@ export class FrontTracker {
   private read(blocks: BlockCounts, gapSec: number): void {
     const fastStep = 1 - Math.exp(-gapSec / FAST_SEC);
     const slowStep = 1 - Math.exp(-gapSec / SLOW_SEC);
-    const { blocksX, blocksY } = this;
-    for (let by = 0; by < blocksY; by++) {
-      for (let bx = 0; bx < blocksX; bx++) {
-        const block = by * blocksX + bx;
-        const fighting = this.countNear(blocks, bx, by);
-        if (fighting < 2) {
-          this.settle(blocks, block);
-          continue;
-        }
-        this.judge(blocks, block, bx, by, fastStep, slowStep);
+    for (let block = 0; block < this.blocksX * this.blocksY; block++) {
+      if (this.countNear(blocks, block) < 2) {
+        this.settle(blocks, block);
+      } else {
+        this.judge(blocks, block, fastStep, slowStep);
       }
     }
   }
@@ -167,22 +194,16 @@ export class FrontTracker {
    * Fills `near` with each colony's bacteria in the block's neighbourhood
    * and returns how many colonies have enough there to fight.
    */
-  private countNear(blocks: BlockCounts, bx: number, by: number): number {
-    const { blocksX, blocksY, near } = this;
+  private countNear(blocks: BlockCounts, block: number): number {
+    const { near } = this;
     let fighting = 0;
     for (let colony = 0; colony < this.colonies; colony++) {
       const counts = blocks.counts[colony];
       let sum = 0;
-      for (const dy of NEIGHBOURS) {
-        const y = by + dy;
-        if (y < 0 || y >= blocksY) {
-          continue;
-        }
-        for (const dx of NEIGHBOURS) {
-          const x = bx + dx;
-          if (x >= 0 && x < blocksX) {
-            sum += counts[y * blocksX + x];
-          }
+      for (let i = 0; i < NEIGHBOURHOOD; i++) {
+        const neighbour = this.neighbourhood[block * NEIGHBOURHOOD + i];
+        if (neighbour >= 0) {
+          sum += counts[neighbour];
         }
       }
       near[colony] = sum;
@@ -210,8 +231,6 @@ export class FrontTracker {
   private judge(
     blocks: BlockCounts,
     block: number,
-    bx: number,
-    by: number,
     fastStep: number,
     slowStep: number
   ): void {
@@ -223,7 +242,7 @@ export class FrontTracker {
     let loser = -1;
     let most = -Infinity;
     let least = Infinity;
-    const fresh = this.lastSeenFresh(block);
+    const fresh = this.averagesEmpty(block);
     for (let colony = 0; colony < colonies; colony++) {
       const at = block * colonies + colony;
       const share = total > 0 ? blocks.counts[colony][block] / total : 0;
@@ -234,7 +253,8 @@ export class FrontTracker {
         fast[at] += (share - fast[at]) * fastStep;
         slow[at] += (share - slow[at]) * slowStep;
       }
-      if (near[colony] < MIN_PRESENT && slow[at] < 0.01) {
+      if (near[colony] < MIN_PRESENT) {
+        // Strays fight no one: never the winner, never the loser.
         continue;
       }
       const momentum = fast[at] - slow[at];
@@ -261,9 +281,10 @@ export class FrontTracker {
     }
     this.target[block] = winner;
     this.strength[block] = smoothstep(LEAD_MIN, LEAD_FULL, lead);
-    const way = this.wayFrom(blocks, bx, by, winner, loser);
+    const way = this.wayFrom(blocks, block, winner, loser);
     if (way != null) {
       this.aim[block] = way;
+      this.aimWinner[block] = winner;
     }
   }
 
@@ -281,7 +302,7 @@ export class FrontTracker {
   }
 
   /** True for a block whose averages hold nothing yet. */
-  private lastSeenFresh(block: number): boolean {
+  private averagesEmpty(block: number): boolean {
     const { colonies, slow } = this;
     let sum = 0;
     for (let colony = 0; colony < colonies; colony++) {
@@ -292,23 +313,22 @@ export class FrontTracker {
 
   /**
    * The way from the winner's bacteria in the block's neighbourhood to the
-   * loser's, as an angle - null where both sit in the same place.
+   * loser's, as an angle - null where they are too mixed to tell.
    */
   private wayFrom(
     blocks: BlockCounts,
-    bx: number,
-    by: number,
+    block: number,
     winner: number,
     loser: number
   ): number | null {
-    const from = this.centreOf(blocks.counts[winner], bx, by);
-    const to = this.centreOf(blocks.counts[loser], bx, by);
+    const from = this.centreOf(blocks.counts[winner], block);
+    const to = this.centreOf(blocks.counts[loser], block);
     if (from == null || to == null) {
       return null;
     }
     const dx = to[0] - from[0];
     const dy = to[1] - from[1];
-    if (dx * dx + dy * dy < 0.01) {
+    if (dx * dx + dy * dy < MIN_WAY * MIN_WAY) {
       return null;
     }
     return Math.atan2(dy, dx);
@@ -317,28 +337,20 @@ export class FrontTracker {
   /** A colony's centre in the block's neighbourhood, in blocks from it. */
   private centreOf(
     counts: Uint32Array,
-    bx: number,
-    by: number
+    block: number
   ): [number, number] | null {
-    const { blocksX, blocksY } = this;
     let sum = 0;
     let x = 0;
     let y = 0;
-    for (const dy of NEIGHBOURS) {
-      const row = by + dy;
-      if (row < 0 || row >= blocksY) {
+    for (let i = 0; i < NEIGHBOURHOOD; i++) {
+      const neighbour = this.neighbourhood[block * NEIGHBOURHOOD + i];
+      if (neighbour < 0) {
         continue;
       }
-      for (const dx of NEIGHBOURS) {
-        const column = bx + dx;
-        if (column < 0 || column >= blocksX) {
-          continue;
-        }
-        const n = counts[row * blocksX + column];
-        sum += n;
-        x += n * dx;
-        y += n * dy;
-      }
+      const n = counts[neighbour];
+      sum += n;
+      x += n * NEIGHBOUR_DX[i];
+      y += n * NEIGHBOUR_DY[i];
     }
     return sum > 0 ? [x / sum, y / sum] : null;
   }
@@ -348,9 +360,11 @@ export class FrontTracker {
     const rise = 1 - Math.exp(-deltaSec / RISE_SEC);
     const fade = 1 - Math.exp(-deltaSec / FADE_SEC);
     const flip = 1 - Math.exp(-deltaSec / FLIP_SEC);
-    const turn = 1 - Math.exp(-deltaSec / RISE_SEC);
+    const turn = 1 - Math.exp(-deltaSec / TURN_SEC);
     for (let block = 0; block < this.shown.length; block++) {
-      const target = this.target[block];
+      // A winner whose way is not known yet shows as no winner.
+      const target =
+        this.aimWinner[block] === this.target[block] ? this.target[block] : -1;
       const shownWinner = this.shownWinner[block];
       if (target >= 0 && shownWinner >= 0 && target !== shownWinner) {
         // The fight turned: fade the old winner out before the new one shows.
@@ -383,6 +397,30 @@ export class FrontTracker {
       }
     }
   }
+}
+
+/**
+ * Each block's neighbourhood, {@link NEIGHBOURHOOD} entries per block in
+ * the order of the offsets: the neighbour's block, -1 beyond the edge.
+ */
+function neighbourhoodOf(
+  blocksX: number,
+  blocksY: number
+): Int32Array<ArrayBuffer> {
+  const neighbourhood = new Int32Array(blocksX * blocksY * NEIGHBOURHOOD);
+  for (let by = 0; by < blocksY; by++) {
+    for (let bx = 0; bx < blocksX; bx++) {
+      for (let i = 0; i < NEIGHBOURHOOD; i++) {
+        const x = bx + NEIGHBOUR_DX[i];
+        const y = by + NEIGHBOUR_DY[i];
+        const inside = x >= 0 && x < blocksX && y >= 0 && y < blocksY;
+        neighbourhood[(by * blocksX + bx) * NEIGHBOURHOOD + i] = inside
+          ? y * blocksX + x
+          : -1;
+      }
+    }
+  }
+  return neighbourhood;
 }
 
 /** All bacteria in a block, of every colony. */

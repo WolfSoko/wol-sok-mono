@@ -98,6 +98,11 @@ export interface ArenaFrame {
   /** How the fronts are drawn - the player's setting, `glow` without. */
   frontLook?: FrontLook;
   /**
+   * True where the war jumped instead of playing on - a replay seeking or
+   * starting over: the fronts start over too.
+   */
+  warJumped?: boolean;
+  /**
    * The dish's bubbles, mist and depth, for a painter that draws them with
    * the arena ({@link ArenaPainter.paintsAmbience}) - null or absent where
    * they are off.

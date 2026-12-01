@@ -170,11 +170,11 @@ describe('SettingsComponent', () => {
       await (await toggle('Sharp chevrons', '.front-look')).check();
 
       expect(TestBed.inject(GameSettingsService).value('frontLook')).toBe(
-        'arrows'
+        'sharp'
       );
       expect(
         JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')
-      ).toMatchObject({ frontLook: 'arrows' });
+      ).toMatchObject({ frontLook: 'sharp' });
     });
 
     it('shows the stored look, in German too', async () => {

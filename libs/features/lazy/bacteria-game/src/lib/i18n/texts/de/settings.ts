@@ -32,7 +32,7 @@ export const settings: Translation<typeof en> = {
     frontLooks: {
       glow: 'Leuchten und Pfeile',
       chevrons: 'Nur Pfeile',
-      arrows: 'Scharfe Pfeile',
+      sharp: 'Scharfe Pfeile',
     },
     ambience: 'Blasen und Nebel in der Schale',
     adaptiveQuality: 'Schärfe ans Gerät anpassen',

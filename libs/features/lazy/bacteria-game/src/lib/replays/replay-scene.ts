@@ -83,6 +83,11 @@ export class ReplayScene implements ArenaScene {
   private readonly computer: BacteriaLook;
   private readonly seatColors = new SeatColors();
   private disposed = false;
+  /**
+   * True from a seek or a restart until the next frame was drawn: the war
+   * jumped there, it did not play on, and the fronts start over.
+   */
+  private jumped = false;
 
   /**
    * Builds the scene - null for a replay that does not play back here.
@@ -155,11 +160,13 @@ export class ReplayScene implements ArenaScene {
    */
   public seek(tick: number): void {
     this.run.seek(tick);
+    this.jumped = true;
   }
 
   /** The match from its first tick again - none once disposed. */
   public restart(): void {
     this.run.restart();
+    this.jumped = true;
   }
 
   /**
@@ -208,22 +215,22 @@ export class ReplayScene implements ArenaScene {
   public content(alpha: number): ArenaContent {
     const { engine } = this.run;
     const { width, height } = this.replay.header;
-    return {
-      ...arenaContent({
-        players: engine.players,
-        crosshairAt: (player) =>
-          engine.crosshairAt(player, alpha, width, height),
-        simulation: engine.simulation,
-        walls: this.walls,
-        // The level's balance at the replay's scale, as `planMatch` made it.
-        balance: engine.balance,
-        looks: seatLooks(engine.players, this.look.look, this.computer),
-        reducedMotion: this.look.reducedMotion,
-        weaponFires: engine.takeFrameEvents().weapons,
-        seatColors: this.seatColors,
-      }),
+    const warJumped = this.jumped || this.seeking;
+    this.jumped = false;
+    return arenaContent({
+      players: engine.players,
+      crosshairAt: (player) => engine.crosshairAt(player, alpha, width, height),
+      simulation: engine.simulation,
+      walls: this.walls,
+      // The level's balance at the replay's scale, as `planMatch` made it.
+      balance: engine.balance,
+      looks: seatLooks(engine.players, this.look.look, this.computer),
+      reducedMotion: this.look.reducedMotion,
+      weaponFires: engine.takeFrameEvents().weapons,
+      seatColors: this.seatColors,
       frontLook: this.look.frontLook,
-    };
+      warJumped,
+    });
   }
 
   /**

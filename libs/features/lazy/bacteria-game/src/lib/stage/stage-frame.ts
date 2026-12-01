@@ -518,8 +518,8 @@ export class StageFrame {
         weaponFires: this.takeFires(),
         seatColors: this.seatColors,
         screenResolution: this.settings.value('screenResolution'),
+        frontLook: this.settings.value('frontLook'),
       }),
-      frontLook: this.settings.value('frontLook'),
       ambience:
         this.stage.painterAmbience() && this.settings.value('ambience')
           ? this.ambience

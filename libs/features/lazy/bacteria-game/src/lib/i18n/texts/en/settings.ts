@@ -30,7 +30,7 @@ export const settings = {
     frontLooks: {
       glow: 'Glow and chevrons',
       chevrons: 'Chevrons only',
-      arrows: 'Sharp chevrons',
+      sharp: 'Sharp chevrons',
     },
     ambience: 'Bubbles and mist in the dish',
     adaptiveQuality: 'Adapt the sharpness to the device',

@@ -569,7 +569,7 @@ play each other.
   breakdown, the WebGL renderer and the GL errors per pass, and "Save GL
   layers" downloads the painter's layers (trail, glow, each colony's cells
   and density, colours and alpha) as one PNG. Nothing is sent. The owner
-  can also switch it on in Settings → Screen (`glDebug`, shown and in force
+  can also switch it on in Settings → Display (`glDebug`, shown and in force
   only while `GameAccount.owner()`, cleared on sign-out; `GlDebugService`),
   where no query can be typed, as in the Android app. The painter
   (`ArenaPainter.diagnose()`, `stop()`) and the GPU simulation then call
@@ -585,8 +585,8 @@ play each other.
 - Where one colony gains ground at a front, the arena shows it: chevrons in
   its colour, rimmed dark, pointing the way it pushes, and a glow of that
   colour along the front (`arena/front-fx.ts`, `FrontFx`). The player picks
-  one of three looks in Settings → Screen, the device setting `frontLook`
-  (`FrontLook`: `glow` by default, `chevrons` without the glow, `arrows`
+  one of three looks in Settings → Display, the device setting `frontLook`
+  (`FrontLook`: `glow` by default, `chevrons` without the glow, `sharp`
   with each chevron the `chevron` mark, a shape of its own in the WebGL
   shape shader), which the stage and the replay viewer hand the painter as
   `ArenaFrame.frontLook`; `/watch` shows the default. A front that stands

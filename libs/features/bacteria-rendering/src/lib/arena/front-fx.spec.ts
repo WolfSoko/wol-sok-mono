@@ -1,6 +1,6 @@
 import type { BlockCounts, Rect } from '@wolsok/feat-shared-bacteria-engine';
-import { FrontFrame, FrontFx, spaced } from './front-fx';
-import { WeaponMark } from './weapon-fx';
+import { FrontFrame, FrontFx, spaceOut } from './front-fx';
+import { REDUCED_MOTION_SHARE, WeaponMark } from './weapon-fx';
 
 const TICK_SEC = 1 / 30;
 const CELL_SIZE = 8;
@@ -229,6 +229,50 @@ describe('FrontFx', () => {
   });
 });
 
+describe('FrontFx over time', () => {
+  it('starts over where the war jumped', () => {
+    const fx = new FrontFx();
+    let timeSec = 0;
+    for (let tick = 0; tick < 30; tick++) {
+      fx.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
+    }
+    // A seek lands where orange holds the middle: no fight was seen.
+    fx.update(
+      frame(sideBySide(28, 2), (timeSec += TICK_SEC), { warJumped: true })
+    );
+    for (let tick = 0; tick < 15; tick++) {
+      fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+    }
+    expect(fx.marks.count).toBe(0);
+
+    // Without the jump the same counts read as orange pushing.
+    const unwarned = new FrontFx();
+    timeSec = 0;
+    for (let tick = 0; tick < 30; tick++) {
+      unwarned.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
+    }
+    for (let tick = 0; tick < 16; tick++) {
+      unwarned.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+    }
+    expect(unwarned.marks.count).toBeGreaterThan(0);
+  });
+
+  it('draws as many fronts with reduced motion', () => {
+    const budget = 5;
+    const full = new FrontFx();
+    orangeAdvances(full, { particleBudget: budget });
+    const reduced = new FrontFx();
+    orangeAdvances(reduced, {
+      reducedMotion: true,
+      particleBudget: Math.round(budget * REDUCED_MOTION_SHARE),
+    });
+
+    expect(reduced.marks.ofKind('glow')).toHaveLength(
+      full.marks.ofKind('glow').length
+    );
+  });
+});
+
 describe('FrontFx looks', () => {
   it('draws glow and chevrons of two arms unless told otherwise', () => {
     const fx = new FrontFx();
@@ -249,7 +293,7 @@ describe('FrontFx looks', () => {
 
   it('draws each chevron as one shape on the glow for sharp chevrons', () => {
     const fx = new FrontFx();
-    orangeAdvances(fx, { frontLook: 'arrows', reducedMotion: true });
+    orangeAdvances(fx, { frontLook: 'sharp', reducedMotion: true });
 
     expect(fx.marks.ofKind('glow').length).toBeGreaterThan(0);
     expect(fx.marks.ofKind('ellipse')).toHaveLength(0);
@@ -269,18 +313,29 @@ describe('FrontFx looks', () => {
   });
 });
 
-describe('spaced', () => {
-  it('keeps the strongest and drops those too close to a kept one', () => {
-    const kept = spaced([
+describe('spaceOut', () => {
+  it('puts the strongest first and those too close to a kept one behind', () => {
+    const fronts = [
       { bx: 4, by: 4 },
       { bx: 5, by: 4 },
       { bx: 4, by: 6 },
       { bx: 6, by: 5 },
-    ]);
-    expect(kept).toEqual([
+    ];
+    const kept = spaceOut(fronts);
+    expect(kept).toBe(3);
+    expect(fronts.slice(0, kept)).toEqual([
       { bx: 4, by: 4 },
       { bx: 4, by: 6 },
       { bx: 6, by: 5 },
     ]);
+    expect(fronts[3]).toEqual({ bx: 5, by: 4 });
+  });
+
+  it('spaces only the first fronts it is told', () => {
+    const fronts = [
+      { bx: 0, by: 0 },
+      { bx: 9, by: 9 },
+    ];
+    expect(spaceOut(fronts, 1)).toBe(1);
   });
 });

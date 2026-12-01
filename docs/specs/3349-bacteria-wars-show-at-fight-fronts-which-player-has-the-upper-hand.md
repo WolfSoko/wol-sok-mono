@@ -45,19 +45,23 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    - **Colour-blind players:** the chevrons' direction says who advances without any colour: the side they point
      away from is winning there. The dark rim keeps them visible on either colony, whatever its colour.
    - Chevrons are the common sign for "advancing" in games and maps; they need no legend.
-4. **Three looks, the player's choice (decided on requests 2196 and 2200).** Settings → Screen offers "Who is winning
+4. **Three looks, the player's choice (decided on requests 2196 and 2200).** Settings → Display offers "Who is winning
    at the fronts" ("Wer an den Fronten gewinnt"), a device setting `frontLook` (`SETTINGS`, reported like the other
    display settings), default `glow`:
    - `glow` (A, "Glow and chevrons"): the glow and the chevrons above, each arm an ellipse;
    - `chevrons` (B, "Chevrons only"): the chevrons alone, calmer;
-   - `arrows` (C, "Sharp chevrons"): the glow, with each chevron one shape of its own, a new mark kind `chevron`
+   - `sharp` (C, "Sharp chevrons"): the glow, with each chevron one shape of its own, a new mark kind `chevron`
      (a V of two segments with a distance field in the WebGL shape shader, a round-capped stroke on Canvas 2D), crisp
      at its tip.
      The game hands the setting to the painter as `ArenaFrame.frontLook`; the replay viewer takes it as an input from
      "My matches" and the match just played. `/watch` has no device settings and shows the default.
-5. **A fight that turns fades first.** When the winner of a block changes, its glow and chevron fade out (0.1 s) and
-   come back in the new winner's colour and pointing the new way. A front shows within about 0.15 s and fades in
-   0.45 s once its lead is gone, so a flickering lead does not flicker on screen.
+5. **A fight that turns fades first.** When the winner of a block changes, its glow and chevron fade out (time constant
+   0.1 s, gone in about 0.3 s) and come back in the new winner's colour and pointing the new way. A front shows with a
+   time constant of about 0.15 s and fades with 0.45 s once its lead is gone, so a flickering lead does not flicker on
+   screen. A winner shows only once the way it pushes is known (the two colonies' centres in the neighbourhood at
+   least 0.1 block apart), so a chevron never points into its own colony; only colonies with at least `MIN_PRESENT`
+   bacteria around the block can win or lose there. A replay that seeks or starts over hands the painter `warJumped`,
+   and the fronts start over: a jump of the war is no fight.
 6. **Drawn as marks, like the weapons' effects.** `FrontFx` fills a `MarkLayer` of `glow`, `ellipse` and (look C)
    `chevron` marks, which both painters draw: the WebGL painter in one instanced call of its shape batch, the Canvas
    2D painter as paths and gradients. Only look C adds to the shape shader (one more shape kind, no new program). It
@@ -65,8 +69,9 @@ It reads without telling colours apart, costs little on a phone, and shows in re
 7. **Cheap on phones.** New counts are judged once per tick or report (blocks × colonies × 9 additions, about
    40 × 23 blocks on the base grid); each frame only eases what shows and lays the marks. The fronts drawn are capped
    by the particle budget of the screen resolution (`particleBudget / 5`, at most 48), only fronts in the camera's view
-   count, and the chevrons are spaced. Reduced motion keeps the effect (it is information) but without the chevrons'
-   sway.
+   count, and the chevrons are spaced. Reduced motion keeps the effect and its number of fronts (it is information; the
+   cap undoes the particle budget's cut for reduced motion) but without the chevrons' sway. Once its pools have grown, a
+   frame allocates nothing.
 8. **Data path.** `ArenaFrame` gets an optional `blockCounts` (absent in the previews, null before the first report),
    filled by `arenaContent` from `simulation.blockCounts()`, which both the stage and the replay viewer use. The block
    counts are per colony in the order of `colonyLayers()`, which gives each front's colour.
@@ -93,7 +98,7 @@ It reads without telling colours apart, costs little on a phone, and shows in re
    production build's `allScript` and chunk sizes compared before and after and named in the PR.
 4. Replays show the effect alike: `arenaContent` hands the block counts to both the stage and `ReplayScene` (spec of
    `arenaContent`, of `ReplayScene`).
-5. Settings → Screen offers the three looks, `glow` picked by default; the choice is stored on the device and shows in
+5. Settings → Display offers the three looks, `glow` picked by default; the choice is stored on the device and shows in
    the next frame of a match and in replays (specs of the settings screen, the setting table, `StageFrame` and
    `FrontFx`'s looks; screenshots of each look in the PR).
 

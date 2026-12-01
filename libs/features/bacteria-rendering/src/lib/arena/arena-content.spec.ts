@@ -51,6 +51,24 @@ describe('arenaContent', () => {
     expect(content.blockCounts).toEqual(engine.simulation.blockCounts());
   });
 
+  it('hands on the look of the fronts and a jump of the war', () => {
+    const content = arenaContent({
+      players: engine.players,
+      crosshairAt: () => ({ x: 0, y: 0 }),
+      simulation: engine.simulation,
+      walls: [],
+      balance: engine.balance,
+      looks: engine.players.map(() => NEUTRAL_LOOK),
+      reducedMotion: false,
+      weaponFires: [],
+      seatColors: new SeatColors(),
+      frontLook: 'sharp',
+      warJumped: true,
+    });
+    expect(content.frontLook).toBe('sharp');
+    expect(content.warJumped).toBe(true);
+  });
+
   it('counts each colony in the order of the colonies it paints', () => {
     const content = contentOf(engine);
     const counts = content.blockCounts?.counts ?? [];

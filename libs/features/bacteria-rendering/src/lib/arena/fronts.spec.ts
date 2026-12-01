@@ -201,6 +201,62 @@ describe('FrontTracker', () => {
     expect(fronts(tracker)).toEqual([]);
   });
 
+  it('takes a third colony of strays for neither winner nor loser', () => {
+    const tracker = new FrontTracker();
+    /** Two colonies side by side, and two strays of a third in the middle. */
+    const withStrays = (a: number, b: number): BlockCounts => {
+      const blocks = sideBySide(a, b);
+      const strays = new Uint32Array(WIDTH * HEIGHT);
+      strays[MIDDLE.by * WIDTH + MIDDLE.bx] = 2;
+      return { ...blocks, counts: [...blocks.counts, strays] };
+    };
+    for (let tick = 0; tick < 30; tick++) {
+      tracker.update(withStrays(15, 15), TICK_SEC);
+    }
+    for (let tick = 1; tick <= 30; tick++) {
+      const a = 15 + Math.round((13 * tick) / 30);
+      tracker.update(withStrays(a, 30 - a), TICK_SEC);
+    }
+
+    const front = middleFront(tracker);
+    expect(front?.winner).toBe(0);
+    // Along the A/B front, not towards the strays in the middle.
+    expect(Math.cos(front?.angle ?? Math.PI)).toBeGreaterThan(0.9);
+  });
+
+  it('shows no winner while the way it pushes is not known', () => {
+    const tracker = new FrontTracker();
+    /** Both colonies spread evenly over the same blocks: no way to tell. */
+    const mixed = (a: number, b: number): BlockCounts => ({
+      blocksX: WIDTH,
+      blocksY: HEIGHT,
+      cellSize: 8,
+      counts: [
+        new Uint32Array(WIDTH * HEIGHT).fill(a),
+        new Uint32Array(WIDTH * HEIGHT).fill(b),
+      ],
+    });
+    for (let tick = 0; tick < 30; tick++) {
+      tracker.update(mixed(15, 15), TICK_SEC);
+    }
+    for (let tick = 1; tick <= 30; tick++) {
+      const a = 15 + Math.round((13 * tick) / 30);
+      tracker.update(mixed(a, 30 - a), TICK_SEC);
+    }
+
+    expect(fronts(tracker)).toEqual([]);
+  });
+
+  it('forgets everything on a reset: a jump of the war is no fight', () => {
+    const tracker = new FrontTracker();
+    play(tracker, 1, [15, 15]);
+    tracker.reset();
+    // Straight after the reset the counts stand somewhere else entirely.
+    play(tracker, 0.5, [28, 2]);
+
+    expect(fronts(tracker)).toEqual([]);
+  });
+
   it('shows nothing fainter than SHOWN', () => {
     const tracker = new FrontTracker();
     play(tracker, 1, [15, 15]);
