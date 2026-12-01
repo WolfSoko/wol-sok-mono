@@ -15,8 +15,6 @@ import {
   ShadersEntry,
 } from './splash-shader';
 
-/** the element in `index.html` that covers the screen while the shell starts */
-export const SPLASH_ELEMENT_ID = 'app-splash';
 /** the shader shown on the load before, so the next load shows another */
 export const SPLASH_SHADER_KEY = 'angular-examples.splash-shader';
 /** set on the element when it fades out (`styles/_app-splash.scss`) */
@@ -49,7 +47,10 @@ export interface SplashDeps {
 
 /** the running splash */
 export interface Splash {
-  /** fades the splash out over the rendered app, then removes it and its wave */
+  /**
+   * fades the splash out over the rendered app, then removes it and its
+   * wave; a second call gets the first one's promise
+   */
   end(): Promise<void>;
 }
 
@@ -73,32 +74,34 @@ export function startSplash(element: HTMLElement, deps: SplashDeps): Splash {
     }
   });
 
-  return {
-    end: async () => {
-      ending = true;
-      if (!deps.reducedMotion()) {
-        await fadeOut(element, deps.setTimer);
-      }
+  let ended: Promise<void> | undefined;
+  const end = async (): Promise<void> => {
+    ending = true;
+    if (!deps.reducedMotion()) {
+      await fadeOut(element, deps.setTimer);
+    }
+    try {
       wave?.dispose();
+    } finally {
+      // whatever the wave does, the app must not stay covered
       element.remove();
-    },
+    }
+  };
+  return {
+    end: () => (ended ??= end()),
   };
 }
 
-/** the splash of `doc`'s `index.html` on the browser's APIs, if it has one */
-export function showSplash(doc: Document): Splash | undefined {
-  const element = doc.getElementById(SPLASH_ELEMENT_ID);
-  if (element === null) {
-    return undefined;
-  }
+/** the splash on `element` (the loading screen), on the browser's APIs */
+export function showSplash(element: HTMLElement): Splash {
+  const view = element.ownerDocument.defaultView;
   return startSplash(element, {
     startWave: startLoadingWave,
     importShaders: () => import('@wolsok/loading-wave/shaders'),
     storage: deviceStorage(),
     random: Math.random,
     reducedMotion: () =>
-      doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ??
-      false,
+      view?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false,
     setTimer: (callback, ms) => void setTimeout(callback, ms),
   });
 }

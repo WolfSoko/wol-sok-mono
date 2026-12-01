@@ -4,6 +4,11 @@ import { AngularExamplesPage } from './po/angular-examples.page';
 
 /** the localStorage key of `src/splash/splash.ts`: the shader shown last */
 const SPLASH_SHADER_KEY = 'angular-examples.splash-shader';
+/**
+ * a whole start of the development build plus the fade: Firefox on a busy
+ * CI worker takes longer than the 5 s default
+ */
+const APP_START_TIMEOUT_MS = 15_000;
 const SPLASH_SHADERS = [
   'rippleShader',
   'circuitTracesShader',
@@ -51,12 +56,20 @@ function splashRecord(page: Page): Promise<SplashRecord> {
   );
 }
 
-/** holds the app's bootstrap chunk back, so the splash has time to draw */
-async function delayBootstrap(page: Page): Promise<void> {
-  await page.route(/\/bootstrap-[\w-]+\.js$/, async (route) => {
+/**
+ * Holds Angular's shared core bundle back (`_angular_core.<hash>-dev.js`
+ * in development, `_angular_core-<hash>.js` in production), which the app
+ * needs and the splash does not, so the splash has time to draw; returns
+ * how often it did.
+ */
+async function delayAngular(page: Page): Promise<() => number> {
+  let delayed = 0;
+  await page.route(/\/_angular_core[.-][\w-]+\.js$/, async (route) => {
+    delayed++;
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
   });
+  return () => delayed;
 }
 
 test.describe('loading screen', () => {
@@ -64,17 +77,21 @@ test.describe('loading screen', () => {
     page,
   }) => {
     await recordSplash(page);
-    await delayBootstrap(page);
+    const delayed = await delayAngular(page);
 
     await page.goto('/');
     const app = new AngularExamplesPage(page);
     await expect(app.mainTitle).toContainText('WolSok');
 
-    await expect(page.locator('#app-splash')).toHaveCount(0);
+    await expect(page.locator('#app-splash')).toHaveCount(0, {
+      timeout: APP_START_TIMEOUT_MS,
+    });
+    expect(delayed()).toBe(1);
     const record = await splashRecord(page);
     expect(record.coversViewport).toBe(true);
     expect(record.waveDrawn).toBe(true);
     // nothing covers the app any more: a click reaches the toolbar
+    await expect(page.locator('app-root')).not.toHaveAttribute('inert');
     await app.mainTitle.click();
   });
 
@@ -85,7 +102,9 @@ test.describe('loading screen', () => {
       if (load > 0) {
         await page.reload();
       }
-      await expect(page.locator('#app-splash')).toHaveCount(0);
+      await expect(page.locator('#app-splash')).toHaveCount(0, {
+        timeout: APP_START_TIMEOUT_MS,
+      });
       shown.push(
         (await page.evaluate(
           (key) => localStorage.getItem(key),
@@ -109,7 +128,9 @@ test.describe('loading screen', () => {
       await page.goto('/');
 
       await expect(new AngularExamplesPage(page).mainTitle).toBeVisible();
-      await expect(page.locator('#app-splash')).toHaveCount(0);
+      await expect(page.locator('#app-splash')).toHaveCount(0, {
+        timeout: APP_START_TIMEOUT_MS,
+      });
     });
   });
 });

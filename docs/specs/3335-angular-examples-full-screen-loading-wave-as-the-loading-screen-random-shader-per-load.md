@@ -70,25 +70,33 @@ renders, which cuts the spinner off without any transition.
    `checkDynamicDependenciesExceptions` in `.oxlintrc.json` names the
    lib's three entries, since bundling, not the rule, keeps the shaders
    lazy here, and `check-lazy-shaders.mjs` proves it on every build.
-4. **The hand-off fades the splash element, not the wave.** `bootstrap.ts`
-   exports `appStarted`, the promise of `bootstrapApplication` settled to
-   `true` once the app has rendered, or `false` after it reported a failed
-   start (so `main.ts` does not log it twice). Once it is `true`, the
-   splash gets a class that fades its opacity to 0 in
-   400 ms and stops taking pointer events; on `transitionend` (or after
-   a timeout a little longer than the transition, in case no transition
-   runs) the wave is disposed and the element removed. This never waits
-   for `onRendererChange(null)`, the trap #3316 describes. Under
-   `prefers-reduced-motion: reduce` there is no transition and the splash
-   goes at once. If the bootstrap fails, the splash stays, as the spinner
-   did; the failure is reported as before.
+4. **The hand-off fades the splash element, not the wave, and always
+   uncovers the app.** `bootstrap.ts` exports `appStartSettled`, which
+   settles once `bootstrapApplication` has started the app or its failure
+   was reported. One frame later (so the first render has painted) the
+   splash gets a class that fades its opacity to 0 in 400 ms and stops
+   taking pointer events; on `transitionend` (or after a timeout a little
+   longer than the transition, in case no transition runs) the wave is
+   disposed and the element removed, the element even when disposing
+   throws. This never waits for `onRendererChange(null)`, the trap #3316
+   describes. Under `prefers-reduced-motion: reduce` there is no
+   transition and the splash goes at once. Where the splash chunk failed
+   or had not arrived when the app started, the screen element goes at
+   once and no wave starts later. A failed start uncovers the page too
+   (the failure is reported as before): an opaque full-screen splash with
+   a running wave would hide the page and cost the GPU forever, where the
+   old spinner sat inside `<app-root>` and was cheap. `<app-root>` is
+   `inert` in `index.html` until then. The hand-off lives in
+   `splash/loading-screen.ts`, which `main.ts` imports statically and
+   which imports nothing at runtime.
 5. **Reduced motion.** The core already shows no wave under
    `prefers-reduced-motion` (the resting dots only); the fade-out is
    skipped as said above.
 6. **The logic is a small testable module.** `apps/angular-examples/src/splash/`
-   holds a pure `pickSplashShader(random, last)` with the variant list and
+   holds the hand-off `runLoadingScreen` (above), a pure
+   `pickSplashShader(random, last)` with the variant list and
    `startSplash(element, deps)` that starts the wave and returns
-   `end(): Promise<void>`; both are covered by Jest specs with the wave
+   `end(): Promise<void>`; each is covered by Jest specs with the wave
    starter, storage and shader loader injected.
 
 7. **The lib's `'auto'` must leave CPU renderers to the 2D canvas

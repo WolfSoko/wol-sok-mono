@@ -5,8 +5,9 @@
 #app-splash {
   position: fixed;
   inset: 0;
-  // above the app and its toolbar, which render below it
-  z-index: 1000;
+  // above the app, and above the CDK overlay container (1000), so a
+  // snackbar or tooltip opened during the start stays covered too
+  z-index: 1001;
   background: var(--mat-sys-surface);
   // the wave's dots take the element's colour
   color: var(--mat-sys-primary);

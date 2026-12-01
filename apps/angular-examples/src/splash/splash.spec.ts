@@ -164,6 +164,27 @@ describe('startSplash', () => {
       expect(element.isConnected).toBe(false);
     });
 
+    it('ends once when asked twice', async () => {
+      const splash = startSplash(element, deps({ reducedMotion: () => true }));
+      await settle();
+
+      await Promise.all([splash.end(), splash.end()]);
+
+      expect(wave.dispose).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the element even when the wave fails to go', async () => {
+      wave.dispose.mockImplementation(() => {
+        throw new Error('dispose failed');
+      });
+      const splash = startSplash(element, deps({ reducedMotion: () => true }));
+      await settle();
+
+      await expect(splash.end()).rejects.toThrow('dispose failed');
+
+      expect(element.isConnected).toBe(false);
+    });
+
     it('never starts the wave when it ends before the shader arrived', async () => {
       let deliver: (entry: typeof shadersEntry) => void = () => undefined;
       const splashDeps = deps({

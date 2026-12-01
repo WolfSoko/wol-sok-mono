@@ -6,7 +6,7 @@ issue [#3335](https://github.com/WolfSoko/wol-sok-mono/issues/3335).
 ## 1. Shader pick
 
 - Files: `apps/angular-examples/src/splash/splash-shader.ts`, `.spec.ts`.
-- `SPLASH_VARIANTS`: `'rippleShader'` plus the five names of
+- `SPLASH_SHADERS`: `'rippleShader'` plus the five names of
   `@wolsok/loading-wave/shaders`; `pickSplashShader(random, last)` picks
   uniformly among the variants other than `last`;
   `loadSplashShader(name, importShaders)` gives `rippleShader` at once or
@@ -35,9 +35,9 @@ issue [#3335](https://github.com/WolfSoko/wol-sok-mono/issues/3335).
 - Files: `apps/angular-examples/src/index.html`, `main.ts`, `bootstrap.ts`,
   `styles.scss`, new `styles/_app-splash.scss`, removed
   `styles/_app-loading-style.scss`.
-- `bootstrap.ts` exports `appReady`; `main.ts` after `initFederation`
+- `bootstrap.ts` exports `appStartSettled`; `main.ts` after `initFederation`
   imports `./splash` and `./bootstrap` in parallel and ends the splash on
-  `appReady`.
+  `appStartSettled`.
 - Check: `nx build angular-examples --configuration production` (runs
   `check-lazy-shaders.mjs`), `nx lint`, `nx lint-templates`, `nx test`.
 - Commit: `feat(angular-examples): show the loading wave full screen while the shell starts`.

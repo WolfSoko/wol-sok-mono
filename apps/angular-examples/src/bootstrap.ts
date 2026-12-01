@@ -32,30 +32,32 @@ function thanosParticleCount(): { maxParticleCount?: number } {
 }
 
 /**
- * Settles once the app has rendered: `true` when it started, `false` when it
- * failed (reported here). `main.ts` ends the loading screen on it.
+ * Settles once the app has started or its start failed (reported here):
+ * `main.ts` uncovers the page on it either way.
  */
-export const appStarted: Promise<boolean> = bootstrapApplication(AppComponent, {
-  providers: [
-    provideZonelessChangeDetection(),
-    provideAppRouter(),
-    provideHttpClient(withFetch()),
-    provideCore(),
-    [
-      provideWsThanosOptions({
-        animationLength: 5000,
-        ...thanosParticleCount(),
-      }),
+export const appStartSettled: Promise<void> = bootstrapApplication(
+  AppComponent,
+  {
+    providers: [
+      provideZonelessChangeDetection(),
+      provideAppRouter(),
+      provideHttpClient(withFetch()),
+      provideCore(),
+      [
+        provideWsThanosOptions({
+          animationLength: 5000,
+          ...thanosParticleCount(),
+        }),
+      ],
+      // Only the element that fills the screen is painted, so dialogs and
+      // tooltips have to move into it while a page is fullscreen.
+      { provide: OverlayContainer, useClass: FullscreenOverlayContainer },
     ],
-    // Only the element that fills the screen is painted, so dialogs and
-    // tooltips have to move into it while a page is fullscreen.
-    { provide: OverlayContainer, useClass: FullscreenOverlayContainer },
-  ],
-}).then(
-  () => true,
+  }
+).then(
+  () => undefined,
   (err: unknown) => {
     console.error(err);
     reportError(err);
-    return false;
   }
 );
