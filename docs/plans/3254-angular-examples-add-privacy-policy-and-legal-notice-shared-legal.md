@@ -36,6 +36,7 @@ and the touched projects' `test`.
 
 - `CLAUDE.md` (SEO & Sitemaps, angular-examples bullet): the legal pages,
   where they live, and that a new service of the shell goes into its policy
-  in the same PR. `libs/shared/legal/README.md` and `site-owner.ts`'s doc
-  comment name angular-examples among the sites.
+  in the same PR. `libs/shared/legal/` stays untouched: its README and
+  `site-owner.ts` are deploy inputs of the portfolio, the game and RollaPolla,
+  so naming the new site there would redeploy all three for a comment.
 - Commit: `docs(angular-examples): note the legal pages`
