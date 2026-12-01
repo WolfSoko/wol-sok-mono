@@ -48,7 +48,7 @@ and hides.
 ## Decisions
 
 1. **The shell grid gets a minimum height of the dynamic viewport:
-   `min-height: 100vh; min-height: 100dvh;` on `.page-grid`, in place of the
+   `min-height: 100dvh` on `.page-grid`, in place of the
    `height: 100%` chain on `:host` and `.page-grid`.**
    With a minimum height the grid's `1fr` row takes the free space of a short
    page, so the footer row lands at the bottom edge; a long page grows the
@@ -60,10 +60,12 @@ and hides.
      no hidden footer, no scroll. A long page is taller than the large
      viewport, so the minimum never binds and the bar hiding while scrolling
      changes nothing in the layout (no jump).
-   - `vh` before it is the fallback for browsers without the dynamic units
-     (`.browserslistrc` holds `not dead`, which reaches past the browsers
-     that have them, Chrome 108, Safari 15.4, Firefox 101); a browser that
-     knows `dvh` takes the second declaration.
+   - No `100vh` fallback before it: `.browserslistrc` resolves to Chrome
+     and Edge 156+, Firefox 153+ (ESR) and Safari / iOS 26+ (`not dead` only
+     filters), and every one of them has the dynamic units (since Chrome
+     108, Safari 15.4, Firefox 101). An older browser drops the declaration
+     and lays out as before this change. The approved draft still named the
+     fallback; the review found it dead and it went.
 2. **Why not `html, body { height: 100% }`** (the user's fallback idea):
    - It is a fixed height, not a minimum. Carried down the chain it makes the
      grid exactly as tall as the screen, so on a long page the content would
@@ -102,7 +104,10 @@ and hides.
 7. **Checked by a Playwright e2e spec** (`e2e/layout.spec.ts`) at a desktop
    (1280 × 720) and a mobile (390 × 844) viewport: a resize of the viewport
    stands in for the address bar showing and hiding, which Playwright cannot
-   emulate; `dvh` follows the viewport height in a desktop browser.
+   emulate; `dvh` follows the viewport height in a desktop browser. So does
+   `vh` there: the resize checks that the footer follows the viewport, not
+   that the unit is `dvh` rather than `vh`; the mobile difference rests on
+   the unit's definition.
 
 A prototype of decisions 1, 5 and 6 on the dev build put the version's
 bottom at 720 / 844 px on `/performanceTests`, kept
@@ -114,8 +119,10 @@ scroller) and followed a resize 780 → 844 → 780 px without a scroll.
 1. On `/performanceTests` at 1280 × 720 and at 390 × 844, and on
    `/gravityWorld` at 390 × 844, the bottom of the version number is the
    bottom edge of the viewport, and the document does not scroll.
-   `/performanceTests` is the only page that renders shorter than the
-   desktop viewport; `/gravityWorld` is short at mobile width only.
+   Both render well below the viewport at those sizes in Chromium and
+   Firefox (`/someGpuCalculations` is short too in some cases, but closer to
+   the limit), and the e2e spec first checks that a page still is short, so
+   a page that grows fails as such rather than as a layout bug.
    `/webassemblyTests`, named in the approved draft, renders nothing on the
    dev build or live (raised to the manager as a follow-up), so it is no
    page to check the layout on.

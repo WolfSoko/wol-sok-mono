@@ -12,9 +12,7 @@
     // At least as tall as the visible screen, so the footer (the version
     // number) sits at its bottom edge on a short page; a long page grows the
     // grid and the document scrolls. dvh follows the mobile address bar
-    // showing and hiding; vh is the fallback for browsers without it.
-    // (#3345, decisions in its spec under docs/specs/)
-    min-height: 100vh;
+    // showing and hiding (#3345, decisions in its spec under docs/specs/).
     min-height: 100dvh;
 
     app-main-toolbar {

@@ -4,11 +4,6 @@ import { AngularExamplesPage } from './po/angular-examples.page';
 
 /** the localStorage key of `src/splash/splash.ts`: the shader shown last */
 const SPLASH_SHADER_KEY = 'angular-examples.splash-shader';
-/**
- * a whole start of the development build plus the fade: Firefox on a busy
- * CI worker takes longer than the 5 s default
- */
-const APP_START_TIMEOUT_MS = 15_000;
 const SPLASH_SHADERS = [
   'rippleShader',
   'circuitTracesShader',
@@ -83,9 +78,7 @@ test.describe('loading screen', () => {
     const app = new AngularExamplesPage(page);
     await expect(app.mainTitle).toContainText('WolSok');
 
-    await expect(page.locator('#app-splash')).toHaveCount(0, {
-      timeout: APP_START_TIMEOUT_MS,
-    });
+    await app.waitForAppStart();
     expect(delayed()).toBe(1);
     const record = await splashRecord(page);
     expect(record.coversViewport).toBe(true);
@@ -102,9 +95,7 @@ test.describe('loading screen', () => {
       if (load > 0) {
         await page.reload();
       }
-      await expect(page.locator('#app-splash')).toHaveCount(0, {
-        timeout: APP_START_TIMEOUT_MS,
-      });
+      await new AngularExamplesPage(page).waitForAppStart();
       shown.push(
         (await page.evaluate(
           (key) => localStorage.getItem(key),
@@ -128,9 +119,7 @@ test.describe('loading screen', () => {
       await page.goto('/');
 
       await expect(new AngularExamplesPage(page).mainTitle).toBeVisible();
-      await expect(page.locator('#app-splash')).toHaveCount(0, {
-        timeout: APP_START_TIMEOUT_MS,
-      });
+      await new AngularExamplesPage(page).waitForAppStart();
     });
   });
 });

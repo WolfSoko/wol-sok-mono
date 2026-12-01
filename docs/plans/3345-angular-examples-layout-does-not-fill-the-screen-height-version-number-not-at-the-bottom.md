@@ -34,15 +34,15 @@ All paths below `apps/angular-examples/` unless they start with `docs/`.
 
 - `src/app/app.component.scss`:
   - `:host`: drop `height: 100%`, keep `display: block`.
-  - `.page-grid`: replace `height: 100%` with `min-height: 100vh;
-    min-height: 100dvh;` and a comment on why `dvh` with the `vh` fallback.
+  - `.page-grid`: replace `height: 100%` with `min-height: 100dvh` and a
+    comment on why `dvh` (no `vh` fallback: every browser of
+    `.browserslistrc` has `dvh`, found in review).
   - small screens: `grid-template-rows: variables.$main-toolbar-height__small 1fr auto`.
   - `.content-section` stays untouched (#3268).
 - Rerun `e2e/layout.spec.ts` (green) and `e2e/splash.spec.ts` (green,
   acceptance 4) on Chromium and Firefox.
-- Check the production build keeps both declarations (the minifier must not
-  drop the `vh` fallback): grep the built `styles`/main CSS for `100dvh`
-  and `100vh`.
+- Check the production build keeps the declaration: grep the built CSS for
+  `100dvh`.
 - Checks: `npx nx format:write`, `npx nx affected -t lint,lint-templates`,
   `npx nx test angular-examples`, `npx nx build angular-examples -c production`.
 - Commit: `fix(angular-examples): fill the screen height so the version number sits at the bottom`
