@@ -273,9 +273,16 @@ export function echoRadius(geometry: WaveGeometry, elapsedMs: number): number {
   return echoElapsed < 0 ? -1 : frontRadius(geometry, echoElapsed);
 }
 
-/** a renderer that rasterises on the CPU, by the names drivers give it */
+/**
+ * A renderer that rasterises on the CPU, by the names drivers give it:
+ * Chromium's SwiftShader, Mesa's llvmpipe and softpipe, Windows' basic
+ * render driver. The same list as `isSoftwareRenderer` of the game's
+ * rendering (libs/features/bacteria-rendering/src/lib/gl/renderer.ts),
+ * which this published lib cannot import: a name added to one belongs in
+ * the other.
+ */
 const SOFTWARE_RENDERER =
-  /swiftshader|llvmpipe|softpipe|basic render driver|software/i;
+  /swiftshader|llvmpipe|softpipe|software|basic render/i;
 /** what Chromium and Safari answer for `RENDERER`, hiding the real one */
 const MASKED_RENDERER = 'WebKit WebGL';
 

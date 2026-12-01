@@ -2,7 +2,7 @@ export interface FakeWebGl2Options {
   readonly compiles?: boolean;
   readonly links?: boolean;
   /** what `RENDERER` says; Chromium and Safari mask it as 'WebKit WebGL' */
-  readonly renderer?: string;
+  readonly renderer?: string | null;
   /** what `WEBGL_debug_renderer_info` unmasks; null: no such extension */
   readonly unmaskedRenderer?: string | null;
 }
