@@ -1,28 +1,31 @@
 /**
  * The films' soundtracks: every film has one, of the film's length, never
- * silent and the same on every run, and the reel's starts every shot on a
- * bar line of the music and runs through the cuts. Run by `npx nx test
- * tools` from the workspace root.
+ * silent and the same on every run; the reel's starts every shot on a bar
+ * line of the music and runs through the cuts; and the trailer's runs as
+ * long as its picture, through the boss montage and the end card's hold.
+ * Run by `npx nx test tools` from the workspace root.
  *
  * The sound modules are loaded through tsx, as the tools run them: they
  * build on the promo videos' synthesiser (../promo-video/synth.ts), which is
  * written for tsx, not for Node's type stripping.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { require as requireWithTsx } from 'tsx/cjs/api';
 import { REEL_FADE, reelLength, reelStarts } from './reel-cut.ts';
-import { DEFAULT_SCENE, sceneScript, shots } from './scenes.ts';
+import { DEFAULT_SCENE, sceneFrames, shots } from './scenes.ts';
+import { partOf, trailerCut } from './trailer-cut.ts';
 
 /**
  * @typedef {{ frames: number, fps: number, wav: () => Buffer }} Soundtrack
+ * @typedef {ReturnType<typeof trailerCut>} TrailerCut
  * @type {{
  *   soundtrackOf: (scene: string) => Soundtrack,
  *   reelSoundtrack: (scenes: string[], lengths: number[]) => Buffer,
+ *   trailerSoundtrack: (cut: TrailerCut) => Buffer,
  * }}
  */
-const { soundtrackOf, reelSoundtrack } = requireWithTsx(
+const { soundtrackOf, reelSoundtrack, trailerSoundtrack } = requireWithTsx(
   './sound/soundtracks.ts',
   import.meta.url
 );
@@ -40,18 +43,14 @@ const STRETCH = RATE / 2;
 /** A stretch quieter than this (dBFS, RMS) counts as silent. */
 const SILENCE = -40;
 
-/** Every film with a scene script: the shots of the reel and the first cinematic. */
-const FILMS = [...shots().reel, DEFAULT_SCENE];
+/**
+ * Every film with a scene script: the shots of the reel and the films the
+ * game plays, the first cinematic and the boss reveals among them.
+ */
+const FILMS = [...new Set([...shots().reel, ...shots().game])];
 
 /** Each film's soundtrack, synthesised once for all tests. */
 const wavs = new Map(FILMS.map((scene) => [scene, soundtrackOf(scene).wav()]));
-
-/** The frames a scene script gives its film: its `END`. */
-function sceneFrames(scene) {
-  const end = /^END = (\d+)$/m.exec(readFileSync(sceneScript(scene), 'utf8'));
-  assert.ok(end, `${scene} names no END`);
-  return Number(end[1]);
-}
 
 function samples(wav) {
   return (wav.length - WAV_HEADER) / BYTES_PER_SAMPLE;
@@ -85,7 +84,7 @@ function assertNeverSilent(wav, name) {
 }
 
 void describe('the soundtracks of the films', () => {
-  void it('every shot of the reel and the first cinematic has one', () => {
+  void it('every shot of the reel and every film of the game has one', () => {
     for (const scene of FILMS) {
       assert.doesNotThrow(() => soundtrackOf(scene), scene);
     }
@@ -141,6 +140,64 @@ void describe("the reel's soundtrack", () => {
   void it('a film that is no shot of the reel has no place in it', () => {
     assert.throws(
       () => reelSoundtrack([...scenes, DEFAULT_SCENE], [...lengths, 5]),
+      /the reel cannot play/
+    );
+  });
+});
+
+void describe("the trailer's soundtrack", () => {
+  const { trailer } = shots();
+  const { fps } = soundtrackOf(trailer.endCard.scene);
+  const fadeFrames = REEL_FADE * fps;
+  const cut = trailerCut(trailer, sceneFrames, fadeFrames);
+  const wav = trailerSoundtrack(cut);
+
+  void it('runs as long as the picture, the end card held on', () => {
+    assert.equal(samples(wav), (cut.frames / fps) * RATE);
+  });
+
+  void it('is never silent: not over the bosses, not while the title stands', () => {
+    assertNeverSilent(wav, 'the trailer');
+  });
+
+  void it('is the same on every run', () => {
+    assert.ok(trailerSoundtrack(cut).equals(wav));
+  });
+
+  void it('plays the bosses for two bars, from one bar line to the next', () => {
+    const { start, frames } = partOf(cut, 'boss');
+    assert.equal(frames / fps, SHOT_SPACING);
+    assert.equal((start / fps) % SHOT_SPACING, 0);
+    assert.equal((partOf(cut, 'end-card').start / fps) % SHOT_SPACING, 0);
+  });
+
+  void it('a boss the montage has no sound for is refused', () => {
+    const [boss, ...others] = trailer.bosses;
+    // A film long enough for the snippet, but no boss reveal.
+    const stranger = { ...boss, scene: DEFAULT_SCENE };
+    assert.throws(
+      () =>
+        trailerSoundtrack(
+          trailerCut(
+            { ...trailer, bosses: [stranger, ...others] },
+            sceneFrames,
+            fadeFrames
+          )
+        ),
+      /no sound for bacteria-fight/
+    );
+  });
+
+  void it('a shot that is no feature shot has no place in it', () => {
+    assert.throws(
+      () =>
+        trailerSoundtrack(
+          trailerCut(
+            { ...trailer, shots: [DEFAULT_SCENE] },
+            sceneFrames,
+            fadeFrames
+          )
+        ),
       /the reel cannot play/
     );
   });

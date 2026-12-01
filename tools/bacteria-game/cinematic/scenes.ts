@@ -8,11 +8,12 @@
  * PATH).
  *
  * Also where the films go from there: into the game (web-films.ts) and, the
- * reel, to YouTube (youtube-reel.ts).
+ * trailer, to YouTube (youtube-trailer.ts).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import type { TrailerShots } from './trailer-cut.ts';
 
 export const projectDir = resolve('apps/bacteria-wars-cinematic');
 export const rendersDir = join(projectDir, 'renders');
@@ -23,13 +24,16 @@ export const REEL = 'bacteria-wars-reel';
  * folder as `/videos/` (apps/bacteria-game-remote/project.json).
  */
 export const gameFilmsDir = resolve('apps/bacteria-game-remote/src/videos');
+/** The trailer cut from the feature shots and the boss reveals (trailer.ts), as its film is named. */
+export const TRAILER = 'bacteria-wars-trailer';
 /**
- * The reel among the videos the Android deploy puts on YouTube
+ * The trailer among the videos the Android deploy puts on YouTube
  * (videos.json beside it). It carries no language in its name as the promos
- * there do: the reel has no text, so one file is the video in every language.
+ * there do: its only text is the game's name, so one file is the video in
+ * every language.
  */
-export const youtubeReel = resolve(
-  'apps/bacteria-wars-android/store/promo-video/bacteria-wars-reel-landscape.mp4'
+export const youtubeTrailer = resolve(
+  'apps/bacteria-wars-android/store/promo-video/bacteria-wars-trailer-landscape.mp4'
 );
 const workRoot = resolve('dist/bacteria-wars-cinematic');
 
@@ -64,6 +68,19 @@ export function sceneScript(scene: string): string {
     throw new Error(`no scene script ${script}`);
   }
   return script;
+}
+
+/**
+ * How many frames a scene's film has, as its script says: every scene
+ * starts at frame 1 (`stage.reset()`) and names its last as `END`.
+ */
+export function sceneFrames(scene: string): number {
+  const script = sceneScript(scene);
+  const end = /^END = (\d+)$/m.exec(readFileSync(script, 'utf8'));
+  if (!end) {
+    throw new Error(`${script} names no END: how long is its film?`);
+  }
+  return Number(end[1]);
 }
 
 /** `blender/scenes/dish_duel.py` or `some/dish_duel.blend` -> `dish-duel`. */
@@ -141,6 +158,8 @@ interface Shots {
   reel: string[];
   /** The scenes whose films play inside the game (web-films.ts). */
   game: string[];
+  /** The trailer: feature shots, snippets of the boss reveals and the end card (trailer.ts). */
+  trailer: TrailerShots;
 }
 
 /** The shots listed in apps/bacteria-wars-cinematic/shots.json. */

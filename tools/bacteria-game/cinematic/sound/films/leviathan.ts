@@ -7,7 +7,7 @@
  */
 import { Mix, seededRandom } from '../../../promo-video/synth';
 import { noiseFrom, scatter } from '../effects';
-import { frameSeconds } from '../take';
+import { frameSeconds, Track } from '../take';
 import {
   decay,
   glassy,
@@ -37,7 +37,7 @@ const BEAT = 26;
 /** `RISES`: it starts rising at 40 and is nearly up at 96. */
 const RISE = { from: 40, to: 96 };
 /** `PULSE = 100`: the cryo pulse. */
-const PULSE = 100;
+export const PULSE = 100;
 /** The frost freezes orange's cells for about 24 frames after the pulse. */
 const FREEZES = { from: 102, to: 126 };
 /** The sonar pings in the dark before it rises. */
@@ -91,20 +91,7 @@ export function leviathan(mix: Mix): void {
   stinger(mix, up, noise, 2.0);
   afterword(mix, noise, BEAT);
 
-  const pulse = frameSeconds(PULSE);
-  for (const note of [D_MINOR[0] + 36, D_MINOR[2] + 36, D_MINOR[1] + 48]) {
-    mix.add(
-      pulse,
-      3,
-      shaped(
-        oscillator(() => 440 * 2 ** ((note - 69) / 12), glassy),
-        decay(1.1)
-      ),
-      rnd() * 0.8 - 0.4,
-      0.03
-    );
-  }
-  mix.add(pulse, 1.6, shaped(sizzle(noise, 0.2), decay(2.5)), 0, 0.12);
+  cryoPulse(mix, frameSeconds(PULSE), noise, rnd);
   for (const t of scatter(FREEZES.from, FREEZES.to, 1, rnd)) {
     mix.add(
       t,
@@ -123,4 +110,26 @@ export function leviathan(mix: Mix): void {
       );
     }
   }
+}
+
+/** The cryo pulse, at that second: a bright, glassy chord high above the theme and the hiss of the frost bursting out. */
+export function cryoPulse(
+  track: Track,
+  at: number,
+  noise: () => number,
+  rnd: () => number
+): void {
+  for (const note of [D_MINOR[0] + 36, D_MINOR[2] + 36, D_MINOR[1] + 48]) {
+    track.add(
+      at,
+      3,
+      shaped(
+        oscillator(() => 440 * 2 ** ((note - 69) / 12), glassy),
+        decay(1.1)
+      ),
+      rnd() * 0.8 - 0.4,
+      0.03
+    );
+  }
+  track.add(at, 1.6, shaped(sizzle(noise, 0.2), decay(2.5)), 0, 0.12);
 }

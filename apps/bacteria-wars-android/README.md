@@ -244,7 +244,7 @@ YouTube title, description, tags and privacy, and the Play listing it belongs
 to: the Bacteria Wars Short, `bacteria-wars-short-<lang>-portrait.mp4`
 (English for en-US, German for de-DE), the gameplay promos
 `bacteria-wars-promo-<lang>-<format>.mp4` (English and German 16:9, English
-9:16) and the cinematic's reel, `bacteria-wars-reel-landscape.mp4`, which
+9:16) and the cinematic trailer, `bacteria-wars-trailer-landscape.mp4`, which
 are on YouTube with no listing. The deploy uploads every video whose file is
 not on the YouTube channel yet (see `tools/youtube/README.md`) and sets a
 video with a listing as that listing's promo video. Without the YouTube
@@ -270,13 +270,18 @@ the cards of `short/cards.html` with the texts of `short/copy.json` and adds
 the synthesised soundtrack of `short/short-audio.ts`, timed by
 `short/timeline.ts` to the burst. The `.blend` is not in the repository.
 
-The reel is the six feature shots of `apps/bacteria-wars-cinematic` cut
-together (27.5 seconds, 16:9, sound but no text, so the one file is the
-video in every language and its name carries none). It is unlisted and
-belongs to no listing, so it never takes the place of a listing's promo
-video. `npx nx run bacteria-wars-cinematic:youtube-reel` exports it from the
-cinematic's render, at about a quarter of that file's size (see that
-project's `README.md`).
+The trailer is cut from the films of `apps/bacteria-wars-cinematic`: five
+feature shots, a montage of the three boss reveals and the title dish with
+the game's name as its end card (36 seconds, 16:9, with sound; the name is
+its only text, so the one file is the video in every language and its name
+carries none). It is unlisted and belongs to no listing, so it never takes
+the place of a listing's promo video.
+`npx nx run bacteria-wars-cinematic:trailer` cuts it and
+`npx nx run bacteria-wars-cinematic:youtube-trailer` exports it from that
+cut, at about a quarter of its size (see that project's `README.md`). A
+trailer cut anew is another file to the deploy, which uploads it as a new
+video; the one before it stays on the channel until it is deleted in YouTube
+Studio.
 
 The gameplay promos come from the running game, like the graphics:
 
