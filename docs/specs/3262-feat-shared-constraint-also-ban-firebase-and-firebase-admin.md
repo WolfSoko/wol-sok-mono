@@ -8,7 +8,7 @@ No `feat-shared` lib (the engine `feat-shared-bacteria-engine`, `feat-shared-bac
 
 ## Non-goals
 
-- No change to any other tag constraint. The `feature:game-kit` constraint bans `firebase` and `firebase/*` without `@firebase/*` too; that goes to the manager as a follow-up, not into this change.
+- No change to any other tag constraint in the first PR ([#3348](https://github.com/WolfSoko/wol-sok-mono/pull/3348)). The `feature:game-kit` constraint had the same gap (`firebase` and `firebase/*` only); the manager decided to close it in a second PR of this issue (see "Second step").
 - No ban of `firebase-functions`: no `feat-shared` lib imports it today and the issue does not ask for it.
 - No change to the engine's code: none of the three libs imports any of the new packages today (checked with `grep` over their folders).
 
@@ -24,6 +24,16 @@ No `feat-shared` lib (the engine `feat-shared-bacteria-engine`, `feat-shared-bac
 - [ ] The `feat-shared` constraint in `.oxlintrc.json` bans `@firebase/*`, `firebase-admin` and `firebase-admin/*`.
 - [ ] A scratch import of `@firebase/firestore`, of `firebase-admin` and of `firebase-admin/firestore` in the engine fails `npx nx lint feat-shared-bacteria-engine` on each import (checked by hand, file removed again).
 - [ ] `npx nx test tools` passes with the new packages in the config test, and fails while the constraint lacks them (test first).
+- [ ] `npx nx run-many -t lint` stays green.
+
+## Second step: feature:game-kit
+
+The `feature:game-kit` constraint (the game's rendering and sound libs, `feat-bacteria-rendering` and `feat-bacteria-sound`) bans `firebase`, `firebase/*`, `@angular/fire`, `@angular/fire/*` and `@ngrx/*`, but not `@firebase/*` or `firebase-admin`. It gains the same three entries, and the config test checks that the constraint bans every Firebase package (`FIREBASE_PACKAGES`, shared with the `feat-shared` list) and still applies to both libs. Neither lib imports them today.
+
+Acceptance:
+
+- [ ] The `feature:game-kit` constraint bans `@firebase/*`, `firebase-admin` and `firebase-admin/*`; `npx nx test tools` fails without them and passes with them.
+- [ ] A scratch import of `@firebase/firestore`, `firebase-admin` and `firebase-admin/firestore` in `feat-bacteria-sound` fails `npx nx lint feat-bacteria-sound` on each (checked by hand, file removed again).
 - [ ] `npx nx run-many -t lint` stays green.
 
 ## Open questions

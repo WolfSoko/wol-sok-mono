@@ -4,21 +4,27 @@
 // so it must reach no Angular, NgRx, RxJS or Firebase package (the web SDK,
 // its `@firebase/*` sub-packages or the Admin SDK, #3262) and neither the
 // game's rendering nor its sound lib; no override of its own repeats that.
+// The `feature:game-kit` constraint (the game's rendering and sound libs)
+// keeps out of the same Firebase packages: the game's cloud code stays in the
+// game lib.
 import assert from 'node:assert/strict';
 import { matchesGlob } from 'node:path';
 import { describe, it } from 'node:test';
 import { readJson } from './workspace-projects.mjs';
 
-const BANNED_PACKAGES = [
-  '@angular/*',
-  '@ngrx/*',
-  'rxjs',
-  'rxjs/*',
+const FIREBASE_PACKAGES = [
   'firebase',
   'firebase/*',
   '@firebase/*',
   'firebase-admin',
   'firebase-admin/*',
+];
+const BANNED_PACKAGES = [
+  '@angular/*',
+  '@ngrx/*',
+  'rxjs',
+  'rxjs/*',
+  ...FIREBASE_PACKAGES,
 ];
 const ENGINE_PROJECT = 'libs/features/bacteria-engine/project.json';
 const BROWSER_ONLY_LIBS = [
@@ -30,14 +36,23 @@ const BOUNDARY_RULE = '@nx/enforce-module-boundaries';
 const IMPORT_RULES = [BOUNDARY_RULE, 'no-restricted-imports'];
 const ENGINE_SOURCE = 'libs/features/bacteria-engine/src/index.ts';
 
-function featSharedConstraint() {
+function constraintOf(sourceTag) {
   const [, { depConstraints }] =
     readJson('.oxlintrc.json').rules[BOUNDARY_RULE];
   const constraint = depConstraints.find(
-    ({ sourceTag }) => sourceTag === 'feat-shared'
+    (candidate) => candidate.sourceTag === sourceTag
   );
-  assert.ok(constraint, 'no feat-shared depConstraint in .oxlintrc.json');
+  assert.ok(constraint, `no ${sourceTag} depConstraint in .oxlintrc.json`);
   return constraint;
+}
+
+function missingBans(sourceTag, packages) {
+  const banned = constraintOf(sourceTag).bannedExternalImports ?? [];
+  return packages.filter((name) => !banned.includes(name));
+}
+
+function featSharedConstraint() {
+  return constraintOf('feat-shared');
 }
 
 void describe('the feat-shared tag constraint', () => {
@@ -51,11 +66,7 @@ void describe('the feat-shared tag constraint', () => {
   });
 
   void it('bans the packages that keep a lib out of Node', () => {
-    const banned = featSharedConstraint().bannedExternalImports ?? [];
-    assert.deepEqual(
-      BANNED_PACKAGES.filter((name) => !banned.includes(name)),
-      []
-    );
+    assert.deepEqual(missingBans('feat-shared', BANNED_PACKAGES), []);
   });
 
   void it("allows no tag of the game's rendering or sound lib", () => {
@@ -80,5 +91,18 @@ void describe('the feat-shared tag constraint', () => {
       )
       .map(({ files }) => files.join(', '));
     assert.deepEqual(touching, []);
+  });
+});
+
+void describe('the feature:game-kit tag constraint', () => {
+  void it('applies to the rendering and sound libs', () => {
+    const untagged = BROWSER_ONLY_LIBS.filter(
+      (path) => !readJson(path).tags.includes('feature:game-kit')
+    );
+    assert.deepEqual(untagged, []);
+  });
+
+  void it('bans every Firebase package', () => {
+    assert.deepEqual(missingBans('feature:game-kit', FIREBASE_PACKAGES), []);
   });
 });
