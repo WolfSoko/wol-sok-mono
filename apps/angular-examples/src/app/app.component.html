@@ -7,5 +7,12 @@
       <router-outlet></router-outlet>
     </section>
   </app-side-nav>
-  <div class="app-version">{{ appVersion() }}</div>
+  <footer class="app-footer">
+    <nav class="legal-links" aria-label="Legal">
+      @for (route of legalRoutes; track route.path) {
+        <a [routerLink]="'/' + route.path">{{ route.data.linkText }}</a>
+      }
+    </nav>
+    <span class="app-version">{{ appVersion() }}</span>
+  </footer>
 </div>

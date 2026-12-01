@@ -7,6 +7,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 
 import { APP_ROUTES } from '../app-routing';
+import { LEGAL_ROUTES } from '../legal/legal.routes';
 import { DEFAULT_DESCRIPTION, SITE_NAME, SeoService } from './seo.service';
 
 jest.mock('@angular-architects/native-federation', () => ({
@@ -114,26 +115,31 @@ describe('SeoService', () => {
     );
   });
 
-  it('gives every main route a description', () => {
-    const missing = APP_ROUTES.filter((route) => !route.data.description);
+  it('gives every main and legal route a description', () => {
+    const missing = [...APP_ROUTES, ...LEGAL_ROUTES].filter(
+      (route) => !route.data.description
+    );
 
     expect(missing.map((route) => route.path)).toEqual([]);
   });
 
-  it('lists every main route in the sitemap', () => {
+  it('lists every main route and then the legal pages in the sitemap', () => {
     const sitemap = readFileSync(join(__dirname, '../../sitemap.xml'), 'utf-8');
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (match) => match[1]
     );
 
-    expect(locs).toEqual(
-      APP_ROUTES.flatMap((route) =>
+    expect(locs).toEqual([
+      ...APP_ROUTES.flatMap((route) =>
         (SITEMAP_SUB_PAGES[route.path] ?? ['']).map((subPage) =>
           [`https://angularexamples.wolsok.de/${route.path}`, subPage]
             .filter(Boolean)
             .join('/')
         )
-      )
-    );
+      ),
+      ...LEGAL_ROUTES.map(
+        (route) => `https://angularexamples.wolsok.de/${route.path}`
+      ),
+    ]);
   });
 });

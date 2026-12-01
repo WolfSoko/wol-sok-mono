@@ -1,0 +1,257 @@
+<article lang="de">
+  <h1>Datenschutzerklärung</h1>
+  <p>Stand: 1. Dezember 2026</p>
+  <p>
+    Diese Erklärung gilt für die Seite angularexamples.wolsok.de, eine Sammlung
+    von Experimenten mit Angular, und für die Experimente, die sie von anderen
+    Adressen lädt (Abschnitt 2). Meine übrigen Seiten und Apps haben eigene
+    Erklärungen.
+  </p>
+
+  <h2 id="de-controller">1. Verantwortlicher</h2>
+  <wolsok-site-owner emailLabel="E-Mail" />
+  <p>
+    Für alle Fragen zum Datenschutz und zur Ausübung deiner Rechte kannst du
+    dich an diese Adresse wenden.
+  </p>
+  <p data-testid="privacy-email-de">
+    <wolsok-email-forwarding lang="de" />
+  </p>
+
+  <h2 id="de-hosting">2. Hosting und Auslieferung</h2>
+  <p>
+    Die Seite liegt bei Amazon Web Services (Amazon Web Services EMEA SARL, 38
+    Avenue John F. Kennedy, L-1855 Luxemburg) und wird über Amazon CloudFront
+    ausgeliefert. Drei Experimente kommen von eigenen Adressen: die
+    Fourier-Analyse von fourier-analysis.wolsok.de und die Shader-Beispiele von
+    shader-examples.wolsok.de, beide ebenfalls bei Amazon Web Services, und das
+    Spiel Bacteria Wars von bacteria-wars.wolsok.de über Firebase Hosting
+    (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Bei
+    jedem Aufruf der Seite holt dein Browser von allen drei Adressen das
+    Verzeichnis ihrer Programmteile (remoteEntry.json) und bei Bedarf
+    Programmteile, auch wenn du die Experimente nicht öffnest; den Rest lädt er,
+    wenn du ein Experiment öffnest. Beim Aufruf verarbeiten diese Server
+    technisch notwendig deine IP-Adresse, Datum und Uhrzeit, die angefragte
+    Datei sowie Angaben zu Browser und Betriebssystem, um dir die Seite zu
+    schicken. Zugriffsprotokolle haben wir bei Amazon Web Services nicht
+    eingerichtet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sichere und
+    schnelle Auslieferung). Amazon Web Services, Inc. und Google LLC sind unter
+    dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO).
+  </p>
+  <p>
+    Schriften und Symbole liefert die Seite selbst aus; sie lädt nichts von
+    Google Fonts.
+  </p>
+
+  <h2 id="de-storage">3. Was die Seite in deinem Browser speichert</h2>
+  <ul>
+    <li>
+      Einen Service Worker mit den Dateien der Seite, damit sie schneller lädt
+      und eine neue Version erkennt.
+    </li>
+    <li>
+      Den Namen des Musters, das der Ladebildschirm zuletzt zeigte (im lokalen
+      Speicher), damit beim nächsten Laden ein anderes kommt.
+    </li>
+    <li>
+      Für zehn Sekunden den Zeitpunkt, zu dem die Seite sich neu geladen hat,
+      weil ein Experiment inzwischen in einer neuen Version vorliegt (im
+      Sitzungsspeicher), damit sie das nicht wiederholt.
+    </li>
+    <li>
+      Nach einer Anmeldung deinen Anmeldestatus (Abschnitt 4), bis du dich
+      abmeldest.
+    </li>
+  </ul>
+  <p>
+    Diese Einträge sind unbedingt erforderlich, damit die Seite die Funktionen
+    bietet, die du aufrufst (§ 25 Abs. 2 Nr. 2 TDDDG). Bis auf den
+    Anmeldestatus, mit dem Firebase deine Anmeldung regelmäßig bei Google
+    erneuert (Abschnitt 4), verlassen sie dein Gerät nicht. Du kannst sie
+    jederzeit in deinem Browser löschen. Die Cookies von Google Analytics
+    beschreibt Abschnitt 6, was Bacteria Wars speichert, Abschnitt 8.
+  </p>
+
+  <h2 id="de-sign-in">4. Anmeldung mit Google</h2>
+  <p>
+    Mit dem Anmeldeknopf oben rechts kannst du dich mit deinem Google-Konto
+    anmelden. Die Anmeldung ist dafür gedacht, geänderte Shader zu speichern;
+    derzeit speichert die Seite aber keine Shader in deinem Konto (Abschnitt 5).
+    Die Anmeldung läuft über Firebase Authentication (Anbieter: Google Ireland
+    Limited, Anschrift wie in Abschnitt 2) in einem Fenster von Google. Google
+    übermittelt dabei die Kennung deines Kontos, deinen Namen, deine
+    E-Mail-Adresse und die Adresse deines Profilbilds; Firebase legt damit ein
+    Konto für diese Seite an und speichert den Zeitpunkt der Anmeldungen. Dein
+    Profilbild lädt dein Browser danach von einem Server von Google
+    (lh3.googleusercontent.com), der dabei deine IP-Adresse erhält. Deinen
+    Anmeldestatus behält Firebase im Speicher deines Browsers (IndexedDB), bis
+    du dich abmeldest, und erneuert damit regelmäßig deine Anmeldung bei Google.
+  </p>
+  <p>
+    Firebase Authentication startet bei jedem Aufruf der Seite, auch wenn du
+    dich nicht anmeldest, um den Anmeldestatus zu prüfen. In Safari und auf
+    Mobilgeräten lädt es dabei sofort einen unsichtbaren Rahmen von
+    angularexamples-b69f4.firebaseapp.com, einer Adresse von Google, die deine
+    IP-Adresse und Angaben zu deinem Browser erhält (Rechtsgrundlage Art. 6 Abs.
+    1 lit. f DSGVO: eine Anmeldung, die sofort bereitsteht).
+  </p>
+  <p>
+    Rechtsgrundlage der Anmeldung ist Art. 6 Abs. 1 lit. b DSGVO: Du meldest
+    dich an, um ein Konto zu nutzen. Das Konto bleibt bestehen, bis du seine
+    Löschung per E-Mail an die Adresse in Abschnitt 1 verlangst. Google kann die
+    Daten auch in den USA verarbeiten; Google LLC ist unter dem EU-US Data
+    Privacy Framework zertifiziert (Art. 45 DSGVO). Mehr dazu in der
+    <a href="https://firebase.google.com/support/privacy"
+      >Datenschutzübersicht von Firebase</a
+    >.
+  </p>
+
+  <h2 id="de-database">5. Shader aus der Datenbank (Cloud Firestore)</h2>
+  <p>
+    Öffnest du die Shader-Beispiele, lädt die Seite die mitgelieferten Shader
+    aus der Datenbank Cloud Firestore von Firebase (Anbieter: Google Ireland
+    Limited, Anschrift wie in Abschnitt 2); Google verarbeitet dabei deine
+    IP-Adresse und Angaben zu deinem Browser, um sie auszuliefern
+    (Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO: das Experiment, das du
+    aufrufst). Änderst du einen Shader, bleibt die Änderung in deinem
+    Browser-Tab; die Seite schreibt nichts in die Datenbank, auch nicht, wenn du
+    angemeldet bist. Für die Übermittlung in die USA gilt dasselbe wie in
+    Abschnitt 4.
+  </p>
+
+  <h2 id="de-analytics">
+    6. Nutzungsstatistik (Google Tag Manager und Google Analytics)
+  </h2>
+  <p>
+    Bei jedem Aufruf lädt die Seite den Google Tag Manager (Anbieter: Google
+    Ireland Limited, Anschrift wie in Abschnitt 2). Er lädt Google Analytics in
+    der Fassung Universal Analytics, das im Browser die Cookies „_ga“ (zwei
+    Jahre) und „_gid“ (24 Stunden) mit einer zufälligen Kennung setzt. Beim
+    ersten Aufruf und bei jedem Seitenwechsel sendet es einen Seitenaufruf an
+    Google: Adresse und Pfad der Seite, die Seite, von der du kamst, Angaben zu
+    Browser, Bildschirm und Betriebssystem, die Kennung aus dem Cookie und deine
+    IP-Adresse, die es nicht kürzt. Bist du angemeldet (Abschnitt 4), geht die
+    Kennung deines Kontos als „User-ID“ mit. Zweck ist eine Statistik, welche
+    Experimente aufgerufen werden. Die Seite fragt dafür derzeit nicht nach
+    deiner Einwilligung.
+  </p>
+  <p>
+    Google hat nach eigenen Angaben am 1. Juli 2024 aufgehört, Daten von
+    Universal Analytics zu verarbeiten; die Seitenaufrufe erreichen Googles
+    Server dennoch. Google kann sie dabei auch in den USA verarbeiten; Google
+    LLC ist unter dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO).
+    Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Du kannst widersprechen
+    (Art. 21 DSGVO), indem du Cookies dieser Seite in deinem Browser blockierst
+    oder das
+    <a href="https://tools.google.com/dlpage/gaoptout"
+      >Browser-Add-on zur Deaktivierung von Google Analytics</a
+    >
+    installierst. Mehr dazu in der
+    <a href="https://policies.google.com/privacy"
+      >Datenschutzerklärung von Google</a
+    >.
+  </p>
+
+  <h2 id="de-errors">7. Fehlerberichte (Sentry)</h2>
+  <p>
+    Die Seite meldet Programmfehler, etwa einen Absturz, an den Dienst Sentry
+    (Anbieter: Functional Software, Inc., 45 Fremont Street, 8th Floor, San
+    Francisco, CA 94105, USA), damit wir sie finden und beheben können; das gilt
+    auch für Fehler der Experimente, die sie lädt, Bacteria Wars eingeschlossen.
+    Ein Fehlerbericht enthält die Fehlermeldung, den Stacktrace (wo im Programm
+    der Fehler auftrat), Art und Version von Browser, Betriebssystem und Gerät,
+    die Version der Seite und den Pfad der Seite ohne den Teil nach „?“ und „#“.
+    Dazu kommen die letzten Schritte vor dem Fehler, etwa Klicks, Seitenwechsel
+    und Anfragen an Server, ebenfalls ohne diesen Teil, aber keine Ausgaben der
+    Konsole. Namen, E-Mail-Adresse oder Konto-Kennungen enthält ein Bericht
+    nicht: Kennungen, die in einer Fehlermeldung stehen, ersetzt die Seite vor
+    dem Senden. Deine IP-Adresse erhält Sentry beim Empfang technisch bedingt,
+    speichert sie aber nicht. Leistungsmessung, Sitzungsaufzeichnung (Session
+    Replay) und Nutzungsstatistik schaltet die Seite bei Sentry nicht ein.
+  </p>
+  <p>
+    Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO: Unser berechtigtes Interesse
+    ist eine Seite, die funktioniert. Sentry verarbeitet die Berichte als
+    Auftragsverarbeiter für uns, in den USA, und löscht sie nach 90 Tagen.
+    Functional Software, Inc. ist unter dem EU-US Data Privacy Framework
+    zertifiziert; die Übermittlung in die USA stützt sich auf den
+    Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO) und zusätzlich
+    auf Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Mehr dazu in der
+    <a href="https://sentry.io/privacy/">Datenschutzerklärung von Sentry</a>.
+  </p>
+
+  <h2 id="de-game">8. Bacteria Wars und die übrigen Experimente</h2>
+  <p>
+    Unter „Bacteria Wars“ spielst du das Spiel von bacteria-wars.wolsok.de
+    eingebettet in diese Seite. Was das Spiel speichert, etwa deinen Spielstand
+    im Browser und, wenn du es nutzt, ein Spielkonto, Spielstände in der Cloud,
+    ein Online-Profil und deine Matches, beschreibt seine eigene
+    <a href="https://bacteria-wars.wolsok.de/privacy"
+      >Datenschutzerklärung von Bacteria Wars</a
+    >; sie gilt für diese Daten. Innerhalb dieser Seite zeigt das Spiel keine
+    Werbung, bittet nicht um Trinkgeld und sendet keine Nutzungsstatistik; seine
+    Programmfehler meldet diese Seite (Abschnitt 7).
+  </p>
+  <p>
+    Die Fourier-Analyse kann auf deinen Wunsch dein Mikrofon aufnehmen; dein
+    Browser fragt dich vorher. Die Aufnahme verarbeitet nur dein Browser, sie
+    verlässt dein Gerät nicht. Die übrigen Experimente rechnen in deinem Browser
+    und senden nichts, was du dort eingibst oder zeichnest.
+  </p>
+
+  <h2 id="de-rights">9. Deine Rechte</h2>
+  <p>
+    Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der
+    Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO) sowie
+    das Recht, eine Einwilligung jederzeit zu widerrufen. Du kannst dich
+    außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren.
+  </p>
+</article>
+
+<article lang="en">
+  <h2>Privacy in short (English)</h2>
+  <p>
+    angularexamples.wolsok.de is hosted on Amazon Web Services; three
+    experiments come from their own hosts, fourier-analysis.wolsok.de and
+    shader-examples.wolsok.de (also Amazon Web Services) and
+    bacteria-wars.wolsok.de (Firebase Hosting by Google), and your browser
+    fetches their index files from all three on every visit. Fonts are served by
+    the site itself. Your browser keeps the site's files in a service worker,
+    the loading screen's last pattern, a short-lived reload marker and, once you
+    sign in, your sign-in state.
+  </p>
+  <p>
+    Firebase Authentication starts on every visit; in Safari and on mobile
+    devices it loads a hidden frame from Google right away. You can sign in with
+    your Google account: Google passes your account id, name, email address and
+    profile picture, which then loads from Google's server; the account stays
+    until you ask for its deletion by email. The site saves no shaders to it
+    today: the shader examples read the bundled shaders from Firebase's Cloud
+    Firestore, and your edits stay in the tab.
+  </p>
+  <p>
+    On every visit the site loads Google Tag Manager, which loads Google
+    Analytics (Universal Analytics): it sets the cookies _ga and _gid and sends
+    each page view with your IP address, unshortened, and, once you are signed
+    in, your account id as user id. The site does not ask for consent for it.
+    Google says it stopped processing Universal Analytics data on 1 July 2024.
+    You can object by blocking the site's cookies or with
+    <a href="https://tools.google.com/dlpage/gaoptout"
+      >Google's opt-out browser add-on</a
+    >.
+  </p>
+  <p>
+    Errors go to Sentry without personal data: no name, email or account id, and
+    Sentry does not store your IP address; no performance data or session
+    replay. Bacteria Wars inside this site shows no ads and sends no statistics;
+    its own
+    <a href="https://bacteria-wars.wolsok.de/privacy">privacy policy</a> covers
+    its accounts and cloud data. The Fourier analysis records your microphone
+    only when you ask, and the recording stays on your device. The German
+    version above is the binding one. Questions:
+    <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>.
+  </p>
+  <p data-testid="privacy-email-en">
+    <wolsok-email-forwarding lang="en" />
+  </p>
+</article>

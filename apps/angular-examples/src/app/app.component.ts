@@ -4,7 +4,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { LoadingWaveDirective } from '@wolsok/loading-wave';
 import { Angulartics2GoogleTagManager } from 'angulartics2';
 import { Environment } from '../environments/environment.type';
@@ -14,6 +14,7 @@ import { navigationLoading } from './core/navigation-loading';
 import { SeoService } from './core/seo.service';
 import { MainToolbarComponent } from './feature/main-toolbar/main-toolbar.component';
 import { SideNavComponent } from './feature/navigation/side-nav/side-nav.component';
+import { LEGAL_ROUTES } from './legal/legal.routes';
 import { ROUTER_LINKS } from './router-links.token';
 
 @Component({
@@ -25,6 +26,7 @@ import { ROUTER_LINKS } from './router-links.token';
     LoadingWaveDirective,
     MainToolbarComponent,
     SideNavComponent,
+    RouterLink,
     RouterOutlet,
   ],
 })
@@ -35,6 +37,8 @@ export class AppComponent {
   private env = inject<Environment>(ENV_TOKEN);
 
   appVersion = signal('');
+  /** the privacy policy and the legal notice, linked from the footer */
+  protected readonly legalRoutes = LEGAL_ROUTES;
   /** a lazy page or remote is still loading: the content shows the loading wave */
   protected readonly navigating = navigationLoading();
 
