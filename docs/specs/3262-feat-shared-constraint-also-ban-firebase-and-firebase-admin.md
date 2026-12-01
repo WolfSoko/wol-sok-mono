@@ -4,7 +4,7 @@ Issue: [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262)
 
 ## Goal
 
-No `feat-shared` lib (the engine `feat-shared-bacteria-engine`, `feat-shared-bacteria-art`, `reaction-diffusion-kernels`) can import a Firebase package without failing lint: besides `firebase` and `firebase/*`, the `feat-shared` tag constraint of `@nx/enforce-module-boundaries` in `.oxlintrc.json` also bans the SDK's own sub-packages (`@firebase/*`) and the Admin SDK (`firebase-admin`, `firebase-admin/*`).
+No `feat-shared` lib (the engine `feat-shared-bacteria-engine`, `feat-shared-bacteria-art`, `feat-shared-reaction-diffusion-kernels`) can import a Firebase package without failing lint: besides `firebase` and `firebase/*`, the `feat-shared` tag constraint of `@nx/enforce-module-boundaries` in `.oxlintrc.json` also bans the SDK's own sub-packages (`@firebase/*`) and the Admin SDK (`firebase-admin`, `firebase-admin/*`).
 
 ## Non-goals
 
