@@ -105,15 +105,20 @@ and hides.
    emulate; `dvh` follows the viewport height in a desktop browser.
 
 A prototype of decisions 1, 5 and 6 on the dev build put the version's
-bottom at 720 / 844 px on `/performanceTests` and `/webassemblyTests`, kept
+bottom at 720 / 844 px on `/performanceTests`, kept
 `/home` unchanged (document scroll height 3238 / 6978 px, no inner
 scroller) and followed a resize 780 → 844 → 780 px without a scroll.
 
 ## Acceptance
 
-1. On `/performanceTests` and `/webassemblyTests`, at 1280 × 720 and at
-   390 × 844, the bottom of the version number is the bottom edge of the
-   viewport, and the document does not scroll.
+1. On `/performanceTests` at 1280 × 720 and at 390 × 844, and on
+   `/gravityWorld` at 390 × 844, the bottom of the version number is the
+   bottom edge of the viewport, and the document does not scroll.
+   `/performanceTests` is the only page that renders shorter than the
+   desktop viewport; `/gravityWorld` is short at mobile width only.
+   `/webassemblyTests`, named in the approved draft, renders nothing on the
+   dev build or live (raised to the manager as a follow-up), so it is no
+   page to check the layout on.
 2. On a long page (`/home`), at both sizes, the version number comes after
    the content (its top is at or below the bottom of the content area), the
    document scrolls to show it at the end, and neither `.page-content` nor

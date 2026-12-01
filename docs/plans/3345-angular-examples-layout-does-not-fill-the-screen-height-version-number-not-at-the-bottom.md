@@ -11,7 +11,8 @@ All paths below `apps/angular-examples/` unless they start with `docs/`.
   document's scroll height and the viewport height.
 - `e2e/layout.spec.ts` (fixture `./fixtures/page-diagnostics`), one
   `describe` per viewport, 1280 × 720 and 390 × 844 (`test.use({ viewport })`):
-  - short pages (`/performanceTests`, `/webassemblyTests`): the version
+  - short pages (`/performanceTests` at both sizes, `/gravityWorld` at
+    mobile width): the version
     number's bounding box ends at `window.innerHeight` (±1 px) and
     `document.documentElement.scrollHeight <= innerHeight` (acceptance 1);
   - long page (`/home`): the version's top is at or below the bottom of

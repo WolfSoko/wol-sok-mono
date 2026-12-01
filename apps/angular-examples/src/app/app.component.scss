@@ -1,7 +1,6 @@
 @use 'variables';
 
 :host {
-  height: 100%;
   display: block;
 
   .page-grid {
@@ -10,7 +9,13 @@
     // minmax(0, …) keeps wide content from stretching the page past the viewport
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'header' 'main' 'footer';
-    height: 100%;
+    // At least as tall as the visible screen, so the footer (the version
+    // number) sits at its bottom edge on a short page; a long page grows the
+    // grid and the document scrolls. dvh follows the mobile address bar
+    // showing and hiding; vh is the fallback for browsers without it.
+    // (#3345, decisions in its spec under docs/specs/)
+    min-height: 100vh;
+    min-height: 100dvh;
 
     app-main-toolbar {
       grid-area: header;
@@ -44,7 +49,7 @@
 
   @media (max-width: 600px) {
     .page-grid {
-      grid-template-rows: variables.$main-toolbar-height__small 1fr;
+      grid-template-rows: variables.$main-toolbar-height__small 1fr auto;
     }
 
     .page-content {
