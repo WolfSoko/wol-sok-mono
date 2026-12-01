@@ -35,7 +35,20 @@ One PR, branch `3349-fight-fronts-show-who-wins`, test first per task. All code 
   batch; the canvas painter draws them.
 - Commit: `feat(feat-bacteria-rendering): paint the fronts on both arena painters (#3349)`
 
-## 4. Check and document
+## 4. Three looks and the setting (decided on requests 2196 and 2200)
+
+- Files: `arena/front-fx.ts` (`FrontLook`, `FRONT_LOOKS`, `frontLook` in the frame), `arena/weapon-fx.ts` (mark kind
+  `chevron`, `CHEVRON_SPREAD`), `arena/gl/shape-batch.ts` and `arena/gl/shaders.ts` (shape kind 10),
+  `arena/arena-renderer.ts` (Canvas 2D chevron), `arena/arena-painter.ts` (`ArenaFrame.frontLook`), the lib's index;
+  in the game lib `settings/setting-table.ts` (`frontLook`), `menu/settings.component.*`, the `settings` texts in
+  English and German, `stage/stage-frame.ts`, `replays/replay-scene.ts`, `replays/replay-viewer.component.ts`,
+  `replays/my-matches.component.*`, `replays/replay-screen.component.ts`, with their specs.
+- Specs: each look's marks; the chevron's instance and its Canvas 2D stroke; the settings screen offers the looks
+  (default and stored, in German too); the stored sample in `device-settings.spec.ts`; the stage and the replay scene
+  hand the look to the painter.
+- Commit: `feat(feat-lazy-bacteria-game): pick how the fronts show who is winning in Settings (#3349)`
+
+## 5. Check and document
 
 - Production build of `bacteria-game-remote` before and after: `allScript` and the chunk holding the rendering lib,
   named in the PR. The perf e2e frame interval before and after on the same machine.
