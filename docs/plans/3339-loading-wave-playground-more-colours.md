@@ -44,14 +44,40 @@ unless they start with `apps/` or `docs/`.
   shows), the colour input sized like a chip.
 - Commit `feat(angular-examples): more colours in the loading wave playground`.
 
-## 3. e2e, portfolio, checks
+## 3. Example shaders, test first
 
+- `example-shaders/example-shaders.spec.ts`: each example keeps the
+  contract (defines `wsShade`, no `#version`/`main`/`ws_` uniform, no
+  `${`), and the rest state reads no `ws_time` unguarded (every `ws_time`
+  sits behind the shader's `motionTime()` helper, which is 0 at
+  `ws_wave == 0`).
+- `example-shaders/aurora.shader.ts`, `rainfall.shader.ts`,
+  `fireflies.shader.ts`, `ink-bloom.shader.ts`: one `LoadingWaveShader`
+  each.
+- `shader-choices.ts`: `ShaderChoice.entryPoint` becomes optional (an
+  example has none); the four examples follow the built-in ones.
+- `loading-wave-playground.component.spec.ts`: the picker lists eleven
+  variants; picking an example passes its shader to the shader stage and the
+  small elements and shows `shader: { fragment: … }`; the cycle goes from
+  Spark front to Aurora and wraps after Ink bloom; "Edit in Custom" shows for
+  an example only and puts its fragment into the editor and the stage with
+  Custom picked.
+- `variant-cycle.spec.ts`: the order includes the examples.
+- `loading-wave-playground.component.ts`/`.html`: `pickedChoice` replaces
+  `builtInPick`; `shaderOption` prints the import for a built-in and the
+  fragment for an example or Custom; `editExample()`.
+- Commit `feat(angular-examples): example shaders in the loading wave playground`.
+
+## 4. e2e, portfolio, checks
+
+- e2e: the WebGL check runs for every variant of the picker, examples
+  included; "Edit in Custom" opens the editor with the picked example.
 - `apps/angular-examples/e2e/po/loading-wave-playground.page.ts`: `color(label)`
   and `accent(label)` chip locators; `apps/angular-examples/e2e/loading-wave-playground.spec.ts`:
   picking "Teal" for the dots selects the chip and shows the `light-dark(…)`
   value in the options JSON.
 - `apps/portfolio/src/app/projects.ts`: the playground entry names the
-  colours (en, de).
+  colours and the example shaders (en, de).
 - Checks: `npx nx format:write`, `npx nx run-many -t test,lint,lint-templates,typecheck-specs -p angular-examples portfolio`,
   `npx nx build angular-examples -c production` (budgets, lazy shaders check),
   the playground's e2e spec against a local dev server.

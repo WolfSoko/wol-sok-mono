@@ -161,36 +161,26 @@
 
     <section>
       <h3 class="mat-subtitle-2">Colour</h3>
-      <mat-button-toggle-group
-        hideSingleSelectionIndicator
-        aria-label="dot colour"
+      <app-wave-color-picker
         data-testid="color"
-        [value]="options().color"
-        (change)="setOption('color', $event.value)"
-      >
-        @for (choice of colorChoices; track choice.label) {
-          <mat-button-toggle [value]="choice.value">{{
-            choice.label
-          }}</mat-button-toggle>
-        }
-      </mat-button-toggle-group>
+        label="dot colour"
+        [choices]="colorChoices"
+        [customStart]="customStartColor"
+        [color]="options().color"
+        (colorChange)="setOption('color', $event)"
+      />
     </section>
 
     <section>
       <h3 class="mat-subtitle-2">Accent</h3>
-      <mat-button-toggle-group
-        hideSingleSelectionIndicator
-        aria-label="colour of the lit dots and the wave"
+      <app-wave-color-picker
         data-testid="accent"
-        [value]="options().accentColor"
-        (change)="setOption('accentColor', $event.value)"
-      >
-        @for (choice of accentChoices; track choice.label) {
-          <mat-button-toggle [value]="choice.value">{{
-            choice.label
-          }}</mat-button-toggle>
-        }
-      </mat-button-toggle-group>
+        label="colour of the lit dots and the wave"
+        [choices]="accentChoices"
+        [customStart]="customStartAccent"
+        [color]="options().accentColor"
+        (colorChange)="setOption('accentColor', $event)"
+      />
     </section>
 
     <pre class="options" data-testid="options">{{ optionsJson() }}</pre>

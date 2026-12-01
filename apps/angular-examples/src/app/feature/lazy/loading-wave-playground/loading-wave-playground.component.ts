@@ -22,36 +22,20 @@ import {
   rippleShader,
 } from '@wolsok/loading-wave';
 import { CodeEditorComponent } from '@wolsok/ui-kit/code-editor';
+import {
+  ACCENT_CHOICES,
+  COLOR_CHOICES,
+  CUSTOM_START_ACCENT,
+  CUSTOM_START_COLOR,
+} from './color-choices';
 import { CUSTOM_SHADER_EXAMPLE } from './custom-shader-example';
+import { keepPicked } from './keep-picked';
 import { CUSTOM_PICK, SHADER_CHOICES } from './shader-choices';
 import { VARIANT_CYCLE_MS, nextVariant } from './variant-cycle';
+import { WaveColorPickerComponent } from './wave-color-picker.component';
 
 /** the options the playground offers; renderer and shader are each stage's own */
 export type PlaygroundOptions = Omit<LoadingWaveOptions, 'renderer' | 'shader'>;
-
-interface ColorChoice {
-  readonly label: string;
-  /** a theme colour; `undefined` leaves the option unset */
-  readonly value: string | undefined;
-}
-
-/** theme tokens only, so every choice shows in the light and the dark theme */
-const THEME_COLORS: readonly ColorChoice[] = [
-  { label: 'Primary', value: 'var(--mat-sys-primary)' },
-  { label: 'Tertiary', value: 'var(--mat-sys-tertiary)' },
-];
-
-/** the dots' colour: unset, the stage's text colour */
-const COLOR_CHOICES: readonly ColorChoice[] = [
-  { label: 'Text', value: undefined },
-  ...THEME_COLORS,
-];
-
-/** the accent: unset, the dots' colour */
-const ACCENT_CHOICES: readonly ColorChoice[] = [
-  { label: 'Dots', value: undefined },
-  ...THEME_COLORS,
-];
 
 interface AutoscaleChoice {
   readonly label: string;
@@ -92,11 +76,14 @@ const EDITOR_LINES = 30;
     MatIconModule,
     MatSlideToggleModule,
     MatSliderModule,
+    WaveColorPickerComponent,
   ],
 })
 export class LoadingWavePlaygroundComponent {
   protected readonly colorChoices = COLOR_CHOICES;
   protected readonly accentChoices = ACCENT_CHOICES;
+  protected readonly customStartColor = CUSTOM_START_COLOR;
+  protected readonly customStartAccent = CUSTOM_START_ACCENT;
   protected readonly shaderChoices = SHADER_CHOICES;
   protected readonly customPick = CUSTOM_PICK;
   protected readonly autoscaleChoices = AUTOSCALE_CHOICES;
@@ -184,18 +171,12 @@ export class LoadingWavePlaygroundComponent {
     });
   }
 
-  /**
-   * a pick by hand; clicking the picked chip again unselects it in the
-   * listbox, which then names no variant: one stays picked, so it is selected
-   * again
-   */
+  /** a pick by hand; one variant always stays picked */
   protected onVariantChange(change: MatChipListboxChange): void {
-    const name: string | undefined = change.value;
-    if (name == null) {
-      change.source.value = this.shaderPick();
-      return;
+    const name = keepPicked(change, this.shaderPick());
+    if (name != null) {
+      this.pickVariant(name);
     }
-    this.pickVariant(name);
   }
 
   /** the custom fragment stops the cycle, so its editor stays */

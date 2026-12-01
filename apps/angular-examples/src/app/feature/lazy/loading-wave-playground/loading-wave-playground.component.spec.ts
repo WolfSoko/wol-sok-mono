@@ -21,6 +21,7 @@ import {
   signalTraceShader,
   sparkFrontShader,
 } from '@wolsok/loading-wave/shaders';
+import { COLOR_CHOICES } from './color-choices';
 import { CUSTOM_SHADER_EXAMPLE } from './custom-shader-example';
 import { LoadingWavePlaygroundComponent } from './loading-wave-playground.component';
 import { CUSTOM_PICK, SHADER_CHOICES } from './shader-choices';
@@ -66,6 +67,14 @@ describe('LoadingWavePlaygroundComponent', () => {
   /** an element of the page by its `data-testid` */
   const byTestId = (fixture: Fixture, testId: string): DebugElement =>
     fixture.debugElement.query(By.css(`[data-testid="${testId}"]`));
+
+  /** picks a chip of a colour row by its id */
+  function pickColor(fixture: Fixture, testId: string, id: string) {
+    const listbox = byTestId(fixture, testId)
+      .query(By.directive(MatChipListbox))
+      .injector.get(MatChipListbox);
+    listbox.change.emit(new MatChipListboxChange(listbox, id));
+  }
 
   function pickShader(fixture: Fixture, value: string) {
     const listbox = byTestId(fixture, 'variant').injector.get(MatChipListbox);
@@ -307,7 +316,7 @@ describe('LoadingWavePlaygroundComponent', () => {
     fixture.debugElement
       .query(By.css('[data-testid="roundness"]'))
       .triggerEventHandler('valueChange', 0.9);
-    pickToggle(fixture, 'accent', 'var(--mat-sys-tertiary)');
+    pickColor(fixture, 'accent', 'tertiary');
     await fixture.whenStable();
 
     for (const options of stageOptions(waves)) {
@@ -418,15 +427,49 @@ describe('LoadingWavePlaygroundComponent', () => {
     expect(spinners()).toEqual([]);
   });
 
-  it('offers only theme colours, so every choice shows in light and dark', async () => {
-    const { fixture } = await render();
-    const values = fixture.componentInstance['colorChoices']
-      .concat(fixture.componentInstance['accentChoices'])
-      .map((choice) => choice.value)
-      .filter((value) => value !== undefined);
-    expect(values.length).toBeGreaterThan(0);
-    for (const value of values) {
-      expect(value).toMatch(/^var\(--mat-sys-[a-z-]+\)$/);
+  it('passes a picked colour and accent to every wave and shows them', async () => {
+    const { fixture, waves, smallWaves } = await render();
+    const teal = COLOR_CHOICES.find((choice) => choice.id === 'teal')?.value;
+    const error = 'var(--mat-sys-error)';
+
+    pickColor(fixture, 'color', 'teal');
+    pickColor(fixture, 'accent', 'error');
+    await fixture.whenStable();
+
+    const spinnerOptions = fixture.debugElement
+      .queryAll(By.directive(LoadingWaveSpinnerComponent))
+      .map((spinner) =>
+        spinner.injector.get(LoadingWaveSpinnerComponent).options()
+      );
+    for (const options of [
+      ...stageOptions(waves),
+      ...stageOptions(smallWaves),
+      ...spinnerOptions,
+    ]) {
+      expect(options).toEqual(
+        expect.objectContaining({ color: teal, accentColor: error })
+      );
+    }
+    const shown = JSON.parse(
+      byTestId(fixture, 'options').nativeElement.textContent
+    );
+    expect(shown).toEqual(
+      expect.objectContaining({ color: teal, accentColor: error })
+    );
+  });
+
+  it('passes the custom colour typed into a colour row', async () => {
+    const { fixture, waves } = await render();
+    const input: HTMLInputElement = byTestId(fixture, 'color').query(
+      By.css('input[type="color"]')
+    ).nativeElement;
+
+    input.value = '#123456';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    for (const options of stageOptions(waves)) {
+      expect(options?.color).toBe('#123456');
     }
   });
 

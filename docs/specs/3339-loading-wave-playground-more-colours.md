@@ -8,6 +8,11 @@ visitor can see how the wave looks in the colours of their own app. Every
 offered colour stays readable in the light and the dark theme, and a picker
 takes any colour beyond the offered ones.
 
+Added on approval (request 2154): the playground also offers **more
+shaders**, custom shader examples in a style totally different from the
+built-in ones, which a visitor can open in the custom editor as a starting
+point.
+
 ## Today
 
 - `apps/angular-examples/src/app/feature/lazy/loading-wave-playground/`:
@@ -28,7 +33,8 @@ takes any colour beyond the offered ones.
 
 ## Non-goals
 
-- No change to `@wolsok/loading-wave` (no lib change, no release of it).
+- No change to `@wolsok/loading-wave` (no lib change, no release of it):
+  the example shaders stay in the playground.
 - No colours for the stage backgrounds, the buttons or the page.
 - No remembering the picked colours between visits.
 - No colour cycling (the variant cycle of
@@ -92,6 +98,43 @@ takes any colour beyond the offered ones.
    colours in English and German, as the repo's rules ask for a noticeably
    changed page.
 
+8. **Four example shaders, in a nature and paint style.** The built-in
+   shaders are all electronics (circuit traces, a data bus, a die scan, an
+   oscilloscope, sparks) or water (the ripple). The examples are organic and
+   painterly instead, and none of them draws the dot grid as dots:
+   - **Aurora:** soft curtains of light hanging from the top; behind the
+     front they sway and shimmer, ahead of it they rest as a faint still
+     veil.
+   - **Rainfall:** slanted rain streaks in lanes; behind the front they fall
+     and brighten, ahead of it a few faint still streaks.
+   - **Fireflies:** one soft glowing mote per cell, jittered; behind the
+     front they drift on small loops and pulse in the accent, ahead of it
+     they glow dimly in place.
+   - **Ink bloom:** the wave soaks into paper like ink: the lit area fills
+     with soft pigment with a ragged, noisy edge and a darker rim where the
+     ink dries; a faint grain over the paper.
+     Each follows the lib's contract (README "The contract"): straight RGBA
+     drawn with alpha over the host, colours from `ws_color`, `ws_accent` and
+     `ws_ink`, and at `ws_wave == 0` a still resting state that does not read
+     `ws_time`.
+9. **The examples live in the playground, not the lib.** Each is a
+   `LoadingWaveShader` in `example-shaders/<name>.shader.ts` of the
+   playground folder. Reason: the issue's non-goal keeps the lib unchanged
+   (and [#3335](https://github.com/WolfSoko/wol-sok-mono/issues/3335) works
+   on it at the same time); they are examples of one's own shader, which is
+   exactly what a playground fragment is.
+10. **They are variants like the built-in ones.** They follow the built-in
+    shaders in the variant picker (before Custom) and take part in "Cycle
+    variants". `SHADER_CHOICES` keeps both kinds; a built-in choice names its
+    entry point, an example has none. For an example the shader line below
+    the options JSON shows `shader: { fragment: "…" }` with its fragment, as
+    for Custom.
+11. **"Edit in Custom" opens an example in the editor.** While an example is
+    picked, a button `Edit in Custom` (`data-testid="edit-example"`) next to
+    the cycle toggle copies its fragment into the custom editor, applies it
+    and picks Custom (which stops the cycle, as before). Reason: the
+    examples are starting points for one's own shader.
+
 ## Acceptance
 
 1. The "Colour" and "Accent" rows each offer: the unset choice, Primary,
@@ -108,15 +151,19 @@ takes any colour beyond the offered ones.
 6. In the running app, a fixed hue changes the wave's colour on both stages
    in the dark and the light theme (checked by hand with Playwright and a
    screenshot in the PR).
-7. The playground's existing unit and e2e specs pass; lint and format pass.
+7. The picker offers Aurora, Rainfall, Fireflies and Ink bloom after the
+   built-in shaders; each draws with WebGL on SwiftShader (e2e, like the
+   built-in ones), and the cycle runs through them too.
+8. Each example's fragment keeps the contract (unit spec): defines
+   `wsShade`, no `#version`, `main` or `ws_` uniform of its own, no `${`
+   (a plain literal).
+9. "Edit in Custom" shows for an example only, and puts its fragment into
+   the editor and on the shader stage with Custom picked.
+10. The playground's existing unit and e2e specs pass; lint and format
+    pass.
 
-## Open questions
+## Decided questions
 
-- **Which colours (for the user).** Recommended: theme roles + fixed hues +
-  custom picker, as above. Alternatives:
-  - (b) Palettes: named pairs of dots and accent (say "Ocean": teal dots,
-    blue accent) that one pick sets together, in addition to the two rows.
-  - (c) Theme roles only (Primary, Secondary, Tertiary, Error, plus surface
-    roles): the smallest change, keeps the rule that every colour is a theme
-    token, but adds only two colours.
-  - (d) Recommended set without the custom picker.
+- **Which colours:** (a), theme roles + fixed hues + custom picker
+  (request 2154, approved).
+- **More shaders:** asked for in the same answer; decisions 8 to 11.
