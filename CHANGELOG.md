@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.205.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.204.0...v74.205.0) (2026-12-01)
+
+### Features
+
+* **angular-examples:** more colours and example shaders in the loading wave playground ([#3341](https://github.com/WolfSoko/wol-sok-mono/issues/3341)) ([77abcb3](https://github.com/WolfSoko/wol-sok-mono/commit/77abcb3828e27d2772df5f2c6a823b0e749f917a)), references [#3339](https://github.com/WolfSoko/wol-sok-mono/issues/3339)
+
 ## [74.204.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.203.1...v74.204.0) (2026-12-01)
 
 ### Features
