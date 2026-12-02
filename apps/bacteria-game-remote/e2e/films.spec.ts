@@ -224,6 +224,7 @@ test.describe('the intro', () => {
     await po.skipFilm();
 
     await po.settingsCta.click();
+    await po.openSettingsPage('display');
     await page
       .getByRole('switch', { name: 'Open the game with its intro film' })
       .click();

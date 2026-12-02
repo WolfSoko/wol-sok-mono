@@ -1,0 +1,73 @@
+<mat-slide-toggle
+  [checked]="settings.value('sound')"
+  (change)="soundChange.emit($event.checked)"
+>
+  {{ "settings.sound.sound" | t }}
+</mat-slide-toggle>
+<div class="volume">
+  <mat-slide-toggle
+    [checked]="settings.value('music')"
+    [disabled]="!settings.value('sound')"
+    (change)="settings.set('music', $event.checked)"
+  >
+    {{ "settings.sound.music" | t }}
+  </mat-slide-toggle>
+  <mat-slider
+    class="volume-slider"
+    [min]="0"
+    [max]="maxVolume"
+    [step]="5"
+    [displayWith]="percent()"
+    [disabled]="!settings.value('sound') || !settings.value('music')"
+    discrete
+  >
+    <!-- The slider is heard while dragged and stored once let go of. -->
+    <input
+      #music="matSliderThumb"
+      matSliderThumb
+      [attr.aria-label]="'settings.sound.musicVolume' | t"
+      [value]="settings.value('musicVolume')"
+      (input)="settings.preview('musicVolume', music.value)"
+      (valueChange)="settings.set('musicVolume', $event)"
+    />
+  </mat-slider>
+</div>
+<div class="volume">
+  <mat-slide-toggle
+    [checked]="settings.value('effects')"
+    [disabled]="!settings.value('sound')"
+    (change)="effectsChange.emit($event.checked)"
+  >
+    {{ "settings.sound.effects" | t }}
+  </mat-slide-toggle>
+  <mat-slider
+    class="volume-slider"
+    [min]="0"
+    [max]="maxVolume"
+    [step]="5"
+    [displayWith]="percent()"
+    [disabled]="!settings.value('sound') || !settings.value('effects')"
+    discrete
+  >
+    <input
+      #effects="matSliderThumb"
+      matSliderThumb
+      [attr.aria-label]="'settings.sound.effectsVolume' | t"
+      [value]="settings.value('effectsVolume')"
+      (input)="
+        settings.preview('effectsVolume', effects.value);
+        effectsVolumePreview.emit()
+      "
+      (valueChange)="settings.set('effectsVolume', $event)"
+    />
+  </mat-slider>
+</div>
+@if (vibrationSupported()) {
+  <mat-slide-toggle
+    [checked]="settings.value('vibration')"
+    (change)="vibrationChange.emit($event.checked)"
+  >
+    {{ "settings.sound.vibration" | t }}
+  </mat-slide-toggle>
+  <p class="section-note">{{ "settings.sound.vibrationNote" | t }}</p>
+}

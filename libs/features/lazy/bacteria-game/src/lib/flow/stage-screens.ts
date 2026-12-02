@@ -16,6 +16,16 @@ export type MenuScreen =
   // The match just played, watched again from its result.
   | 'replay';
 
+/** The pages the settings screen opens from its overview. */
+export type SettingsPage =
+  | 'display'
+  | 'sound'
+  | 'controls'
+  | 'screen'
+  | 'matches'
+  | 'privacy'
+  | 'language';
+
 /** What is laid over the arena right now, nothing while a match is on. */
 export type StagePanel = MenuScreen | 'pause' | 'over' | null;
 
