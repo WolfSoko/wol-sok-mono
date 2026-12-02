@@ -42,7 +42,7 @@ import { GameStateService } from '../state/game-state.service';
 import { GameStateStore } from '../state/game.states';
 import { playKindOf } from './play-kind';
 import { backLabelKey, opensFrom, parentScreen } from './stage-screens';
-import type { MenuScreen, StagePanel } from './stage-screens';
+import type { MenuScreen, SettingsPage, StagePanel } from './stage-screens';
 
 /**
  * What plays before a match, on the tap that starts it: resolves once the
@@ -92,6 +92,11 @@ export class PlayFlow {
    * is paused, whether the settings are open on top of the pause menu.
    */
   public readonly screen = signal<MenuScreen>('menu');
+  /**
+   * The page of the settings open, null for their overview - which every
+   * opening of the settings starts on.
+   */
+  public readonly settingsPage = signal<SettingsPage | null>(null);
   /**
    * True while the arena is being cleared after a match: the state passes
    * through "paused" then, which is not a pause the player asked for.
@@ -145,7 +150,11 @@ export class PlayFlow {
    * profile or the menu - for its back button.
    */
   public readonly backLabel = computed(() =>
-    this.i18n.t(backLabelKey(this.screen(), this.hud.paused()))
+    this.i18n.t(
+      this.onSettingsPage()
+        ? 'settings.title'
+        : backLabelKey(this.screen(), this.hud.paused())
+    )
   );
 
   public constructor() {
@@ -229,11 +238,31 @@ export class PlayFlow {
       this.sound.navigate();
     }
     this.screen.set(screen);
+    this.settingsPage.set(null);
   }
 
-  /** Goes back from the open screen to where it was opened (`parentScreen`). */
+  /** Opens a page of the settings from their overview. */
+  public openSettingsPage(page: SettingsPage): void {
+    this.sound.navigate();
+    this.settingsPage.set(page);
+  }
+
+  /**
+   * Goes back from the open screen to where it was opened (`parentScreen`)
+   * - from a page of the settings to their overview.
+   */
   public back(): void {
+    if (this.onSettingsPage()) {
+      this.sound.navigate();
+      this.settingsPage.set(null);
+      return;
+    }
     this.show(parentScreen(this.screen()));
+  }
+
+  /** True while a page of the settings is open, not their overview. */
+  private onSettingsPage(): boolean {
+    return this.screen() === 'settings' && this.settingsPage() !== null;
   }
 
   /** Opens a new game on its first step. */

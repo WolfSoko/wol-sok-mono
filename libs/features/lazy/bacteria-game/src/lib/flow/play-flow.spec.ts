@@ -113,6 +113,44 @@ describe('PlayFlow', () => {
     });
   });
 
+  describe('the settings pages', () => {
+    it('opens the settings on their overview', () => {
+      flow.show('settings');
+
+      expect(flow.settingsPage()).toBeNull();
+      expect(flow.backLabel()).toBe('Menu');
+    });
+
+    it('leads back from a page to the overview, then to the menu, with a step each', () => {
+      const navigate = jest.spyOn(TestBed.inject(GameSoundService), 'navigate');
+      flow.show('settings');
+      navigate.mockClear();
+
+      flow.openSettingsPage('display');
+      expect(flow.settingsPage()).toBe('display');
+      expect(flow.backLabel()).toBe('Settings');
+
+      flow.back();
+      expect(flow.screen()).toBe('settings');
+      expect(flow.settingsPage()).toBeNull();
+      expect(flow.backLabel()).toBe('Menu');
+
+      flow.back();
+      expect(flow.screen()).toBe('menu');
+      expect(navigate).toHaveBeenCalledTimes(3);
+    });
+
+    it('starts on the overview again when the settings open anew', () => {
+      flow.show('settings');
+      flow.openSettingsPage('sound');
+      flow.show('menu');
+
+      flow.show('settings');
+
+      expect(flow.settingsPage()).toBeNull();
+    });
+  });
+
   describe('a new game', () => {
     it('sets the game up for the mode picked', () => {
       const settings = TestBed.inject(GameSettingsService);
