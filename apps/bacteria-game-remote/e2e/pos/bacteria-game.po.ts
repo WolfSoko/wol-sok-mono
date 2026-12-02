@@ -278,6 +278,14 @@ export class BacteriaGamePo {
     await this.difficultyPicker.getByRole('radio', { name }).click();
   }
 
+  /**
+   * Opens a page of the settings from their overview: `display`, `sound`,
+   * `controls`, `screen`, `matches`, `privacy`, `language`.
+   */
+  public async openSettingsPage(page: string): Promise<void> {
+    await this.page.locator(`button.tile[data-page="${page}"]`).click();
+  }
+
   /** A binding's button in Settings -> Controls: `left-boost`, `right-up`. */
   public binding(id: string): Locator {
     return this.page.locator(`[data-binding="${id}"]`);

@@ -1,0 +1,145 @@
+<mat-form-field
+  class="arena-picker"
+  appearance="outline"
+  subscriptSizing="dynamic"
+>
+  <mat-label>{{ "settings.display.arena" | t }}</mat-label>
+  <mat-select
+    panelWidth=""
+    [disabled]="locked()"
+    [value]="activeArena() ?? ownArena"
+    (selectionChange)="pickArena($event.value)"
+  >
+    <mat-option [value]="ownArena">
+      {{ "settings.display.ownArena" | t }}
+    </mat-option>
+    @for (level of levels; track level.id) {
+      <mat-option [value]="level.id" [disabled]="!!arenaLocks()[level.id]">
+        {{ level.name | gameText }}
+        @if (arenaLocks()[level.id]) {
+          <small class="arena-lock">- {{ level.lock | gameText }}</small>
+        }
+      </mat-option>
+    }
+  </mat-select>
+</mat-form-field>
+<div class="option-picker">
+  <span class="option-label">
+    {{ "settings.display.simResolution" | t }}
+  </span>
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    [attr.aria-label]="'settings.display.simResolution' | t"
+    [disabled]="locked()"
+    [value]="settings.value('simResolution')"
+    (change)="settings.set('simResolution', $event.value)"
+  >
+    @for (option of simResolutions; track option.id) {
+      <mat-button-toggle [value]="option.id">
+        {{ option.label | t }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <span class="hint">
+    {{
+      "settings.display.cells"
+        | t: { width: arenaSize().width, height: arenaSize().height }
+    }}
+  </span>
+</div>
+<div class="option-picker">
+  <span class="option-label">
+    {{ "settings.display.screenResolution" | t }}
+  </span>
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    [attr.aria-label]="'settings.display.screenResolution' | t"
+    [disabled]="locked()"
+    [value]="settings.value('screenResolution')"
+    (change)="settings.set('screenResolution', $event.value)"
+  >
+    @for (option of screenResolutions; track option.id) {
+      <mat-button-toggle [value]="option.id">
+        {{ option.name }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+<div class="option-picker">
+  <span class="option-label">{{ "settings.display.vaporize" | t }}</span>
+  <mat-button-toggle-group
+    [attr.aria-label]="'settings.display.vaporize' | t"
+    hideSingleSelectionIndicator
+    [value]="settings.value('vaporize')"
+    (change)="settings.set('vaporize', $event.value)"
+  >
+    @for (option of vaporizeQualities; track option.id) {
+      <mat-button-toggle [value]="option.id">
+        {{ option.label | t }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+<div class="option-picker">
+  <span class="option-label">{{
+    "settings.display.vaporizeDuration" | t
+  }}</span>
+  <mat-button-toggle-group
+    [attr.aria-label]="'settings.display.vaporizeDuration' | t"
+    hideSingleSelectionIndicator
+    [disabled]="settings.value('vaporize') === 'off'"
+    [value]="settings.value('vaporizeMs')"
+    (change)="settings.set('vaporizeMs', $event.value)"
+  >
+    @for (option of vaporizeDurations; track option.ms) {
+      <mat-button-toggle [value]="option.ms">
+        {{ option.label | t }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+<div class="option-picker">
+  <span class="option-label">{{ "settings.display.frontLook" | t }}</span>
+  <mat-button-toggle-group
+    class="front-look"
+    [attr.aria-label]="'settings.display.frontLook' | t"
+    hideSingleSelectionIndicator
+    [value]="settings.value('frontLook')"
+    (change)="settings.set('frontLook', $event.value)"
+  >
+    @for (option of frontLooks; track option.id) {
+      <mat-button-toggle [value]="option.id">
+        {{ option.label | t }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+<mat-slide-toggle
+  class="ambience"
+  [checked]="settings.value('ambience')"
+  (change)="settings.set('ambience', $event.checked)"
+>
+  {{ "settings.display.ambience" | t }}
+</mat-slide-toggle>
+<mat-slide-toggle
+  class="adaptive-quality"
+  [checked]="settings.value('adaptiveQuality')"
+  (change)="settings.set('adaptiveQuality', $event.checked)"
+>
+  {{ "settings.display.adaptiveQuality" | t }}
+</mat-slide-toggle>
+<p class="section-note">
+  {{ "settings.display.adaptiveQualityNote" | t }}
+</p>
+@if (opensWithFilm) {
+  <mat-slide-toggle
+    class="intro-film"
+    [checked]="settings.value('introFilm')"
+    (change)="settings.set('introFilm', $event.checked)"
+  >
+    {{ "settings.display.introFilm" | t }}
+  </mat-slide-toggle>
+}
+@if (locked()) {
+  <span class="hint">{{ "settings.display.locked" | t }}</span>
+}

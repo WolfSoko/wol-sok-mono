@@ -3,6 +3,15 @@ import type { settings as en } from '../en/settings';
 
 export const settings: Translation<typeof en> = {
   title: 'Einstellungen',
+  overview: {
+    display: 'Arena, Auflösungen, Verdampfen, die Fronten',
+    sound: 'Ton, Musik, Effekte, Vibration',
+    controls: 'Tasten und Maustasten beider Spieler',
+    screen: 'Bildrate, Simulation, Vollbild',
+    matches: 'Matches aufzeichnen und aufbewahren',
+    privacy: 'Nutzungsstatistik',
+    language: 'Die Sprache des Spiels',
+  },
   display: {
     title: 'Darstellung',
     arena: 'Arena',
