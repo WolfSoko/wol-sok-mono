@@ -4,85 +4,65 @@
   @include screen.screen;
 }
 
-.screen-sections {
-  // Wide enough for the eight colour swatches and four resolutions side by
-  // side: a phone held sideways gets two columns, not three cramped ones.
-  @include screen.sections(22rem);
+// The overview: a tile per page, as many side by side as fit.
+.tiles {
+  @include screen.sections(18rem);
 }
 
-.screen-section {
-  @include screen.section;
-}
+.tile {
+  @include screen.panel;
+  @include screen.tile;
 
-.section-title {
-  @include screen.section-title;
-}
-
-.section-note {
-  font-size: 0.85rem;
-}
-
-.simulation-check {
   display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  min-height: 4.75rem;
+  padding: 0.9rem 1rem;
+  text-align: start;
+
+  &:hover {
+    border-color: var(--bw-line-strong);
+  }
+}
+
+.tile-icon {
+  @include screen.icon-size(1.75rem);
+
+  flex: none;
+  color: var(--bw-gold);
+}
+
+.tile-text {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 0.2rem;
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--bw-muted);
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.option-picker {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4rem;
+.tile-title {
+  font-family: var(--bw-display);
+  font-weight: 800;
+  font-size: 1.15rem;
 }
 
-.option-label {
-  font-size: 0.9rem;
-  color: var(--bw-muted);
-}
-
-// As wide as its options, like the pickers above, not the whole section.
-.language-picker {
-  align-self: flex-start;
-}
-
-.resolution-hint {
+.tile-summary {
   font-size: 0.85rem;
   color: var(--bw-muted);
 }
 
-.switches mat-slide-toggle {
-  min-height: 2.75rem;
+.tile-go {
+  flex: none;
+  color: var(--bw-faint);
 }
 
-// A switch with the slider for its volume under it.
-.volume {
-  display: flex;
-  flex-direction: column;
-}
-
-.volume-slider {
-  --mat-slider-active-track-color: var(--bw-gold);
-  --mat-slider-handle-color: var(--bw-gold);
-  --mat-slider-focus-handle-color: var(--bw-gold);
-  --mat-slider-hover-handle-color: var(--bw-gold);
-  --mat-slider-inactive-track-color: var(--bw-line-strong);
-  --mat-slider-label-container-color: var(--bw-gold);
-  --mat-slider-label-label-text-color: var(--bw-ground);
-  --mat-slider-with-tick-marks-active-container-color: var(--bw-ground);
+// The controls bring no panel of their own: the page lends them one.
+.controls-page {
+  @include screen.section;
 
   width: 100%;
-  max-width: 20rem;
-  margin: 0 0.5rem;
-}
-
-.arena-picker {
-  width: 100%;
-}
-
-.arena-lock {
-  opacity: 0.75;
+  max-width: 44rem;
+  margin-inline: auto;
 }

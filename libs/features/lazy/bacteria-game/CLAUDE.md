@@ -569,7 +569,7 @@ play each other.
   breakdown, the WebGL renderer and the GL errors per pass, and "Save GL
   layers" downloads the painter's layers (trail, glow, each colony's cells
   and density, colours and alpha) as one PNG. Nothing is sent. The owner
-  can also switch it on in Settings → Screen (`glDebug`, shown and in force
+  can also switch it on in Settings → Display (`glDebug`, shown and in force
   only while `GameAccount.owner()`, cleared on sign-out; `GlDebugService`),
   where no query can be typed, as in the Android app. The painter
   (`ArenaPainter.diagnose()`, `stop()`) and the GPU simulation then call
@@ -579,6 +579,34 @@ play each other.
   ids into an RGBA8 alpha. The colony and glow passes onto the kept trail
   draw a quad of their box (`BOX_VERTEX`, `arena/gl/canvas-box.ts`), never
   a scissor, which Mali GPUs got wrong there.
+
+## The fight fronts (#3349)
+
+- Where one colony gains ground at a front, the arena shows it in its
+  colour, the way it pushes readable without colour (`arena/front-fx.ts`,
+  `FrontFx`). The player picks one of four looks in Settings → Display, the
+  device setting `frontLook` (`FrontLook`): `surge` by default, the winner
+  surging forward over a glow (the `surge` mark, a shape of its own in the
+  WebGL shape shader, bowed crests on Canvas 2D, bigger the clearer it
+  wins); `glow`, chevrons rimmed dark on that glow; `chevrons` without the
+  glow; `sharp` with each chevron the `chevron` mark. The stage and the
+  replay viewer hand it to the painter as
+  `ArenaFrame.frontLook`; `/watch` shows the default. A front that stands
+  still shows nothing; the orange fight glow of the GPU's effect texture
+  stays as it is.
+  Who wins where is `FrontTracker` (`arena/fronts.ts`): each colony's share
+  of a block's bacteria, averaged quickly and slowly, from the block counts
+  every simulation reports (`Simulation.blockCounts()`, read by `FrontFx`
+  at most ten times a second from `ArenaFrame.blockSource`, the simulation
+  `arenaContent` hands on, in the order of the colonies: the CPU simulation
+  counts its blocks per read in a new tick). The fronts start over for
+  another simulation (a new match, a replay starting over or seeking back)
+  and on `warJumped`, which `ReplayScene` sets while it seeks ahead; so a
+  caller hands on the simulation itself, never a wrapper made per frame.
+  It reads nothing else of the war and changes nothing, so the CPU, the GPU
+  and replays show it alike. Both painters draw its marks over the colonies,
+  under the weapons' effects; their number is capped by a front budget per
+  screen resolution (`frontBudget`), the same with reduced motion.
 
 ## Usage statistics
 
@@ -652,14 +680,19 @@ play each other.
 
 ## Films
 
-- Four rendered films play on the stage (`films/`, catalog
+- Seven rendered films play on the stage (`films/`, catalog
   `film-catalog.ts`): the intro (`title-dish`) as the game opens, the
   tutorial "move and eat" (`feeding`) before the training's first two
   missions and a new player's first match, the victory film
-  (`bacteria-fight`) after the first win on "Bloodstream", and the phage
-  strike's (`phage-strike`) as the player buys that weapon. All are on
-  "How to play" (`FilmListComponent`): the victory film once its level is
-  won, the weapon's while the weapon is owned. `FilmButtonComponent` is
+  (`bacteria-fight`) after the first win on "Bloodstream", the phage
+  strike's (`phage-strike`) as the player buys that weapon, and a boss
+  reveal before each boss level (`meltdown`, `patient-zero`,
+  `leviathan`; `BOSS_FILMS` in `boss-films.ts` maps level to film, and
+  its spec fails on a boss level without a film). All are on "How to
+  play" (`FilmListComponent`): the victory film once its level is won,
+  the weapon's while the weapon is owned, a boss film once its level is
+  open on the campaign's ladder (`ladderLocks`) or the device has shown
+  it. `FilmButtonComponent` is
   the one button that plays a film the player asks for.
 - The files are the game site's own, `/videos/<file>.mp4` with a poster
   `<file>.jpg` (`apps/bacteria-game-remote/src/videos`), fetched when a
@@ -755,7 +788,16 @@ play each other.
   whatever the player's XP, and before a player without XP's first
   campaign, free-play or training match; a failed film is not offered
   again that visit, `FilmSession`; the training's mission list offers it
-  above its rows), `VictoryFilm` (a first win read from the medallions,
+  above its rows), `BossFilm` (the tutorial's rules per boss film: once
+  per device, `bossFilmsSeen`, a list of film ids; `beforeMatch({ kind,
+  levelId })` before a `campaign` or `free` match on its level,
+  `BOSS_FILM_KINDS`; a failed one is not offered again that visit,
+  `FilmSession.bossFilmsFailed`. `PlayFlow.filmBefore` asks the tutorial
+  first and the boss film only where the tutorial is not due - one film
+  per start; `MatchEnd` asks it on the result screen's tap for "next
+  level", "again" and the campaign, plays it over the arena turning to
+  dust and starts the match after it through `PlayFlow.startAfter`, which
+  starts nothing once the stage moved on or is gone), `VictoryFilm` (a first win read from the medallions,
   so once per player on any device) and `WeaponFilm` (the Evolution
   screen tells it of every weapon bought, once the purchase's own moment
   is over - the light of the landing faded, `Landing.faded` of
@@ -763,9 +805,9 @@ play each other.
   while the screen is still open; the phage strike's film plays once per
   page visit, so a re-buy after a reset brings it again on a later visit
   and nothing is stored for it). With reduced motion no film starts by
-  itself: the four ask `FilmScreen.canStartUnasked()`; one asked for with
+  itself: the five ask `FilmScreen.canStartUnasked()`; one asked for with
   a film button goes straight to `play()` and plays.
-- The films send no statistics. What they store on the device (the two
+- The films send no statistics. What they store on the device (the three
   settings) and that they load from the game's server is in the privacy
   page, sections 2 and 3.
 - Specs stub playback with `stubMediaPlayback`, the motion query with
@@ -776,8 +818,10 @@ play each other.
   (`animation-stubs.ts`) lets a spec end the Web Animations a purchase
   waits for. A stage without the player's template shows no film, so the
   flows' specs start matches as before. A spec of a component that holds
-  a film button provides `FilmScreen` (and `VictoryFilm`, `WeaponFilm`
-  for the list). The e2e page object takes the films a device may start
+  a film button provides `FilmScreen` (and `VictoryFilm`, `WeaponFilm`,
+  `BossFilm` for the list; `BossFilm` reads the settings, so a spec that
+  picks a language or a key first injects `GameSettingsService`, as the
+  game opens with it). The e2e page object takes the films a device may start
   by itself as its second argument (`new BacteriaGamePo(page, { films:
   'tutorial' | 'all' })`, none unless told) and stores the settings
   before the device's first visit;
@@ -884,7 +928,9 @@ play each other.
   `stage-providers.ts`, which the component and the flows' specs use):
   `HudState` (`hud/`: what the HUD, the panels and the menus show of the
   match and its setup; read-only, the clock's text in the pure
-  `match-clock.ts`), `PlayFlow` (`flow/`: the open screen and panel, the
+  `match-clock.ts`), `PlayFlow` (`flow/`: the open screen and panel, the page of the
+  settings open (`settingsPage`, null for their overview, #3360: `back()`
+  and Escape lead from a page to the overview), the
   modes a new game starts, the ranked declarations, starting (through
   `GameStateService.startMatch`, which owns the frame loop's order),
   pausing and clearing a match; the mode last played is the pure `playKindOf` in
@@ -896,7 +942,8 @@ play each other.
   `MatchEnd` and `OnlineFlow` on `PlayFlow`, `PlayFlow` on `HudState` and
   the stage services, never back. The films' services (`films/`, see
   "Films") sit below the flows too: the stage asks `IntroFilm` as it
-  opens, `PlayFlow` asks `TutorialFilm`, `MatchEnd` asks `VictoryFilm`,
+  opens, `PlayFlow` asks `TutorialFilm` and `BossFilm`, `MatchEnd` asks
+  `VictoryFilm` and `BossFilm`,
   the Evolution screen tells `WeaponFilm`, `StageInput` hands the keys to
   `FilmScreen` first, and none of them knows the flows. A start that has to wait for the clear
   arena listens to `PlayFlow.arenaCleared$` rather than reaching into the

@@ -7,6 +7,12 @@ export { AdaptiveQuality } from './lib/arena/adaptive-quality';
 export { DishAmbience } from './lib/arena/ambience';
 export { arenaContent, SeatColors } from './lib/arena/arena-content';
 export {
+  DEFAULT_FRONT_LOOK,
+  FRONT_LOOKS,
+  type FrontLook,
+  isFrontLook,
+} from './lib/arena/front-fx';
+export {
   type ArenaFrame,
   type ArenaLayout,
   type ArenaPainter,

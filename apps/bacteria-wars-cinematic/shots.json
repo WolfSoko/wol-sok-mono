@@ -7,5 +7,48 @@
     "heartbeat",
     "title_dish"
   ],
-  "game": ["title_dish", "feeding", "bacteria_fight", "phage_strike"]
+  "game": [
+    "title_dish",
+    "feeding",
+    "bacteria_fight",
+    "phage_strike",
+    "meltdown",
+    "patient_zero",
+    "leviathan"
+  ],
+  "trailer": {
+    "shots": [
+      "dish_duel",
+      "feeding",
+      "gate_boost",
+      "phage_strike",
+      "heartbeat"
+    ],
+    "bosses": [
+      {
+        "scene": "meltdown",
+        "from": 69,
+        "to": 109,
+        "shows": "close on the boss's veined skin as it swells; from 82 (the film's own cut, a beat in) the swollen boss lobs its toxin bomb (90), which bursts over orange (104); ends on the film's cut at 110"
+      },
+      {
+        "scene": "patient_zero",
+        "from": 40,
+        "to": 66,
+        "shows": "the one black cell divides into a colony that fills the frame, in one take of the camera, before it backs off"
+      },
+      {
+        "scene": "leviathan",
+        "from": 74,
+        "to": 113,
+        "shows": "the leviathan rises under orange until it fills the frame, then its cryo pulse (100, on a beat): the frost shell bursts out and reaches orange; ends on the film's cut at 114"
+      }
+    ],
+    "endCard": {
+      "scene": "title_dish",
+      "stillFrom": 97,
+      "titleFrom": 109,
+      "holdFrames": 96
+    }
+  }
 }

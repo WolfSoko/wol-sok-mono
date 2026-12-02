@@ -1,6 +1,16 @@
 /** The settings screen. */
 export const settings = {
   title: 'Settings',
+  /** One line under each page's name on the settings' overview. */
+  overview: {
+    display: 'Arena, resolutions, vaporizing, the fronts',
+    sound: 'Sound, music, effects, vibration',
+    controls: "Both players' keys and mouse buttons",
+    screen: 'Frame rate, simulation, fullscreen',
+    matches: 'Recording and keeping matches',
+    privacy: 'Usage statistics',
+    language: "The game's language",
+  },
   display: {
     title: 'Display',
     arena: 'Arena',
@@ -25,6 +35,13 @@ export const settings = {
       short: 'Short',
       normal: 'Normal',
       long: 'Long',
+    },
+    frontLook: 'Who is winning at the fronts',
+    frontLooks: {
+      surge: 'Surging fight',
+      glow: 'Glow and chevrons',
+      chevrons: 'Chevrons only',
+      sharp: 'Sharp chevrons',
     },
     ambience: 'Bubbles and mist in the dish',
     adaptiveQuality: 'Adapt the sharpness to the device',

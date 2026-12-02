@@ -61,6 +61,8 @@ class Food:
     cells: int
     radius: float = 0.6
     bite: float = 0.06  # how much of a cell every cell touching it eats per frame: more, and it is gone sooner
+    start: int = 1  # nothing eats it before this frame
+    most: float = math.inf  # how much of a cell it gives per frame at most, however many eat: spreads a feast out
 
 
 @dataclass
@@ -99,6 +101,7 @@ class Strike:
     delay: float = 0.0  # frames the wave needs per scene unit; 0: the whole circle at once
     fuse: int = 3
     flash: float = 1.0
+    convert_to: int | None = None  # a team: the struck cells join it instead of dying (the game's phage strike)
 
     def reaches(self, frame: int, position: np.ndarray, team: np.ndarray) -> np.ndarray:
         """Which cells the wave has reached by a frame (a mask over all cells)."""
@@ -143,6 +146,23 @@ class Tracks:
         mine = self.team[frame - 1] == team
         return self.position[frame - 1][mine].mean(axis=0)
 
+    def extent(self, team: int, frame: int, share: float = 90) -> float:
+        """How far from its middle a team reaches at a frame: `share` percent of its cells lie within."""
+        mine = self.team[frame - 1] == team
+        spread = np.linalg.norm(self.position[frame - 1][mine] - self.center(team, frame), axis=1)
+        return float(np.percentile(spread + self.radius[mine], share))
+
+    def outside(self, team: int, frame: int, toward, gap: float, height: float | None = None) -> np.ndarray:
+        """A point `gap` outside a team's extent at a frame, on the side toward `toward`: where a
+        close-up's camera can stand without ending up inside the colony."""
+        middle = self.center(team, frame)
+        side = np.asarray(toward, np.float32) - middle
+        side /= np.linalg.norm(side) + 1e-6
+        point = middle + side * (self.extent(team, frame) + gap)
+        if height is not None:
+            point[2] = height
+        return point
+
 
 def _along(keys: list, frame: float) -> np.ndarray:
     """Linear interpolation through [(frame, (x, y)), ...]."""
@@ -182,6 +202,7 @@ def simulate(colonies: list[Colony], end: int, seed: int, team_colors: list, are
     flash = np.zeros(total, np.float32)
     dying = np.zeros(total, bool)
     fuse = np.full(total, -1, np.int32)  # frames until a cell a strike reached starts to die; -1: not struck
+    turn_to = np.full(total, -1, np.int32)  # the team a struck cell joins when its fuse is out; -1: it dies
     blaze = np.zeros(total, np.float32)  # how bright it glows until then
     yaw = rng.uniform(-math.pi, math.pi, total).astype(np.float32)
     shade = rng.uniform(0.8, 1.12, (total, 1)).astype(np.float32)  # no two cells quite the same color
@@ -288,25 +309,32 @@ def simulate(colonies: list[Colony], end: int, seed: int, team_colors: list, are
                 else:
                     dying[cell] = True
 
-        # weapons: the cells a strike's wave reaches glow while their fuse burns, then die
+        # weapons: the cells a strike's wave reaches glow while their fuse burns, then die or change sides
         for strike in strikes:
             hit = alive & ~dying & (fuse < 0) & strike.reaches(frame, position, team)
             fuse[hit], blaze[hit] = strike.fuse, strike.flash
+            turn_to[hit] = -1 if strike.convert_to is None else strike.convert_to
         lit = (fuse >= 0) & ~dying
         flash[lit] = np.maximum(flash[lit], blaze[lit])
-        dying[fuse == 0] = True
+        out = fuse == 0
+        turned = out & (turn_to >= 0)
+        for cell in np.nonzero(turned)[0]:
+            team[cell], home[cell] = turn_to[cell], colony_of_team[turn_to[cell]]
+            health[cell], flash[cell] = 1.0, 1.0
+        dying[out & ~turned] = True
         fuse[fuse > 0] -= 1
+        fuse[turned] = -1
 
         # food: the cells touching a pellet eat it, and what they eat becomes new cells
         for k, pellet in enumerate(foods):
-            if food_left[k] <= 0:
+            if food_left[k] <= 0 or frame < pellet.start:
                 continue
             r = food_radius(k)
             away = position - np.array([*pellet.at, r], np.float32)
             eaters = np.nonzero(alive & ~dying & (np.linalg.norm(away, axis=1) < r + radius * 1.6))[0]
             if not len(eaters):
                 continue
-            bite = min(float(food_left[k]), pellet.bite * len(eaters))
+            bite = min(float(food_left[k]), pellet.bite * len(eaters), pellet.most)
             food_left[k] -= bite
             food_eaten[k] += bite
             while food_eaten[k] >= 1:

@@ -5,6 +5,7 @@ import {
   gpuSimulationsOf,
   type ArenaContent,
   type ArenaScene,
+  type FrontLook,
 } from '@wolsok/feat-bacteria-rendering';
 import {
   type BacteriaLook,
@@ -53,10 +54,14 @@ function gpuIntOn(gpu: GpuIntPainter, replay: Replay): SimulationFactory {
   };
 }
 
-/** How a replay is drawn: the device's look and its wish for less motion. */
+/**
+ * How a replay is drawn: the device's look, its wish for less motion and
+ * how it shows who is winning at each front.
+ */
 export interface ReplayLook {
   look: BacteriaLook;
   reducedMotion: boolean;
+  frontLook: FrontLook;
 }
 
 /**
@@ -78,6 +83,11 @@ export class ReplayScene implements ArenaScene {
   private readonly computer: BacteriaLook;
   private readonly seatColors = new SeatColors();
   private disposed = false;
+  /**
+   * True from a seek until the next frame was drawn: the war jumped there,
+   * it did not play on, and the fronts start over.
+   */
+  private jumped = false;
 
   /**
    * Builds the scene - null for a replay that does not play back here.
@@ -150,9 +160,13 @@ export class ReplayScene implements ArenaScene {
    */
   public seek(tick: number): void {
     this.run.seek(tick);
+    this.jumped = true;
   }
 
-  /** The match from its first tick again - none once disposed. */
+  /**
+   * The match from its first tick again - none once disposed. Its new
+   * engine brings a new simulation, which starts the fronts over itself.
+   */
   public restart(): void {
     this.run.restart();
   }
@@ -203,6 +217,8 @@ export class ReplayScene implements ArenaScene {
   public content(alpha: number): ArenaContent {
     const { engine } = this.run;
     const { width, height } = this.replay.header;
+    const warJumped = this.jumped || this.seeking;
+    this.jumped = false;
     return arenaContent({
       players: engine.players,
       crosshairAt: (player) => engine.crosshairAt(player, alpha, width, height),
@@ -214,6 +230,8 @@ export class ReplayScene implements ArenaScene {
       reducedMotion: this.look.reducedMotion,
       weaponFires: engine.takeFrameEvents().weapons,
       seatColors: this.seatColors,
+      frontLook: this.look.frontLook,
+      warJumped,
     });
   }
 

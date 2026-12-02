@@ -46,6 +46,7 @@ import { GameReplays } from '../storage/game-replays';
 import { isCounted, type ReplayListing } from '../storage/replay-records';
 import { armedTap } from '../armed-tap';
 import { ReplayViewerComponent } from './replay-viewer.component';
+import { GameSettingsService } from '../settings.service';
 import { GuestSignInComponent } from '../guest/guest-sign-in.component';
 
 /**
@@ -107,6 +108,8 @@ export class MyMatchesComponent {
   protected readonly trustedGpu = inject(GpuSelfTestService).trustedRenderer;
   /** The skin the colonies wear in a replay: the player's, once owned. */
   protected readonly look = this.evolution.worn;
+  /** The device's settings - how a replay shows its fronts. */
+  protected readonly settings = inject(GameSettingsService);
 
   public readonly back = output<void>();
 

@@ -34,6 +34,7 @@ const SAMPLES: {
   vaporize: { valid: 'off', invalid: 'ultra' },
   vaporizeMs: { valid: 5000, invalid: 1234 },
   ambience: { valid: false, invalid: 'none' },
+  frontLook: { valid: 'sharp', invalid: 'arrows' },
   adaptiveQuality: { valid: false, invalid: [] },
   language: { valid: 'de', invalid: 'klingon' },
   matchLevel: {
@@ -46,6 +47,7 @@ const SAMPLES: {
   recordingHintShown: { valid: true, invalid: 'once' },
   introFilm: { valid: false, invalid: 'never' },
   tutorialFilmSeen: { valid: true, invalid: 1 },
+  bossFilmsSeen: { valid: ['meltdown', 'leviathan'], invalid: 'meltdown' },
   controls: {
     valid: {
       ...DEFAULT_CONTROL_BINDINGS,

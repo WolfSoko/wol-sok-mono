@@ -22,36 +22,20 @@ import {
   rippleShader,
 } from '@wolsok/loading-wave';
 import { CodeEditorComponent } from '@wolsok/ui-kit/code-editor';
+import {
+  ACCENT_CHOICES,
+  COLOR_CHOICES,
+  CUSTOM_START_ACCENT,
+  CUSTOM_START_COLOR,
+} from './color-choices';
 import { CUSTOM_SHADER_EXAMPLE } from './custom-shader-example';
+import { keepPicked } from './keep-picked';
 import { CUSTOM_PICK, SHADER_CHOICES } from './shader-choices';
 import { VARIANT_CYCLE_MS, nextVariant } from './variant-cycle';
+import { WaveColorPickerComponent } from './wave-color-picker.component';
 
 /** the options the playground offers; renderer and shader are each stage's own */
 export type PlaygroundOptions = Omit<LoadingWaveOptions, 'renderer' | 'shader'>;
-
-interface ColorChoice {
-  readonly label: string;
-  /** a theme colour; `undefined` leaves the option unset */
-  readonly value: string | undefined;
-}
-
-/** theme tokens only, so every choice shows in the light and the dark theme */
-const THEME_COLORS: readonly ColorChoice[] = [
-  { label: 'Primary', value: 'var(--mat-sys-primary)' },
-  { label: 'Tertiary', value: 'var(--mat-sys-tertiary)' },
-];
-
-/** the dots' colour: unset, the stage's text colour */
-const COLOR_CHOICES: readonly ColorChoice[] = [
-  { label: 'Text', value: undefined },
-  ...THEME_COLORS,
-];
-
-/** the accent: unset, the dots' colour */
-const ACCENT_CHOICES: readonly ColorChoice[] = [
-  { label: 'Dots', value: undefined },
-  ...THEME_COLORS,
-];
 
 interface AutoscaleChoice {
   readonly label: string;
@@ -92,11 +76,14 @@ const EDITOR_LINES = 30;
     MatIconModule,
     MatSlideToggleModule,
     MatSliderModule,
+    WaveColorPickerComponent,
   ],
 })
 export class LoadingWavePlaygroundComponent {
   protected readonly colorChoices = COLOR_CHOICES;
   protected readonly accentChoices = ACCENT_CHOICES;
+  protected readonly customStartColor = CUSTOM_START_COLOR;
+  protected readonly customStartAccent = CUSTOM_START_ACCENT;
   protected readonly shaderChoices = SHADER_CHOICES;
   protected readonly customPick = CUSTOM_PICK;
   protected readonly autoscaleChoices = AUTOSCALE_CHOICES;
@@ -114,23 +101,28 @@ export class LoadingWavePlaygroundComponent {
     color: undefined,
     accentColor: undefined,
   });
-  /** what the shader stage draws with: a built-in shader's name or `CUSTOM_PICK` */
+  /** what the shader stage draws with: a listed variant's name or `CUSTOM_PICK` */
   public readonly shaderPick = signal<string>(SHADER_CHOICES[0].name);
-  /** whether the built-in shaders take turns by themselves */
+  /** whether the listed variants take turns by themselves */
   public readonly autoCycle = signal(false);
   /** the custom fragment as typed */
   protected readonly customDraft = signal(CUSTOM_SHADER_EXAMPLE);
   /** the custom fragment the stage draws, set by "Apply" */
   private readonly customFragment = signal(CUSTOM_SHADER_EXAMPLE);
 
-  /** the built-in shader picked; `undefined` for one's own */
-  private readonly builtInPick = computed(() =>
+  /** the listed variant picked; `undefined` for one's own */
+  private readonly pickedChoice = computed(() =>
     SHADER_CHOICES.find((choice) => choice.name === this.shaderPick())
   );
+  /** an example picked, which "Edit in Custom" opens in the editor */
+  protected readonly pickedExample = computed(() => {
+    const choice = this.pickedChoice();
+    return choice != null && choice.entryPoint == null ? choice : undefined;
+  });
   private readonly shader = computed<LoadingWaveShader>(() =>
     this.shaderPick() === CUSTOM_PICK
       ? { fragment: this.customFragment() }
-      : (this.builtInPick()?.shader ?? rippleShader)
+      : (this.pickedChoice()?.shader ?? rippleShader)
   );
   protected readonly gpuOptions = computed<LoadingWaveOptions>(() => ({
     ...this.options(),
@@ -160,13 +152,17 @@ export class LoadingWavePlaygroundComponent {
   protected readonly optionsJson = computed(() =>
     JSON.stringify(this.options(), null, 2)
   );
-  /** how to pass the stage's shader, which JSON cannot hold */
+  /**
+   * how to pass the stage's shader, which JSON cannot hold: a built-in one
+   * by its import, an example or one's own by its fragment
+   */
   protected readonly shaderOption = computed(() => {
-    const builtIn = this.builtInPick();
-    return builtIn == null
-      ? // a JSON string is a valid TypeScript string literal, escapes included
-        `shader: { fragment: ${JSON.stringify(this.customFragment())} }`
-      : `shader: ${builtIn.name} (import { ${builtIn.name} } from '${builtIn.entryPoint}')`;
+    const choice = this.pickedChoice();
+    if (choice?.entryPoint != null) {
+      return `shader: ${choice.name} (import { ${choice.name} } from '${choice.entryPoint}')`;
+    }
+    // a JSON string is a valid TypeScript string literal, escapes included
+    return `shader: { fragment: ${JSON.stringify(this.shader().fragment)} }`;
   });
 
   public constructor() {
@@ -184,18 +180,12 @@ export class LoadingWavePlaygroundComponent {
     });
   }
 
-  /**
-   * a pick by hand; clicking the picked chip again unselects it in the
-   * listbox, which then names no variant: one stays picked, so it is selected
-   * again
-   */
+  /** a pick by hand; one variant always stays picked */
   protected onVariantChange(change: MatChipListboxChange): void {
-    const name: string | undefined = change.value;
-    if (name == null) {
-      change.source.value = this.shaderPick();
-      return;
+    const name = keepPicked(change, this.shaderPick());
+    if (name != null) {
+      this.pickVariant(name);
     }
-    this.pickVariant(name);
   }
 
   /** the custom fragment stops the cycle, so its editor stays */
@@ -215,5 +205,16 @@ export class LoadingWavePlaygroundComponent {
 
   protected applyCustomFragment(): void {
     this.customFragment.set(this.customDraft());
+  }
+
+  /** the picked example, as a start for one's own shader in the editor */
+  protected editExample(): void {
+    const example = this.pickedExample();
+    if (example == null) {
+      return;
+    }
+    this.customDraft.set(example.shader.fragment);
+    this.applyCustomFragment();
+    this.pickVariant(CUSTOM_PICK);
   }
 }

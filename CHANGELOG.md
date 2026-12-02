@@ -2,6 +2,69 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.210.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.209.0...v74.210.0) (2026-12-02)
+
+### Features
+
+* **feat-lazy-bacteria-game:** settings open on an overview of their pages ([#3362](https://github.com/WolfSoko/wol-sok-mono/issues/3362)) ([e765046](https://github.com/WolfSoko/wol-sok-mono/commit/e765046fa416aa522fc35096868e5ae950fa9d81)), references [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360)
+
+## [74.209.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.208.0...v74.209.0) (2026-12-01)
+
+### Features
+
+* **angular-examples:** privacy policy and legal notice ([#3356](https://github.com/WolfSoko/wol-sok-mono/issues/3356)) ([e7d67c4](https://github.com/WolfSoko/wol-sok-mono/commit/e7d67c40783d290826a7920afeb4b0836dab65eb)), references [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3236](https://github.com/WolfSoko/wol-sok-mono/issues/3236) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254) [#3254](https://github.com/WolfSoko/wol-sok-mono/issues/3254)
+* **feat-bacteria-rendering:** show at each fight front which colony is winning ([#3351](https://github.com/WolfSoko/wol-sok-mono/issues/3351)) ([db90a10](https://github.com/WolfSoko/wol-sok-mono/commit/db90a100cbe6ca27b69bcc88ccbf1e24b309b8fe)), references [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349) [#3349](https://github.com/WolfSoko/wol-sok-mono/issues/3349)
+
+## [74.208.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.207.0...v74.208.0) (2026-12-01)
+
+### Features
+
+* **bacteria-wars-cinematic:** ✨ cut a trailer with the bosses and the title for YouTube ([#3353](https://github.com/WolfSoko/wol-sok-mono/issues/3353)) ([ea94502](https://github.com/WolfSoko/wol-sok-mono/commit/ea945027205ff63cdd888cf80374c2652fa62d77))
+
+## [74.207.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.206.1...v74.207.0) (2026-12-01)
+
+### Features
+
+* **bacteria-wars-cinematic:** recut boss reveals with close-ups and a hold ([#3352](https://github.com/WolfSoko/wol-sok-mono/issues/3352)) ([b059b01](https://github.com/WolfSoko/wol-sok-mono/commit/b059b018f26ed5db1beb7d9eed9e2e946a876b01))
+
+### Chore
+
+* **tools:** ban @firebase/* and firebase-admin in feature:game-kit libs ([#3350](https://github.com/WolfSoko/wol-sok-mono/issues/3350)) ([d134e50](https://github.com/WolfSoko/wol-sok-mono/commit/d134e50c7bfa8fe89b2e4fb6fabc1bf3b1fbb87a)), references [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262)
+
+## [74.206.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.206.0...v74.206.1) (2026-12-01)
+
+### Bug Fixes
+
+* **angular-examples:** fill the screen height so the version number sits at the bottom ([#3347](https://github.com/WolfSoko/wol-sok-mono/issues/3347)) ([f7575d2](https://github.com/WolfSoko/wol-sok-mono/commit/f7575d2a4b2f7e9c5c78092928fd2e90d444a72d)), closes [#3345](https://github.com/WolfSoko/wol-sok-mono/issues/3345) [#3338](https://github.com/WolfSoko/wol-sok-mono/issues/3338), references [#3345](https://github.com/WolfSoko/wol-sok-mono/issues/3345)
+
+### Chore
+
+* **tools:** ban @firebase/* and firebase-admin in feat-shared libs ([#3348](https://github.com/WolfSoko/wol-sok-mono/issues/3348)) ([01339c2](https://github.com/WolfSoko/wol-sok-mono/commit/01339c24216610cd940a8804f11df4e42fad0b18)), closes [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262), references [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262) [#3262](https://github.com/WolfSoko/wol-sok-mono/issues/3262)
+
+## [74.206.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.205.1...v74.206.0) (2026-12-01)
+
+### Features
+
+* **feat-lazy-bacteria-game:** boss reveal films for meltdown, patient zero and leviathan ([#3344](https://github.com/WolfSoko/wol-sok-mono/issues/3344)) ([976b49e](https://github.com/WolfSoko/wol-sok-mono/commit/976b49e72f622b29ddcb11b73af9e6e5c12944cb))
+
+## [74.205.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.205.0...v74.205.1) (2026-12-01)
+
+### Bug Fixes
+
+* **bacteria-game-remote:** load a new release on start, never interrupt a match or replay ([#3343](https://github.com/WolfSoko/wol-sok-mono/issues/3343)) ([38011fd](https://github.com/WolfSoko/wol-sok-mono/commit/38011fdb340a68da8449fdd795d67dab2f51cbaa)), references [#3340](https://github.com/WolfSoko/wol-sok-mono/issues/3340) [#3340](https://github.com/WolfSoko/wol-sok-mono/issues/3340) [#3340](https://github.com/WolfSoko/wol-sok-mono/issues/3340) [#3340](https://github.com/WolfSoko/wol-sok-mono/issues/3340) [#3340](https://github.com/WolfSoko/wol-sok-mono/issues/3340) [#3340](https://github.com/WolfSoko/wol-sok-mono/issues/3340)
+
+## [74.205.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.204.0...v74.205.0) (2026-12-01)
+
+### Features
+
+* **angular-examples:** more colours and example shaders in the loading wave playground ([#3341](https://github.com/WolfSoko/wol-sok-mono/issues/3341)) ([77abcb3](https://github.com/WolfSoko/wol-sok-mono/commit/77abcb3828e27d2772df5f2c6a823b0e749f917a)), references [#3339](https://github.com/WolfSoko/wol-sok-mono/issues/3339)
+
+## [74.204.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.203.1...v74.204.0) (2026-12-01)
+
+### Features
+
+* **angular-examples:** full-screen loading wave as the loading screen, random shader per load ([#3337](https://github.com/WolfSoko/wol-sok-mono/issues/3337)) ([d9ccbca](https://github.com/WolfSoko/wol-sok-mono/commit/d9ccbcae8f46c5f986af54582f671c29ed796536)), references [#3335](https://github.com/WolfSoko/wol-sok-mono/issues/3335)
+
 ## [74.203.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.203.0...v74.203.1) (2026-12-01)
 
 ### Bug Fixes

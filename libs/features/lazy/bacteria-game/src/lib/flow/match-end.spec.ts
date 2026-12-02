@@ -5,7 +5,11 @@ import type { AnimationState, WsThanosDirective } from '@wolsok/thanos';
 import { EMPTY, Observable, Subject } from 'rxjs';
 import { aMatchRecord } from '@wolsok/feat-shared-bacteria-engine/testing';
 import { keyEvent, settle } from '../../testing/fullscreen-stubs';
-import { FILM_START_TIMEOUT_MS, FilmScreen } from '../films/film-screen';
+import {
+  FILM_START_TIMEOUT_MS,
+  type FilmEnding,
+  FilmScreen,
+} from '../films/film-screen';
 import { VICTORY_FANFARE_MS, VICTORY_LEVEL_ID } from '../films/victory-film';
 import { GameHapticsService } from '../haptics.service';
 import { HudState } from '../hud/hud-state';
@@ -56,6 +60,134 @@ describe('MatchEnd', () => {
     matchEnd.onMatchEnd('again');
 
     expect(start).not.toHaveBeenCalled();
+  });
+
+  /**
+   * A way on to a boss level against the computer plays the boss's film
+   * first, begun on the tap, until the device has shown it.
+   */
+  describe('the boss film before a boss level', () => {
+    let films: FilmScreen;
+    let start: jest.SpyInstance;
+
+    /** The level before `levelId` on the ladder. */
+    function levelBefore(levelId: string): string {
+      return LEVELS[LEVELS.findIndex((level) => level.id === levelId) - 1].id;
+    }
+
+    /** Ends the film on the screen as the player or the stage would. */
+    function endFilm(ending: FilmEnding): void {
+      const showing = films.showing();
+      if (showing === null) {
+        throw new Error('no film on the screen');
+      }
+      films.finish(showing, ending);
+    }
+
+    // A stage with a film player on it, against the computer in free play,
+    // where every level is open.
+    beforeEach(() => {
+      films = TestBed.inject(FilmScreen);
+      films.attach();
+      TestBed.inject(GameSettingsService).set('freePlay', true);
+      TestBed.inject(GameStateService).setMode('vs-computer');
+      start = jest.spyOn(flow, 'startGame').mockImplementation(() => undefined);
+    });
+
+    it.each([
+      ['meltdown', 'meltdown'],
+      ['patient-zero', 'patientZero'],
+      ['leviathan', 'leviathan'],
+    ])(
+      'plays the film of %s before "next level" starts it',
+      async (levelId, id) => {
+        TestBed.inject(GameStateService).setLevel(levelBefore(levelId));
+        TestBed.tick();
+
+        matchEnd.onMatchEnd('next');
+
+        expect(films.showing()?.id).toBe(id);
+        expect(store.snapshot().levelId).toBe(levelId);
+        expect(start).not.toHaveBeenCalled();
+
+        endFilm('skipped');
+        await settle();
+
+        expect(start).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('plays it before "again" on a boss level whose film was not had', async () => {
+      TestBed.inject(GameStateService).setLevel('leviathan');
+      TestBed.tick();
+
+      matchEnd.onMatchEnd('again');
+
+      expect(films.showing()?.id).toBe('leviathan');
+      endFilm('watched');
+      await settle();
+
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts the match all the same when the film fails', async () => {
+      TestBed.inject(GameStateService).setLevel(levelBefore('meltdown'));
+      TestBed.tick();
+      matchEnd.onMatchEnd('next');
+
+      endFilm('failed');
+      await settle();
+
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts the level at once once the device has shown its film', async () => {
+      TestBed.inject(GameStateService).setLevel('meltdown');
+      TestBed.tick();
+      matchEnd.onMatchEnd('again');
+      endFilm('skipped');
+      await settle();
+
+      matchEnd.onMatchEnd('again');
+
+      expect(films.showing()).toBeNull();
+      expect(start).toHaveBeenCalledTimes(2);
+    });
+
+    it('starts the next level at once where it has no boss', () => {
+      TestBed.inject(GameStateService).setLevel(LEVELS[0].id);
+      TestBed.tick();
+
+      matchEnd.onMatchEnd('next');
+
+      expect(films.showing()).toBeNull();
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts nothing once another match began while the film played', async () => {
+      TestBed.inject(GameStateService).setLevel(levelBefore('meltdown'));
+      TestBed.tick();
+      matchEnd.onMatchEnd('next');
+
+      // The host's online start came in, and the stage closed the film.
+      store.update({ currentState: GameState.RUNNING });
+      films.close();
+      await settle();
+
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it('starts nothing once the stage is gone: the player left the game during the film', async () => {
+      TestBed.inject(GameStateService).setLevel(levelBefore('meltdown'));
+      TestBed.tick();
+      matchEnd.onMatchEnd('next');
+      expect(films.showing()?.id).toBe('meltdown');
+
+      TestBed.resetTestingModule();
+      await settle();
+
+      expect(start).not.toHaveBeenCalled();
+    });
   });
 });
 

@@ -355,6 +355,40 @@ describe('pushWeaponMarks', () => {
     expect(instance(batch, 4)[7]).toBeCloseTo(0.75);
   });
 
+  it('turns a chevron into an instance around its tip', () => {
+    const layer = new MarkLayer();
+    const chevron = layer.add('chevron', 40, 30, 6, [255, 140, 0], 0.9);
+    chevron.angle = 0.5;
+    chevron.size = 1;
+    chevron.color2 = [255, 220, 180];
+    const batch = new ShapeBatch();
+
+    pushWeaponMarks(batch, layer);
+
+    expect(kinds(batch)).toEqual([SHAPE.chevron]);
+    // Its arms reach back from the tip, any way it is turned.
+    expect(rectOf(batch, 0)).toEqual([33, 23, 14, 14]);
+    expect(paramsOf(batch, 0)).toEqual([0.5, 6, 1]);
+    // From the arms' colour to the tip's.
+    expect(instance(batch, 0).slice(8, 11)).toEqual(
+      [255, 220, 180].map((channel) => Math.fround(channel / 255))
+    );
+  });
+
+  it('turns a surge into an instance of its circle, with its turn and clock', () => {
+    const layer = new MarkLayer();
+    const surge = layer.add('surge', 40, 30, 12, [40, 120, 255], 0.8);
+    surge.angle = Math.PI;
+    surge.timeSec = 4.5;
+    const batch = new ShapeBatch();
+
+    pushWeaponMarks(batch, layer);
+
+    expect(kinds(batch)).toEqual([SHAPE.surge]);
+    expect(rectOf(batch, 0)).toEqual([28, 18, 24, 24]);
+    expect(paramsOf(batch, 0).slice(0, 2)).toEqual([Math.fround(Math.PI), 4.5]);
+  });
+
   it("numbers each weapon's field as the simulation's shaders do", () => {
     const layer = new MarkLayer();
     for (const { id } of WEAPONS) {

@@ -7,6 +7,7 @@ export {
   PRIVACY_POLICY_URL,
 } from '@wolsok/feat-shared-bacteria-engine';
 export { SPLASH_ID } from './lib/splash';
+export { PlayInProgress } from './lib/play-in-progress';
 export {
   GALLERY_PATH,
   WATCH_PARAM,

@@ -147,6 +147,16 @@ describe('StageFrame', () => {
       ...TestBed.inject(ArenaStage).arena(),
     });
   });
+  it("hands the painter the device's look for the fronts", () => {
+    startMatch(LEVELS[0].id);
+    frame.onPainterChange(painter());
+    expect(frame.scene.content(1).frontLook).toBe('surge');
+
+    TestBed.inject(GameSettingsService).set('frontLook', 'sharp');
+
+    expect(frame.scene.content(1).frontLook).toBe('sharp');
+  });
+
   describe('the GL diagnostic', () => {
     const LAYERS = [
       { label: 'trail', width: 2, height: 1, pixels: new Uint8Array(8) },

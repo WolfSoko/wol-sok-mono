@@ -14,6 +14,7 @@ import {
 import { LOOK_TUNING } from '../look-tuning';
 import { LOOKS } from '../lattice-cells';
 import { AMBIENCE } from '../ambience';
+import { CHEVRON_SPREAD } from '../weapon-fx';
 
 /** The looks' tuning and their `uLook` values, as GLSL constants. */
 const LOOK_CONSTANTS = [
@@ -1102,6 +1103,20 @@ float ellipseCoverage(vec2 q, vec2 radii, out vec2 unit) {
   return 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
 }
 
+/**
+ * How far a point is from a chevron's arms, its tip at the origin pointing
+ * along +x, each arm armLength long - and in along how far along its arm
+ * towards the tip, 0 at the arm's end and 1 at the tip.
+ */
+float chevronDistance(vec2 q, float armLength, out float along) {
+  vec2 arm = vec2(-cos(${CHEVRON_SPREAD.toFixed(4)}), sin(${CHEVRON_SPREAD.toFixed(4)})) * armLength;
+  // Both arms mirror each other across the x axis.
+  vec2 p = vec2(q.x, abs(q.y));
+  float t = clamp(dot(p, arm) / dot(arm, arm), 0.0, 1.0);
+  along = 1.0 - t;
+  return length(p - arm * t);
+}
+
 vec2 turn(vec2 q, float angle) {
   float s = sin(-angle);
   float c = cos(-angle);
@@ -1264,6 +1279,44 @@ void main() {
     vec2 unit;
     color.a *= ellipseCoverage(q, vExtra.zw, unit);
     color.rgb = mix(vColor.rgb, vColor2.rgb, clamp(unit.x * 0.5 + 0.5, 0.0, 1.0));
+  } else if (kind == 11) {
+    // A front surging forward, +x the way it pushes: flowing tongues of
+    // the winner, crests bowed like a bow wave rolling into the loser and
+    // breaking into sparks at their edge - brightest ahead, where it bites.
+    vec2 q = turn(vWorld - center, vExtra.y) / (vRect.z * 0.5);
+    float r = length(q);
+    if (r >= 1.0) {
+      discard;
+    }
+    float t = vExtra.z;
+    // One noise for the tongues, its flow carried forward with the crests.
+    float n = fbm(q * 2.4 - vec2(t * 1.6, 0.0));
+    // The crests' middle leads and their flanks trail, as a bow wave's do;
+    // they roll forward with t.
+    float crest = fract(q.x * 1.6 + q.y * q.y * 0.9 - t * 1.4 + n * 0.35);
+    // A steep face ahead, a long tail behind it.
+    float front = 1.0 - crest;
+    float wave = smoothstep(0.0, 0.1, front) * (1.0 - smoothstep(0.1, 0.45, front));
+    float ahead = smoothstep(-0.8, 0.7, q.x);
+    float spark = step(0.965, hash21(vWorld * 1.5 + floor(t * 18.0) * 17.0))
+      * wave * ahead;
+    float body = 1.0 - smoothstep(0.45, 1.0, r);
+    color.rgb = mix(vColor.rgb, vColor2.rgb, clamp(wave * 0.75 + spark, 0.0, 1.0));
+    color.a *= clamp(
+      body * (0.15 + 0.7 * wave * ahead + 0.15 * n * ahead + spark),
+      0.0,
+      1.0
+    );
+  } else if (kind == 10) {
+    // A chevron, its tip at the centre, turned by p0, arms p1 long and p2
+    // wide on each side - from the first colour at their ends to the
+    // second at the tip.
+    vec2 q = turn(vWorld - center, vExtra.y);
+    float along;
+    float dist = chevronDistance(q, vExtra.z, along);
+    float aa = fwidth(dist);
+    color.a *= 1.0 - smoothstep(vExtra.w - aa, vExtra.w + aa, dist);
+    color.rgb = mix(vColor.rgb, vColor2.rgb, along);
   }
 
   if (color.a <= 0.0) {

@@ -1,0 +1,23 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* outlined, so a pale colour still shows on the chip */
+.swatch {
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 50%;
+}
+
+/* the browser's colour picker, as tall as a chip */
+input[type='color'] {
+  width: 2.5rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}

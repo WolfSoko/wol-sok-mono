@@ -24,4 +24,19 @@ export const films = {
     title: 'Phage Strike',
     about: 'Phages rain onto a colony, and the cells they strike burst.',
   },
+  meltdown: {
+    title: 'Meltdown',
+    about:
+      'The reactor melts down, a giant boss grows out of it and throws its Toxin Bomb.',
+  },
+  patientZero: {
+    title: 'Patient Zero',
+    about:
+      'Patient zero waits in its ward, and its Phage Strike turns your bacteria into its own.',
+  },
+  leviathan: {
+    title: 'Leviathan',
+    about:
+      'Deep in the abyss the leviathan stirs and breathes its Cryo Pulse over your colony.',
+  },
 };

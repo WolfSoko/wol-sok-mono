@@ -12,6 +12,7 @@ import {
   Zone,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { ArenaTheme } from './arena-theme';
+import type { BlockSource, FrontLook } from './front-fx';
 import type { PaintedColony } from './colony-renderer';
 
 export type { PaintedColony } from './colony-renderer';
@@ -87,6 +88,23 @@ export interface ArenaFrame {
   seatColors: ReadonlyMap<number, readonly number[]>;
   /** How many particles the weapons' effects may fly at once. */
   particleBudget: number;
+  /**
+   * Where the colonies are, coarsely - what the fronts read who is winning
+   * from (`FrontFx`), at most ten times a second: the simulation itself,
+   * whose counts the CPU simulation makes only when asked. The same object
+   * for a whole match (another one starts the fronts over); absent where no
+   * fronts are drawn.
+   */
+  blockSource?: BlockSource | null;
+  /** How the fronts are drawn - the player's setting, `surge` without. */
+  frontLook?: FrontLook;
+  /** How many fronts may show at once - see `frontBudget`. */
+  frontBudget?: number;
+  /**
+   * True where the war jumped instead of playing on - a replay seeking or
+   * starting over: the fronts start over too.
+   */
+  warJumped?: boolean;
   /**
    * The dish's bubbles, mist and depth, for a painter that draws them with
    * the arena ({@link ArenaPainter.paintsAmbience}) - null or absent where

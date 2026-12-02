@@ -11,6 +11,7 @@ import { TranslatePipe } from '../i18n/translate.pipe';
 import { ScreenHeaderComponent } from '../menu/kit/screen-header.component';
 import { MatchRecorder } from '../state/match-recorder';
 import { ReplayViewerComponent } from './replay-viewer.component';
+import { GameSettingsService } from '../settings.service';
 
 /**
  * The match just played, watched again from its result (ADR 0011): the
@@ -27,6 +28,7 @@ import { ReplayViewerComponent } from './replay-viewer.component';
       <feat-lazy-bac-game-replay-viewer
         [replay]="replay"
         [look]="look()"
+        [frontLook]="settings.value('frontLook')"
         [label]="'replay.viewer.title' | t"
         [gpu]="trustedGpu()"
         [title]="'replay.viewer.title' | t"
@@ -50,6 +52,8 @@ export class ReplayScreenComponent {
   private readonly evolution = inject(EvolutionService);
   /** The GPU that passed the self-test, which GPU replays play on. */
   protected readonly trustedGpu = inject(GpuSelfTestService).trustedRenderer;
+  /** The device's settings - how the replay shows its fronts. */
+  protected readonly settings = inject(GameSettingsService);
 
   private readonly recording = inject(MatchRecorder).lastRecording;
 

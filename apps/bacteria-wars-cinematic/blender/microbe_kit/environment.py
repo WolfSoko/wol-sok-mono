@@ -205,6 +205,32 @@ def camera_rig(scene: bpy.types.Scene, collection: bpy.types.Collection, target,
     return cam
 
 
+def close_up(collection: bpy.types.Collection, name: str, at: list, look: list, lens: float = 60,
+             fstop: float = 2.0) -> bpy.types.Object:
+    """A second camera for a cutaway: keyed along at [(frame, location), ...], looking at and focused
+    on look [(frame, location), ...]. It does not take over the scene: stage.cuts() switches to it."""
+    data = bpy.data.cameras.new(name)
+    data.lens = lens
+    data.dof.use_dof = True
+    data.dof.aperture_fstop = fstop
+    cam = bpy.data.objects.new(name, data)
+    collection.objects.link(cam)
+    aim = bpy.data.objects.new(f"{name} target", None)
+    collection.objects.link(aim)
+    data.dof.focus_object = aim
+    track = cam.constraints.new("TRACK_TO")
+    track.target = aim
+    track.track_axis = "TRACK_NEGATIVE_Z"
+    track.up_axis = "UP_Y"
+    for frame, where in at:
+        cam.location = where
+        cam.keyframe_insert("location", frame=frame)
+    for frame, where in look:
+        aim.location = where
+        aim.keyframe_insert("location", frame=frame)
+    return cam
+
+
 def world(scene: bpy.types.Scene, color=(0.002, 0.012, 0.02)) -> None:
     w = bpy.data.worlds.new("Dark fluid")
     scene.world = w

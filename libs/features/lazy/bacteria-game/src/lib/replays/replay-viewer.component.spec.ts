@@ -10,6 +10,7 @@ import {
   recordingPainters,
 } from '../../testing/recording-painter';
 import { I18nService } from '../i18n/i18n.service';
+import { PlayInProgress } from '../play-in-progress';
 import {
   BALANCE_VERSION,
   GPU_INT_REPLAY_VERSION,
@@ -67,7 +68,54 @@ function fakeGpu(
 }
 
 describe('ReplayScene', () => {
-  const look = { look: 'slime' as const, reducedMotion: false };
+  const look = {
+    look: 'slime' as const,
+    reducedMotion: false,
+    frontLook: 'glow' as const,
+  };
+
+  it('shows the fronts in the look it is given, and the block counts they read', () => {
+    const replay = recordedReplay('petri-dish', 60);
+    const scene = ReplayScene.of(replay, { ...look, frontLook: 'sharp' });
+    scene?.advance(10);
+
+    const content = scene?.content(0.5);
+    expect(content?.frontLook).toBe('sharp');
+    expect(content?.blockSource?.blockCounts()?.counts.length).toBe(
+      content?.colonies.length
+    );
+    scene?.dispose();
+  });
+
+  it('tells the painter that the war jumped while a seek ahead plays on', () => {
+    const replay = recordedReplay('petri-dish', 60);
+    const scene = ReplayScene.of(replay, look);
+    if (scene === null) {
+      throw new Error('The replay did not play');
+    }
+    scene.advance(5);
+    expect(scene.content(0.5).warJumped).toBe(false);
+
+    // Ahead on the same engine: only the flag tells the fronts it jumped.
+    scene.seek(40);
+    const source = scene.content(0.5).blockSource;
+    expect(scene.content(0.5).warJumped).toBe(true);
+    finishSeek(scene);
+    expect(scene.content(0.5).warJumped).toBe(false);
+    expect(scene.content(0.5).blockSource).toBe(source);
+    scene.dispose();
+  });
+
+  it('hands the painter a new simulation after a restart, which starts the fronts over', () => {
+    const replay = recordedReplay('petri-dish', 60);
+    const scene = ReplayScene.of(replay, look);
+    scene?.advance(20);
+    const before = scene?.content(0.5).blockSource;
+
+    scene?.restart();
+    expect(scene?.content(0.5).blockSource).not.toBe(before);
+    scene?.dispose();
+  });
 
   it('plays a recorded match to its end, and from the start again', () => {
     const replay = recordedReplay('petri-dish', 60);
@@ -273,6 +321,19 @@ describe('ReplayViewerComponent', () => {
     expect(
       page.querySelector('[role="group"]')?.getAttribute('aria-label')
     ).toBe('Playback controls');
+  });
+
+  it('holds the page while it shows a replay, paused too, so no update reloads it', () => {
+    const play = TestBed.inject(PlayInProgress);
+    const { fixture, page } = view();
+    expect(play.active()).toBe(true);
+
+    playPause(page).click();
+    fixture.detectChanges();
+    expect(play.active()).toBe(true);
+
+    fixture.destroy();
+    expect(play.active()).toBe(false);
   });
 
   it('shows the time and seeks with the skip buttons, playing on to it while paused', () => {

@@ -56,6 +56,11 @@
       "error",
       {
         "allow": [],
+        "checkDynamicDependenciesExceptions": [
+          "@wolsok/loading-wave",
+          "@wolsok/loading-wave/core",
+          "@wolsok/loading-wave/shaders"
+        ],
         "depConstraints": [
           {
             "sourceTag": "app",
@@ -133,6 +138,9 @@
             "bannedExternalImports": [
               "firebase",
               "firebase/*",
+              "@firebase/*",
+              "firebase-admin",
+              "firebase-admin/*",
               "@angular/fire",
               "@angular/fire/*",
               "@ngrx/*"
@@ -147,7 +155,10 @@
               "rxjs",
               "rxjs/*",
               "firebase",
-              "firebase/*"
+              "firebase/*",
+              "@firebase/*",
+              "firebase-admin",
+              "firebase-admin/*"
             ]
           },
           {
@@ -218,7 +229,8 @@
         "libs/features/lazy/bacteria-game/src/watch.ts",
         "libs/features/lazy/bacteria-game/src/lib/replays/{watch-page.component,public-replays,replay-viewer.component,replay-scene,watch-gpu}.ts",
         "libs/features/lazy/bacteria-game/src/lib/storage/public-replays.ts",
-        "libs/features/lazy/bacteria-game/src/lib/fullscreen.ts"
+        "libs/features/lazy/bacteria-game/src/lib/fullscreen.ts",
+        "libs/features/lazy/bacteria-game/src/lib/play-in-progress.ts"
       ],
       "rules": {
         "no-restricted-imports": [

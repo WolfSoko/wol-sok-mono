@@ -14,6 +14,11 @@ import {
   SimResolution,
 } from '@wolsok/feat-shared-bacteria-engine';
 import {
+  DEFAULT_FRONT_LOOK,
+  type FrontLook,
+  isFrontLook,
+} from '@wolsok/feat-bacteria-rendering';
+import {
   DEFAULT_VAPORIZE_MS,
   DEFAULT_VAPORIZE_QUALITY,
   isVaporizeMs,
@@ -25,6 +30,7 @@ import {
   DEFAULT_CONTROL_BINDINGS,
   parseControlBindings,
 } from '../controls/control-bindings';
+import { type BossFilmId, isBossFilm } from '../films/boss-films';
 
 /** The volume sliders run from 0 to this. */
 export const MAX_VOLUME = 100;
@@ -109,6 +115,12 @@ export const SETTINGS = {
   ),
   /** Whether bubbles rise and mist drifts through the dish. */
   ambience: flag(true, { reported: true }),
+  /** How the arena shows who is winning at each front (#3349). */
+  frontLook: setting<FrontLook>(
+    DEFAULT_FRONT_LOOK,
+    (stored) => (isFrontLook(stored) ? stored : undefined),
+    { reported: true }
+  ),
   /**
    * Whether a device too slow for every pixel of the arena paints it with
    * fewer, scaled up - steady frames before sharp ones.
@@ -162,6 +174,12 @@ export const SETTINGS = {
    * game remembers for itself.
    */
   tutorialFilmSeen: flag(false),
+  /**
+   * The boss films that were on this device's screen, before their level's
+   * first match or from "How to play" (`BossFilm`) - something the game
+   * remembers for itself.
+   */
+  bossFilmsSeen: setting<readonly BossFilmId[]>([], parseBossFilms),
   /**
    * Which key or mouse button steers, boosts and fires for each seat
    * (`controls/control-bindings.ts`). Not reported: the statistics take
@@ -225,6 +243,16 @@ function flag(
     (stored) => (typeof stored === 'boolean' ? stored : undefined),
     options
   );
+}
+
+/**
+ * The boss films of a stored list, each once - a film the game no longer
+ * has is dropped; undefined for what is no list.
+ */
+function parseBossFilms(stored: unknown): readonly BossFilmId[] | undefined {
+  return Array.isArray(stored)
+    ? [...new Set(stored.filter(isBossFilm))]
+    : undefined;
 }
 
 /** A slider volume; not reported, since a slider changes it many times in one go. */

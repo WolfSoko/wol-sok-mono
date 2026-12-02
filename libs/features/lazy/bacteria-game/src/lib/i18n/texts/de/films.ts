@@ -25,4 +25,19 @@ export const films: Translation<typeof en> = {
     about:
       'Phagen regnen auf eine Kolonie, und die getroffenen Zellen platzen.',
   },
+  meltdown: {
+    title: 'Kernschmelze',
+    about:
+      'Der Reaktor schmilzt, ein riesiger Boss wächst aus ihm heraus und wirft seine Giftbombe.',
+  },
+  patientZero: {
+    title: 'Patient null',
+    about:
+      'Patient null wartet auf seiner Station, und sein Phagen-Schlag macht deine Bakterien zu seinen.',
+  },
+  leviathan: {
+    title: 'Leviathan',
+    about:
+      'Unten in der Tiefsee regt sich der Leviathan und haucht seinen Kryo-Puls über deine Kolonie.',
+  },
 };

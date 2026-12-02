@@ -1,0 +1,43 @@
+// The look every page of the settings shares (#3360): one panel under the
+// header, its options in a column, no option row wider than the panel.
+@use '../kit/screen';
+
+:host {
+  @include screen.section;
+
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+// A row of options wraps onto the next line rather than running out of the
+// panel: Material's group is a row that never wraps.
+mat-button-toggle-group {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+mat-slide-toggle {
+  min-height: 2.75rem;
+}
+
+.option-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.option-label {
+  font-size: 0.9rem;
+  color: var(--bw-muted);
+}
+
+.section-note {
+  font-size: 0.85rem;
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: var(--bw-muted);
+}

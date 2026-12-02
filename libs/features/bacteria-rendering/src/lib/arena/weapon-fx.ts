@@ -23,25 +23,45 @@ import { hash, lerp, mix, smoothstep } from './canvas-math';
 
 type Color = [number, number, number];
 
-/** What a mark is drawn as. */
-export type MarkKind = 'glow' | 'ellipse' | 'ring' | 'hex' | 'field';
+/** Half the angle between a chevron mark's arms, in radians. */
+export const CHEVRON_SPREAD = 0.7;
 
-/** One shape of a weapon's effect, in arena cells. */
+/** What a mark is drawn as. */
+export type MarkKind =
+  | 'glow'
+  | 'ellipse'
+  | 'ring'
+  | 'hex'
+  | 'field'
+  | 'chevron'
+  | 'surge';
+
+/**
+ * One shape of a weapon's effect - or of a front, see `FrontFx` - in arena
+ * cells.
+ */
 export interface WeaponMark {
   kind: MarkKind;
+  /** The centre - of a chevron, its tip. */
   x: number;
   y: number;
   /**
    * glow, ring, hex, field: the radius. ellipse: half its length, along
-   * `angle`.
+   * `angle`. chevron: the length of each arm.
    */
   radius: number;
-  /** ellipse: half its width. ring and hex: the line width - 0 fills a hex. */
+  /**
+   * ellipse: half its width. ring and hex: the line width - 0 fills a hex.
+   * chevron: half the width of its arms.
+   */
   size: number;
   /** Radians the shape is turned by. */
   angle: number;
   color: Color;
-  /** ellipse: the colour at its tip. field: the second colour of its pattern. */
+  /**
+   * ellipse and chevron: the colour at its tip. field: the second colour of
+   * its pattern.
+   */
   color2: Color;
   /** 0 to 1. */
   alpha: number;
@@ -75,7 +95,7 @@ export class MarkLayer {
     x: number,
     y: number,
     radius: number,
-    color: Rgb,
+    color: readonly number[],
     alpha: number
   ): WeaponMark {
     let mark = this.marks[this.count];
@@ -167,6 +187,9 @@ export interface WeaponFrame {
   particleBudget: number;
 }
 
+/** The share of the particles a player who asked for less motion gets. */
+const REDUCED_MOTION_SHARE = 0.35;
+
 /**
  * How many particles the weapons may fly at once: as many as the canvas
  * has pixels for, and fewer for players who asked for less motion.
@@ -176,7 +199,7 @@ export function particleBudget(
   reducedMotion: boolean
 ): number {
   const budget = PARTICLE_BUDGETS[screen] ?? PARTICLE_BUDGETS.medium;
-  return reducedMotion ? Math.round(budget * 0.35) : budget;
+  return reducedMotion ? Math.round(budget * REDUCED_MOTION_SHARE) : budget;
 }
 
 const PARTICLE_BUDGETS: Record<ScreenResolution, number> = {
@@ -1315,7 +1338,8 @@ function removeWhere<T>(items: T[], gone: (item: T) => boolean): void {
   items.length = kept;
 }
 
-function copyColor(into: Color, from: readonly number[]): void {
+/** Copies a colour's red, green and blue into a mark's. */
+export function copyColor(into: Color, from: readonly number[]): void {
   into[0] = from[0];
   into[1] = from[1];
   into[2] = from[2];

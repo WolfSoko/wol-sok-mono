@@ -40,10 +40,16 @@
         "command": "tsx --tsconfig tools/tsconfig.tools.json tools/bacteria-game/cinematic/web-films.ts"
       }
     },
-    "youtube-reel": {
+    "trailer": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsx --tsconfig tools/tsconfig.tools.json tools/bacteria-game/cinematic/youtube-reel.ts"
+        "command": "tsx --tsconfig tools/tsconfig.tools.json tools/bacteria-game/cinematic/trailer.ts"
+      }
+    },
+    "youtube-trailer": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx --tsconfig tools/tsconfig.tools.json tools/bacteria-game/cinematic/youtube-trailer.ts"
       }
     }
   }
