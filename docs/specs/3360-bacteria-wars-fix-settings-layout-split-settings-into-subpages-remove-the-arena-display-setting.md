@@ -10,7 +10,7 @@ cards, the settings open on an overview of their groups, and each group is a pag
 
 ## Scope decided on the spec (request 2217)
 
-The issue also asked to remove the "Arena" picker ("Jedes Level seine eigene") from Display. The manager approved
+The issue also asked to remove the "Arena" picker ("Jedes Level seine eigene") from Display. The repo owner approved
 the overview, the subpages and the layout fix only, and moved the arena picker and the earned arenas to
 [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361), which decides whether the picker moves to the level
 selection or the online matches, or goes. Until then it stays on the Display page as it is.
