@@ -1,351 +1,66 @@
 <feat-lazy-bac-game-screen-header
-  [title]="'settings.title' | t"
+  [title]="title() | t"
   [backLabel]="backLabel() ?? ('common.menu' | t)"
   (back)="back.emit()"
 />
-<div class="screen-sections">
-  <section class="screen-section" aria-labelledby="settings-display">
-    <h3 id="settings-display" class="section-title">
-      {{ "settings.display.title" | t }}
-    </h3>
-    <mat-form-field
-      class="arena-picker"
-      appearance="outline"
-      subscriptSizing="dynamic"
-    >
-      <mat-label>{{ "settings.display.arena" | t }}</mat-label>
-      <mat-select
-        panelWidth=""
-        [disabled]="locked()"
-        [value]="activeArena() ?? ownArena"
-        (selectionChange)="pickArena($event.value)"
-      >
-        <mat-option [value]="ownArena">
-          {{ "settings.display.ownArena" | t }}
-        </mat-option>
-        @for (level of levels; track level.id) {
-          <mat-option [value]="level.id" [disabled]="!!arenaLocks()[level.id]">
-            {{ level.name | gameText }}
-            @if (arenaLocks()[level.id]) {
-              <small class="arena-lock">- {{ level.lock | gameText }}</small>
-            }
-          </mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-    <div class="option-picker">
-      <span class="option-label">
-        {{ "settings.display.simResolution" | t }}
-      </span>
-      <mat-button-toggle-group
-        hideSingleSelectionIndicator
-        [attr.aria-label]="'settings.display.simResolution' | t"
-        [disabled]="locked()"
-        [value]="settings.value('simResolution')"
-        (change)="settings.set('simResolution', $event.value)"
-      >
-        @for (option of simResolutions; track option.id) {
-          <mat-button-toggle [value]="option.id">
-            {{ option.label | t }}
-          </mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-      <span class="resolution-hint">
-        {{
-          "settings.display.cells"
-            | t: { width: arenaSize().width, height: arenaSize().height }
-        }}
-      </span>
-    </div>
-    <div class="option-picker">
-      <span class="option-label">
-        {{ "settings.display.screenResolution" | t }}
-      </span>
-      <mat-button-toggle-group
-        hideSingleSelectionIndicator
-        [attr.aria-label]="'settings.display.screenResolution' | t"
-        [disabled]="locked()"
-        [value]="settings.value('screenResolution')"
-        (change)="settings.set('screenResolution', $event.value)"
-      >
-        @for (option of screenResolutions; track option.id) {
-          <mat-button-toggle [value]="option.id">
-            {{ option.name }}
-          </mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-    </div>
-    <div class="option-picker">
-      <span class="option-label">{{ "settings.display.vaporize" | t }}</span>
-      <mat-button-toggle-group
-        [attr.aria-label]="'settings.display.vaporize' | t"
-        hideSingleSelectionIndicator
-        [value]="settings.value('vaporize')"
-        (change)="settings.set('vaporize', $event.value)"
-      >
-        @for (option of vaporizeQualities; track option.id) {
-          <mat-button-toggle [value]="option.id">
-            {{ option.label | t }}
-          </mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-    </div>
-    <div class="option-picker">
-      <span class="option-label">{{
-        "settings.display.vaporizeDuration" | t
-      }}</span>
-      <mat-button-toggle-group
-        [attr.aria-label]="'settings.display.vaporizeDuration' | t"
-        hideSingleSelectionIndicator
-        [disabled]="settings.value('vaporize') === 'off'"
-        [value]="settings.value('vaporizeMs')"
-        (change)="settings.set('vaporizeMs', $event.value)"
-      >
-        @for (option of vaporizeDurations; track option.ms) {
-          <mat-button-toggle [value]="option.ms">
-            {{ option.label | t }}
-          </mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-    </div>
-    <div class="option-picker">
-      <span class="option-label">{{ "settings.display.frontLook" | t }}</span>
-      <mat-button-toggle-group
-        class="front-look"
-        [attr.aria-label]="'settings.display.frontLook' | t"
-        hideSingleSelectionIndicator
-        [value]="settings.value('frontLook')"
-        (change)="settings.set('frontLook', $event.value)"
-      >
-        @for (option of frontLooks; track option.id) {
-          <mat-button-toggle [value]="option.id">
-            {{ option.label | t }}
-          </mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-    </div>
-    <mat-slide-toggle
-      class="ambience"
-      [checked]="settings.value('ambience')"
-      (change)="settings.set('ambience', $event.checked)"
-    >
-      {{ "settings.display.ambience" | t }}
-    </mat-slide-toggle>
-    <mat-slide-toggle
-      class="adaptive-quality"
-      [checked]="settings.value('adaptiveQuality')"
-      (change)="settings.set('adaptiveQuality', $event.checked)"
-    >
-      {{ "settings.display.adaptiveQuality" | t }}
-    </mat-slide-toggle>
-    <p class="section-note">
-      {{ "settings.display.adaptiveQualityNote" | t }}
-    </p>
-    @if (opensWithFilm) {
-      <mat-slide-toggle
-        class="intro-film"
-        [checked]="settings.value('introFilm')"
-        (change)="settings.set('introFilm', $event.checked)"
-      >
-        {{ "settings.display.introFilm" | t }}
-      </mat-slide-toggle>
-    }
-    @if (locked()) {
-      <span class="resolution-hint">{{ "settings.display.locked" | t }}</span>
-    }
-  </section>
-  <section class="screen-section switches" aria-labelledby="settings-sound">
-    <h3 id="settings-sound" class="section-title">
-      {{ "settings.sound.title" | t }}
-    </h3>
-    <mat-slide-toggle
-      [checked]="settings.value('sound')"
-      (change)="soundChange.emit($event.checked)"
-    >
-      {{ "settings.sound.sound" | t }}
-    </mat-slide-toggle>
-    <div class="volume">
-      <mat-slide-toggle
-        [checked]="settings.value('music')"
-        [disabled]="!settings.value('sound')"
-        (change)="settings.set('music', $event.checked)"
-      >
-        {{ "settings.sound.music" | t }}
-      </mat-slide-toggle>
-      <mat-slider
-        class="volume-slider"
-        [min]="0"
-        [max]="maxVolume"
-        [step]="5"
-        [displayWith]="percent()"
-        [disabled]="!settings.value('sound') || !settings.value('music')"
-        discrete
-      >
-        <!-- The slider is heard while dragged and stored once let go of. -->
-        <input
-          #music="matSliderThumb"
-          matSliderThumb
-          [attr.aria-label]="'settings.sound.musicVolume' | t"
-          [value]="settings.value('musicVolume')"
-          (input)="settings.preview('musicVolume', music.value)"
-          (valueChange)="settings.set('musicVolume', $event)"
-        />
-      </mat-slider>
-    </div>
-    <div class="volume">
-      <mat-slide-toggle
-        [checked]="settings.value('effects')"
-        [disabled]="!settings.value('sound')"
-        (change)="effectsChange.emit($event.checked)"
-      >
-        {{ "settings.sound.effects" | t }}
-      </mat-slide-toggle>
-      <mat-slider
-        class="volume-slider"
-        [min]="0"
-        [max]="maxVolume"
-        [step]="5"
-        [displayWith]="percent()"
-        [disabled]="!settings.value('sound') || !settings.value('effects')"
-        discrete
-      >
-        <input
-          #effects="matSliderThumb"
-          matSliderThumb
-          [attr.aria-label]="'settings.sound.effectsVolume' | t"
-          [value]="settings.value('effectsVolume')"
-          (input)="
-            settings.preview('effectsVolume', effects.value);
-            effectsVolumePreview.emit()
-          "
-          (valueChange)="settings.set('effectsVolume', $event)"
-        />
-      </mat-slider>
-    </div>
-    @if (vibrationSupported()) {
-      <mat-slide-toggle
-        [checked]="settings.value('vibration')"
-        (change)="vibrationChange.emit($event.checked)"
-      >
-        {{ "settings.sound.vibration" | t }}
-      </mat-slide-toggle>
-      <p class="section-note">{{ "settings.sound.vibrationNote" | t }}</p>
-    }
-  </section>
-  <section class="screen-section" aria-labelledby="settings-controls">
-    <h3 id="settings-controls" class="section-title">
-      {{ "settings.controls.title" | t }}
-    </h3>
-    <feat-lazy-bac-game-controls-settings />
-  </section>
-  <section class="screen-section switches" aria-labelledby="settings-screen">
-    <h3 id="settings-screen" class="section-title">
-      {{ "settings.screen.title" | t }}
-    </h3>
-    <mat-slide-toggle
-      [checked]="settings.value('showFps')"
-      (change)="settings.set('showFps', $event.checked)"
-    >
-      {{ "settings.screen.showFps" | t }}
-    </mat-slide-toggle>
-    @if (glDebug.canSwitch()) {
-      <mat-slide-toggle
-        [checked]="settings.value('glDebug')"
-        (change)="settings.set('glDebug', $event.checked)"
-      >
-        {{ "settings.screen.glDebug" | t }}
-      </mat-slide-toggle>
-      <p class="section-note">{{ "settings.screen.glDebugNote" | t }}</p>
-    }
-    <div class="option-picker">
-      <span class="option-label">{{ "settings.simulation.choice" | t }}</span>
-      <mat-button-toggle-group
-        hideSingleSelectionIndicator
-        [attr.aria-label]="'settings.simulation.choice' | t"
-        [value]="simulationPick()"
-        (change)="pickSimulation($event.value)"
-      >
-        @for (option of simulationOptions; track option.value) {
-          <mat-button-toggle [value]="option.value">
-            {{ option.label | t }}
-          </mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-    </div>
-    @if (simulationCheck(); as check) {
-      <p class="simulation-check" data-testid="simulation-check">
-        @for (line of check; track $index) {
-          <span>{{ line.key | t: line.params }}</span>
-        }
-      </p>
-    }
-    @if (nativeFullscreenSupported()) {
-      <mat-slide-toggle
-        [checked]="nativeFullscreen()"
-        (change)="nativeFullscreenChange.emit($event.checked)"
-      >
-        {{ "settings.screen.fullscreen" | t }}
-      </mat-slide-toggle>
-    }
-  </section>
-  <section class="screen-section switches" aria-labelledby="settings-matches">
-    <h3 id="settings-matches" class="section-title">
-      {{ "settings.matches.title" | t }}
-    </h3>
-    <mat-slide-toggle
-      class="record-local"
-      [checked]="settings.value('recordLocal')"
-      (change)="settings.set('recordLocal', $event.checked)"
-    >
-      {{ "settings.matches.recordLocal" | t }}
-    </mat-slide-toggle>
-    <p class="section-note">{{ "settings.matches.recordLocalNote" | t }}</p>
-    <mat-slide-toggle
-      class="save-matches"
-      [checked]="settings.value('saveMatches')"
-      [disabled]="!settings.value('recordLocal')"
-      (change)="settings.set('saveMatches', $event.checked)"
-    >
-      {{ "settings.matches.saveMatches" | t }}
-    </mat-slide-toggle>
-    <p class="section-note">{{ "settings.matches.saveMatchesNote" | t }}</p>
-  </section>
-  @if (stats.available) {
-    <section class="screen-section switches" aria-labelledby="settings-privacy">
-      <h3 id="settings-privacy" class="section-title">
-        {{ "settings.privacy.title" | t }}
-      </h3>
-      <mat-slide-toggle
-        class="usage-stats"
-        [checked]="stats.granted()"
-        (change)="stats.decide($event.checked)"
-      >
-        {{ "settings.privacy.stats" | t }}
-      </mat-slide-toggle>
-      <p class="section-note">{{ "settings.privacy.statsNote" | t }}</p>
-    </section>
+@switch (page()) {
+  @case ("display") {
+    <feat-lazy-bac-game-display-settings
+      [locked]="locked()"
+      [arenaSize]="arenaSize()"
+      [arenaLocks]="arenaLocks()"
+      [activeArena]="activeArena()"
+    />
   }
-  <section class="screen-section" aria-labelledby="settings-language">
-    <h3 id="settings-language" class="section-title">
-      {{ "settings.language.title" | t }}
-    </h3>
-    <mat-button-toggle-group
-      class="language-picker"
-      hideSingleSelectionIndicator
-      [attr.aria-label]="'settings.language.title' | t"
-      [value]="languageChoice()"
-      (change)="pickLanguage($event.value)"
-    >
-      <mat-button-toggle [value]="automatic">
-        {{ "settings.language.automatic" | t }}
-      </mat-button-toggle>
-      @for (language of languages; track language.id) {
-        <!-- Each language under its own name, read out in that language. -->
-        <mat-button-toggle [value]="language.id" [attr.lang]="language.id">
-          {{ language.name }}
-        </mat-button-toggle>
+  @case ("sound") {
+    <feat-lazy-bac-game-sound-settings
+      [vibrationSupported]="vibrationSupported()"
+      (soundChange)="soundChange.emit($event)"
+      (effectsChange)="effectsChange.emit($event)"
+      (effectsVolumePreview)="effectsVolumePreview.emit()"
+      (vibrationChange)="vibrationChange.emit($event)"
+    />
+  }
+  @case ("controls") {
+    <div class="controls-page">
+      <feat-lazy-bac-game-controls-settings />
+    </div>
+  }
+  @case ("screen") {
+    <feat-lazy-bac-game-screen-settings
+      [nativeFullscreenSupported]="nativeFullscreenSupported()"
+      [nativeFullscreen]="nativeFullscreen()"
+      (nativeFullscreenChange)="nativeFullscreenChange.emit($event)"
+    />
+  }
+  @case ("matches") {
+    <feat-lazy-bac-game-matches-settings />
+  }
+  @case ("privacy") {
+    <feat-lazy-bac-game-privacy-settings />
+  }
+  @case ("language") {
+    <feat-lazy-bac-game-language-settings />
+  }
+  @default {
+    <nav class="tiles" [attr.aria-label]="'settings.title' | t">
+      @for (tile of pages; track tile.id) {
+        <button
+          type="button"
+          class="tile"
+          [attr.data-page]="tile.id"
+          (click)="openPage.emit(tile.id)"
+        >
+          <mat-icon class="tile-icon" aria-hidden="true">{{
+            tile.icon
+          }}</mat-icon>
+          <span class="tile-text">
+            <span class="tile-title">{{ tile.title | t }}</span>
+            <span class="tile-summary">{{ tile.summary | t }}</span>
+          </span>
+          <mat-icon class="tile-go" aria-hidden="true">chevron_right</mat-icon>
+        </button>
       }
-    </mat-button-toggle-group>
-    <p class="section-note">{{ "settings.language.note" | t }}</p>
-  </section>
-</div>
+    </nav>
+  }
+}

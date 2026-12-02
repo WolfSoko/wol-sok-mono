@@ -1,0 +1,45 @@
+<mat-slide-toggle
+  [checked]="settings.value('showFps')"
+  (change)="settings.set('showFps', $event.checked)"
+>
+  {{ "settings.screen.showFps" | t }}
+</mat-slide-toggle>
+@if (glDebug.canSwitch()) {
+  <mat-slide-toggle
+    [checked]="settings.value('glDebug')"
+    (change)="settings.set('glDebug', $event.checked)"
+  >
+    {{ "settings.screen.glDebug" | t }}
+  </mat-slide-toggle>
+  <p class="section-note">{{ "settings.screen.glDebugNote" | t }}</p>
+}
+<div class="option-picker">
+  <span class="option-label">{{ "settings.simulation.choice" | t }}</span>
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    [attr.aria-label]="'settings.simulation.choice' | t"
+    [value]="simulationPick()"
+    (change)="pickSimulation($event.value)"
+  >
+    @for (option of simulationOptions; track option.value) {
+      <mat-button-toggle [value]="option.value">
+        {{ option.label | t }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+@if (simulationCheck(); as check) {
+  <p class="simulation-check" data-testid="simulation-check">
+    @for (line of check; track $index) {
+      <span>{{ line.key | t: line.params }}</span>
+    }
+  </p>
+}
+@if (nativeFullscreenSupported()) {
+  <mat-slide-toggle
+    [checked]="nativeFullscreen()"
+    (change)="nativeFullscreenChange.emit($event.checked)"
+  >
+    {{ "settings.screen.fullscreen" | t }}
+  </mat-slide-toggle>
+}

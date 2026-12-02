@@ -201,6 +201,7 @@ test('should fire the boost with a key rebound in the settings, after a reload t
   const po = new BacteriaGamePo(page);
   await po.goto();
   await po.settingsCta.click();
+  await po.openSettingsPage('controls');
 
   await po.rebind('left-boost', 'KeyQ');
   await expect(po.binding('left-boost')).toHaveText('Q');

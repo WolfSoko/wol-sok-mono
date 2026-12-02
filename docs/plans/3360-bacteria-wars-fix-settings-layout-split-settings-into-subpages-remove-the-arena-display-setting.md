@@ -17,12 +17,13 @@ One PR, branch `3360-settings-subpages`, test first per task. Game lib paths bel
 ## 2. One component per settings page
 
 - Files: `menu/settings/display-settings.component.*`, `sound-settings.component.*`, `screen-settings.component.*`,
-  `matches-settings.component.*`, `privacy-settings.component.*`, `language-settings.component.*` (each with its
-  spec, moved from `settings.component.spec.ts`), a shared `menu/settings/_settings-page.scss` (option rows, notes,
-  wrapping toggle groups).
+  `matches-settings.component.*`, `privacy-settings.component.*`, `language-settings.component.*` (their
+  tests in `settings.component.spec.ts`, which renders each page), one stylesheet all pages share, `menu/settings/settings-page.scss` (the
+  page's panel, option rows, notes, wrapping toggle groups).
 - Each page takes only its own inputs and outputs (Display: `locked`, `arenaSize`, `arenaLocks`, `activeArena`; Sound: the switches' outputs and
   `vibrationSupported`; Screen: fullscreen in and out); the logic moves with its markup unchanged.
-- Specs: the existing settings specs, each on its page; every toggle group of a page has `flex-wrap: wrap`.
+- Specs: the existing settings specs, each on its page. Jest strips component styles, so the wrapping is checked in
+  the running app (task 4).
 - Commit: `refactor(feat-lazy-bacteria-game): one component per settings page (#3360)`
 
 ## 3. The overview and the switch between pages

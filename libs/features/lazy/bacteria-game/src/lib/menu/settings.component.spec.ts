@@ -12,6 +12,8 @@ import { GameAccount } from '../storage/game-account';
 import { GlDebugService } from '../gl-debug/gl-debug.service';
 import { GAME_SUPPORT_OPTIONS } from '../../testing/game-support-options';
 import { GAME_SUPPORT } from '../support/game-support';
+import type { SettingsPage } from '../flow/stage-screens';
+import { StatsConsent } from '../analytics/stats-consent.service';
 
 describe('SettingsComponent', () => {
   beforeEach(() => {
@@ -19,9 +21,10 @@ describe('SettingsComponent', () => {
     TestBed.resetTestingModule();
   });
 
-  async function render() {
+  async function render(page: SettingsPage | null = null) {
     const fixture = TestBed.createComponent(SettingsComponent);
     fixture.componentRef.setInput('arenaSize', { width: 1280, height: 720 });
+    fixture.componentRef.setInput('page', page);
     await fixture.whenStable();
     const loader = TestbedHarnessEnvironment.loader(fixture);
     const element: HTMLElement = fixture.nativeElement;
@@ -35,52 +38,141 @@ describe('SettingsComponent', () => {
     };
   }
 
-  it('speaks English in the test browser, with Automatic picked', async () => {
-    const { text, toggle } = await render();
+  describe('the overview', () => {
+    const tiles = (element: HTMLElement) =>
+      [...element.querySelectorAll<HTMLButtonElement>('button.tile')].map(
+        (tile) => tile.dataset['page']
+      );
 
-    expect(text()).toContain('Settings');
-    expect(text()).toContain('Simulation resolution');
-    expect(text()).toContain('1,280 × 720 cells');
-    expect(text()).toContain('Vaporize effect');
-    expect(text()).toContain('Menu');
-    expect(await (await toggle('Automatic')).isChecked()).toBe(true);
+    it('offers a tile per page and no setting, in English', async () => {
+      const { fixture, text } = await render();
+
+      expect(text()).toContain('Settings');
+      expect(text()).toContain('Menu');
+      expect(tiles(fixture.nativeElement)).toEqual([
+        'display',
+        'sound',
+        'controls',
+        'screen',
+        'matches',
+        'language',
+      ]);
+      expect(text()).toContain('Sound, music, effects, vibration');
+      expect(
+        fixture.nativeElement.querySelector(
+          'mat-button-toggle-group, mat-slide-toggle, mat-select'
+        )
+      ).toBeNull();
+    });
+
+    it('offers Privacy too where the game measures', async () => {
+      TestBed.configureTestingModule({
+        providers: [
+          {
+            provide: StatsConsent,
+            useValue: { available: true, granted: () => false },
+          },
+        ],
+      });
+      const { fixture } = await render();
+
+      expect(tiles(fixture.nativeElement)).toContain('privacy');
+    });
+
+    it('asks for the page of the tile picked', async () => {
+      const { fixture } = await render();
+      const opened: SettingsPage[] = [];
+      fixture.componentInstance.openPage.subscribe((page) => opened.push(page));
+
+      fixture.nativeElement
+        .querySelector('button.tile[data-page="sound"]')
+        .click();
+
+      expect(opened).toEqual(['sound']);
+    });
+
+    it('names the way back as told', async () => {
+      const { fixture, text } = await render();
+
+      fixture.componentRef.setInput('backLabel', 'Pause menu');
+      await fixture.whenStable();
+
+      expect(text()).toContain('Pause menu');
+    });
+
+    it('speaks German', async () => {
+      const { fixture, text } = await render();
+      TestBed.inject(I18nService).setLanguage('de');
+      await fixture.whenStable();
+
+      expect(text()).toContain('Einstellungen');
+      expect(text()).toContain('Darstellung');
+      expect(text()).toContain('Ton, Musik, Effekte, Vibration');
+    });
   });
 
-  it('switches to German and back, and remembers the choice', async () => {
-    const { fixture, text, toggle } = await render();
+  describe('a page', () => {
+    it('is titled by its name, with the way back as told', async () => {
+      const { fixture } = await render('sound');
+      fixture.componentRef.setInput('backLabel', 'Settings');
+      await fixture.whenStable();
+      const element: HTMLElement = fixture.nativeElement;
 
-    await (await toggle('Deutsch')).check();
-    await fixture.whenStable();
-
-    expect(TestBed.inject(I18nService).language()).toBe('de');
-    expect(text()).toContain('Einstellungen');
-    expect(text()).toContain('Simulationsauflösung');
-    expect(text()).toContain('1.280 × 720 Zellen');
-    expect(text()).toContain('Menü');
-    expect(text()).toContain('Verdampfen');
-    expect(text()).toContain('Dauer des Verdampfens');
-    expect(
-      JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')
-    ).toMatchObject({ language: 'de' });
-
-    await (await toggle('Automatisch', '.language-picker')).check();
-    await fixture.whenStable();
-
-    expect(TestBed.inject(GameSettingsService).value('language')).toBeNull();
-    expect(text()).toContain('Settings');
+      expect(element.querySelector('.screen-title')?.textContent).toBe('Sound');
+      expect(element.querySelector('.back')?.textContent).toContain('Settings');
+      expect(element.querySelector('button.tile')).toBeNull();
+    });
   });
 
-  it('names the way back as told', async () => {
-    const { fixture, text } = await render();
+  describe('Display', () => {
+    it('speaks English in the test browser', async () => {
+      const { text } = await render('display');
 
-    fixture.componentRef.setInput('backLabel', 'Pause menu');
-    await fixture.whenStable();
+      expect(text()).toContain('Display');
+      expect(text()).toContain('Arena');
+      expect(text()).toContain('Simulation resolution');
+      expect(text()).toContain('1,280 × 720 cells');
+      expect(text()).toContain('Vaporize effect');
+    });
 
-    expect(text()).toContain('Pause menu');
+    it('speaks German', async () => {
+      const { fixture, text } = await render('display');
+      TestBed.inject(I18nService).setLanguage('de');
+      await fixture.whenStable();
+
+      expect(text()).toContain('Darstellung');
+      expect(text()).toContain('Simulationsauflösung');
+      expect(text()).toContain('1.280 × 720 Zellen');
+      expect(text()).toContain('Verdampfen');
+      expect(text()).toContain('Dauer des Verdampfens');
+    });
+  });
+
+  describe('Language', () => {
+    it('picks Automatic, switches to German and back, and remembers the choice', async () => {
+      const { fixture, text, toggle } = await render('language');
+      expect(await (await toggle('Automatic')).isChecked()).toBe(true);
+
+      await (await toggle('Deutsch')).check();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(I18nService).language()).toBe('de');
+      expect(text()).toContain('Sprache');
+      expect(text()).toContain('Menü');
+      expect(
+        JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')
+      ).toMatchObject({ language: 'de' });
+
+      await (await toggle('Automatisch', '.language-picker')).check();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(GameSettingsService).value('language')).toBeNull();
+      expect(text()).toContain('Language');
+    });
   });
 
   it('lets the device pick the simulation, Auto following the self-test', async () => {
-    const { fixture, text, toggle } = await render();
+    const { fixture, text, toggle } = await render('screen');
     const override = TestBed.inject(SimulationOverrideService);
     expect(await (await toggle('Auto')).isChecked()).toBe(true);
 
@@ -104,18 +196,20 @@ describe('SettingsComponent', () => {
   it("shows the simulation check while the owner's toggle has the deterministic simulation on", async () => {
     const check = (element: HTMLElement) =>
       element.querySelector('[data-testid="simulation-check"]');
-    expect(check((await render()).fixture.nativeElement)).not.toBeNull();
+    expect(
+      check((await render('screen')).fixture.nativeElement)
+    ).not.toBeNull();
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideGameToggles({ deterministicSimulation: 'off' })],
     });
-    expect(check((await render()).fixture.nativeElement)).toBeNull();
+    expect(check((await render('screen')).fixture.nativeElement)).toBeNull();
   });
 
   describe('Matches', () => {
     it('records and keeps matches by default', async () => {
-      const { text, slideToggle } = await render();
+      const { text, slideToggle } = await render('matches');
 
       expect(text()).toContain('Matches');
       const record = await slideToggle('Record matches against the computer');
@@ -128,7 +222,7 @@ describe('SettingsComponent', () => {
     });
 
     it('switches both, stores them, and keeps nothing to save while nothing is recorded', async () => {
-      const { slideToggle } = await render();
+      const { slideToggle } = await render('matches');
       const settings = TestBed.inject(GameSettingsService);
       const save = await slideToggle('Save my matches');
 
@@ -144,7 +238,7 @@ describe('SettingsComponent', () => {
     });
 
     it('speaks German', async () => {
-      const { fixture, text, slideToggle } = await render();
+      const { fixture, text, slideToggle } = await render('matches');
       TestBed.inject(I18nService).setLanguage('de');
       await fixture.whenStable();
 
@@ -162,7 +256,7 @@ describe('SettingsComponent', () => {
 
   describe('who is winning at the fronts', () => {
     it('shows the surging fight by default, and stores another look', async () => {
-      const { toggle } = await render();
+      const { toggle } = await render('display');
       expect(
         await (await toggle('Surging fight', '.front-look')).isChecked()
       ).toBe(true);
@@ -182,7 +276,7 @@ describe('SettingsComponent', () => {
         SETTINGS_STORAGE_KEY,
         JSON.stringify({ frontLook: 'chevrons' })
       );
-      const { fixture, text, toggle } = await render();
+      const { fixture, text, toggle } = await render('display');
       TestBed.inject(I18nService).setLanguage('de');
       await fixture.whenStable();
 
@@ -204,7 +298,7 @@ describe('SettingsComponent', () => {
 
     it('is on by default, and can be switched off for good', async () => {
       onTheGamesSite();
-      const { slideToggle } = await render();
+      const { slideToggle } = await render('display');
       const intro = await slideToggle(LABEL);
       expect(await intro.isChecked()).toBe(true);
 
@@ -224,14 +318,14 @@ describe('SettingsComponent', () => {
         JSON.stringify({ introFilm: false })
       );
       onTheGamesSite();
-      const { slideToggle } = await render();
+      const { slideToggle } = await render('display');
 
       expect(await (await slideToggle(LABEL)).isChecked()).toBe(false);
     });
 
     it('speaks German', async () => {
       onTheGamesSite();
-      const { fixture, slideToggle } = await render();
+      const { fixture, slideToggle } = await render('display');
       TestBed.inject(I18nService).setLanguage('de');
       await fixture.whenStable();
 
@@ -243,7 +337,7 @@ describe('SettingsComponent', () => {
     });
 
     it('is left out inside the showcase, where no film opens the game', async () => {
-      const { text } = await render();
+      const { text } = await render('display');
 
       expect(text()).not.toContain(LABEL);
     });
@@ -262,14 +356,14 @@ describe('SettingsComponent', () => {
 
     it('is not offered to anyone but the owner', async () => {
       playingAs(false);
-      const { text } = await render();
+      const { text } = await render('screen');
 
       expect(text()).not.toContain(LABEL);
     });
 
     it('turns the diagnostic on for the owner', async () => {
       playingAs(true);
-      const { slideToggle } = await render();
+      const { slideToggle } = await render('screen');
 
       await (await slideToggle(LABEL)).toggle();
 

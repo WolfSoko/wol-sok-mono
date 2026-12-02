@@ -243,6 +243,8 @@
             @case ("settings") {
               <feat-lazy-bac-game-settings
                 class="screen"
+                [page]="flow.settingsPage()"
+                (openPage)="flow.openSettingsPage($event)"
                 [locked]="hud.running()"
                 [arenaSize]="arenaStage.arena()"
                 [nativeFullscreenSupported]="

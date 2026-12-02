@@ -928,7 +928,9 @@ play each other.
   `stage-providers.ts`, which the component and the flows' specs use):
   `HudState` (`hud/`: what the HUD, the panels and the menus show of the
   match and its setup; read-only, the clock's text in the pure
-  `match-clock.ts`), `PlayFlow` (`flow/`: the open screen and panel, the
+  `match-clock.ts`), `PlayFlow` (`flow/`: the open screen and panel, the page of the
+  settings open (`settingsPage`, null for their overview, #3360: `back()`
+  and Escape lead from a page to the overview), the
   modes a new game starts, the ranked declarations, starting (through
   `GameStateService.startMatch`, which owns the frame loop's order),
   pausing and clearing a match; the mode last played is the pure `playKindOf` in
