@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.210.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.209.0...v74.210.0) (2026-12-02)
+
+### Features
+
+* **feat-lazy-bacteria-game:** settings open on an overview of their pages ([#3362](https://github.com/WolfSoko/wol-sok-mono/issues/3362)) ([e765046](https://github.com/WolfSoko/wol-sok-mono/commit/e765046fa416aa522fc35096868e5ae950fa9d81)), references [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360) [#3360](https://github.com/WolfSoko/wol-sok-mono/issues/3360)
+
 ## [74.209.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.208.0...v74.209.0) (2026-12-01)
 
 ### Features
