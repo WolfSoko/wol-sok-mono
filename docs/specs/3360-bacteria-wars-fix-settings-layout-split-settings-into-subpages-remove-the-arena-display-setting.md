@@ -6,8 +6,14 @@ Setting aufspalten in Subpages. Darstellung für die Arena entfernen.", with a s
 ## Goal
 
 The settings screen fits on every screen: no row of options runs out of its card. Instead of one long page of seven
-cards, the settings open on an overview of their groups, and each group is a page of its own. The "Arena" picker
-("Jedes Level seine eigene") is gone, and with it the arenas as an earned reward that only that picker used.
+cards, the settings open on an overview of their groups, and each group is a page of its own.
+
+## Scope decided on the spec (request 2217)
+
+The issue also asked to remove the "Arena" picker ("Jedes Level seine eigene") from Display. The manager approved
+the overview, the subpages and the layout fix only, and moved the arena picker and the earned arenas to
+[#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361), which decides whether the picker moves to the level
+selection or the online matches, or goes. Until then it stays on the Display page as it is.
 
 ## What the screen does today
 
@@ -27,16 +33,16 @@ cards, the settings open on an overview of their groups, and each group is a pag
 ## Non-goals
 
 - No new setting and no change to what any remaining setting does, stores or reports.
+- The arena picker, the earned arenas and their unlock notice stay as they are ([#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361)).
 - The colony colours as earned cosmetics stay as they are.
 - No routes or URLs for the subpages: the game keeps one URL; the screen view counted stays `settings` (subpages are
   not counted apart).
-- Nothing in the arena's look itself: each level keeps its own arena, as it does today for anybody who never picked
-  one.
+- Nothing in the arena's look itself.
 
 ## Decisions
 
 1. **An overview, then one page per group.** Opening the settings shows the title "Settings" and one tile per group,
-   each a button with an icon, the group's name and one line saying what is in it (Display: resolutions, vaporizing,
+   each a button with an icon, the group's name and one line saying what is in it (Display: the arena, resolutions, vaporizing,
    the fronts, the intro film; Sound: sound, music, effects, vibration; Controls: the keys of both players; Screen:
    frame rate, simulation, fullscreen; Matches: recording and saving; Privacy: usage statistics; Language). A tile
    opens its page: the header's back button then reads "Settings" and leads to the overview, whose back button leads
@@ -57,33 +63,20 @@ cards, the settings open on an overview of their groups, and each group is a pag
 4. **Option rows wrap.** Every button toggle group on the settings pages may wrap onto a second line and is never wider
    than its page (`flex-wrap: wrap; max-width: 100%`), so no option row can run out of its panel at any width. A page
    is one panel of at most 44rem, centred under the header, so a wide screen gets no line too long to read.
-5. **The arena picker goes, and so do the earned arenas.** Removed: the select and its texts (`settings.display.arena`,
-   `ownArena`), the setting `arena` from `SETTINGS`, `CampaignService.activeArena`, `ProgressService.arenaLocks`, the
-   engine's `arenaLocks`, `arenaLockTexts`, `arenaLockText`, `activeArena`, the arenas in `newCosmetics(Texts)` and the
-   text `game.unlocks.arena` (and `goldOn`, which only the arena lock used). `ArenaStage.theme` is the board level's
-   own theme. Reasons:
-   - Without the picker an earned arena can be used nowhere: "Arena Hourglass" on the result screen would promise a
-     reward that does not exist.
-   - Leaving the functions in place would be dead code.
-   - A stored `arena` entry on a device is then a key nobody reads: `GameSettingsService` reads only the keys of
-     `SETTINGS`, so it is ignored, and the next write of the settings drops it. No migration is needed.
-6. **The hint that the resolutions wait for the next match** stays on the Display page, where those options are.
+5. **The hint that the resolutions wait for the next match** stays on the Display page, where those options are.
 
 ## Acceptance
 
 1. Opening the settings shows the overview with a tile per group (Privacy only where the game measures); no settings
    control is on it.
-2. Each tile opens its page with exactly the controls its card has today (Display without the arena picker); the
+2. Each tile opens its page with exactly the controls its card has today; the
    controls work as before.
 3. On a page the back button reads "Settings" and returns to the overview; Escape does the same. From the overview,
    back and Escape lead to the menu, or to the pause menu while a match is paused.
 4. Opening the settings again (from the menu or the pause menu) starts on the overview.
 5. No option row runs out of its page: at 360px and at 1920px width, every button toggle group lies within its panel
    (checked in the running app, and by a layout check where the unit tests can measure it).
-6. The "Arena" picker is gone in English and German; no result screen names an arena among the cosmetics a match
-   opened; every level is drawn in its own arena, also on a device that had stored an `arena` choice.
-7. `nx test`, `lint`, `lint-templates` and the build of `feat-lazy-bacteria-game`, `feat-shared-bacteria-engine` and
-   `bacteria-game-remote` are green.
+6. `nx test`, `lint`, `lint-templates` and the build of `feat-lazy-bacteria-game` and `bacteria-game-remote` are green.
 
 ## Open questions
 
