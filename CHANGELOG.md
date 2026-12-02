@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.210.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.0...v74.210.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** clear critical npm audit findings (cross-spawn, websocket-driver) ([#3359](https://github.com/WolfSoko/wol-sok-mono/issues/3359)) ([2b7d692](https://github.com/WolfSoko/wol-sok-mono/commit/2b7d692f8633cf8e80075fa6419f0b01b8edd363)), references [#3358](https://github.com/WolfSoko/wol-sok-mono/issues/3358)
+
+### Chore
+
+* **release:** publish ([b46b10c](https://github.com/WolfSoko/wol-sok-mono/commit/b46b10ca70705f22f5174cb093f53c98459e7f32))
+
 ## [74.210.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.209.0...v74.210.0) (2026-12-02)
 
 ### Features
