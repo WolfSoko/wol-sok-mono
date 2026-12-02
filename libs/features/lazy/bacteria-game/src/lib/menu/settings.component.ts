@@ -1,7 +1,9 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   input,
   output,
@@ -86,4 +88,37 @@ export class SettingsComponent {
       ? 'settings.title'
       : (`settings.${page}.title` as const);
   });
+
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  /** The page shown at the last render, to tell a switch from a render. */
+  private shownPage: SettingsPage | null = null;
+
+  public constructor() {
+    afterRenderEffect(() => {
+      const page = this.page();
+      if (page !== this.shownPage) {
+        this.afterSwitch(page, this.shownPage);
+        this.shownPage = page;
+      }
+    });
+  }
+
+  /**
+   * A switched page starts at its top, and the focus, which the tile or the
+   * page took with them, goes on: to the way back on a page, to the tile
+   * of the page just left on the overview.
+   */
+  private afterSwitch(
+    page: SettingsPage | null,
+    left: SettingsPage | null
+  ): void {
+    this.host.scrollTop = 0;
+    const target =
+      page === null
+        ? this.host.querySelector<HTMLElement>(
+            `button.tile[data-page="${left}"]`
+          )
+        : this.host.querySelector<HTMLElement>('.back');
+    target?.focus();
+  }
 }

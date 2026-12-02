@@ -112,6 +112,36 @@ describe('SettingsComponent', () => {
   });
 
   describe('a page', () => {
+    it('takes the focus to the way back, and gives it to its tile on the way back', async () => {
+      const { fixture } = await render();
+      const element: HTMLElement = fixture.nativeElement;
+      const tile = element.querySelector<HTMLElement>(
+        'button.tile[data-page="sound"]'
+      );
+      tile?.focus();
+
+      fixture.componentRef.setInput('page', 'sound');
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(element.querySelector('.back'));
+
+      fixture.componentRef.setInput('page', null);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(
+        element.querySelector('button.tile[data-page="sound"]')
+      );
+    });
+
+    it('starts at its top', async () => {
+      const { fixture } = await render();
+      const element: HTMLElement = fixture.nativeElement;
+      element.scrollTop = 120;
+
+      fixture.componentRef.setInput('page', 'display');
+      await fixture.whenStable();
+
+      expect(element.scrollTop).toBe(0);
+    });
+
     it('is titled by its name, with the way back as told', async () => {
       const { fixture } = await render('sound');
       fixture.componentRef.setInput('backLabel', 'Settings');

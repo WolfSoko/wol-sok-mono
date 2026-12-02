@@ -140,6 +140,21 @@ describe('PlayFlow', () => {
       expect(navigate).toHaveBeenCalledTimes(3);
     });
 
+    it('starts on the overview again once the settings left the stage without another screen', () => {
+      flow.show('settings');
+      flow.openSettingsPage('display');
+      TestBed.tick();
+
+      // As a paused match resumed by its key: the screen stays the settings.
+      flow.resetting.set(true);
+      TestBed.tick();
+      flow.resetting.set(false);
+      TestBed.tick();
+
+      expect(flow.screen()).toBe('settings');
+      expect(flow.settingsPage()).toBeNull();
+    });
+
     it('starts on the overview again when the settings open anew', () => {
       flow.show('settings');
       flow.openSettingsPage('sound');

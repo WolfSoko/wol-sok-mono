@@ -169,6 +169,12 @@ export class PlayFlow {
         if (!opensFrom(panel, 'profile')) {
           this.labPass.endOnboarding();
         }
+        // Once the settings leave the stage - a paused match resumed by its
+        // key, say, which keeps the screen - they open on their overview
+        // again.
+        if (panel !== 'settings') {
+          this.settingsPage.set(null);
+        }
       });
     });
   }
