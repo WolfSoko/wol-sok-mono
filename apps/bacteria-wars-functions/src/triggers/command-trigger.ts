@@ -13,12 +13,12 @@ import { withSentry } from '../error-reports';
  * `retry` - a failed command throws on (`runCommandDocument`), and a retry
  * would run it twice.
  */
-export type CommandTriggerOptions = Omit<DocumentOptions, 'retry'> & {
+type CommandTriggerOptions = Omit<DocumentOptions, 'retry'> & {
   document: `${string}/{id}`;
 };
 
 /** How a command trigger logs what its command answered. */
-export interface CommandLog {
+interface CommandLog {
   /** The command's name in the log: `<label> refused`, or `<label>`. */
   label: string;
   /** Log every result as `<label>`, not only a refusal. */
@@ -29,7 +29,7 @@ export interface CommandLog {
  * Runs one command document with the uid that wrote it - a `run*` of the
  * command collection, which goes through `runCommandDocument`.
  */
-export type RunCommand = (
+type RunCommand = (
   id: string,
   data: Record<string, unknown>,
   writer: string | undefined
