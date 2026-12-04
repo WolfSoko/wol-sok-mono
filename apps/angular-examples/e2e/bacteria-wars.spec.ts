@@ -11,7 +11,14 @@ import {
  * Spec: docs/specs/3368-angular-examples-stop-hosting-bacteria-wars-bacteria-game-remote-as-a-native-federation-remote.md
  */
 const GAME_SITE = 'https://bacteria-wars.wolsok.de';
+const GAME_DEV_PORT = '4202';
 const HOME = { path: '/home', ready: 'Technologies used' };
+
+/** A request to the game's site or to its dev server (port 4202). */
+function isGameRequest(url: string): boolean {
+  const { host, port } = new URL(url);
+  return host === new URL(GAME_SITE).host || port === GAME_DEV_PORT;
+}
 
 /** Answers every request to the game's site here: no test leaves the runner. */
 async function interceptGameSite(context: BrowserContext): Promise<void> {
@@ -54,11 +61,7 @@ test('a page load of the shell fetches nothing of the game', async ({
   );
   // the shell still loads its other remotes, so the check sees remote entries
   expect(remoteEntries.length).toBeGreaterThan(0);
-  expect(
-    requested.filter(
-      (url) => url.startsWith(GAME_SITE) || url.includes('localhost:4202')
-    )
-  ).toEqual([]);
+  expect(requested.filter(isGameRequest)).toEqual([]);
 });
 
 test.describe('the Bacteria Wars entry', () => {
