@@ -45,15 +45,14 @@ test('should fill the viewport again when coming back from the admin area', asyn
 
   await page.getByRole('link', { name: 'Back to the game' }).click();
 
-  // Measured while the admin page was still above it, the stage started
-  // below it and shrank to its 30rem floor (#3366).
+  // The stage used to measure its top while the admin page was still above
+  // it, and shrank to its 30rem floor (#3366).
   const viewport = page.viewportSize();
   await expect
     .poll(async () => (await po.stage.boundingBox())?.height, {
       timeout: 15_000,
     })
     .toBe(viewport?.height);
-  await expect(po.stage).toHaveCSS('--stage-top', '0px');
 });
 
 test('should let the player pick a level when starting a match', async ({

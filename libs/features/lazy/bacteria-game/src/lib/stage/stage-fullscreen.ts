@@ -1,11 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import {
-  afterNextRender,
-  inject,
-  Injectable,
-  Injector,
-  signal,
-} from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import {
   exitFullscreen,
   fullscreenElementOf,
@@ -24,11 +18,8 @@ import {
 @Injectable()
 export class StageFullscreen {
   private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
   /** The stage element - none before {@link bind}, or without a template. */
   private stage: () => HTMLElement | undefined = () => undefined;
-  /** Watch the layout around the stage while it is open - see {@link followLayout}. */
-  private layoutWatchers: LayoutWatcher[] = [];
 
   /**
    * True while the stage is laid over the whole viewport rather than
@@ -45,11 +36,6 @@ export class StageFullscreen {
   public readonly nativeFullscreen = signal(false);
   /** False where the browser has no Fullscreen API, as on iPhones. */
   public readonly nativeFullscreenSupported = signal(false);
-  /**
-   * How far below the top of the page the embedded stage starts, in CSS
-   * pixels: it fills the viewport from there - see {@link measureStageTop}.
-   */
-  public readonly stageTop = signal(0);
 
   /** Takes the stage element, read anew on every use. */
   public bind(stage: () => HTMLElement | undefined): void {
@@ -58,32 +44,14 @@ export class StageFullscreen {
 
   /**
    * Once the stage is rendered: finds out whether the browser can put it on
-   * the screen, measures where it starts and keeps measuring as the page
-   * changes, and asks for the screen if the navigation that opened the page
-   * left a gesture to spend.
+   * the screen, and asks for the screen if the navigation that opened the
+   * page left a gesture to spend.
    */
   public open(): void {
     this.nativeFullscreenSupported.set(
       isFullscreenSupported(this.document, this.stage())
     );
-    this.measureStageTop();
-    this.followLayout();
     this.requestNativeOnOpen();
-  }
-
-  /**
-   * Measures where the embedded stage starts on the page - below the shell's
-   * toolbar, or right at the top on the game's own site - so that it fills
-   * the rest of the viewport. Laid over the viewport it keeps the last value.
-   * Once {@link open}ed, it runs whenever the layout around the stage changes.
-   */
-  public measureStageTop(): void {
-    const stage = this.stage();
-    if (this.fullscreen() || stage == null) {
-      return;
-    }
-    const top = stage.getBoundingClientRect().top + window.scrollY;
-    this.stageTop.set(Math.max(0, Math.round(top)));
   }
 
   /** The fullscreen buttons: onto the whole viewport, or back into the page. */
@@ -109,7 +77,6 @@ export class StageFullscreen {
   public leave(): void {
     this.fullscreen.set(false);
     exitFullscreen(this.document);
-    afterNextRender(() => this.measureStageTop(), { injector: this.injector });
   }
 
   /** Puts the stage on the browser's whole screen, or takes it off again. */
@@ -182,51 +149,10 @@ export class StageFullscreen {
     return wasStage;
   }
 
-  /** Gives the screen back as the stage goes, and stops watching the page. */
+  /** Gives the screen back as the stage goes. */
   public release(): void {
-    for (const watcher of this.layoutWatchers) {
-      watcher.disconnect();
-    }
-    this.layoutWatchers = [];
     exitFullscreen(this.document);
     unlockOrientation(screen);
-  }
-
-  /**
-   * Measures the stage's top again whenever the layout around it changes.
-   * The first measurement can come too early: the router renders the game
-   * while the page it leaves is still above it (#3366). What lies above the
-   * stage lies inside one of its ancestors, up to the root, so they are
-   * watched two ways: for children coming and going (the old page leaving,
-   * whenever its leave animation lets it) and for a new size (a new window
-   * size, a toolbar that wraps). Neither alone would do: on the game's own
-   * site the body is as high as the viewport and the app's root is inline,
-   * so neither resizes as the old page goes. The stage's height follows its
-   * top, which resizes its ancestors once more and measures the same top
-   * again. Where the browser lacks the observers the first measurement
-   * stays.
-   */
-  private followLayout(): void {
-    const stage = this.stage();
-    if (this.layoutWatchers.length > 0 || stage == null) {
-      return;
-    }
-    const measure = (): void => this.measureStageTop();
-    const ancestors = ancestorsOf(stage);
-    if (typeof MutationObserver === 'function') {
-      const pages = new MutationObserver(measure);
-      for (const ancestor of ancestors) {
-        pages.observe(ancestor, { childList: true });
-      }
-      this.layoutWatchers.push(pages);
-    }
-    if (typeof ResizeObserver === 'function') {
-      const sizes = new ResizeObserver(measure);
-      for (const ancestor of ancestors) {
-        sizes.observe(ancestor);
-      }
-      this.layoutWatchers.push(sizes);
-    }
   }
 
   /**
@@ -246,20 +172,6 @@ export class StageFullscreen {
   private isNative(): boolean {
     return isFullscreen(this.document, this.stage());
   }
-}
-
-/** What {@link StageFullscreen} watches the layout with. */
-interface LayoutWatcher {
-  disconnect(): void;
-}
-
-/** The element's ancestors, from its parent up to the document's root. */
-function ancestorsOf(element: Element): Element[] {
-  const ancestors: Element[] = [];
-  for (let at = element.parentElement; at != null; at = at.parentElement) {
-    ancestors.push(at);
-  }
-  return ancestors;
 }
 
 /** True on a device driven by touch, which opens the game fullscreen. */

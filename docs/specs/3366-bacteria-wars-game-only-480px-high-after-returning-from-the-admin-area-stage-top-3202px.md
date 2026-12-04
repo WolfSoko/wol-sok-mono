@@ -24,47 +24,44 @@ a 3000px-tall admin page, while the right value is `0px`. The stage's height
 
 ## Decisions
 
-- **`stageTop` follows the layout instead of being sampled.** The top of the
-  stage is a layout value that changes whenever something above it changes
-  (an old route leaving, the shell's toolbar wrapping, a late font); a single
-  measurement at an arbitrary moment is the bug. `StageFullscreen.open()`
-  watches every ancestor of the stage, from its parent up to the document's
-  root, two ways, and re-measures on each report; `release()` stops both:
-  - a `MutationObserver` (`childList`) for pages coming and going above the
-    stage, whenever a leave animation lets the old page go;
-  - a `ResizeObserver` for a new size (a new window size, a toolbar that
-    wraps).
+- **No measured top: the host page declares what lies above the game, in
+  CSS.** The measurement sampled a layout value at a moment the router does
+  not guarantee; keeping it current with observers (a first draft of this PR:
+  a `ResizeObserver` and a `MutationObserver` on every ancestor of the stage)
+  works but keeps machinery for a value that is static in every host:
+  - on the game's own site nothing is ever above the stage (`wolsok-root` is
+    only `<router-outlet/>`, the stage the game component's first element),
+    so the top is 0, the default of `var(--stage-top, 0px)`;
+  - in the shell (`angular-examples`) only the toolbar is, in a grid row of
+    fixed height (`$main-toolbar-height`, 64px; `$main-toolbar-height__small`,
+    104px under 600px width). `.content-section` sets `--stage-top` from the
+    same variables, so it cannot drift from the row; the custom property
+    inherits down to the stage.
 
-  Neither alone would do: on the game's own site the body is `height: 100vh`
-  and the app's root `wolsok-root` is inline, so nothing resizes as the old
-  page goes (checked in Chromium: a `ResizeObserver` alone only corrected the
-  top through its first notification, and missed a page leaving later).
+  The bug cannot come back whatever the router or a leave animation does.
+  Cost: a one-line CSS contract between the shell and the game lib,
+  documented on `.stage` and on `.content-section`. Decided by the manager
+  on the altitude finding of `/simplify` (request 2225).
 
-- **The observers replace the component's `window:resize` listener.** A width
-  change resizes the root; a height-only change resizes the stage (its height
-  follows `100dvh`) and so its ancestors, unless the stage sits at its 30rem floor,
-  where nothing above it moved either. One mechanism instead of two.
-- **No feedback loop:** the stage's height follows `stageTop`, which resizes
-  its ancestors once more, and the re-measurement yields the same top; the signal
-  does not change, so nothing re-renders.
-- **Without the observers** `open()` measures once, as before.
-- `leave()` keeps its measurement after the next render.
+- **The measuring goes:** `StageFullscreen.stageTop`, `measureStageTop`, the
+  re-measure after leaving fullscreen, the template binding and the
+  component's `window:resize` listener. A window resize needs nothing: the
+  stage's height follows `100dvh`.
 
 ## Non-goals
 
-- The shell (`angular-examples`) loads the game through its exposed routes;
-  the fix lives in the lib, so it applies there too, but nothing else in the
-  shell changes.
-- No change to the stage's CSS or its 30rem floor.
+- No change to the stage's 30rem floor.
+- The shell's own layout (toolbar row, footer) stays as it is.
 
 ## Acceptance
 
-1. `/admin` → "Back to the game" on the game's own site: `--stage-top` is `0px`
-   and the stage fills the viewport (e2e, Chromium).
-2. A fresh load of `/` still gives `--stage-top: 0px` and a full-height stage.
-3. `StageFullscreen` watches every ancestor of the stage, re-measures when one resizes or a page above it goes, stops
-   observing on `release()`, and measures once where there is no
-   `ResizeObserver` (unit specs).
+1. `/admin` → "Back to the game" on the game's own site: the stage fills the
+   viewport (e2e on every desktop project).
+2. A fresh load of `/` on the game's site still gives a stage as high as the
+   viewport, also after a window resize and after leaving the stage's
+   fullscreen.
+3. In the shell, `/bacteriaGame` gives a stage from the toolbar's bottom to
+   the viewport's bottom, at a wide and a narrow (< 600px) window.
 4. Lint, template lint, unit tests and spec typecheck of the touched projects
    pass.
 
