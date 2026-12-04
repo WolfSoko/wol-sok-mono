@@ -1,0 +1,156 @@
+/**
+ * The accounts' triggers (ADR 0012): the erasure of a deleted account, the
+ * count of a new one and the clean-up of idle guests. The Auth triggers
+ * are 1st-gen functions: 2nd gen has neither.
+ */
+import { logger } from 'firebase-functions/logger';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import * as v1 from 'firebase-functions/v1';
+import {
+  ACCOUNTS_DOC,
+  accountsChange,
+  countAccount as countAccountOf,
+} from '../admin/accounts';
+import { sweepGuests } from '../admin/guests';
+import { tombstoneId } from '../admin/tombstones';
+import { GUEST_CLEANUP_ON, REGION } from '../config';
+import { erasePart, erasePlayer } from '../erasure/erase';
+import { withSentry } from '../error-reports';
+import {
+  auth,
+  authUsers,
+  BAN_TOMBSTONE_KEY,
+  db,
+  erasureOf,
+  playGamesTombstoneOf,
+  realtime,
+  userRecord,
+} from '../runtime';
+
+/**
+ * A deleted account's replays forget it and stay, anonymised, for the
+ * statistics until they expire (ADR 0012, owner's decision of 2026-10-26) -
+ * the `replays` part of `erasePart`. The function keeps its old name, as a
+ * renamed one would be deleted and deployed anew.
+ */
+export const deletePlayerReplays = v1
+  .region(REGION)
+  .auth.user()
+  .onDelete(
+    withSentry(async (user) => {
+      const counts = await erasePart('replays', erasureOf(null), user.uid);
+      logger.info('Replays of a deleted account', { uid: user.uid, ...counts });
+    })
+  );
+
+/**
+ * A deleted account leaves its profile, progress, friends and the other
+ * players' lists, the queue, its rooms and invites, and its presence (ADR
+ * 0012, owner's decision of 2026-10-26) - the `social` part of `erasePart`.
+ */
+export const deletePlayerData = v1
+  .region(REGION)
+  .auth.user()
+  .onDelete(
+    withSentry(async (user) => {
+      const erased = await erasePart('social', erasureOf(null), user.uid);
+      logger.info('Personal data of a deleted account', {
+        uid: user.uid,
+        ...erased,
+      });
+    })
+  );
+
+/**
+ * A deleted account leaves the boards, a banned Google account its
+ * tombstone - the `account` part of `erasePart`.
+ */
+export const deletePlayerBoards = v1
+  .region(REGION)
+  .runWith({ secrets: [BAN_TOMBSTONE_KEY] })
+  .auth.user()
+  .onDelete(
+    withSentry(async (user) => {
+      const erased = await erasePart(
+        'account',
+        {
+          ...erasureOf(tombstoneId(BAN_TOMBSTONE_KEY.value(), user)),
+          playGamesTombstoneOf,
+        },
+        user.uid
+      );
+      logger.info('Board data of a deleted account', {
+        uid: user.uid,
+        ...erased,
+      });
+    })
+  );
+
+/**
+ * A new account is counted, a Google sign-up checked - see `countAccount`.
+ * An account already gone is left alone: its deletion may have run first,
+ * and counting it would bring its board document back.
+ */
+export const countAccount = v1
+  .region(REGION)
+  .runWith({ secrets: [BAN_TOMBSTONE_KEY] })
+  .auth.user()
+  .onCreate(
+    withSentry(async (user) => {
+      if ((await userRecord(user.uid)) === null) {
+        return;
+      }
+      const created = user.metadata.creationTime;
+      const banned = await countAccountOf(
+        db(),
+        realtime,
+        user.uid,
+        {
+          createdAt: created ? Date.parse(created) : null,
+          tombstone: tombstoneId(BAN_TOMBSTONE_KEY.value(), user),
+        },
+        Date.now()
+      );
+      if (banned) {
+        logger.info('A new account met its ban tombstone', { uid: user.uid });
+      }
+    })
+  );
+
+/**
+ * Every day at 03:41 UTC: deletes guest accounts unused for 90 days (ADR
+ * 0012, owner's decision of 2026-10-26), their data first - see
+ * `sweepGuests`. Off with `GUEST_CLEANUP_ON`.
+ */
+export const guestCleanup = GUEST_CLEANUP_ON
+  ? onSchedule(
+      {
+        schedule: '41 3 * * *',
+        timeZone: 'UTC',
+        memory: '512MiB',
+        timeoutSeconds: 1800,
+        maxInstances: 1,
+        retryCount: 0,
+      },
+      withSentry(async () => {
+        const now = Date.now();
+        const result = await sweepGuests(
+          {
+            users: authUsers,
+            deleteUsers: async (uids) => (await auth()).deleteUsers([...uids]),
+            // A guest has no Google provider, so no ban tombstone.
+            erase: (uid, uncounted) =>
+              erasePlayer({ ...erasureOf(null, now), uncounted }, uid),
+            uncount: async (by) => {
+              await db()
+                .doc(ACCOUNTS_DOC)
+                .set(accountsChange(-by, Date.now()), { merge: true });
+            },
+            pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+          },
+          now
+        );
+        logger.info('Idle guests deleted', result);
+      })
+    )
+  : undefined;

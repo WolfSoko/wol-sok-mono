@@ -1,8 +1,8 @@
 /**
  * Error reports to Sentry (project `bacteria-wars-functions`, owner's
- * decision of 2026-10-26): errors only, no personal data. `main.ts` starts
- * it once and wraps every exported handler in {@link withSentry}; the
- * handler modules stay free of it.
+ * decision of 2026-10-26): errors only, no personal data. `runtime.ts` starts
+ * it once, and the trigger modules (`triggers/`) wrap every exported handler
+ * in {@link withSentry}; the handler modules stay free of it.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import * as Sentry from '@sentry/node';
