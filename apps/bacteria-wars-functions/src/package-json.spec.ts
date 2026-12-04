@@ -11,9 +11,9 @@ const read = (path: string) =>
 /**
  * The only Node runtime Cloud Functions 1st gen offers. Firebase deploys the
  * whole codebase on the runtime of `engines.node`, and the `auth.user()`
- * create and delete triggers in `main.ts` are 1st-gen functions (2nd gen has
- * neither), so Google refuses every newer one (`Runtime "nodejs26" is not
- * supported on GCF Gen1`, #3286).
+ * create and delete triggers in `triggers/erasure.ts` are 1st-gen functions
+ * (2nd gen has neither), so Google refuses every newer one
+ * (`Runtime "nodejs26" is not supported on GCF Gen1`, #3286).
  */
 const FIRST_GEN_NODE_RUNTIME = '22';
 
