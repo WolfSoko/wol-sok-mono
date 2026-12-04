@@ -1,0 +1,582 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`the exported functions keep every function with its trigger, options and secrets 1`] = `
+{
+  "acceptReplay": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "replaySubmissions/{id}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.created",
+      "retry": true,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "secretEnvironmentVariables": [
+      {
+        "key": "BAN_TOMBSTONE_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "adminCommand": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "adminCommands/{id}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.created.withAuthContext",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "secretEnvironmentVariables": [
+      {
+        "key": "BAN_TOMBSTONE_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 540,
+    "vpc": null,
+  },
+  "boardProfileChanged": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "profiles/{uid}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.written",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "cleanReplay": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "replays/{id}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.deleted",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "countAccount": {
+    "availableMemoryMb": null,
+    "eventTrigger": {
+      "eventFilters": {
+        "resource": "projects/<project>",
+      },
+      "eventType": "providers/firebase.auth/eventTypes/user.create",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": null,
+    "minInstances": null,
+    "platform": "gcfv1",
+    "region": [
+      "europe-west1",
+    ],
+    "secretEnvironmentVariables": [
+      {
+        "key": "BAN_TOMBSTONE_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "declaredMatch": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "players/{uid}/attempts/{attemptId}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.created",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "deletePlayerBoards": {
+    "availableMemoryMb": null,
+    "eventTrigger": {
+      "eventFilters": {
+        "resource": "projects/<project>",
+      },
+      "eventType": "providers/firebase.auth/eventTypes/user.delete",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": null,
+    "minInstances": null,
+    "platform": "gcfv1",
+    "region": [
+      "europe-west1",
+    ],
+    "secretEnvironmentVariables": [
+      {
+        "key": "BAN_TOMBSTONE_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "deletePlayerData": {
+    "availableMemoryMb": null,
+    "eventTrigger": {
+      "eventFilters": {
+        "resource": "projects/<project>",
+      },
+      "eventType": "providers/firebase.auth/eventTypes/user.delete",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": null,
+    "minInstances": null,
+    "platform": "gcfv1",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "deletePlayerReplays": {
+    "availableMemoryMb": null,
+    "eventTrigger": {
+      "eventFilters": {
+        "resource": "projects/<project>",
+      },
+      "eventType": "providers/firebase.auth/eventTypes/user.delete",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": null,
+    "minInstances": null,
+    "platform": "gcfv1",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "featureBest": {
+    "availableMemoryMb": 1024,
+    "concurrency": null,
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 1,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "scheduleTrigger": {
+      "retryConfig": {
+        "retryCount": 0,
+      },
+      "schedule": "40 23 * * *",
+      "timeZone": "UTC",
+    },
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 1800,
+    "vpc": null,
+  },
+  "guestCleanup": {
+    "availableMemoryMb": 512,
+    "concurrency": null,
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 1,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "scheduleTrigger": {
+      "retryConfig": {
+        "retryCount": 0,
+      },
+      "schedule": "41 3 * * *",
+      "timeZone": "UTC",
+    },
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 1800,
+    "vpc": null,
+  },
+  "hourly": {
+    "availableMemoryMb": 1024,
+    "concurrency": null,
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 1,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "scheduleTrigger": {
+      "retryConfig": {
+        "retryCount": 0,
+      },
+      "schedule": "17 * * * *",
+      "timeZone": "UTC",
+    },
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 1800,
+    "vpc": null,
+  },
+  "mirrorFriend": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "players/{owner}/friends/{other}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.written",
+      "retry": true,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "mirrorRequest": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "players/{owner}/requests/{other}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.written",
+      "retry": true,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "playGamesAdoption": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "playGamesAdoptions/{id}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.created.withAuthContext",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 60,
+    "vpc": null,
+  },
+  "playGamesSignIn": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "playGamesSignIns/{id}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.created.withAuthContext",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "secretEnvironmentVariables": [
+      {
+        "key": "PLAY_GAMES_CLIENT_SECRET",
+      },
+      {
+        "key": "BAN_TOMBSTONE_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 120,
+    "vpc": null,
+  },
+  "publicSite": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "httpsTrigger": {},
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 10,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "rankProgress": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "players/{uid}/storage/{key}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.written",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "secretEnvironmentVariables": [
+      {
+        "key": "BAN_TOMBSTONE_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "rankReplay": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "replays/{id}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.written",
+      "retry": true,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "rebuildTop": {
+    "availableMemoryMb": 256,
+    "concurrency": 1,
+    "cpu": "gcf_gen1",
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "boards/{boardId}/entries/{entryId}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.written",
+      "retry": true,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 1,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": null,
+    "vpc": null,
+  },
+  "refreshRelay": {
+    "availableMemoryMb": 256,
+    "concurrency": null,
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 1,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "scheduleTrigger": {
+      "retryConfig": {
+        "retryCount": 0,
+      },
+      "schedule": "every 30 minutes",
+    },
+    "secretEnvironmentVariables": [
+      {
+        "key": "CLOUDFLARE_TURN_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 60,
+    "vpc": null,
+  },
+  "replayCommand": {
+    "availableMemoryMb": 512,
+    "concurrency": 1,
+    "cpu": 1,
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "replayCommands/{id}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.created.withAuthContext",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 540,
+    "vpc": null,
+  },
+}
+`;

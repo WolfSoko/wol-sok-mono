@@ -68,6 +68,24 @@ describe('the exported functions', () => {
     functions = (await import('./main')) as unknown as typeof functions;
   });
 
+  it('keep every function with its trigger, options and secrets', () => {
+    // A renamed function is deleted and deployed anew (`--force`), and a
+    // changed option changes production: update the snapshot only on
+    // purpose. Toggled-off functions show as null. The Auth triggers name
+    // the project they run in, which differs between machines.
+    const endpoints = Object.fromEntries(
+      Object.keys(functions)
+        .sort()
+        .map((name) => [name, functions[name]?.__endpoint ?? null])
+    );
+    const project = `projects/${process.env['GCLOUD_PROJECT']}`;
+    expect(
+      JSON.parse(
+        JSON.stringify(endpoints).replaceAll(project, 'projects/<project>')
+      )
+    ).toMatchSnapshot();
+  });
+
   it('retry only where a lost event would lose a count, or is safe', () => {
     const retrying = Object.entries(functions)
       .filter(([, fn]) => fn?.__endpoint.eventTrigger?.retry === true)
