@@ -40,3 +40,7 @@ Branch `3219-split-functions-main` off `main`. Checks before each commit:
    emulator are available, else note it for CI; `wc -l main.ts` < 60;
    `grep -rn "authType === 'unauthenticated'" src` finds only
    `command-trigger.ts`.
+
+History: after review, `/simplify` moved the setup's side effects from the
+top of `runtime.ts` into `setup.ts` (`main.ts`' first import), and the
+runtime's single-user items into the one trigger module using each.

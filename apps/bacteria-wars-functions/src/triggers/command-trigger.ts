@@ -54,7 +54,7 @@ export function commandTrigger(
       }
       const id = event.params['id'];
       const result = await run(id, data, writerOf(event));
-      if (log.logEvery === true) {
+      if (log.logEvery) {
         logger.info(log.label, { id, result });
       } else if (result !== null && !result.ok) {
         logger.info(`${log.label} refused`, { id, result });

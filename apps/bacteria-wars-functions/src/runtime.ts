@@ -1,22 +1,15 @@
 /**
- * What the triggers in `triggers/` run on: the app's setup, Firestore, the
- * Realtime Database, the secrets, the feature toggles and the Auth helpers.
- *
- * The setup runs here, at the top, not in `main.ts`: the bundle is ESM, so
- * `main.ts`' re-exports are evaluated before its own statements, and a
- * trigger takes the global options (`setGlobalOptions`) when it is defined.
- * Every trigger module imports this one, so the setup runs before the first
- * function is defined.
+ * What the triggers of several domains in `triggers/` share: Firestore,
+ * the Realtime Database, the ban tombstones' key, the Auth helpers and the
+ * retry and link checks. Free of side effects: the app's setup is
+ * `setup.ts`. What one trigger module alone uses stays in that module.
  */
-import { initializeApp } from 'firebase-admin/app';
 import type { Auth, UserRecord } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/logger';
 import { defineSecret } from 'firebase-functions/params';
-import { setGlobalOptions } from 'firebase-functions/v2';
 import { isOwnerRecord } from './admin/command';
 import { realtimeOf } from './admin/realtime';
-import { remoteTogglesOf } from './admin/toggles';
 import {
   checkGoogleLink,
   googleProviderOf,
@@ -26,16 +19,8 @@ import {
 import { userRecordOf } from './auth-users';
 import type { AccountInfo } from './boards/verify-slice';
 import { logCaughtError } from './caught-errors';
-import { REGION, RETRY_FOR_MS, RTDB_URL } from './config';
-import type { ErasureContext } from './erasure/context';
-import { initErrorReports } from './error-reports';
+import { RETRY_FOR_MS, RTDB_URL } from './config';
 import { tooOldToRetry } from './limits';
-
-// Only in a deployed function. Every handler is wrapped in `withSentry`,
-// which reports what it throws and waits for the report.
-initErrorReports();
-initializeApp();
-setGlobalOptions({ region: REGION, maxInstances: 5 });
 
 export const db = () => getFirestore();
 
@@ -54,21 +39,6 @@ export const realtime = realtimeOf(async () => {
  */
 export const BAN_TOMBSTONE_KEY = defineSecret('BAN_TOMBSTONE_KEY');
 
-/**
- * The TURN key of Cloudflare Realtime (ADR 0020), `{ id, token }`, which
- * `tools-relay:turn-key` stores: only `refreshRelay` names it.
- */
-export const CLOUDFLARE_TURN_KEY = defineSecret('CLOUDFLARE_TURN_KEY');
-/** The web OAuth client's secret, for Play Games' server auth codes. */
-export const PLAY_GAMES_CLIENT_SECRET = defineSecret(
-  'PLAY_GAMES_CLIENT_SECRET'
-);
-
-/** The feature toggles in Remote Config, loaded on first use. */
-export const toggles = remoteTogglesOf(async () =>
-  (await import('firebase-admin/remote-config')).getRemoteConfig()
-);
-
 /** True, and logged, for a retried event too old to act on. */
 export function givesUp(
   fn: string,
@@ -84,14 +54,6 @@ export function givesUp(
     );
   }
   return old;
-}
-
-/** What an erasure of a deleted account goes by - see `erasePart`. */
-export function erasureOf(
-  tombstone: string | null,
-  now: number = Date.now()
-): ErasureContext {
-  return { db: db(), realtime, now, tombstone };
 }
 
 /** The tombstone id of a Play Games player, with the server key. */
@@ -136,9 +98,6 @@ export async function accountInfo(uid: string): Promise<AccountInfo> {
   };
 }
 
-export const accountCreatedAt = async (uid: string) =>
-  (await accountInfo(uid)).createdAt;
-
 /**
  * Whether the uid is the owner now (`isOwnerRecord`), read afresh from
  * Auth: a revoked claim stops the next command.
@@ -157,15 +116,6 @@ export async function isOwner(uid: string): Promise<boolean> {
 export async function tombstoneOf(uid: string): Promise<string | null> {
   const user = await userRecord(uid);
   return user === null ? null : tombstoneId(BAN_TOMBSTONE_KEY.value(), user);
-}
-
-/** Every account's uid - `stats.recount`. */
-export async function accountUids(): Promise<string[]> {
-  const uids: string[] = [];
-  for await (const user of authUsers()) {
-    uids.push(user.uid);
-  }
-  return uids;
 }
 
 /**

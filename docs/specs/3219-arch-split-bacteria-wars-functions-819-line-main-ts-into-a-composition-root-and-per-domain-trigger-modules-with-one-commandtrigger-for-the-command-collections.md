@@ -30,9 +30,10 @@ code.
 
 ```
 src/
-  main.ts                    # init + `export * from './triggers/…'` only
-  runtime.ts                 # setup side effects, db, realtime, secrets,
-                             # toggles, Auth helpers, shared trigger helpers
+  main.ts                    # `import './setup'` + `export * from './triggers/…'`
+  setup.ts                   # the setup's side effects only
+  runtime.ts                 # what several trigger modules share: db,
+                             # realtime, the tombstone key, Auth helpers
   triggers/
     command-trigger.ts       # commandTrigger() and writerOf()
     command-trigger.spec.ts
@@ -52,16 +53,19 @@ src/
 
 ## Decisions
 
-- **The setup runs in `runtime.ts`, not in `main.ts`' body.** The bundle is
-  ESM: every `export * from` of `main.ts` is evaluated before `main.ts`' own
-  statements, so a `setGlobalOptions()` there would run after the trigger
-  modules defined their functions. `runtime.ts` calls `initErrorReports()`,
-  `initializeApp()` and `setGlobalOptions({ region: REGION, maxInstances: 5 })`
-  at its top, and every trigger module imports the runtime, so the setup runs
-  before the first function is defined, as it does today. `main.ts` imports
-  `./runtime` first as well, to say so. A spec checks that every 2nd-gen
-  function carries the global region and `maxInstances` default (via the
-  endpoint snapshot below).
+- **The setup runs in `setup.ts`, `main.ts`' first import, not in
+  `main.ts`' body.** The bundle is ESM: every `export * from` of `main.ts` is
+  evaluated before `main.ts`' own statements, so a `setGlobalOptions()` there
+  would run after the trigger modules defined their functions. `setup.ts`
+  holds only `initErrorReports()`, `initializeApp()` and
+  `setGlobalOptions({ region: REGION, maxInstances: 5 })`; module requests
+  are evaluated in order, so it runs before the first function is defined,
+  as it does today. `runtime.ts` stays free of side effects, so importing a
+  helper starts nothing. The endpoint snapshot below fails when a 2nd-gen
+  function misses the global region or `maxInstances` (checked by moving the
+  import last). A first draft ran the setup at the top of `runtime.ts`;
+  `/simplify` found the side effects mixed into a helper module and the
+  order guaranteed twice.
 - **`db()` and `auth()` stay lazy functions**, the Realtime Database, Remote
   Config and Auth stay loaded on first use, so Jest and the emulator keep
   working and functions that never need Auth never load it.
@@ -88,12 +92,14 @@ src/
   carry no `retry`: a command trigger never retries (`runCommandDocument`
   throws a failed command on).
 
-- **Shared trigger helpers move to `runtime.ts`:** `givesUp`, `erasureOf`,
-  `playGamesTombstoneOf`, `checkLink`, `accountInfo`, `accountCreatedAt`,
-  `isOwner`, `tombstoneOf`, `accountUids`, `authUsers`, `userRecord`, `auth`,
-  `db`, `realtime`, `toggles` and the three secrets. They are used by
-  triggers of several domains, so they belong to the runtime, not to one
-  trigger module. `mirrorOf` stays in `triggers/social.ts`, its only user.
+- **Only what several trigger modules share moves to `runtime.ts`:**
+  `db`, `realtime`, `BAN_TOMBSTONE_KEY`, `givesUp`, `playGamesTombstoneOf`,
+  `checkLink`, `accountInfo`, `isOwner`, `tombstoneOf`, `authUsers`,
+  `userRecord` and `auth`. What one module alone uses stays with it:
+  `CLOUDFLARE_TURN_KEY` in `relay.ts`, `PLAY_GAMES_CLIENT_SECRET` in
+  `play-games.ts`, `toggles` and `accountUids` in `admin.ts`, `erasureOf` in
+  `erasure.ts`, `accountCreatedAt` in `replays.ts`, `mirrorOf` in
+  `social.ts`.
 - **The unchanged options are pinned by a snapshot.** `main.spec.ts` gets a
   test that maps every export to its `__endpoint` and matches it against a
   Jest snapshot (`__snapshots__/main.spec.ts.snap`), written on `main` before
@@ -120,7 +126,7 @@ src/
 5. `npx nx test bacteria-wars-functions`, `test-emulator`, `lint`,
    `typecheck-specs` and `build` pass.
 6. CLAUDE.md's "Cloud Functions" section names the trigger modules and
-   `runtime.ts` where it names `main.ts` for triggers, setup or exports.
+   `runtime.ts` / `setup.ts` where it names `main.ts` for triggers, setup or exports.
 
 ## Open questions
 

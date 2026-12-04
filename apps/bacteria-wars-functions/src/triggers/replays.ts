@@ -13,7 +13,7 @@ import { acceptSubmission, giveUpSubmission } from '../replays/accept';
 import { deleteReplayChildren } from '../replays/cleanup';
 import { runReplayCommand } from '../replays/command';
 import {
-  accountCreatedAt,
+  accountInfo,
   BAN_TOMBSTONE_KEY,
   checkLink,
   db,
@@ -21,6 +21,10 @@ import {
   isOwner,
 } from '../runtime';
 import { commandTrigger } from './command-trigger';
+
+/** When an account was made - the online board's new-account cap. */
+const accountCreatedAt = async (uid: string) =>
+  (await accountInfo(uid)).createdAt;
 
 /**
  * `replaySubmissions/{id}` into `replays/{id}` - see `acceptSubmission`.

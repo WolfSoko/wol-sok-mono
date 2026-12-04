@@ -1,6 +1,6 @@
 /**
  * Error reports to Sentry (project `bacteria-wars-functions`, owner's
- * decision of 2026-10-26): errors only, no personal data. `runtime.ts` starts
+ * decision of 2026-10-26): errors only, no personal data. `setup.ts` starts
  * it once, and the trigger modules (`triggers/`) wrap every exported handler
  * in {@link withSentry}; the handler modules stay free of it.
  */

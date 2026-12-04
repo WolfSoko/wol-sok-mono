@@ -3,6 +3,7 @@ import {
   PLAY_GAMES_ADOPTIONS,
   PLAY_GAMES_SIGN_INS,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
+import { defineSecret } from 'firebase-functions/params';
 import { applyPlayGamesTombstone } from '../admin/tombstones';
 import { PLAY_GAMES_ON, PLAY_GAMES_WEB_CLIENT_ID } from '../config';
 import { authAccounts } from '../play-games/accounts';
@@ -14,11 +15,13 @@ import {
   auth,
   BAN_TOMBSTONE_KEY,
   db,
-  PLAY_GAMES_CLIENT_SECRET,
   playGamesTombstoneOf,
   realtime,
 } from '../runtime';
 import { commandTrigger } from './command-trigger';
+
+/** The web OAuth client's secret, for Play Games' server auth codes. */
+const PLAY_GAMES_CLIENT_SECRET = defineSecret('PLAY_GAMES_CLIENT_SECRET');
 
 /**
  * The Play Games sign-in of the Android app (#3175 step 2): links the

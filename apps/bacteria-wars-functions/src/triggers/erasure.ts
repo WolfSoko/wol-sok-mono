@@ -14,6 +14,7 @@ import {
 import { sweepGuests } from '../admin/guests';
 import { tombstoneId } from '../admin/tombstones';
 import { GUEST_CLEANUP_ON, REGION } from '../config';
+import type { ErasureContext } from '../erasure/context';
 import { erasePart, erasePlayer } from '../erasure/erase';
 import { withSentry } from '../error-reports';
 import {
@@ -21,11 +22,18 @@ import {
   authUsers,
   BAN_TOMBSTONE_KEY,
   db,
-  erasureOf,
   playGamesTombstoneOf,
   realtime,
   userRecord,
 } from '../runtime';
+
+/** What an erasure of a deleted account goes by - see `erasePart`. */
+function erasureOf(
+  tombstone: string | null,
+  now: number = Date.now()
+): ErasureContext {
+  return { db: db(), realtime, now, tombstone };
+}
 
 /**
  * A deleted account's replays forget it and stay, anonymised, for the

@@ -7,11 +7,11 @@
  * it fails to rank would never count), `rebuildTop` and the friend lists'
  * mirrors.
  *
- * The triggers live per domain in `triggers/`, on the runtime of
- * `runtime.ts`, which also sets the app up before the first function is
- * defined.
+ * The triggers live per domain in `triggers/`, on what `runtime.ts` shares
+ * between them. `setup.ts` sets the app up and must stay the first import,
+ * so it runs before the first function is defined.
  */
-import './runtime';
+import './setup';
 
 export * from './triggers/admin';
 export * from './triggers/boards';
