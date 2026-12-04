@@ -37,6 +37,22 @@ test('should look the same in the page and fullscreen', async ({ page }) => {
   await expect(po.fullscreenCta).toBeVisible();
 });
 
+test('should fill the viewport again when coming back from the admin area', async ({
+  page,
+}) => {
+  const po = new BacteriaGamePo(page);
+  await po.goto('/admin');
+
+  await page.getByRole('link', { name: 'Back to the game' }).click();
+
+  // Measured while the admin page was still above it, the stage started
+  // below it and shrank to its 30rem floor (#3366).
+  await expect(po.stage).toHaveCSS('--stage-top', '0px', { timeout: 15_000 });
+  const viewport = page.viewportSize();
+  const stage = await po.boxOf(po.stage);
+  expect(stage.height).toBe(viewport?.height);
+});
+
 test('should let the player pick a level when starting a match', async ({
   page,
 }) => {

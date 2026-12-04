@@ -108,6 +108,88 @@ describe('StageFullscreen', () => {
     });
   });
 
+  describe('following the page layout', () => {
+    /** A `ResizeObserver` that reports a change when the test says so. */
+    class FakeResizeObserver {
+      public static last: FakeResizeObserver | undefined;
+      public readonly observed: Element[] = [];
+      public disconnected = false;
+
+      constructor(private readonly callback: () => void) {
+        FakeResizeObserver.last = this;
+      }
+
+      public observe(target: Element): void {
+        this.observed.push(target);
+      }
+
+      public disconnect(): void {
+        this.disconnected = true;
+      }
+
+      public resize(): void {
+        this.callback();
+      }
+    }
+
+    let top: number;
+
+    /** Opens the embedded stage, which starts `top` pixels down the page. */
+    function openAt(start: number): void {
+      top = start;
+      create(false, false);
+      fullscreen.bind(
+        () =>
+          ({
+            getBoundingClientRect: () => ({ top }),
+          }) as unknown as HTMLElement
+      );
+      fullscreen.open();
+    }
+
+    afterEach(() => {
+      delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+      FakeResizeObserver.last = undefined;
+    });
+
+    describe('with a ResizeObserver', () => {
+      beforeEach(() => {
+        Object.assign(globalThis, { ResizeObserver: FakeResizeObserver });
+      });
+
+      it('watches the size of the page', () => {
+        openAt(0);
+
+        expect(FakeResizeObserver.last?.observed).toEqual([document.body]);
+      });
+
+      it('measures again once the page that was left is gone (#3366)', () => {
+        // The router renders the game while the old page is still above it.
+        openAt(3202);
+        expect(fullscreen.stageTop()).toBe(3202);
+
+        top = 0;
+        FakeResizeObserver.last?.resize();
+
+        expect(fullscreen.stageTop()).toBe(0);
+      });
+
+      it('stops watching as the stage goes', () => {
+        openAt(0);
+
+        fullscreen.release();
+
+        expect(FakeResizeObserver.last?.disconnected).toBe(true);
+      });
+    });
+
+    it('measures once where the browser cannot watch the page', () => {
+      openAt(64);
+
+      expect(fullscreen.stageTop()).toBe(64);
+    });
+  });
+
   describe('the fullscreen buttons', () => {
     it('toggle between the page and the whole screen', () => {
       const arena = create(false, false);

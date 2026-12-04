@@ -27,6 +27,8 @@ export class StageFullscreen {
   private readonly injector = inject(Injector);
   /** The stage element - none before {@link bind}, or without a template. */
   private stage: () => HTMLElement | undefined = () => undefined;
+  /** Watches the page's size while the stage is open - see {@link followLayout}. */
+  private layout: ResizeObserver | undefined;
 
   /**
    * True while the stage is laid over the whole viewport rather than
@@ -56,14 +58,16 @@ export class StageFullscreen {
 
   /**
    * Once the stage is rendered: finds out whether the browser can put it on
-   * the screen, measures where it starts, and asks for the screen if the
-   * navigation that opened the page left a gesture to spend.
+   * the screen, measures where it starts and keeps measuring as the page
+   * changes, and asks for the screen if the navigation that opened the page
+   * left a gesture to spend.
    */
   public open(): void {
     this.nativeFullscreenSupported.set(
       isFullscreenSupported(this.document, this.stage())
     );
     this.measureStageTop();
+    this.followLayout();
     this.requestNativeOnOpen();
   }
 
@@ -71,6 +75,7 @@ export class StageFullscreen {
    * Measures where the embedded stage starts on the page - below the shell's
    * toolbar, or right at the top on the game's own site - so that it fills
    * the rest of the viewport. Laid over the viewport it keeps the last value.
+   * {@link open} calls it whenever the page changes its size.
    */
   public measureStageTop(): void {
     const stage = this.stage();
@@ -177,10 +182,29 @@ export class StageFullscreen {
     return wasStage;
   }
 
-  /** Gives the screen back as the stage goes. */
+  /** Gives the screen back as the stage goes, and stops watching the page. */
   public release(): void {
+    this.layout?.disconnect();
+    this.layout = undefined;
     exitFullscreen(this.document);
     unlockOrientation(screen);
+  }
+
+  /**
+   * Measures the stage's top again whenever the page changes its size. The
+   * first measurement can come too early: the router renders the game while
+   * the page it leaves is still above it (#3366), and the page shrinks once
+   * that is gone. A new window size or a toolbar that wraps resizes the page
+   * as well. The stage's height follows its top, which resizes the page once
+   * more and measures the same top again. Without a `ResizeObserver` the
+   * first measurement stays.
+   */
+  private followLayout(): void {
+    if (typeof ResizeObserver !== 'function' || this.layout != null) {
+      return;
+    }
+    this.layout = new ResizeObserver(() => this.measureStageTop());
+    this.layout.observe(this.document.body);
   }
 
   /**
