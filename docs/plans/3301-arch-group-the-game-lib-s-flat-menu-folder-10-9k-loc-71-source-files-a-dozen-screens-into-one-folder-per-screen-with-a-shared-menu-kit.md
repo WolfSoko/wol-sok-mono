@@ -169,6 +169,9 @@ Spec: "Decisions (step 3)" and "Acceptance (step 3)". Branch
   `menu/main/bacterium/bacterium-items.ts`.
 - The root `CLAUDE.md`: `menu/new-game/mission-list.component.ts`.
 - `busy/bacteria-spinner.component.ts`: `menu/kit/swarm.component.ts`.
+- `.oxlintrc.json`: the watch entry's override bans `**/menu/**`, not
+  `**/menu/*` (spec Decision 19; a review finding of PR
+  [#3370](https://github.com/WolfSoko/wol-sok-mono/pull/3370)).
 - `grep` for `menu/<file>` of every moved file over `apps/`, `libs/`,
   `tools/` and the `CLAUDE.md`/`README.md` files is empty (spec acceptance
   3; older specs and plans keep their history).

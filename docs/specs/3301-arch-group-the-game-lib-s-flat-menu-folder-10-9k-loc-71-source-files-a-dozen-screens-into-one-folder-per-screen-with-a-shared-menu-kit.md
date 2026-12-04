@@ -61,7 +61,8 @@ end-to-end session starts the next step from this spec.
    `AchievementIconComponent` (`achievements`, `winner-info`) and
    `AchievementCountComponent` (`achievements`, `profile-card`). Reason:
    the issue's list; a widget only one screen uses moves with that screen in
-   step 3. The rule, not a count, decides membership in later steps.
+   step 3. The rule, not a count, decides membership in later steps
+   (step 3 adds two more, Decision 15).
 2. **`git mv`, not copy and delete**, so `git log --follow` keeps each
    file's history.
 3. **`@use 'kit/screen'` keeps the namespace.** Sass names a module after
@@ -230,6 +231,10 @@ end-to-end session starts the next step from this spec.
     (`bacterium-menu`, `bacterium/bacterium-items.ts`), the root
     `CLAUDE.md` (`menu/mission-list.component.ts`) and the comment in
     `busy/bacteria-spinner.component.ts` (`menu/swarm.component.ts`).
+    The watch entry's `no-restricted-imports` override in `.oxlintrc.json`
+    bans `**/menu/**` instead of `**/menu/*`: oxlint matches `*` within one
+    segment, so the old glob covered only files at `menu/`'s top level
+    (none after the move, and `menu/kit/` already escaped it since step 1).
     Older specs and plans keep their history.
 
 ## Acceptance (step 3)
@@ -246,7 +251,8 @@ end-to-end session starts the next step from this spec.
    (`settings/`).
 3. No source or config file under `apps/`, `libs/` or `tools/`, and no
    `CLAUDE.md` or `README.md`, names a moved file at its old path
-   (`menu/<file>` for any file of Decision 12).
+   (`menu/<file>` for any file of Decision 12), and no config glob that
+   guards `menu/` stops at its top level (`.oxlintrc.json`, Decision 19).
 4. `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
    feat-lazy-bacteria-game` is green, with as many tests as on `main`.
 5. `npx nx build bacteria-game-remote` is green within its budgets, with the
