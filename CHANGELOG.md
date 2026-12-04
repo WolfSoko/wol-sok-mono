@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.210.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.1...v74.210.2) (2026-12-04)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** take the stage top from the host page in CSS ([#3367](https://github.com/WolfSoko/wol-sok-mono/issues/3367)) ([63188ba](https://github.com/WolfSoko/wol-sok-mono/commit/63188ba654bf25063995054aaa363a3c1093821b)), references [#3366](https://github.com/WolfSoko/wol-sok-mono/issues/3366) [#3366](https://github.com/WolfSoko/wol-sok-mono/issues/3366) [#3366](https://github.com/WolfSoko/wol-sok-mono/issues/3366)
+
 ## [74.210.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.0...v74.210.1) (2026-12-02)
 
 ### Bug Fixes
