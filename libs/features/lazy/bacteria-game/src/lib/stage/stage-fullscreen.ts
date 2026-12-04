@@ -27,8 +27,8 @@ export class StageFullscreen {
   private readonly injector = inject(Injector);
   /** The stage element - none before {@link bind}, or without a template. */
   private stage: () => HTMLElement | undefined = () => undefined;
-  /** Watches the page's size while the stage is open - see {@link followLayout}. */
-  private layout: ResizeObserver | undefined;
+  /** Watch the layout around the stage while it is open - see {@link followLayout}. */
+  private layoutWatchers: LayoutWatcher[] = [];
 
   /**
    * True while the stage is laid over the whole viewport rather than
@@ -75,7 +75,7 @@ export class StageFullscreen {
    * Measures where the embedded stage starts on the page - below the shell's
    * toolbar, or right at the top on the game's own site - so that it fills
    * the rest of the viewport. Laid over the viewport it keeps the last value.
-   * {@link open} calls it whenever the page changes its size.
+   * Once {@link open}ed, it runs whenever the layout around the stage changes.
    */
   public measureStageTop(): void {
     const stage = this.stage();
@@ -184,27 +184,49 @@ export class StageFullscreen {
 
   /** Gives the screen back as the stage goes, and stops watching the page. */
   public release(): void {
-    this.layout?.disconnect();
-    this.layout = undefined;
+    for (const watcher of this.layoutWatchers) {
+      watcher.disconnect();
+    }
+    this.layoutWatchers = [];
     exitFullscreen(this.document);
     unlockOrientation(screen);
   }
 
   /**
-   * Measures the stage's top again whenever the page changes its size. The
-   * first measurement can come too early: the router renders the game while
-   * the page it leaves is still above it (#3366), and the page shrinks once
-   * that is gone. A new window size or a toolbar that wraps resizes the page
-   * as well. The stage's height follows its top, which resizes the page once
-   * more and measures the same top again. Without a `ResizeObserver` the
-   * first measurement stays.
+   * Measures the stage's top again whenever the layout around it changes.
+   * The first measurement can come too early: the router renders the game
+   * while the page it leaves is still above it (#3366). What lies above the
+   * stage lies inside one of its ancestors, up to the root, so they are
+   * watched two ways: for children coming and going (the old page leaving,
+   * whenever its leave animation lets it) and for a new size (a new window
+   * size, a toolbar that wraps). Neither alone would do: on the game's own
+   * site the body is as high as the viewport and the app's root is inline,
+   * so neither resizes as the old page goes. The stage's height follows its
+   * top, which resizes its ancestors once more and measures the same top
+   * again. Where the browser lacks the observers the first measurement
+   * stays.
    */
   private followLayout(): void {
-    if (typeof ResizeObserver !== 'function' || this.layout != null) {
+    const stage = this.stage();
+    if (this.layoutWatchers.length > 0 || stage == null) {
       return;
     }
-    this.layout = new ResizeObserver(() => this.measureStageTop());
-    this.layout.observe(this.document.body);
+    const measure = (): void => this.measureStageTop();
+    const ancestors = ancestorsOf(stage);
+    if (typeof MutationObserver === 'function') {
+      const pages = new MutationObserver(measure);
+      for (const ancestor of ancestors) {
+        pages.observe(ancestor, { childList: true });
+      }
+      this.layoutWatchers.push(pages);
+    }
+    if (typeof ResizeObserver === 'function') {
+      const sizes = new ResizeObserver(measure);
+      for (const ancestor of ancestors) {
+        sizes.observe(ancestor);
+      }
+      this.layoutWatchers.push(sizes);
+    }
   }
 
   /**
@@ -224,6 +246,20 @@ export class StageFullscreen {
   private isNative(): boolean {
     return isFullscreen(this.document, this.stage());
   }
+}
+
+/** What {@link StageFullscreen} watches the layout with. */
+interface LayoutWatcher {
+  disconnect(): void;
+}
+
+/** The element's ancestors, from its parent up to the document's root. */
+function ancestorsOf(element: Element): Element[] {
+  const ancestors: Element[] = [];
+  for (let at = element.parentElement; at != null; at = at.parentElement) {
+    ancestors.push(at);
+  }
+  return ancestors;
 }
 
 /** True on a device driven by touch, which opens the game fullscreen. */

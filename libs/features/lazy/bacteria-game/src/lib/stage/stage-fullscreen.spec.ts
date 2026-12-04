@@ -133,21 +133,32 @@ describe('StageFullscreen', () => {
     }
 
     let top: number;
+    let page: HTMLElement;
+    let outlet: HTMLElement;
 
-    /** Opens the embedded stage, which starts `top` pixels down the page. */
+    /**
+     * Opens the embedded stage, which starts `top` pixels down the page,
+     * inside a router outlet's host inside the page.
+     */
     function openAt(start: number): void {
       top = start;
       create(false, false);
+      page = document.createElement('main');
+      outlet = document.createElement('section');
+      page.append(outlet);
+      document.body.append(page);
       fullscreen.bind(
         () =>
           ({
             getBoundingClientRect: () => ({ top }),
+            parentElement: outlet,
           }) as unknown as HTMLElement
       );
       fullscreen.open();
     }
 
     afterEach(() => {
+      page.remove();
       delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
       FakeResizeObserver.last = undefined;
     });
@@ -157,21 +168,24 @@ describe('StageFullscreen', () => {
         Object.assign(globalThis, { ResizeObserver: FakeResizeObserver });
       });
 
-      it('watches the size of the page', () => {
+      it('watches every ancestor of the stage, up to the root', () => {
         openAt(0);
 
-        expect(FakeResizeObserver.last?.observed).toEqual([document.body]);
+        expect(FakeResizeObserver.last?.observed).toEqual([
+          outlet,
+          page,
+          document.body,
+          document.documentElement,
+        ]);
       });
 
-      it('measures again once the page that was left is gone (#3366)', () => {
-        // The router renders the game while the old page is still above it.
-        openAt(3202);
-        expect(fullscreen.stageTop()).toBe(3202);
+      it('measures again once an ancestor resizes', () => {
+        openAt(64);
 
-        top = 0;
+        top = 128;
         FakeResizeObserver.last?.resize();
 
-        expect(fullscreen.stageTop()).toBe(0);
+        expect(fullscreen.stageTop()).toBe(128);
       });
 
       it('stops watching as the stage goes', () => {
@@ -183,10 +197,41 @@ describe('StageFullscreen', () => {
       });
     });
 
-    it('measures once where the browser cannot watch the page', () => {
+    it('measures again once the page that was left is gone (#3366)', async () => {
+      // The router renders the game while the old page is still above it.
+      const oldPage = document.createElement('article');
+      document.body.append(oldPage);
+      openAt(3202);
+      expect(fullscreen.stageTop()).toBe(3202);
+
+      top = 0;
+      oldPage.remove();
+      await settle();
+
+      expect(fullscreen.stageTop()).toBe(0);
+    });
+
+    it('stops watching the pages as the stage goes', async () => {
       openAt(64);
+      fullscreen.release();
+
+      top = 0;
+      outlet.append(document.createElement('article'));
+      await settle();
 
       expect(fullscreen.stageTop()).toBe(64);
+    });
+
+    it('measures once where the browser cannot watch the page', () => {
+      const mutationObserver = globalThis.MutationObserver;
+      delete (globalThis as { MutationObserver?: unknown }).MutationObserver;
+      try {
+        openAt(64);
+
+        expect(fullscreen.stageTop()).toBe(64);
+      } finally {
+        globalThis.MutationObserver = mutationObserver;
+      }
     });
   });
 
