@@ -15,8 +15,10 @@
 
   position: relative;
   // Embedded in the page, the stage fills the viewport below what is above
-  // it (--stage-top, measured by the component), but never gets too low for
-  // the menu screens.
+  // it, but never gets too low for the menu screens. A page that puts
+  // something above the game (the shell's toolbar) sets --stage-top to its
+  // height; on the game's own site nothing is above it (#3366: measuring the
+  // top instead caught the page the router was leaving).
   height: max(30rem, calc(100dvh - var(--stage-top, 0px)));
   display: grid;
   grid-template-columns: minmax(0, 1fr);

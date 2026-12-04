@@ -313,15 +313,6 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * The window's size changed: the embedded stage fills the viewport below
-   * where it starts, which may have moved.
-   */
-  @HostListener('window:resize')
-  protected onResize(): void {
-    this.stageFullscreen.measureStageTop();
-  }
-
-  /**
    * Follows the browser's fullscreen. Once it takes the stage off - Escape,
    * the back gesture, a system dialog, the settings toggle - the game reacts
    * as it does to Escape, which the browser consumes before it reaches

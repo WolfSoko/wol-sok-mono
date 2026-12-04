@@ -45,20 +45,6 @@ describe('StageFullscreen', () => {
       expect(fullscreen.fullscreen()).toBe(false);
     });
 
-    it('fills the viewport below what is above the embedded stage', () => {
-      create(false, false);
-      fullscreen.bind(
-        () =>
-          ({
-            getBoundingClientRect: () => ({ top: 64.4 }),
-          }) as unknown as HTMLElement
-      );
-
-      fullscreen.measureStageTop();
-
-      expect(fullscreen.stageTop()).toBe(64);
-    });
-
     it('does not waste the native request on a page opened without a gesture', () => {
       const arena = create();
 
