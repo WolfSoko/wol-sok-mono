@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.210.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.2...v74.210.3) (2026-12-04)
+
+### Refactorings
+
+* **bacteria-wars-functions:** split main.ts into setup, runtime and per-domain trigger modules ([#3371](https://github.com/WolfSoko/wol-sok-mono/issues/3371)) ([6835000](https://github.com/WolfSoko/wol-sok-mono/commit/683500056da896d27423a73a366370299b7fbf46)), references [#3219](https://github.com/WolfSoko/wol-sok-mono/issues/3219) [#3219](https://github.com/WolfSoko/wol-sok-mono/issues/3219)
+
 ## [74.210.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.1...v74.210.2) (2026-12-04)
 
 ### Bug Fixes
