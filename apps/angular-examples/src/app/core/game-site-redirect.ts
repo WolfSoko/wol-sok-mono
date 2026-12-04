@@ -1,8 +1,6 @@
 import { DOCUMENT, inject, InjectionToken } from '@angular/core';
 import { CanActivateFn, Route, UrlMatcher } from '@angular/router';
-
-/** Bacteria Wars' own site, which the shell no longer hosts (#3368). */
-export const GAME_SITE_URL = 'https://bacteria-wars.wolsok.de';
+import { GAME_SITE_URL } from '../game-site';
 
 /** The path the shell hosted the game under until #3368. */
 const OLD_GAME_PATH = 'bacteriaGame';
@@ -35,11 +33,13 @@ export const LEAVE_FOR_URL = new InjectionToken<(url: string) => void>(
 const matchOldGamePath: UrlMatcher = (segments) =>
   segments[0]?.path === OLD_GAME_PATH ? { consumed: segments } : null;
 
+/**
+ * Leaves for the game's site and activates nothing. A URL the matcher takes
+ * but the mapping does not (matrix parameters, `/bacteriaGame;x=1`) goes to
+ * the site's start page rather than leaving an empty shell.
+ */
 const leaveForGameSite: CanActivateFn = (_route, state) => {
-  const target = gameSiteUrl(state.url);
-  if (target) {
-    inject(LEAVE_FOR_URL)(target);
-  }
+  inject(LEAVE_FOR_URL)(gameSiteUrl(state.url) ?? `${GAME_SITE_URL}/`);
   return false;
 };
 

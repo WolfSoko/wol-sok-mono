@@ -1,4 +1,4 @@
-import { GAME_SITE_URL } from './core/game-site-redirect';
+import { GAME_SITE_URL } from './game-site';
 
 /** An entry of the navigation that leads to another site, not a route. */
 export interface ExternalNavLink {

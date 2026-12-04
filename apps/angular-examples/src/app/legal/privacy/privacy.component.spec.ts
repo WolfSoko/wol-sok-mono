@@ -122,6 +122,12 @@ describe('PrivacyComponent', () => {
     expect(experiments).toContain('Bacteria Wars');
     expect(experiments).toContain('neuen Tab');
     expect(experiments).not.toContain('eingebettet');
+    // what the game saved while it ran inside the shell stays (request 2237)
+    expect(experiments).toContain('bleibt dort, bis du es in deinem Browser');
+    expect(experiments).toContain('liest es nicht mehr und sendet es');
+    expect(section(page, 'de-storage')).toContain(
+      'Bacteria Wars früher auf dieser Seite gespielt'
+    );
     expect(
       page.querySelector(
         '#de-experiments ~ p a[href="https://bacteria-wars.wolsok.de/privacy"]'
@@ -151,5 +157,7 @@ describe('PrivacyComponent', () => {
     }
     expect(english).toContain('two experiments come from their own hosts');
     expect(english).not.toContain('shows no ads');
+    expect(english).toContain('stays in your browser until you delete it');
+    expect(english).toContain('no longer reads or sends it');
   });
 });

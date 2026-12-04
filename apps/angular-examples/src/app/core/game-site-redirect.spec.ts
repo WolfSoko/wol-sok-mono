@@ -3,9 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { GAME_SITE_URL } from '../game-site';
 import {
   GAME_SITE_REDIRECT_ROUTE,
-  GAME_SITE_URL,
   gameSiteUrl,
   LEAVE_FOR_URL,
 } from './game-site-redirect';
@@ -66,6 +66,14 @@ describe('GAME_SITE_REDIRECT_ROUTE', () => {
     const { harness, leaveFor } = await setup();
 
     await harness.navigateByUrl('/bacteriaGame');
+
+    expect(leaveFor).toHaveBeenCalledWith(`${GAME_SITE_URL}/`);
+  });
+
+  it('leaves for the site start page from an old URL the mapping does not take', async () => {
+    const { harness, leaveFor } = await setup();
+
+    await harness.navigateByUrl('/bacteriaGame;x=1');
 
     expect(leaveFor).toHaveBeenCalledWith(`${GAME_SITE_URL}/`);
   });

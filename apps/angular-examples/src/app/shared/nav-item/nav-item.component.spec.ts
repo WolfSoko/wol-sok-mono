@@ -43,5 +43,8 @@ describe('NavItemComponent', () => {
     expect(link?.textContent).toContain('open_in_new');
     expect(link?.textContent).toContain('Elsewhere');
     expect(link?.textContent).toContain('Its own site');
+    expect(link?.querySelector('.cdk-visually-hidden')?.textContent).toContain(
+      'opens in a new tab'
+    );
   });
 });

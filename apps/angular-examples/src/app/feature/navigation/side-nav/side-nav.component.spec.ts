@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 
+import { GAME_SITE_URL } from '../../../game-site';
 import { SideNavComponent } from './side-nav.component';
 
 describe('SideNavComponent', () => {
@@ -35,8 +36,9 @@ describe('SideNavComponent', () => {
     );
     const game = links.at(-1);
     expect(game?.textContent).toContain('Bacteria Wars');
-    expect(game?.getAttribute('href')).toBe('https://bacteria-wars.wolsok.de');
+    expect(game?.getAttribute('href')).toBe(GAME_SITE_URL);
     expect(game?.getAttribute('target')).toBe('_blank');
+    expect(game?.getAttribute('rel')).toBe('noopener');
     expect(links.some((link) => link.textContent?.includes('Fourier'))).toBe(
       true
     );

@@ -121,10 +121,13 @@ touches CI, deploys, Firebase configs and docs for no visible gain.
 4. The side nav and the home page's list show "Bacteria Wars" as a link to
    `https://bacteria-wars.wolsok.de` that opens in a new tab
    (`target="_blank"`, `rel="noopener"`); unit specs and e2e.
-5. `/fourierAnalysis` and `/shaderExamples` still load through federation
-   (existing specs and e2e; the production manifest still lists both hosts).
-6. `bacteria-wars.wolsok.de` and the Android TWA are untouched: no file of
-   `bacteria-game-remote`, the game libs or the Android app changes.
+5. `/fourierAnalysis` and `/shaderExamples` still load through federation:
+   the production manifest still lists both hosts, and a run with both
+   remotes served loads them inside the shell (checked by hand with
+   Playwright before the merge request; the shell's e2e serves no remotes).
+6. `bacteria-wars.wolsok.de` and the Android TWA are untouched: no code of
+   `bacteria-game-remote`, the game libs or the Android app changes (the game
+   lib's `README.md` changes as docs only, see Docs).
 7. `--stage-top` and the game's faces are gone from the shell; the shell's
    privacy policy names only the two remaining remote hosts; `/bacteriaGame`
    is gone from the sitemap (`seo.service.spec.ts`).
