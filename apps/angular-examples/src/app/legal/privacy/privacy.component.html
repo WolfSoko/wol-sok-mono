@@ -22,21 +22,19 @@
   <p>
     Die Seite liegt bei Amazon Web Services (Amazon Web Services EMEA SARL, 38
     Avenue John F. Kennedy, L-1855 Luxemburg) und wird über Amazon CloudFront
-    ausgeliefert. Drei Experimente kommen von eigenen Adressen: die
-    Fourier-Analyse von fourier-analysis.wolsok.de und die Shader-Beispiele von
-    shader-examples.wolsok.de, beide ebenfalls bei Amazon Web Services, und das
-    Spiel Bacteria Wars von bacteria-wars.wolsok.de über Firebase Hosting
-    (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Bei
-    jedem Aufruf der Seite holt dein Browser von allen drei Adressen das
-    Verzeichnis ihrer Programmteile (remoteEntry.json) und bei Bedarf
-    Programmteile, auch wenn du die Experimente nicht öffnest; den Rest lädt er,
-    wenn du ein Experiment öffnest. Beim Aufruf verarbeiten diese Server
-    technisch notwendig deine IP-Adresse, Datum und Uhrzeit, die angefragte
-    Datei sowie Angaben zu Browser und Betriebssystem, um dir die Seite zu
-    schicken. Zugriffsprotokolle haben wir bei Amazon Web Services nicht
-    eingerichtet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sichere und
-    schnelle Auslieferung). Amazon Web Services, Inc. und Google LLC sind unter
-    dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO).
+    ausgeliefert. Zwei Experimente kommen von eigenen Adressen, ebenfalls bei
+    Amazon Web Services: die Fourier-Analyse von fourier-analysis.wolsok.de und
+    die Shader-Beispiele von shader-examples.wolsok.de. Bei jedem Aufruf der
+    Seite holt dein Browser von beiden Adressen das Verzeichnis ihrer
+    Programmteile (remoteEntry.json) und bei Bedarf Programmteile, auch wenn du
+    die Experimente nicht öffnest; den Rest lädt er, wenn du ein Experiment
+    öffnest. Beim Aufruf verarbeiten diese Server technisch notwendig deine
+    IP-Adresse, Datum und Uhrzeit, die angefragte Datei sowie Angaben zu Browser
+    und Betriebssystem, um dir die Seite zu schicken. Zugriffsprotokolle haben
+    wir bei Amazon Web Services nicht eingerichtet. Rechtsgrundlage ist Art. 6
+    Abs. 1 lit. f DSGVO (sichere und schnelle Auslieferung). Amazon Web
+    Services, Inc. ist unter dem EU-US Data Privacy Framework zertifiziert (Art.
+    45 DSGVO).
   </p>
   <p>
     Schriften und Symbole liefert die Seite selbst aus; sie lädt nichts von
@@ -77,7 +75,8 @@
     Anmeldestatus, mit dem Firebase deine Anmeldung regelmäßig bei Google
     erneuert (Abschnitt 4), verlassen sie dein Gerät nicht. Du kannst sie
     jederzeit in deinem Browser löschen. Die Cookies von Google Analytics
-    beschreibt Abschnitt 6, was Bacteria Wars speichert, Abschnitt 8.
+    beschreibt Abschnitt 6. Hast du Bacteria Wars früher auf dieser Seite
+    gespielt, liegen dessen Daten noch in deinem Browser (Abschnitt 8).
   </p>
 
   <h2 id="de-sign-in">4. Anmeldung mit Google</h2>
@@ -165,17 +164,17 @@
     Die Seite meldet Programmfehler, etwa einen Absturz, an den Dienst Sentry
     (Anbieter: Functional Software, Inc., 45 Fremont Street, 8th Floor, San
     Francisco, CA 94105, USA), damit wir sie finden und beheben können; das gilt
-    auch für Fehler der Experimente, die sie lädt, Bacteria Wars eingeschlossen.
-    Ein Fehlerbericht enthält die Fehlermeldung, den Stacktrace (wo im Programm
-    der Fehler auftrat), Art und Version von Browser, Betriebssystem und Gerät,
-    die Version der Seite und den Pfad der Seite ohne den Teil nach „?“ und „#“.
-    Dazu kommen die letzten Schritte vor dem Fehler, etwa Klicks, Seitenwechsel
-    und Anfragen an Server, ebenfalls ohne diesen Teil, aber keine Ausgaben der
-    Konsole. Namen, E-Mail-Adresse oder Konto-Kennungen enthält ein Bericht
-    nicht: Kennungen, die in einer Fehlermeldung stehen, ersetzt die Seite vor
-    dem Senden. Deine IP-Adresse erhält Sentry beim Empfang technisch bedingt,
-    speichert sie aber nicht. Leistungsmessung, Sitzungsaufzeichnung (Session
-    Replay) und Nutzungsstatistik schaltet die Seite bei Sentry nicht ein.
+    auch für Fehler der Experimente, die sie lädt. Ein Fehlerbericht enthält die
+    Fehlermeldung, den Stacktrace (wo im Programm der Fehler auftrat), Art und
+    Version von Browser, Betriebssystem und Gerät, die Version der Seite und den
+    Pfad der Seite ohne den Teil nach „?“ und „#“. Dazu kommen die letzten
+    Schritte vor dem Fehler, etwa Klicks, Seitenwechsel und Anfragen an Server,
+    ebenfalls ohne diesen Teil, aber keine Ausgaben der Konsole. Namen,
+    E-Mail-Adresse oder Konto-Kennungen enthält ein Bericht nicht: Kennungen,
+    die in einer Fehlermeldung stehen, ersetzt die Seite vor dem Senden. Deine
+    IP-Adresse erhält Sentry beim Empfang technisch bedingt, speichert sie aber
+    nicht. Leistungsmessung, Sitzungsaufzeichnung (Session Replay) und
+    Nutzungsstatistik schaltet die Seite bei Sentry nicht ein.
   </p>
   <p>
     Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO: Unser berechtigtes Interesse
@@ -188,17 +187,16 @@
     <a href="https://sentry.io/privacy/">Datenschutzerklärung von Sentry</a>.
   </p>
 
-  <h2 id="de-game">8. Bacteria Wars und die übrigen Experimente</h2>
+  <h2 id="de-experiments">8. Die Experimente</h2>
   <p>
-    Unter „Bacteria Wars“ spielst du das Spiel von bacteria-wars.wolsok.de
-    eingebettet in diese Seite. Was das Spiel speichert, etwa deinen Spielstand
-    im Browser und, wenn du es nutzt, ein Spielkonto, Spielstände in der Cloud,
-    ein Online-Profil und deine Matches, beschreibt seine eigene
+    Der Eintrag „Bacteria Wars“ öffnet die eigene Seite des Spiels,
+    bacteria-wars.wolsok.de, in einem neuen Tab; dort gilt die
     <a href="https://bacteria-wars.wolsok.de/privacy"
       >Datenschutzerklärung von Bacteria Wars</a
-    >; sie gilt für diese Daten. Innerhalb dieser Seite zeigt das Spiel keine
-    Werbung, bittet nicht um Trinkgeld und sendet keine Nutzungsstatistik; seine
-    Programmfehler meldet diese Seite (Abschnitt 7).
+    >. Früher lief das Spiel eingebunden in diese Seite. Was es dabei in deinem
+    Browser unter dieser Adresse gespeichert hat, etwa deinen Spielstand und
+    deine Einstellungen, bleibt dort, bis du es in deinem Browser löschst; die
+    Seite liest es nicht mehr und sendet es nirgendwohin.
   </p>
   <p>
     Die Fourier-Analyse kann auf deinen Wunsch dein Mikrofon aufnehmen; dein
@@ -219,13 +217,12 @@
 <article lang="en">
   <h2>Privacy in short (English)</h2>
   <p>
-    angularexamples.wolsok.de is hosted on Amazon Web Services; three
-    experiments come from their own hosts, fourier-analysis.wolsok.de and
-    shader-examples.wolsok.de (also Amazon Web Services) and
-    bacteria-wars.wolsok.de (Firebase Hosting by Google), and your browser
-    fetches their index files from all three on every visit. Fonts are served by
-    the site itself. Your browser keeps the site's files in a service worker,
-    the loading screen's last pattern, a short-lived reload marker, an empty
+    angularexamples.wolsok.de is hosted on Amazon Web Services; two experiments
+    come from their own hosts, fourier-analysis.wolsok.de and
+    shader-examples.wolsok.de (also Amazon Web Services), and your browser
+    fetches their index files from both on every visit. Fonts are served by the
+    site itself. Your browser keeps the site's files in a service worker, the
+    loading screen's last pattern, a short-lived reload marker, an empty
     translation of p5's error messages (so p5 does not fetch one from
     cdn.jsdelivr.net, which it still does where your browser blocks this
     storage) and, once you sign in, your sign-in state.
@@ -253,12 +250,12 @@
   <p>
     Errors go to Sentry without personal data: no name, email or account id, and
     Sentry does not store your IP address; no performance data or session
-    replay. Bacteria Wars inside this site shows no ads and sends no statistics;
-    its own
-    <a href="https://bacteria-wars.wolsok.de/privacy">privacy policy</a> covers
-    its accounts and cloud data. The Fourier analysis records your microphone
-    only when you ask, and the recording stays on your device. The German
-    version above is the binding one. Questions:
+    replay. Bacteria Wars opens its own site in a new tab, where its own
+    <a href="https://bacteria-wars.wolsok.de/privacy">privacy policy</a>
+    applies; what the game stored here while it ran inside this site stays in
+    your browser until you delete it. The Fourier analysis records your
+    microphone only when you ask, and the recording stays on your device. The
+    German version above is the binding one. Questions:
     <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>.
   </p>
   <p data-testid="privacy-email-en">

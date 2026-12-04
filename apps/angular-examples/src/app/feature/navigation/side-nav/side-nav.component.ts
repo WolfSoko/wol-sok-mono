@@ -16,6 +16,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { map } from 'rxjs';
+import { EXTERNAL_LINKS } from '../../../external-links';
 import { ROUTER_LINKS } from '../../../router-links.token';
 import { NavItemComponent } from '../../../shared/nav-item/nav-item.component';
 
@@ -34,6 +35,7 @@ import { NavItemComponent } from '../../../shared/nav-item/nav-item.component';
 })
 export class SideNavComponent {
   routerLinks = inject(ROUTER_LINKS);
+  protected readonly externalLinks = EXTERNAL_LINKS;
   private viewContainerRef = inject(ViewContainerRef);
 
   private readonly breakpointObserver: BreakpointObserver =

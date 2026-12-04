@@ -13,5 +13,8 @@ import { RouterModule } from '@angular/router';
 export class NavItemComponent {
   @Input() linkText?: string;
   @Input() subTitle?: string;
+  /** A route of the shell. */
   @Input() path?: string;
+  /** Another site instead of a route: opens in a new tab. */
+  @Input() href?: string;
 }
