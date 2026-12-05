@@ -72,7 +72,7 @@ const CELL_COUNT = 6;
       width: 0.2em;
       height: 0.2em;
       border-radius: 50%;
-      /* The swarm's lit sphere (glossy() in menu/swarm.component.ts). */
+      /* The swarm's lit sphere (glossy() in menu/kit/swarm.component.ts). */
       background: radial-gradient(
         circle at 35% 30%,
         color-mix(in srgb, var(--color), white 60%),

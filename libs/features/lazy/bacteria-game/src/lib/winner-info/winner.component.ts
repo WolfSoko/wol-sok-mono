@@ -64,7 +64,7 @@ import { SocialService } from '../social/social.service';
 import { EvolutionService } from '../evolution.service';
 import { AchievementIconComponent } from '../menu/kit/achievement-icon.component';
 import { DnaHelixComponent } from '../menu/kit/dna-helix.component';
-import { OnlineRoomComponent } from '../menu/online-room.component';
+import { OnlineRoomComponent } from '../menu/new-game/online/online-room.component';
 import { canRaceAsGhost, winnerSeat } from '../state/match-rules';
 
 /** What the player picked when the match was over. */

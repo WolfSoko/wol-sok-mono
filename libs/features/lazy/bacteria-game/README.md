@@ -85,7 +85,7 @@ CSS animation, still for players who ask for less motion):
   Settings and How to play, and a card with the campaign so far: levels
   open, medallions per metal and _Continue the campaign_, which starts the
   furthest open level right away.
-- **My Colony** ([`my-colony.component.ts`](./src/lib/menu/my-colony.component.ts)) -
+- **My Colony** ([`my-colony.component.ts`](./src/lib/menu/colony/my-colony.component.ts)) -
   the player's colony as it will look in the dish, drawn by the game's own
   painter ([`look-preview.ts`](../../bacteria-rendering/src/lib/arena/look-preview.ts)), the skin
   it wears - a gallery of every look, each on a sample colony in the
@@ -99,7 +99,7 @@ CSS animation, still for players who ask for less motion):
   dress tells its skill - and a boss wears the eclipse, a look no skin
   offers ([`state/progress/colony-looks.ts`](../../bacteria-engine/src/lib/state/progress/colony-looks.ts)).
   More of the colony is to be shaped here in time.
-- **New game** ([`new-game.component.ts`](./src/lib/menu/new-game.component.ts)) -
+- **New game** ([`new-game.component.ts`](./src/lib/menu/new-game/new-game.component.ts)) -
   a Material stepper that goes through only the steps the mode picked needs
   ([`play-modes.ts`](./src/lib/flow/play-modes.ts)):
   - _Mode_: a card each for the **training** (missions done), the
@@ -108,7 +108,7 @@ CSS animation, still for players who ask for less motion):
     play** and **two players** (the rivalry).
   - _Level_ - for the training its missions (see [Training](#training));
     for the campaign, free play and two players the
-    [level map](./src/lib/menu/level-map.component.ts), the ladder in
+    [level map](./src/lib/menu/new-game/level-map.component.ts), the ladder in
     chapters (Petri, Laboratory, Body, Reactor -
     [`state/levels/chapters.ts`](../../bacteria-engine/src/lib/state/levels/chapters.ts)), a card per level in
     its arena's colours with its medallion per difficulty. The campaign keeps
