@@ -19,7 +19,7 @@
     "@angular/cdk": "22.3.0",
     "@fortawesome/free-brands-svg-icons": "^6.7.2 || ^7.0.0",
     "@fortawesome/fontawesome-svg-core": "^6.7.2 || ^7.0.0",
-    "@nx/vite": "23.3.3",
+    "@nx/vite": "24.1.0",
     "@playwright/test": "^1.48.0",
     "h3": "^1.15.11 || ^2.0.0",
     "vite": "8.3.8",
