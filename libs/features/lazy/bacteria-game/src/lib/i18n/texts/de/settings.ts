@@ -130,9 +130,10 @@ export const settings: Translation<typeof en> = {
       wrongAccount:
         'Es wurde nichts gelöscht: Wähle das Google-Konto, mit dem du angemeldet bist.',
       signInAgain:
-        'Deine Anmeldung ist zu alt, um das Konto hier zu löschen. Melde dich im Profil mit Google an und versuche es noch einmal - oder lass es per E-Mail löschen, wie Abschnitt 12 der Datenschutzerklärung sagt.',
+        'Deine Anmeldung ist zu alt, um das Konto hier zu löschen. Melde dich im Profil mit einem Google-Konto an, das hier noch nie gespielt hat, und versuche es noch einmal - oder lass es per E-Mail löschen, wie Abschnitt 12 der Datenschutzerklärung sagt.',
       signInAgainByEmail:
-        'Deine Anmeldung ist zu alt, um das Konto hier zu löschen. Lass es stattdessen per E-Mail löschen: bacteria-wars.wolsok.de/delete-account sagt, wie.',
+        'Deine Anmeldung ist zu alt, um das Konto hier zu löschen. Lass es stattdessen per E-Mail löschen und nenne dabei deinen Namen aus dem Profil:',
+      deletionPage: 'So löschst du dein Konto',
       failed:
         'Das Konto konnte nicht gelöscht werden. Versuche es später noch einmal.',
     },

@@ -96,6 +96,11 @@ function outcomeText(
         @if (outcome !== null) {
           {{ outcome | t }}
         }
+        @if (outcome === byEmail) {
+          <a href="/delete-account">{{
+            'settings.account.outcome.deletionPage' | t
+          }}</a>
+        }
       </p>
     </section>
   `,
@@ -106,6 +111,9 @@ export class AccountSettingsComponent {
   protected readonly account = inject(GameAccount);
   protected readonly signIn = inject(SignIn);
   protected readonly idleDays = GUEST_IDLE_DAYS;
+  /** The message that sends the player to the deletion page's email way. */
+  protected readonly byEmail: TranslationKey =
+    'settings.account.outcome.signInAgainByEmail';
   /** True while the page asks once more before deleting. */
   protected readonly confirming = signal(false);
   /**

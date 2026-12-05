@@ -384,9 +384,11 @@ describe('PrivacyComponent', () => {
 
     expect(de).toContain('unter Einstellungen → Konto → Konto löschen');
     expect(de).toContain('per E-Mail löschen');
+    expect(de).toContain('deinen Play-Spiele-Namen');
     expect(de).toContain('bacteria-wars.wolsok.de/delete-account');
     expect(en).toContain('under Settings → Account → Delete account');
     expect(en).toContain('deleted by email');
+    expect(en).toContain('your Play Games name');
     expect(en).toContain('bacteria-wars.wolsok.de/delete-account');
   });
 

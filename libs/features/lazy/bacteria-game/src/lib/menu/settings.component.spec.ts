@@ -420,7 +420,7 @@ describe('SettingsComponent', () => {
       ['deleted', 'Your account is deleted.'],
       ['cancelled', 'Nothing was deleted.'],
       ['wrong-account', 'pick the Google account you are signed in with'],
-      ['sign-in-again', 'Have it deleted by email instead'],
+      ['sign-in-again', 'Have it deleted by email instead, giving your name'],
       ['failed', 'could not be deleted'],
     ] as const)('deletes for good and tells when %s', async (how, said) => {
       const deletion = jest
@@ -496,8 +496,24 @@ describe('SettingsComponent', () => {
       button(fixture.nativeElement, 'button.delete-for-good')?.click();
       await fixture.whenStable();
 
-      expect(text()).toContain('Sign in with Google in the profile');
+      expect(text()).toContain(
+        'with a Google account that has never played here'
+      );
       expect(text()).not.toContain('Have it deleted by email instead');
+    });
+
+    it('links the deletion page for the email way', async () => {
+      jest.spyOn(account, 'deleteAccount').mockResolvedValue('sign-in-again');
+      const { fixture } = await render('account');
+
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      button(fixture.nativeElement, 'button.delete-for-good')?.click();
+      await fixture.whenStable();
+
+      const link = fixture.nativeElement.querySelector('.outcome a');
+      expect(link?.getAttribute('href')).toBe('/delete-account');
+      expect(link?.textContent).toContain('How to delete your account');
     });
 
     it('tells a guest that their account deletes itself too', async () => {
