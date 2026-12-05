@@ -160,7 +160,8 @@ describe('SettingsComponent', () => {
       const { text } = await render('display');
 
       expect(text()).toContain('Display');
-      expect(text()).toContain('Arena');
+      // The arena is picked where a match is set up (#3361).
+      expect(text()).not.toContain('Arena');
       expect(text()).toContain('Simulation resolution');
       expect(text()).toContain('1,280 × 720 cells');
       expect(text()).toContain('Vaporize effect');

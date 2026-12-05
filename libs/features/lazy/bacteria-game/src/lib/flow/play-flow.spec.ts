@@ -20,6 +20,8 @@ import {
 import { type FilmEnding, FilmScreen } from '../films/film-screen';
 import { LabPass } from '../guest/lab-pass.service';
 import { GameSoundService } from '../sound/game-sound.service';
+import { ArenaChoice } from '../arena-choice';
+import { CampaignService } from '../campaign.service';
 import { PlayFlow } from './play-flow';
 
 describe('PlayFlow', () => {
@@ -256,6 +258,31 @@ describe('PlayFlow', () => {
 
       expect(start).toHaveBeenCalledTimes(1);
       expect(held).toEqual([]);
+    });
+
+    it("plays the campaign on Continue after free play, in the level's own arena (#3361)", () => {
+      // Gold on Hourglass opens its arena.
+      localStorage.setItem(
+        PROGRESS_STORAGE_KEY,
+        JSON.stringify({ medals: { hourglass: { easy: 'gold' } } })
+      );
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: STAGE_PROVIDERS });
+      flow = TestBed.inject(PlayFlow);
+      spyOnStart();
+      const choice = TestBed.inject(ArenaChoice);
+      flow.setPlayKind('free');
+      TestBed.inject(GameStateService).setLevel(
+        TestBed.inject(CampaignService).furthestLevel()
+      );
+      choice.pick('hourglass');
+      expect(choice.drawn()).toBe('hourglass');
+
+      flow.playFurthestLevel();
+
+      expect(TestBed.inject(GameSettingsService).value('freePlay')).toBe(false);
+      expect(flow.playKind()).toBe('campaign');
+      expect(choice.drawn()).toBeNull();
     });
 
     it('stays busy until a daily match is under way', async () => {

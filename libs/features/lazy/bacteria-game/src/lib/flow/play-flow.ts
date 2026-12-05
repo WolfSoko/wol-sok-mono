@@ -443,10 +443,13 @@ export class PlayFlow {
     );
   }
 
-  /** The campaign's next match, on the furthest level open, at once. */
+  /**
+   * The campaign's next match, on the furthest level open, at once - a
+   * campaign match even after free play, so on the ladder and in the level's
+   * own arena (#3361).
+   */
   public playFurthestLevel(): void {
-    this.gameStateService.leaveOnline();
-    this.gameStateService.setMode('vs-computer');
+    this.setPlayKind('campaign');
     this.gameStateService.setLevel(this.campaign.furthestLevel());
     this.startGame();
   }

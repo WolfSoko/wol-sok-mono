@@ -66,6 +66,7 @@
               <feat-lazy-bac-game-level-preview
                 class="next-preview"
                 [levelId]="level.id"
+                [arena]="level.arena"
                 [title]="level.title"
                 [size]="level.size"
                 decorative
@@ -74,6 +75,9 @@
             <span class="next-badge">{{ level.badge }}</span>
             <span class="next-title">{{ level.title }}</span>
           </div>
+        }
+        @if (hostArena(); as arena) {
+          <p class="host-arena">{{ arena }}</p>
         }
       </div>
     }
@@ -95,6 +99,14 @@
           />
         }
       </div>
+    }
+    @if (isHost()) {
+      <feat-lazy-bac-game-arena-select
+        class="arena-picker"
+        [value]="arenaChoice.picked()"
+        [locks]="arenaLocks()"
+        (pick)="arenaChoice.pick($event)"
+      />
     }
     @if (isHost()) {
       @if (suggests(); as suggests) {

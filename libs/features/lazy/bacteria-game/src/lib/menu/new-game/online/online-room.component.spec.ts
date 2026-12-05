@@ -9,7 +9,10 @@ import { RoomTally } from '../../../net/room-tally';
 import { GameAccount } from '../../../storage/game-account';
 import { GameStateService } from '../../../state/game-state.service';
 import { GameStateStore, type OnlineSeat } from '../../../state/game.states';
+import { levelColors } from '../menu-cards';
 import { OnlineRoomComponent } from './online-room.component';
+import { ArenaChoice } from '../../../arena-choice';
+import { GameSettingsService } from '../../../settings.service';
 
 describe('OnlineRoomComponent', () => {
   let store: GameStateStore;
@@ -23,6 +26,8 @@ describe('OnlineRoomComponent', () => {
         provideFakeGameCloud(),
       ],
     });
+    // As the game opens with them: the settings restore the match setup.
+    TestBed.inject(GameSettingsService);
     store = TestBed.inject(GameStateStore);
   });
 
@@ -71,6 +76,87 @@ describe('OnlineRoomComponent', () => {
     const players = host.querySelectorAll('.player');
     expect(players[1].classList).toContain('won');
     expect(players[0].classList).not.toContain('won');
+  });
+
+  describe('the arena (#3361)', () => {
+    function arenaSelect(host: HTMLElement): HTMLElement | null {
+      return host.querySelector('feat-lazy-bac-game-arena-select');
+    }
+
+    it('lets the host pick the arena for both', () => {
+      store.update({ online: seat(0) });
+      const { fixture, host } = render();
+
+      const select = fixture.debugElement.query(
+        (element) => element.name === 'feat-lazy-bac-game-arena-select'
+      );
+      expect(arenaSelect(host)).not.toBeNull();
+      expect(select.componentInstance.value()).toBeNull();
+      select.componentInstance.pick.emit('hourglass');
+      fixture.detectChanges();
+      expect(select.componentInstance.value()).toBe('hourglass');
+
+      expect(TestBed.inject(ArenaChoice).picked()).toBe('hourglass');
+    });
+
+    it("shows the guest the host's arena, read-only", () => {
+      store.update({ online: seat(1) });
+      const online = TestBed.inject(
+        OnlineMatchService
+      ) as unknown as FakeOnlineMatch;
+      online.connect(1);
+      const { fixture, host } = render();
+
+      expect(arenaSelect(host)).toBeNull();
+      expect(text(host.querySelector('.host-arena') as HTMLElement)).toBe(
+        'Arena: Each level its own'
+      );
+
+      online.events.next({
+        type: 'arena',
+        arena: { levelId: 'petri-dish', arena: 'hourglass' },
+      });
+      fixture.detectChanges();
+      expect(text(host.querySelector('.host-arena') as HTMLElement)).toBe(
+        'Arena: Hourglass'
+      );
+    });
+
+    it("shows the next level in the host's arena", () => {
+      store.update({ online: seat(1) });
+      const online = TestBed.inject(
+        OnlineMatchService
+      ) as unknown as FakeOnlineMatch;
+      online.connect(1);
+      store.update({ online: seat(1) });
+      const { fixture, host } = render();
+      const next = () => host.querySelector<HTMLElement>('.next-level')?.style;
+      expect(next()?.getPropertyValue('--card-floor')).toBe(
+        levelColors('petri-dish').floor
+      );
+
+      online.events.next({
+        type: 'arena',
+        arena: { levelId: 'petri-dish', arena: 'hourglass' },
+      });
+      fixture.detectChanges();
+
+      expect(next()?.getPropertyValue('--card-floor')).toBe(
+        levelColors('hourglass').floor
+      );
+    });
+
+    it('says nothing of the arena to the guest of a host without it', () => {
+      store.update({ online: seat(1) });
+      const online = TestBed.inject(
+        OnlineMatchService
+      ) as unknown as FakeOnlineMatch;
+      online.peerFeatures.set(['room']);
+      online.connect(1);
+      const { host } = render();
+
+      expect(host.querySelector('.host-arena')).toBeNull();
+    });
   });
 
   it('lets the host pick the next level from the online levels', () => {

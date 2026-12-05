@@ -66,8 +66,12 @@ export interface LevelPreviewScene {
  * time 0 on the whole map, the two colonies on their spawn spots - orange
  * left, blue right, or a boss there - and the neutral colonies, all from
  * the data the simulation plays. A generated level gets one like any other.
+ * It wears the level's own arena, or the one of `arenaId` (#3361).
  */
-export function levelPreviewScene(levelId: string): LevelPreviewScene {
+export function levelPreviewScene(
+  levelId: string,
+  arenaId: string = levelId
+): LevelPreviewScene {
   const level = getLevel(levelId);
   const map = levelMap(level);
   const size = levelSize(level);
@@ -90,7 +94,7 @@ export function levelPreviewScene(levelId: string): LevelPreviewScene {
     width,
     height,
     size,
-    theme: arenaTheme(level.id),
+    theme: arenaTheme(arenaId === levelId ? level.id : arenaId),
     walls: map.createWalls(width, height),
     dynamicWalls: map.createDynamicWalls?.(width, height, 0) ?? [],
     zones: mapZones(map, width, height),

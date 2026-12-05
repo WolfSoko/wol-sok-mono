@@ -5,7 +5,6 @@ import {
   DEFAULT_SIM_RESOLUTION,
   isBacteriaLook,
   isLanguage,
-  isLevelId,
   isMatchLevel,
   Language,
   SCREEN_RESOLUTIONS,
@@ -63,14 +62,6 @@ export const SETTINGS = {
   glDebug: flag(false),
   /** Every level open against the computer, instead of the campaign ladder. */
   freePlay: flag(false, { reported: true }),
-  /**
-   * The level whose arena every level is drawn in, null for each its own -
-   * as chosen. Only an arena the player has earned is drawn
-   * (CampaignService.activeArena).
-   */
-  arena: setting<string | null>(null, (stored) =>
-    isLevelId(stored) ? stored : undefined
-  ),
   /** Whether the game makes sound. */
   sound: flag(true, { reported: true }),
   /** Whether the levels play their music - under the sound switch. */

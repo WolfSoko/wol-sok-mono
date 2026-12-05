@@ -32,6 +32,8 @@ export class LevelPreviewComponent {
   private readonly previews = inject(LevelPreviewService);
 
   public readonly levelId = input.required<string>();
+  /** The level whose arena it is drawn in, null for its own (#3361). */
+  public readonly arena = input<string | null>(null);
   /** The level's title in the active language, for the picture's text. */
   public readonly title = input.required<string>();
   /** How many times the base arena the map is along each side. */
@@ -48,12 +50,16 @@ export class LevelPreviewComponent {
   public readonly urgent = input(false, { transform: booleanAttribute });
 
   protected readonly url = computed(() =>
-    this.previews.url(this.levelId(), this.urgent())
+    this.previews.url(this.levelId(), this.urgent(), this.arena())
   );
-  protected readonly colors = computed(() => levelColors(this.levelId()));
+  protected readonly colors = computed(() =>
+    levelColors(this.levelId(), this.arena())
+  );
 
   public constructor() {
     // While shown, the preview is wanted; gone, it is no longer drawn.
-    effect((onCleanup) => onCleanup(this.previews.want(this.levelId())));
+    effect((onCleanup) =>
+      onCleanup(this.previews.want(this.levelId(), this.arena()))
+    );
   }
 }

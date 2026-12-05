@@ -612,6 +612,35 @@ play each other.
   under the weapons' effects; their number is capped by a front budget per
   screen resolution (`frontBudget`), the same with reduced motion.
 
+## The arena choice (#3361)
+
+- The arena a match is drawn in (only the stage's look and sound,
+  `ArenaStage.theme`) is picked on the New game briefing, in every mode but
+  the campaign, and online by the host in the room
+  (`menu/new-game/arena-select.component.ts`). It is no device setting: nothing is
+  stored, and a stored `arena` of an older release is ignored.
+- `ArenaChoice` (`arena-choice.ts`, root) holds the pick for the level set
+  (`store.online()?.levelId ?? store.levelId()`; another level starts over
+  on its own) and what the stage draws, `drawn`, from the pure
+  `drawnArena`: the level's own in a campaign match (against the computer
+  with `freePlay` off), the host's word at an online guest (earned there or
+  not), else the pick once earned (`activeArena`, gold on its level) where
+  it was made for the level played: a ghost race or a challenge on another
+  level draws that level's own. The daily level, endless runs and the
+  training leave the level set alone, so the pick holds for all their
+  matches. "Continue" (`PlayFlow.playFurthestLevel`) is a campaign match
+  even after free play: it sets the play kind to `campaign`.
+- Online the host sends its pick for the room's level as the feature
+  `arena` (`{ k: 'arena', levelId, arena }`, `OnlineMatchService.sendArena`)
+  once connected and on every change (only an arena it has earned, as it
+  draws it itself); the guest takes it for that level
+  only and shows it read-only. Never let the arena reach the simulation,
+  the replay or the lockstep: `game-state.service.spec.ts` keeps a recorded
+  match free of it.
+- The briefing's preview and colours, and the room's next level, show the
+  arena drawn (`levelPreviewScene(levelId, arenaId)`, previews cached per
+  level and arena).
+
 ## Usage statistics
 
 - The game measures through `injectGameAnalytics()`

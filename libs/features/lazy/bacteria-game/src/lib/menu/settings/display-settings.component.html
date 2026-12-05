@@ -1,28 +1,3 @@
-<mat-form-field
-  class="arena-picker"
-  appearance="outline"
-  subscriptSizing="dynamic"
->
-  <mat-label>{{ "settings.display.arena" | t }}</mat-label>
-  <mat-select
-    panelWidth=""
-    [disabled]="locked()"
-    [value]="activeArena() ?? ownArena"
-    (selectionChange)="pickArena($event.value)"
-  >
-    <mat-option [value]="ownArena">
-      {{ "settings.display.ownArena" | t }}
-    </mat-option>
-    @for (level of levels; track level.id) {
-      <mat-option [value]="level.id" [disabled]="!!arenaLocks()[level.id]">
-        {{ level.name | gameText }}
-        @if (arenaLocks()[level.id]) {
-          <small class="arena-lock">- {{ level.lock | gameText }}</small>
-        }
-      </mat-option>
-    }
-  </mat-select>
-</mat-form-field>
 <div class="option-picker">
   <span class="option-label">
     {{ "settings.display.simResolution" | t }}
