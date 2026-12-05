@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.214.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.3...v74.214.0) (2026-12-05)
+
+### Features
+
+* **feat-lazy-bacteria-game:** pick the arena on the new game briefing ([#3381](https://github.com/WolfSoko/wol-sok-mono/issues/3381)) ([45d76d0](https://github.com/WolfSoko/wol-sok-mono/commit/45d76d0a7d4f4b99736b7b71a2ca0120cd7b4384)), references [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361)
+
 ## [74.213.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.2...v74.213.3) (2026-12-05)
 
 ### Refactorings
