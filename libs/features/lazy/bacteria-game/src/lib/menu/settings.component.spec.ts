@@ -469,6 +469,20 @@ describe('SettingsComponent', () => {
       expect(button(fixture.nativeElement, 'button.delete')).not.toBeNull();
     });
 
+    it('deletes nothing when the player changed just before the second click', async () => {
+      const deletion = jest.spyOn(account, 'deleteAccount');
+      const { fixture } = await render('account');
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+
+      // Another player signs in; the page has not rendered again yet.
+      account.profile.set({ guest: false, name: 'Bea' });
+      button(fixture.nativeElement, 'button.delete-for-good')?.click();
+      await fixture.whenStable();
+
+      expect(deletion).not.toHaveBeenCalled();
+    });
+
     it('tells a guest that their account deletes itself too', async () => {
       account.profile.set({ guest: true, name: null });
       const { text } = await render('account');

@@ -15,7 +15,11 @@ import { GUEST_IDLE_DAYS } from '../../guest/guest-visits';
 import { SignIn } from '../../guest/sign-in.service';
 import type { TranslationKey } from '../../i18n/game-texts';
 import { TranslatePipe } from '../../i18n/translate.pipe';
-import { GameAccount, type DeleteOutcome } from '../../storage/game-account';
+import {
+  GameAccount,
+  type DeleteOutcome,
+  type PlayerProfile,
+} from '../../storage/game-account';
 
 /** What the page says once a deletion ended, by how it ended. */
 const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
@@ -69,7 +73,7 @@ const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
           type="button"
           class="delete"
           [disabled]="signIn.busy() || account.profile() === null"
-          (click)="confirming.set(true)"
+          (click)="ask()"
         >
           <mat-icon>delete</mat-icon>
           {{ 'settings.account.delete' | t }}
@@ -93,6 +97,12 @@ export class AccountSettingsComponent {
   protected readonly idleDays = GUEST_IDLE_DAYS;
   /** True while the page asks once more before deleting. */
   protected readonly confirming = signal(false);
+  /**
+   * The player the open question asks about, as their profile: every
+   * change of who plays sets a new one, so a stale confirmation is told
+   * at once, before the page renders again.
+   */
+  private confirmedFor: PlayerProfile | null = null;
   /** How the deletion asked for on this page ended, null before one. */
   private readonly outcome = signal<DeleteOutcome | null>(null);
   protected readonly outcomeText = computed(() => {
@@ -118,8 +128,16 @@ export class AccountSettingsComponent {
     });
   }
 
+  protected ask(): void {
+    this.confirmedFor = this.account.profile();
+    this.confirming.set(true);
+  }
+
   protected async deleteForGood(): Promise<void> {
     this.confirming.set(false);
+    if (this.account.profile() !== this.confirmedFor) {
+      return;
+    }
     this.outcome.set(null);
     const outcome = await this.signIn.deleteAccount();
     if (outcome !== null) {
