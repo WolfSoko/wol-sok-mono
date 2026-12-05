@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.215.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.214.0...v74.215.0) (2026-12-05)
+
+### Features
+
+* **bacteria-game-remote:** delete the account in the game and on a static page for Play ([#3389](https://github.com/WolfSoko/wol-sok-mono/issues/3389)) ([6dc48cd](https://github.com/WolfSoko/wol-sok-mono/commit/6dc48cd958f9f7ee81f0e8b1135c1a0356976ac6)), references [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386)
+
 ## [74.214.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.3...v74.214.0) (2026-12-05)
 
 ### Features
