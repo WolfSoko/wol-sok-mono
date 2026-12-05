@@ -2,7 +2,11 @@
 
 `youtube.ts` puts videos on the wolfsoko-org YouTube channel, each file once:
 a video carries the SHA-256 of its file as a tag, so a run finds what is on
-the channel already. The Bacteria Wars deploy
+the channel already. The channel's uploads playlist lists a new video only
+after a few minutes, so each upload's id is also kept in a file in the temp
+folder (`recent-uploads.ts`, the last 50), which the next run on the same
+machine looks up too: the deploy's retry after 30 s (#3363) does not upload a
+file twice. The Bacteria Wars deploy
 (`tools/bacteria-game/deploy-android.ts`) uploads its promo videos with it.
 
 ## One-time setup

@@ -39,6 +39,13 @@
           >
           </app-nav-item>
         }
+        @for (link of externalLinks; track link.href) {
+          <app-nav-item
+            [linkText]="link.linkText"
+            [subTitle]="link.subTitle"
+            [href]="link.href"
+          />
+        }
       </mat-nav-list>
     </mat-card-content>
   </mat-card>

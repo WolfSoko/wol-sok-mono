@@ -11,13 +11,6 @@
 @import '@fontsource/roboto/latin-400.css';
 @import '@fontsource/roboto/latin-500.css';
 @import 'material-icons/iconfont/filled.css';
-// The game's faces: the shell embeds the Bacteria Wars remote, whose menus
-// use them.
-@import '@fontsource/atkinson-hyperlegible/latin-400.css';
-@import '@fontsource/atkinson-hyperlegible/latin-700.css';
-@import '@fontsource/bricolage-grotesque/latin-600.css';
-@import '@fontsource/bricolage-grotesque/latin-800.css';
-@import '@fontsource/cookie/latin-400.css';
 
 @include cdk.a11y-visually-hidden();
 

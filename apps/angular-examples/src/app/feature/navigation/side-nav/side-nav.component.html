@@ -12,6 +12,16 @@
             />
           }
         }
+        @for (link of externalLinks; track link.href) {
+          @defer (when showSidebar()) {
+            <app-nav-item
+              (click)="close()"
+              [linkText]="link.linkText"
+              [subTitle]="link.subTitle"
+              [href]="link.href"
+            />
+          }
+        }
       </mat-nav-list>
     </nav>
   </mat-sidenav>

@@ -13,7 +13,9 @@
  * Publish page.
  *
  * Runs as `npx nx run bacteria-wars-android:deploy` in the deploy workflow,
- * whenever a release affects the app. It reads from the environment:
+ * whenever a release affects the app, through `tools/deploy/retry-once.ts`,
+ * which runs it once more after a failure (#3363). It reads from the
+ * environment:
  *
  * - RELEASE_VERSION: the release tag, such as v74.45.1
  * - ANDROID_KEYSTORE_BASE64 (or ANDROID_KEYSTORE_FILE), ANDROID_KEYSTORE_PASSWORD,
