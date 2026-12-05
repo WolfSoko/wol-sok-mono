@@ -71,6 +71,11 @@ Play Billing, the Play Games SDK) shows up nowhere except Android vitals.
    `privacy.component.spec.ts` checks both.
 4. `README.md` of the app and `CLAUDE.md` name Crashlytics.
 5. `npx nx affected -t lint,test` is green.
+6. Manual, after the release (not in CI, which has no device): the owner
+   installs a debug build with a temporary test crash
+   (`throw new RuntimeException("Crashlytics test")` behind a button or on
+   launch, never committed), starts the app again and sees the report in the
+   Crashlytics console of `bacteria-wars`. The PR notes it as open until done.
 
 ## Open questions
 
