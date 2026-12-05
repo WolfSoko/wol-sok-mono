@@ -187,7 +187,8 @@ export class FrontFx {
       // Another war - a new match: what was seen is no fight. A jump of the
       // same war (a replay's seek) shows in the ticks of its counts, which
       // start the tracker over itself.
-      this.startOver(source);
+      this.tracker.reset();
+      this.source = source;
     }
     const blocks = source?.blockCounts() ?? null;
     this.tracker.update(blocks, frame.deltaTimeSec);
@@ -231,12 +232,6 @@ export class FrontFx {
         }
       }
     }
-  }
-
-  /** Forgets every front of the war before. */
-  private startOver(source: BlockSource | null): void {
-    this.tracker.reset();
-    this.source = source;
   }
 
   /**

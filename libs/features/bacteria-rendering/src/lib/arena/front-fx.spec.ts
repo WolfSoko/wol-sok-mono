@@ -5,7 +5,8 @@ import type { Front } from './fronts';
 import { aWar, FRONT_ARENA, sideBySide } from './testing/fronts';
 import { Mark } from './marks';
 
-const TICK_SEC = 1 / 30;
+/** A frame of these specs: a thirtieth of a second. */
+const FRAME_SEC = 1 / 30;
 const { cellSize: CELL_SIZE, blocksX: WIDTH, blocksY: HEIGHT } = FRONT_ARENA;
 const ORANGE = [255, 140, 0, 255];
 const BLUE = [40, 120, 255, 255];
@@ -30,7 +31,7 @@ function frame(
 ): FrontFrame {
   const tick = Math.round(timeSec * TICKS_PER_SEC);
   return {
-    deltaTimeSec: TICK_SEC,
+    deltaTimeSec: FRAME_SEC,
     timeSec,
     reducedMotion: false,
     view: WHOLE_ARENA,
@@ -49,14 +50,14 @@ function orangeAdvances(
   overrides: Partial<FrontFrame> = {}
 ): number {
   let timeSec = 0;
-  const ticks = Math.round(1 / TICK_SEC);
+  const ticks = Math.round(1 / FRAME_SEC);
   for (let tick = 0; tick < ticks; tick++) {
-    fx.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC), overrides));
+    fx.update(frame(sideBySide(15, 15), (timeSec += FRAME_SEC), overrides));
   }
   for (let tick = 1; tick <= ticks; tick++) {
     const orange = Math.round(15 + (13 * tick) / ticks);
     fx.update(
-      frame(sideBySide(orange, 30 - orange), (timeSec += TICK_SEC), overrides)
+      frame(sideBySide(orange, 30 - orange), (timeSec += FRAME_SEC), overrides)
     );
   }
   return timeSec;
@@ -85,7 +86,7 @@ describe('FrontFx', () => {
   it('draws nothing at a front that stands still', () => {
     const fx = new FrontFx();
     for (let tick = 0; tick < 60; tick++) {
-      fx.update(frame(sideBySide(15, 15), tick * TICK_SEC));
+      fx.update(frame(sideBySide(15, 15), tick * FRAME_SEC));
     }
     expect(fx.marks.count).toBe(0);
   });
@@ -155,12 +156,12 @@ describe('FrontFx', () => {
     const faint = new FrontFx();
     let timeSec = 0;
     for (let tick = 0; tick < 30; tick++) {
-      faint.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
+      faint.update(frame(sideBySide(15, 15), (timeSec += FRAME_SEC)));
     }
     for (let tick = 1; tick <= 30; tick++) {
       const orange = 15 + Math.round((2 * tick) / 30);
       faint.update(
-        frame(sideBySide(orange, 30 - orange), (timeSec += TICK_SEC))
+        frame(sideBySide(orange, 30 - orange), (timeSec += FRAME_SEC))
       );
     }
 
@@ -220,13 +221,13 @@ describe('FrontFx over time', () => {
     const fx = new FrontFx();
     let timeSec = 0;
     for (let tick = 0; tick < 30; tick++) {
-      fx.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
+      fx.update(frame(sideBySide(15, 15), (timeSec += FRAME_SEC)));
     }
     // A seek two seconds ahead lands where orange holds the middle: no
     // fight was seen.
     timeSec += 2;
     for (let tick = 0; tick < 16; tick++) {
-      fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+      fx.update(frame(sideBySide(28, 2), (timeSec += FRAME_SEC)));
     }
     expect(fx.marks.count).toBe(0);
 
@@ -234,10 +235,10 @@ describe('FrontFx over time', () => {
     const unwarned = new FrontFx();
     timeSec = 0;
     for (let tick = 0; tick < 30; tick++) {
-      unwarned.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
+      unwarned.update(frame(sideBySide(15, 15), (timeSec += FRAME_SEC)));
     }
     for (let tick = 0; tick < 16; tick++) {
-      unwarned.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+      unwarned.update(frame(sideBySide(28, 2), (timeSec += FRAME_SEC)));
     }
     expect(unwarned.marks.count).toBeGreaterThan(0);
   });
@@ -249,7 +250,7 @@ describe('FrontFx over time', () => {
     // The front stands still: its chevrons fade until they are gone.
     for (let tick = 0; tick < 120 && arms(fx).length > 0; tick++) {
       lastAlpha = Math.max(...arms(fx).map((arm) => arm.alpha));
-      fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+      fx.update(frame(sideBySide(28, 2), (timeSec += FRAME_SEC)));
     }
     expect(arms(fx)).toHaveLength(0);
     // Nothing left to see by the time the front stops showing.
@@ -279,7 +280,7 @@ describe('FrontFx over time', () => {
     // The next match's simulation, with its colonies apart at first.
     const next = { blockCounts: () => sideBySide(15, 15) };
     for (let tick = 0; tick < 30; tick++) {
-      fx.update(frame(null, (timeSec += TICK_SEC), { blockSource: next }));
+      fx.update(frame(null, (timeSec += FRAME_SEC), { blockSource: next }));
     }
     expect(fx.marks.count).toBe(0);
   });
@@ -294,13 +295,13 @@ describe('FrontFx over time', () => {
 
     // The view narrows to the top row, then opens again.
     fx.update(
-      frame(sideBySide(28, 2), (timeSec += TICK_SEC), {
+      frame(sideBySide(28, 2), (timeSec += FRAME_SEC), {
         view: { x: 0, y: 0, width: WIDTH * CELL_SIZE, height: CELL_SIZE },
       })
     );
     // The view keeps a block's margin: the top two rows are left.
     expect(glowsOf().length).toBeLessThan(before.length);
-    fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+    fx.update(frame(sideBySide(28, 2), (timeSec += FRAME_SEC)));
     const after = glowsOf();
     expect(new Set(after).size).toBe(after.length);
     expect(after.sort()).toEqual([...before].sort());
@@ -394,13 +395,15 @@ describe('FrontFx surge', () => {
     let timeSec = 0;
     for (let tick = 0; tick < 30; tick++) {
       faint.update(
-        frame(sideBySide(15, 15), (timeSec += TICK_SEC), { frontLook: 'surge' })
+        frame(sideBySide(15, 15), (timeSec += FRAME_SEC), {
+          frontLook: 'surge',
+        })
       );
     }
     for (let tick = 1; tick <= 30; tick++) {
       const orange = 15 + Math.round((2 * tick) / 30);
       faint.update(
-        frame(sideBySide(orange, 30 - orange), (timeSec += TICK_SEC), {
+        frame(sideBySide(orange, 30 - orange), (timeSec += FRAME_SEC), {
           frontLook: 'surge',
         })
       );

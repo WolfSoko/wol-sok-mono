@@ -28,9 +28,9 @@ const LEAD_MIN = 0.025;
 const LEAD_FULL = 0.16;
 
 /**
- * Time constants, in seconds on the display's clock, of a front showing, fading once its lead is
- * gone, fading for a flip (gone in about three of them) and turning its
- * chevron the way the fight goes.
+ * Time constants, in seconds on the display's clock, of a front showing,
+ * fading once its lead is gone, fading for a flip (gone in about three of
+ * them) and turning its chevron the way the fight goes.
  */
 const RISE_SEC = 0.15;
 const FADE_SEC = 0.45;
@@ -128,13 +128,15 @@ export class FrontTracker {
    */
   public update(blocks: BlockCounts | null, deltaSec: number): void {
     if (blocks != null && blocks.tick !== this.lastTick) {
-      const gapTicks = this.lastTick == null ? 0 : blocks.tick - this.lastTick;
+      const gapTicks = blocks.tick - (this.lastTick ?? blocks.tick);
       if (gapTicks < 0 || gapTicks >= JUMP_TICKS) {
         this.reset();
       }
       this.resize(blocks);
+      // A fresh start reads its counts as they stand: no time has passed.
+      const gapSec = this.lastTick == null ? 0 : gapTicks * TICK_SEC;
       this.lastTick = blocks.tick;
-      this.read(blocks, Math.max(0, gapTicks) * TICK_SEC);
+      this.read(blocks, gapSec);
     }
     this.ease(deltaSec);
   }

@@ -96,8 +96,9 @@ export interface BlockCounts {
   /** Arena cells per block along each axis. */
   cellSize: number;
   /**
-   * The tick the counts were taken after, counted from the match's start -
-   * the clock a reader times the war by, whatever the replay speed.
+   * The tick the counts were taken after, counted since the match started:
+   * the clock a reader times the war by, whatever the replay speed. Only
+   * its gaps mean anything across simulations.
    */
   tick: number;
   /**
