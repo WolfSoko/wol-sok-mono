@@ -13,6 +13,7 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine';
 import type { ArenaContent } from './arena-view.component';
 import { frontBudget, type FrontLook } from './front-fx';
+import type { PacedBlockSource } from './paced-block-source';
 import { particleBudget } from './weapon-fx';
 
 /** What a frame of a match is drawn from - the game's or a replay's. */
@@ -21,6 +22,11 @@ export interface ArenaSource {
   /** Where a player's crosshair stands in this frame. */
   crosshairAt(player: Player): Point;
   simulation: Simulation;
+  /**
+   * The simulation's block counts, paced - for the fronts, and for the
+   * minimap where there is one, so the counts are taken once for both.
+   */
+  blockReads: PacedBlockSource;
   walls: readonly Rect[];
   balance: GameBalance;
   /**
@@ -36,8 +42,6 @@ export interface ArenaSource {
   screenResolution?: ScreenResolution;
   /** How the fronts show who is winning - the default without. */
   frontLook?: FrontLook;
-  /** True where the war jumped instead of playing on - see `ArenaFrame`. */
-  warJumped?: boolean;
 }
 
 /** What the arena shows of a match in a frame, for the painter. */
@@ -72,9 +76,8 @@ export function arenaContent(source: ArenaSource): ArenaContent {
     })),
     weaponFires: source.weaponFires,
     weaponEffects: simulation.getActiveEffects(),
-    blockSource: simulation,
+    blockSource: source.blockReads,
     frontLook: source.frontLook,
-    warJumped: source.warJumped,
     seatColors: source.seatColors.of(players),
     particleBudget: particleBudget(
       source.screenResolution ?? DEFAULT_SCREEN_RESOLUTION,

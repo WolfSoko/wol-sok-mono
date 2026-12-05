@@ -93,7 +93,10 @@ describe('CanvasArenaPainter', () => {
     for (let tick = 0; tick < 60; tick++) {
       const orange = tick < 30 ? 15 : Math.min(28, 15 + (tick - 30));
       drawn.length = 0;
-      painter.paint(frame(sideBySide(orange, 30 - orange), tick / 30));
+      // A frame a thirtieth of a second on: two ticks of the war.
+      painter.paint(
+        frame(sideBySide(orange, 30 - orange, undefined, tick * 2), tick / 30)
+      );
     }
 
     // The ground marks, the fronts, the weapons over the colonies, their light.

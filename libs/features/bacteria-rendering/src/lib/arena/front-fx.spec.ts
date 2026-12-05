@@ -1,4 +1,5 @@
 import type { BlockCounts, Rect } from '@wolsok/feat-shared-bacteria-engine';
+import { TICKS_PER_SEC } from '@wolsok/feat-shared-bacteria-engine';
 import { FrontFrame, FrontFx, spaceOut } from './front-fx';
 import type { Front } from './fronts';
 import { aWar, FRONT_ARENA, sideBySide } from './testing/fronts';
@@ -18,17 +19,22 @@ const WHOLE_ARENA: Rect = {
 /** Orange (the first colony) holds the left, blue the right. */
 const war = aWar();
 
+/**
+ * A frame at `timeSec`, the war playing at its own pace: `blockCounts`
+ * stamped with the tick of that moment.
+ */
 function frame(
   blockCounts: BlockCounts | null,
   timeSec: number,
   overrides: Partial<FrontFrame> = {}
 ): FrontFrame {
+  const tick = Math.round(timeSec * TICKS_PER_SEC);
   return {
     deltaTimeSec: TICK_SEC,
     timeSec,
     reducedMotion: false,
     view: WHOLE_ARENA,
-    blockSource: war.showing(blockCounts),
+    blockSource: war.showing(blockCounts && { ...blockCounts, tick }),
     colonies: [{ color: ORANGE }, { color: BLUE }],
     // The chevrons' specs draw the look with two ellipse arms; the
     // surge's set their look themselves.
@@ -216,11 +222,10 @@ describe('FrontFx over time', () => {
     for (let tick = 0; tick < 30; tick++) {
       fx.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
     }
-    // A seek lands where orange holds the middle: no fight was seen.
-    fx.update(
-      frame(sideBySide(28, 2), (timeSec += TICK_SEC), { warJumped: true })
-    );
-    for (let tick = 0; tick < 15; tick++) {
+    // A seek two seconds ahead lands where orange holds the middle: no
+    // fight was seen.
+    timeSec += 2;
+    for (let tick = 0; tick < 16; tick++) {
       fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
     }
     expect(fx.marks.count).toBe(0);
@@ -251,7 +256,7 @@ describe('FrontFx over time', () => {
     expect(lastAlpha).toBeLessThan(0.02);
   });
 
-  it('reads the block counts ten times a second, and at once after a jump', () => {
+  it("reads its source every frame - the pacing is the source's", () => {
     const fx = new FrontFx();
     let reads = 0;
     const blockSource = {
@@ -263,18 +268,7 @@ describe('FrontFx over time', () => {
     for (let tick = 0; tick < 60; tick++) {
       fx.update(frame(null, tick / 60, { blockSource, deltaTimeSec: 1 / 60 }));
     }
-    // A second of frames at 60 per second: about ten reads.
-    expect(reads).toBeGreaterThanOrEqual(9);
-    expect(reads).toBeLessThanOrEqual(11);
-
-    // While the war jumps nothing is read; the frame after reads at once.
-    reads = 0;
-    fx.update(
-      frame(null, 1.01, { blockSource, deltaTimeSec: 1 / 60, warJumped: true })
-    );
-    expect(reads).toBe(0);
-    fx.update(frame(null, 1.02, { blockSource, deltaTimeSec: 1 / 60 }));
-    expect(reads).toBe(1);
+    expect(reads).toBe(60);
   });
 
   it('starts over for another war - a new match on the same painter', () => {

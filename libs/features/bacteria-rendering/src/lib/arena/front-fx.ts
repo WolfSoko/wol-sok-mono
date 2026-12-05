@@ -7,6 +7,7 @@ import { Rgb } from './arena-theme';
 import { hash, lerp, mixInto, smoothstep } from './canvas-math';
 import { Front, FrontTracker, SHOWN } from './fronts';
 import { WHITE } from './look-shading';
+import type { BlockSource } from './paced-block-source';
 import { CHEVRON_SPREAD, copyColor, MarkLayer, WeaponMark } from './weapon-fx';
 
 /**
@@ -38,12 +39,6 @@ export function isFrontLook(value: unknown): value is FrontLook {
   return FRONT_LOOKS.includes(value as FrontLook);
 }
 
-/** Where the block counts of a frame come from - a simulation. */
-export interface BlockSource {
-  /** The bacteria of each colony per block, null before the first report. */
-  blockCounts(): BlockCounts | null;
-}
-
 /** What a frame hands the fronts - see `ArenaFrame`. */
 export interface FrontFrame {
   deltaTimeSec: number;
@@ -51,18 +46,14 @@ export interface FrontFrame {
   reducedMotion: boolean;
   view: Rect;
   /**
-   * The simulation's block counts, per colony in the order of `colonies`.
-   * The same object for a whole match: another one is another war, and the
-   * fronts start over - a source made afresh each frame would show none.
+   * The simulation's block counts, per colony in the order of `colonies`,
+   * read every frame - paced by the source (`PacedBlockSource`). The same
+   * object for a whole match: another one is another war, and the fronts
+   * start over - a source made afresh each frame would show none.
    */
   blockSource?: BlockSource | null;
   /** How the fronts are drawn - {@link DEFAULT_FRONT_LOOK} without. */
   frontLook?: FrontLook;
-  /**
-   * True where the war jumped instead of playing on - a replay seeking or
-   * starting over: the fronts start over too, or the jump reads as a fight.
-   */
-  warJumped?: boolean;
   /** Each colony's colour, RGBA. */
   colonies: readonly { color: readonly number[] }[];
   /** How many fronts may show at once - {@link frontBudget}'s medium without. */
@@ -84,13 +75,6 @@ const FRONT_BUDGETS: Record<ScreenResolution, number> = {
   high: 48,
   'full-hd': 48,
 };
-
-/**
- * Seconds between two reads of the block counts - as often as the minimap
- * reads them, since the CPU simulation counts its bacteria into blocks for
- * every read in a new tick. The fronts' averages take the gaps in stride.
- */
-const READ_SEC = 0.1;
 
 /** A chevron's arm, in blocks: its length at the faintest and the clearest front. */
 const ARM_LENGTH = { faint: 0.6, clear: 1.05 };
@@ -178,10 +162,8 @@ export class FrontFx {
   /** The glow and chevrons of this frame - drawn over the colonies. */
   public readonly marks = new MarkLayer();
   private readonly tracker = new FrontTracker();
-  /** The block counts last read, where from, and the seconds since. */
-  private blocks: BlockCounts | null = null;
+  /** Where the block counts come from - another source is another war. */
   private source: BlockSource | null = null;
-  private sinceRead = Infinity;
   /** The fronts in view this frame, strongest first, from {@link pool}. */
   private readonly fronts: Front[] = [];
   /** The fronts' objects, kept from frame to frame. */
@@ -201,20 +183,13 @@ export class FrontFx {
   public update(frame: FrontFrame): void {
     this.marks.clear();
     const source = frame.blockSource ?? null;
-    if (frame.warJumped || source !== this.source) {
-      // A jump, or another war - a new match: what was seen is no fight.
+    if (source !== this.source) {
+      // Another war - a new match: what was seen is no fight. A jump of the
+      // same war (a replay's seek) shows in the ticks of its counts, which
+      // start the tracker over itself.
       this.startOver(source);
-      if (frame.warJumped) {
-        // Nothing is read while the war jumps: the next frame reads at once.
-        return;
-      }
     }
-    this.sinceRead += frame.deltaTimeSec;
-    if (this.sinceRead >= READ_SEC) {
-      this.blocks = source?.blockCounts() ?? null;
-      this.sinceRead = 0;
-    }
-    const blocks = this.blocks;
+    const blocks = source?.blockCounts() ?? null;
     this.tracker.update(blocks, frame.deltaTimeSec);
     if (blocks == null) {
       return;
@@ -258,12 +233,10 @@ export class FrontFx {
     }
   }
 
-  /** Forgets every front: the next frame reads its counts at once. */
+  /** Forgets every front of the war before. */
   private startOver(source: BlockSource | null): void {
     this.tracker.reset();
     this.source = source;
-    this.blocks = null;
-    this.sinceRead = Infinity;
   }
 
   /**

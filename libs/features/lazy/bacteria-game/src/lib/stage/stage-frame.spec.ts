@@ -1,8 +1,9 @@
 import { type Provider, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type {
-  ArenaPainter,
-  ArenaViewComponent,
+import {
+  type ArenaPainter,
+  type ArenaViewComponent,
+  PacedBlockSource,
 } from '@wolsok/feat-bacteria-rendering';
 import { GameStateService } from '../state/game-state.service';
 import { isBigMap, LEVELS } from '@wolsok/feat-shared-bacteria-engine';
@@ -123,6 +124,23 @@ describe('StageFrame', () => {
 
       expect(frame.zooms()).toBe(false);
     });
+  });
+
+  it('hands the fronts one paced read of the block counts, shared with the minimap', () => {
+    startMatch(LEVELS[0].id);
+    frame.onPainterChange(painter());
+    const simulation = TestBed.inject(PlayerService).getSimulation();
+    const counted = jest.spyOn(simulation, 'blockCounts');
+
+    const blockReads = frame.scene.content(1).blockSource;
+    expect(blockReads).toBeInstanceOf(PacedBlockSource);
+    expect((blockReads as PacedBlockSource).source).toBe(simulation);
+    // The next frame reads through the same pacing - as the minimap does.
+    expect(frame.scene.content(1).blockSource).toBe(blockReads);
+
+    blockReads?.blockCounts();
+    blockReads?.blockCounts();
+    expect(counted).toHaveBeenCalledTimes(1);
   });
 
   it('readies the arena for a fresh match', () => {

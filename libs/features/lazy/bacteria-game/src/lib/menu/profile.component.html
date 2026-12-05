@@ -78,8 +78,8 @@
       @for (metal of tally(); track metal.tier) {
         <li>
           <feat-lazy-bac-game-medallion [tier]="metal.tier" [size]="40" />
-          <span class="tally-count">{{ metal.count }}</span
-          >{{ " " }}<span class="tally-name">{{ metal.name | t }}</span>
+          <span class="tally-count">{{ metal.count }}</span>{{ " "
+          }}<span class="tally-name">{{ metal.name | t }}</span>
         </li>
       }
     </ul>

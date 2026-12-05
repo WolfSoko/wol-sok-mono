@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import {
   ArenaViewComponent,
   GlArenaPainter,
+  PacedBlockSource,
 } from '@wolsok/feat-bacteria-rendering';
 import { recordedReplay } from '@wolsok/feat-shared-bacteria-engine/testing';
 import {
@@ -87,22 +88,23 @@ describe('ReplayScene', () => {
     scene?.dispose();
   });
 
-  it('tells the painter that the war jumped while a seek ahead plays on', () => {
+  it("hands the fronts counts stamped with the replay's tick, so a seek reads as a jump", () => {
     const replay = recordedReplay('petri-dish', 60);
     const scene = ReplayScene.of(replay, look);
     if (scene === null) {
       throw new Error('The replay did not play');
     }
     scene.advance(5);
-    expect(scene.content(0.5).warJumped).toBe(false);
-
-    // Ahead on the same engine: only the flag tells the fronts it jumped.
-    scene.seek(40);
     const source = scene.content(0.5).blockSource;
-    expect(scene.content(0.5).warJumped).toBe(true);
+    // The simulation the paced reads take their counts from.
+    const simulation = (source as PacedBlockSource).source;
+    expect(simulation.blockCounts()?.tick).toBe(5);
+
+    // Ahead on the same engine: the counts' tick tells the fronts it jumped.
+    scene.seek(40);
     finishSeek(scene);
-    expect(scene.content(0.5).warJumped).toBe(false);
     expect(scene.content(0.5).blockSource).toBe(source);
+    expect(simulation.blockCounts()?.tick).toBe(40);
     scene.dispose();
   });
 

@@ -49,6 +49,11 @@ export {
 export { HERO_PREVIEW } from './lib/arena/look-preview';
 export { LookPreviewComponent } from './lib/arena/look-preview.component';
 export { MinimapPainter } from './lib/arena/minimap';
+export {
+  BLOCK_READ_MS,
+  type BlockSource,
+  PacedBlockSource,
+} from './lib/arena/paced-block-source';
 export { ZONE_COLORS } from './lib/arena/zone-look';
 export { type GpuSelfTestResult, runGpuSelfTest } from './lib/gl/gpu-self-test';
 export { type GpuSimulationOptions } from './lib/gl/gpu-simulation';
