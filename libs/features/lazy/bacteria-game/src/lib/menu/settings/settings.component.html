@@ -42,6 +42,9 @@
   @case ("language") {
     <feat-lazy-bac-game-language-settings />
   }
+  @case ("account") {
+    <feat-lazy-bac-game-account-settings />
+  }
   @default {
     <nav class="tiles" [attr.aria-label]="'settings.title' | t">
       @for (tile of pages; track tile.id) {

@@ -11,6 +11,7 @@ export const settings: Translation<typeof en> = {
     matches: 'Matches aufzeichnen und aufbewahren',
     privacy: 'Nutzungsstatistik',
     language: 'Die Sprache des Spiels',
+    account: 'Dein Konto löschen',
   },
   display: {
     title: 'Darstellung',
@@ -110,6 +111,32 @@ export const settings: Translation<typeof en> = {
     stats: 'Nutzungsstatistik',
     statsNote:
       'Zählt mit Google Analytics, welche Modi, Level und Bildschirme gespielt werden, um das Spiel besser zu machen. Nichts, was dich nennt, keine Werbung. Was genau, steht in der Datenschutzerklärung.',
+  },
+  account: {
+    title: 'Konto',
+    dangerZone: 'Gefahrenzone',
+    deleteNote:
+      'Löschst du dein Konto, ist es für immer weg, mit deinem Spielstand, Profil, Freunden und Ranglisteneinträgen. Deine Replays bleiben, ohne deinen Namen, bis sie ablaufen. Ein neuer Gast spielt weiter, von vorn.',
+    guestNote:
+      'Ein Gastkonto löscht sich außerdem nach {days} Tagen ohne Besuch von selbst.',
+    delete: 'Konto löschen',
+    confirm:
+      'Dein Konto für immer löschen? Das lässt sich nicht rückgängig machen.',
+    deleteForGood: 'Endgültig löschen',
+    outcome: {
+      deleted:
+        'Dein Konto ist gelöscht. Seine Daten werden in den nächsten Minuten entfernt.',
+      cancelled: 'Es wurde nichts gelöscht.',
+      wrongAccount:
+        'Es wurde nichts gelöscht: Wähle das Google-Konto, mit dem du angemeldet bist.',
+      signInAgain:
+        'Deine Anmeldung ist zu alt, um das Konto hier zu löschen. Melde dich im Profil mit einem Google-Konto an, das hier noch nie gespielt hat, und versuche es noch einmal - oder lass es per E-Mail löschen, wie Abschnitt 12 der Datenschutzerklärung sagt.',
+      signInAgainByEmail:
+        'Deine Anmeldung ist zu alt, um das Konto hier zu löschen. Lass es stattdessen per E-Mail löschen und nenne dabei deinen Namen aus dem Profil:',
+      deletionPage: 'So löschst du dein Konto',
+      failed:
+        'Das Konto konnte nicht gelöscht werden. Versuche es später noch einmal.',
+    },
   },
   simulation: {
     choice: 'Simulation',

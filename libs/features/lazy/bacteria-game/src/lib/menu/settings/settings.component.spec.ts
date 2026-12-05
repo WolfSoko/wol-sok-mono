@@ -82,6 +82,15 @@ describe('SettingsComponent', () => {
       expect(tiles(fixture.nativeElement)).toContain('privacy');
     });
 
+    it('offers Account too where the player has a cloud account', async () => {
+      TestBed.configureTestingModule({
+        providers: [{ provide: GameAccount, useValue: new FakeGameAccount() }],
+      });
+      const { fixture } = await render();
+
+      expect(tiles(fixture.nativeElement).at(-1)).toBe('account');
+    });
+
     it('asks for the page of the tile picked', async () => {
       const { fixture } = await render();
       const opened: SettingsPage[] = [];
@@ -373,6 +382,159 @@ describe('SettingsComponent', () => {
       const { text } = await render('display');
 
       expect(text()).not.toContain(LABEL);
+    });
+  });
+
+  describe('Account', () => {
+    let account: FakeGameAccount;
+
+    beforeEach(() => {
+      account = new FakeGameAccount();
+      account.profile.set({ guest: false, name: 'Ada' });
+      TestBed.configureTestingModule({
+        providers: [{ provide: GameAccount, useValue: account }],
+      });
+    });
+
+    const button = (element: HTMLElement, selector: string) =>
+      element.querySelector<HTMLButtonElement>(selector);
+
+    it('asks once more before deleting, and deletes nothing on Cancel', async () => {
+      const deletion = jest.spyOn(account, 'deleteAccount');
+      const { fixture, text } = await render('account');
+      expect(text()).toContain('Danger zone');
+
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      expect(text()).toContain('Delete your account for good?');
+
+      [...fixture.nativeElement.querySelectorAll('button')]
+        .find((candidate: HTMLButtonElement) =>
+          candidate.textContent?.includes('Cancel')
+        )
+        .click();
+      await fixture.whenStable();
+
+      expect(deletion).not.toHaveBeenCalled();
+      expect(button(fixture.nativeElement, 'button.delete')).not.toBeNull();
+    });
+
+    it.each([
+      ['deleted', 'Your account is deleted.'],
+      ['cancelled', 'Nothing was deleted.'],
+      ['wrong-account', 'pick the Google account you are signed in with'],
+      ['sign-in-again', 'Have it deleted by email instead, giving your name'],
+      ['failed', 'could not be deleted'],
+    ] as const)('deletes for good and tells when %s', async (how, said) => {
+      const deletion = jest
+        .spyOn(account, 'deleteAccount')
+        .mockResolvedValue(how);
+      const { fixture, text } = await render('account');
+
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      button(fixture.nativeElement, 'button.delete-for-good')?.click();
+      await fixture.whenStable();
+
+      expect(deletion).toHaveBeenCalledTimes(1);
+      expect(text()).toContain(said);
+    });
+
+    it('takes the focus to the answer that deletes, and tells nothing old on a new visit', async () => {
+      jest.spyOn(account, 'deleteAccount').mockResolvedValue('failed');
+      const first = await render('account');
+      button(first.fixture.nativeElement, 'button.delete')?.click();
+      await first.fixture.whenStable();
+      expect(document.activeElement?.classList).toContain('delete-for-good');
+      button(first.fixture.nativeElement, 'button.delete-for-good')?.click();
+      await first.fixture.whenStable();
+      expect(first.text()).toContain('could not be deleted');
+
+      const again = await render('account');
+
+      expect(again.text()).not.toContain('could not be deleted');
+    });
+
+    it('drops the confirmation when another player signs in', async () => {
+      const { fixture } = await render('account');
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      expect(
+        button(fixture.nativeElement, 'button.delete-for-good')
+      ).not.toBeNull();
+
+      account.profile.set({ guest: false, name: 'Bea' });
+      await fixture.whenStable();
+
+      expect(
+        button(fixture.nativeElement, 'button.delete-for-good')
+      ).toBeNull();
+      expect(button(fixture.nativeElement, 'button.delete')).not.toBeNull();
+    });
+
+    it('deletes nothing when the player changed just before the second click', async () => {
+      const deletion = jest.spyOn(account, 'deleteAccount');
+      const { fixture } = await render('account');
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+
+      // Another player signs in; the page has not rendered again yet.
+      account.profile.set({ guest: false, name: 'Bea' });
+      button(fixture.nativeElement, 'button.delete-for-good')?.click();
+      await fixture.whenStable();
+
+      expect(deletion).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain(
+        'Nothing was deleted.'
+      );
+    });
+
+    it('sends a guest whose sign-in is too old to the Google sign-in, which only a guest has', async () => {
+      account.profile.set({ guest: true, name: null });
+      jest.spyOn(account, 'deleteAccount').mockResolvedValue('sign-in-again');
+      const { fixture, text } = await render('account');
+
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      button(fixture.nativeElement, 'button.delete-for-good')?.click();
+      await fixture.whenStable();
+
+      expect(text()).toContain(
+        'with a Google account that has never played here'
+      );
+      expect(text()).not.toContain('Have it deleted by email instead');
+    });
+
+    it('links the deletion page for the email way', async () => {
+      jest.spyOn(account, 'deleteAccount').mockResolvedValue('sign-in-again');
+      const { fixture } = await render('account');
+
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      button(fixture.nativeElement, 'button.delete-for-good')?.click();
+      await fixture.whenStable();
+
+      const link = fixture.nativeElement.querySelector('.outcome a');
+      expect(link?.getAttribute('href')).toBe(
+        'https://bacteria-wars.wolsok.de/delete-account'
+      );
+      expect(link?.textContent).toContain('How to delete your account');
+    });
+
+    it('tells a guest that their account deletes itself too', async () => {
+      account.profile.set({ guest: true, name: null });
+      const { text } = await render('account');
+
+      expect(text()).toContain('after 90 days without a visit');
+    });
+
+    it('speaks German', async () => {
+      const { fixture, text } = await render('account');
+      TestBed.inject(I18nService).setLanguage('de');
+      await fixture.whenStable();
+
+      expect(text()).toContain('Gefahrenzone');
+      expect(text()).toContain('Konto löschen');
     });
   });
 
