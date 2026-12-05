@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.213.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.0...v74.213.1) (2026-12-05)
+
+### Bug Fixes
+
+* **angular-examples:** load the tensorflow examples again, vega-embed bundled ([#3390](https://github.com/WolfSoko/wol-sok-mono/issues/3390)) ([55363ee](https://github.com/WolfSoko/wol-sok-mono/commit/55363eebaa443306cc8488204a44bdb215db7793)), closes [#3387](https://github.com/WolfSoko/wol-sok-mono/issues/3387), references [#3387](https://github.com/WolfSoko/wol-sok-mono/issues/3387)
+
 ## [74.213.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.212.0...v74.213.0) (2026-12-05)
 
 ### Features
