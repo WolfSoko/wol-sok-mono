@@ -16,7 +16,7 @@ import { GameCloud, GameCloudOptions } from './game-cloud';
  * stays in the browser's local storage.
  *
  * Belongs into the providers of the route the game is loaded under, so the
- * app's other pages (privacy, legal notice, `/watch`) load no Firebase.
+ * app's other pages (privacy, legal notice, `/watch`) load no game cloud.
  */
 export function provideGameCloud(
   options: GameCloudOptions | null

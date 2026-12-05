@@ -10,7 +10,7 @@ import { CACHE, SITEMAP_CACHE } from './public-site';
  * sitemap.)
  *
  * It serves the game's films from `/videos/` as the files they are, cached
- * for a week and readable from the showcase shell's origin. (The remote's
+ * for a week, for the game's own origin only. (The remote's
  * `service-worker.spec.ts` checks that the service worker leaves them to
  * the network.)
  */

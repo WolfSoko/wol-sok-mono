@@ -23,7 +23,7 @@ export const appRoutes: Route[] = [
       ),
   },
   // A public replay played back (ADR 0011): outside the game's route that
-  // provides the game cloud, so it loads no Firebase and signs nobody in.
+  // provides the game cloud, so it connects to no project and signs nobody in.
   // `noindex` and disallowed in robots.txt; its canonical is the replay's
   // page that publicSite renders, `/replays/{publicId}`.
   {

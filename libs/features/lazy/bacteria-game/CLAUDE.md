@@ -55,7 +55,8 @@ storage until then. Settings stay with the device either way.
     the main menu's way to `/admin` on the game's own site.
 - The project is named with `provideGameCloud(environment.gameCloud)` in the
   providers of the app's game route (`game.routes.ts`), not in its app
-  config: the app's other pages load no Firebase. The game's services sit in the root
+  config: the app's other pages load no game cloud (only the statistics,
+  with the player's saved consent, start Firebase Analytics on every page). The game's services sit in the root
   injector and would not see a provider on that route, so `GameStorage` and
   `GameAccount` ask the root `GameCloud`, which the route's initializer sets
   before the game starts. `gameCloud: null` keeps everything local.
