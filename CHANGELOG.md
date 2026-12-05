@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.213.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.212.0...v74.213.0) (2026-12-05)
+
+### Features
+
+* **bacteria-wars-android:** report app crashes to Crashlytics ([#3384](https://github.com/WolfSoko/wol-sok-mono/issues/3384)) ([c250aeb](https://github.com/WolfSoko/wol-sok-mono/commit/c250aebb60f52e61a1cdef3f141ab7384a50eb68)), closes [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382), references [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382) [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382)
+
+### Performance
+
+* **bacteria-game-remote:** keep texts and the version out of shared chunks ([#3377](https://github.com/WolfSoko/wol-sok-mono/issues/3377)) ([0d043dd](https://github.com/WolfSoko/wol-sok-mono/commit/0d043dd17d4dbf19e30f1e44f579449d71642aab)), references [#3342](https://github.com/WolfSoko/wol-sok-mono/issues/3342)
+
 ## [74.212.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.211.0...v74.212.0) (2026-12-05)
 
 ### Features
