@@ -52,6 +52,8 @@ export class LoadingWave {
   private visible = true;
   private loading = false;
   private disposed = false;
+  /** the last frame drawn is the one `'keep'` rests on after loading */
+  private restDrawn = false;
   private disconnects: Disconnect[] = [];
   private hostStyle?: { position: string; isolation: string };
   /** what `settled()` handed out while the wave still loads or fades */
@@ -71,6 +73,7 @@ export class LoadingWave {
       return;
     }
     this.loading = loading;
+    this.restDrawn = false;
     if (loading) {
       this.host.setAttribute('aria-busy', 'true');
       if (this.timeline == null) {
@@ -156,6 +159,7 @@ export class LoadingWave {
     // last, not first: hydration finds the host's own nodes from its first child
     this.host.append(renderer.canvas);
     this.renderer = renderer;
+    this.restDrawn = false;
     this.timeline = new WaveTimeline(
       this.options.afterLoading,
       !this.env.prefersReducedMotion(),
@@ -201,12 +205,11 @@ export class LoadingWave {
    * wave rests only once it is gone
    */
   private restsAfterLoading(): boolean {
-    if (this.renderer == null || this.timeline == null) {
+    if (this.renderer == null) {
       return true;
     }
     return (
-      this.options.afterLoading === 'keep' &&
-      (!this.visible || this.timeline.frameAt(this.env.now()).settled)
+      this.options.afterLoading === 'keep' && (!this.visible || this.restDrawn)
     );
   }
 
@@ -327,6 +330,7 @@ export class LoadingWave {
     if (!settled) {
       this.scheduleFrame();
     } else if (!this.loading) {
+      this.restDrawn = true;
       this.resolveSettled();
     }
   }

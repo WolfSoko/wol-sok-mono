@@ -361,6 +361,22 @@ describe('LoadingWave.settled', () => {
     expect(await isResolved(settled)).toBe(true);
   });
 
+  it("waits for the resting frame to be drawn with 'keep', not just the clock", async () => {
+    const { wave, advance, renderers, env } = setUp({ afterLoading: 'keep' });
+    wave.setLoading(true);
+    advance(FADE_MS);
+    wave.setLoading(false);
+    advance(FADE_MS / 2);
+    // the fade's time is over, but no frame has drawn its end yet
+    const clock = env.now;
+    env.now = () => clock() + FADE_MS;
+    expect(await isResolved(wave.settled())).toBe(false);
+    env.now = clock;
+    advance(FADE_MS);
+    expect(renderers[0].frames.at(-1)).toMatchObject({ wave: 0, dots: 1 });
+    expect(await isResolved(wave.settled())).toBe(true);
+  });
+
   it('stays pending when the context is lost without a 2D fallback while loading', async () => {
     const { wave, chooseParams, env, rendererChanges } = setUp();
     wave.setLoading(true);
