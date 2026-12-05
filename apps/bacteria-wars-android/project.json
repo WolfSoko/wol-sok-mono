@@ -45,7 +45,7 @@
         "{workspaceRoot}/libs/utils/version/src/version.ts"
       ],
       "options": {
-        "command": "tsx --tsconfig tools/tsconfig.tools.json ./tools/bacteria-game/deploy-android.ts"
+        "command": "tsx --tsconfig tools/tsconfig.tools.json tools/deploy/retry-once.ts tsx --tsconfig tools/tsconfig.tools.json ./tools/bacteria-game/deploy-android.ts"
       }
     },
     "store-assets": {
