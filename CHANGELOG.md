@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.213.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.1...v74.213.2) (2026-12-05)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** group the menu's screens into one folder per screen group ([#3370](https://github.com/WolfSoko/wol-sok-mono/issues/3370)) ([30061b2](https://github.com/WolfSoko/wol-sok-mono/commit/30061b26438acafa3bf9c46076dd6be046107977)), references [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301)
+
 ## [74.213.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.0...v74.213.1) (2026-12-05)
 
 ### Bug Fixes
