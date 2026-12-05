@@ -138,6 +138,7 @@
           "apps/bacteria-game-remote/src/manifest.webmanifest",
           "apps/bacteria-game-remote/src/robots.txt",
           "apps/bacteria-game-remote/src/sitemap.xml",
+          "apps/bacteria-game-remote/src/delete-account.html",
           "apps/bacteria-game-remote/src/icons",
           "apps/bacteria-game-remote/src/assets",
           "apps/bacteria-game-remote/src/videos",
