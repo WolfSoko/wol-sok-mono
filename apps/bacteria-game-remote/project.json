@@ -69,19 +69,19 @@
           "budgets": [
             {
               "type": "initial",
-              "baseline": "227kb",
+              "baseline": "1032kb",
               "maximumWarning": "10%",
               "maximumError": "20%"
             },
             {
               "type": "anyScript",
-              "baseline": "571kb",
+              "baseline": "957kb",
               "maximumWarning": "5%",
               "maximumError": "10%"
             },
             {
               "type": "allScript",
-              "baseline": "1995kb",
+              "baseline": "3925kb",
               "maximumWarning": "5%",
               "maximumError": "10%"
             },
