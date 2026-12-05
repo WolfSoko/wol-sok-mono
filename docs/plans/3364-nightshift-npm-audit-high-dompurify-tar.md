@@ -16,9 +16,10 @@ red on `main` (dompurify listed) and green on the branch.
 3. **Checks.** `npm ci` on the branch, `npx nx format:check`, `npx nx
    affected -t lint,lint-templates,test,typecheck-specs` against `main` (the
    lockfile is an input of every lint, so a lint run follows).
-4. **PR.** Open it against `main` with `Closes #3364`. Close draft PR #3365
+4. **PR.** Open it against `main` with `Closes #3364`. Close draft PR
+   [#3365](https://github.com/WolfSoko/wol-sok-mono/pull/3365)
    as superseded, with a comment linking the new PR. Comment the tar result
-   on the issue.
+   on [#3364](https://github.com/WolfSoko/wol-sok-mono/issues/3364).
 5. **Follow-up.** A `follow_up` to the manager: tar stays at 7.5.24 until
    node-gyp, firebase-tools and @mapbox/node-pre-gyp move to tar 8. An
    override would break node-gyp's header download (stream `extract()` gone

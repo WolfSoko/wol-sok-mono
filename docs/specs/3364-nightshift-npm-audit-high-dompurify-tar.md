@@ -15,7 +15,8 @@ any package. For `tar`, the record says why it stays and what would unblock it.
   imports; `tools/architecture/generate-diagrams.mjs` writes mermaid text and
   does not import the package. 3.5.1 is `latest` and inside mermaid's
   range, so a lockfile-only bump fixes it.
-- **tar** 7.5.24 (high, 19 advisories, almost all `<8.0.0`, one `<8.0.2`).
+- **tar** 7.5.24 (20 advisories, 19 of them high; all fixed by `<8.0.0` except one, which needs
+  `<8.0.2`).
   7.5.24 is the newest 7.x, so every fix is in tar 8, a semver-major
   (`engines.node >=22`; the repo runs Node 26). Every parent pins `^7` even
   in its newest release: `node-gyp` 13.1.0 (`^7.5.7`, already the version
@@ -46,8 +47,9 @@ The issue's claim that tar has a non-breaking fix is wrong.
   firebase-tools builds itself. It never runs on user input in a deployed
   app.
 
-- **New branch off `main`, nightshift draft PR #3365 closed as superseded.**
-  #3365 holds the same one-entry lockfile change, but its base is weeks
+- **New branch off `main`, nightshift draft PR
+  [#3365](https://github.com/WolfSoko/wol-sok-mono/pull/3365) closed as superseded.**
+  That PR holds the same one-entry lockfile change, but its base is weeks
   behind `main`. A fresh branch carries spec, plan and the bump in one PR.
 
 ## Non-goals
@@ -56,6 +58,9 @@ The issue's claim that tar has a non-breaking fix is wrong.
   `@grpc/grpc-js`, storybook / `webpack-dev-middleware`, `tmp`, `undici`):
   each needs a semver-major bump of a pinned dependency.
 - Moderate and low findings.
+- Removing `mermaid`, dompurify's only consumer: nothing in the workspace
+  imports it, but dropping a production dependency is a change of its own,
+  raised to the manager as a follow-up.
 - Patching tar 7 locally (`patch-package`) or vendoring a fork.
 
 ## Acceptance
