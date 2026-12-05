@@ -596,13 +596,17 @@ play each other.
   stays as it is.
   Who wins where is `FrontTracker` (`arena/fronts.ts`): each colony's share
   of a block's bacteria, averaged quickly and slowly, from the block counts
-  every simulation reports (`Simulation.blockCounts()`, read by `FrontFx`
-  at most ten times a second from `ArenaFrame.blockSource`, the simulation
-  `arenaContent` hands on, in the order of the colonies: the CPU simulation
-  counts its blocks per read in a new tick). The fronts start over for
-  another simulation (a new match, a replay starting over or seeking back)
-  and on `warJumped`, which `ReplayScene` sets while it seeks ahead; so a
-  caller hands on the simulation itself, never a wrapper made per frame.
+  every simulation reports (`Simulation.blockCounts()`, in the order of the
+  colonies), timed by the tick they carry, so a replay at 2x or 4x shows
+  the same fronts as at 1x. `FrontFx` reads them every frame from
+  `ArenaFrame.blockSource`: the `PacedBlockSource` `arenaContent` is handed
+  (`blockReads`), which reads the simulation at most ten times a second -
+  the CPU simulation counts its blocks per read in a new tick - and which
+  `StageFrame` shares with the minimap. Keep one per simulation
+  (`PacedBlockSource.over`), never one made per frame: the fronts start
+  over for another source (a new match, a replay starting over or seeking
+  back), and on a tick gap of two seconds or a tick going back.
+  `ReplayScene` hands no source while a seek plays on.
   It reads nothing else of the war and changes nothing, so the CPU, the GPU
   and replays show it alike. Both painters draw its marks over the colonies,
   under the weapons' effects; their number is capped by a front budget per

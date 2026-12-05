@@ -7,14 +7,13 @@ import {
 import {
   BURST_SEC,
   effectFade,
-  MarkLayer,
   particleBudget,
   STRIKE_SEC,
   tintApplies,
   WeaponFx,
   WeaponFrame,
-  WeaponMark,
 } from './weapon-fx';
+import { MarkLayer, Mark } from './marks';
 
 const ORANGE = [255, 140, 0, 255];
 const BLUE = [40, 120, 255, 255];
@@ -74,11 +73,11 @@ function run(
   return startSec + frames / 60;
 }
 
-function marks(layer: MarkLayer): WeaponMark[] {
+function marks(layer: MarkLayer): Mark[] {
   return Array.from({ length: layer.count }, (_, i) => layer.at(i));
 }
 
-function fields(effects: WeaponFx): WeaponMark[] {
+function fields(effects: WeaponFx): Mark[] {
   return [effects.ground, effects.over, effects.light].flatMap((layer) =>
     layer.ofKind('field')
   );

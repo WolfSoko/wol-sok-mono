@@ -14,7 +14,7 @@ import {
 import { LOOK_TUNING } from '../look-tuning';
 import { LOOKS } from '../lattice-cells';
 import { AMBIENCE } from '../ambience';
-import { CHEVRON_SPREAD } from '../weapon-fx';
+import { CHEVRON_SPREAD } from '../marks';
 
 /** The looks' tuning and their `uLook` values, as GLSL constants. */
 const LOOK_CONSTANTS = [

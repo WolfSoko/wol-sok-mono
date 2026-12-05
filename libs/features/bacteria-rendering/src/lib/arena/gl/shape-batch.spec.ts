@@ -2,7 +2,7 @@ import { WEAPON_CODE, WEAPONS } from '@wolsok/feat-shared-bacteria-engine';
 import { arenaTheme } from '../arena-theme';
 import { JamDrop } from '../jam';
 import { Motes } from '../motes';
-import { MarkLayer } from '../weapon-fx';
+import { MarkLayer } from '../marks';
 import { DishAmbience } from '../ambience';
 import {
   pushAmbience,
@@ -10,7 +10,7 @@ import {
   pushMotes,
   pushWalls,
   pushForeground,
-  pushWeaponMarks,
+  pushMarks,
   SHAPE,
   SHAPE_STRIDE,
   ShapeBatch,
@@ -314,7 +314,7 @@ describe('pushForeground', () => {
   });
 });
 
-describe('pushWeaponMarks', () => {
+describe('pushMarks', () => {
   it('turns each mark into an instance of its shape', () => {
     const layer = new MarkLayer();
     layer.add('glow', 10, 20, 4, [255, 255, 255], 0.5);
@@ -331,7 +331,7 @@ describe('pushWeaponMarks', () => {
     field.growth = 0.5;
     const batch = new ShapeBatch();
 
-    pushWeaponMarks(batch, layer);
+    pushMarks(batch, layer);
 
     expect(kinds(batch)).toEqual([
       SHAPE.glow,
@@ -363,7 +363,7 @@ describe('pushWeaponMarks', () => {
     chevron.color2 = [255, 220, 180];
     const batch = new ShapeBatch();
 
-    pushWeaponMarks(batch, layer);
+    pushMarks(batch, layer);
 
     expect(kinds(batch)).toEqual([SHAPE.chevron]);
     // Its arms reach back from the tip, any way it is turned.
@@ -382,7 +382,7 @@ describe('pushWeaponMarks', () => {
     surge.timeSec = 4.5;
     const batch = new ShapeBatch();
 
-    pushWeaponMarks(batch, layer);
+    pushMarks(batch, layer);
 
     expect(kinds(batch)).toEqual([SHAPE.surge]);
     expect(rectOf(batch, 0)).toEqual([28, 18, 24, 24]);
@@ -396,7 +396,7 @@ describe('pushWeaponMarks', () => {
     }
     const batch = new ShapeBatch();
 
-    pushWeaponMarks(batch, layer);
+    pushMarks(batch, layer);
 
     expect(WEAPONS.map((_, i) => paramsOf(batch, i)[0])).toEqual(
       WEAPONS.map(({ id }) => WEAPON_CODE[id])
