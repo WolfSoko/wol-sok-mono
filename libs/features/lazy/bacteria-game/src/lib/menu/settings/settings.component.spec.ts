@@ -515,7 +515,9 @@ describe('SettingsComponent', () => {
       await fixture.whenStable();
 
       const link = fixture.nativeElement.querySelector('.outcome a');
-      expect(link?.getAttribute('href')).toBe('/delete-account');
+      expect(link?.getAttribute('href')).toBe(
+        'https://bacteria-wars.wolsok.de/delete-account'
+      );
       expect(link?.textContent).toContain('How to delete your account');
     });
 

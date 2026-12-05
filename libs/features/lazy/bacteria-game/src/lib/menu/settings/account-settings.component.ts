@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { GUEST_IDLE_DAYS } from '../../guest/guest-visits';
@@ -97,7 +98,7 @@ function outcomeText(
           {{ outcome | t }}
         }
         @if (outcome === byEmail) {
-          <a href="/delete-account">{{
+          <a [href]="deletionPage">{{
             'settings.account.outcome.deletionPage' | t
           }}</a>
         }
@@ -111,6 +112,8 @@ export class AccountSettingsComponent {
   protected readonly account = inject(GameAccount);
   protected readonly signIn = inject(SignIn);
   protected readonly idleDays = GUEST_IDLE_DAYS;
+  /** The deletion page, on the game's own site even inside a shell. */
+  protected readonly deletionPage = `${GAME_SITE_URL}/delete-account`;
   /** The message that sends the player to the deletion page's email way. */
   protected readonly byEmail: TranslationKey =
     'settings.account.outcome.signInAgainByEmail';
