@@ -14,7 +14,7 @@ real. Commits are on `claude/epic-allen-r94497`.
    `useDictionaries`, optional `GAME_TEXTS` start value, throw without
    texts), `i18n/provide-game-texts.ts`, `src/texts.ts` (entry `/texts`),
    `GameDictionaries` in `dictionaries.ts`, the `provideGameTexts` export.
-   `tsconfig.base.json` path, `workspace-federation.js` skip. Remote:
+   `tsconfig.base.json` path, skip in the remote's `federation.config.js`. Remote:
    `provideGameTexts(GAME_DICTIONARIES)` in `app.config.ts` and on
    `entry.routes.ts`.
 3. **Specs.** `testing/game-texts.ts` (`gameTextsForSpecs`) in the

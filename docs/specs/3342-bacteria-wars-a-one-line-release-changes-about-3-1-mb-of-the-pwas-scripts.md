@@ -53,7 +53,9 @@ game's own site, 2.09 MB) and the exposed `Routes` (the shell's way in,
   `provideGameTexts(dictionaries)` (an environment initializer, game lib main
   entry) fills. The texts are the new secondary entry
   `@wolsok/feat-lazy-bac-game/texts` (`GAME_DICTIONARIES`). It is skipped in
-  `workspace-federation.js` like the lib's other entries. Two places import
+  the remote's own `federation.config.js`, not in `workspace-federation.js`,
+  whose change would redeploy every federated app (the manager's condition on
+  request 2277). The remote is the only app that imports it. Two places import
   it: the remote's `app.config.ts`, for the pages outside the entry route
   (watch page, admin, update offer), and `entry.routes.ts`, for the game in
   the shell. `t()` throws when no texts were provided, so a missing provider
