@@ -322,6 +322,158 @@ describe('LoadingWave', () => {
   });
 });
 
+/** whether `promise` has resolved by the end of the current microtasks */
+async function isResolved(promise: Promise<void>): Promise<boolean> {
+  let resolved = false;
+  void promise.then(() => (resolved = true));
+  await Promise.resolve();
+  await Promise.resolve();
+  return resolved;
+}
+
+describe('LoadingWave.settled', () => {
+  afterEach(() => (document.body.innerHTML = ''));
+
+  it("waits for the fade-out to remove the canvas with 'hide'", async () => {
+    const { host, wave, advance } = setUp();
+    wave.setLoading(true);
+    const settled = wave.settled();
+    advance(FADE_MS);
+    expect(await isResolved(settled)).toBe(false);
+    wave.setLoading(false);
+    advance(FADE_MS / 2);
+    expect(await isResolved(settled)).toBe(false);
+    advance(FADE_MS);
+    expect(host.querySelector('canvas')).toBeNull();
+    expect(await isResolved(settled)).toBe(true);
+  });
+
+  it("waits for the dots to rest with 'keep'", async () => {
+    const { wave, advance, renderers } = setUp({ afterLoading: 'keep' });
+    wave.setLoading(true);
+    advance(FADE_MS);
+    wave.setLoading(false);
+    const settled = wave.settled();
+    advance(FADE_MS / 2);
+    expect(await isResolved(settled)).toBe(false);
+    advance(FADE_MS);
+    expect(renderers[0].frames.at(-1)).toMatchObject({ wave: 0, dots: 1 });
+    expect(await isResolved(settled)).toBe(true);
+  });
+
+  it('stays pending when the context is lost without a 2D fallback while loading', async () => {
+    const { wave, chooseParams, env, rendererChanges } = setUp();
+    wave.setLoading(true);
+    const settled = wave.settled();
+    env.chooseRenderer = () => null;
+    chooseParams[0].onContextLost();
+    expect(rendererChanges).toEqual(['webgl', null]);
+    expect(await isResolved(settled)).toBe(false);
+    // nothing draws, so there is no fade to wait for
+    wave.setLoading(false);
+    expect(await isResolved(settled)).toBe(true);
+  });
+
+  it('resolves when the context is lost without a 2D fallback mid-fade', async () => {
+    const { wave, chooseParams, env, advance } = setUp();
+    wave.setLoading(true);
+    advance(FADE_MS);
+    wave.setLoading(false);
+    const settled = wave.settled();
+    env.chooseRenderer = () => null;
+    chooseParams[0].onContextLost();
+    expect(await isResolved(settled)).toBe(true);
+  });
+
+  it('resolves at once where nothing draws and loading has ended', async () => {
+    const { wave, env } = setUp();
+    expect(await isResolved(wave.settled())).toBe(true);
+    env.chooseRenderer = () => null;
+    wave.setLoading(true);
+    expect(await isResolved(wave.settled())).toBe(false);
+    wave.setLoading(false);
+    expect(await isResolved(wave.settled())).toBe(true);
+  });
+
+  it('resolves on dispose', async () => {
+    const { wave } = setUp();
+    wave.setLoading(true);
+    const settled = wave.settled();
+    wave.dispose();
+    expect(await isResolved(settled)).toBe(true);
+  });
+
+  it("frees the canvas and resolves when the host leaves the screen mid-fade with 'hide'", async () => {
+    const { host, wave, advance, callbacks, observing } = setUp();
+    wave.setLoading(true);
+    advance(FADE_MS);
+    wave.setLoading(false);
+    const settled = wave.settled();
+    callbacks.visibility.forEach((change) => change(false));
+    expect(host.querySelector('canvas')).toBeNull();
+    expect(observing()).toBe(0);
+    expect(await isResolved(settled)).toBe(true);
+  });
+
+  it("resolves when the host leaves the screen mid-fade with 'keep'", async () => {
+    const { host, wave, advance, callbacks } = setUp({ afterLoading: 'keep' });
+    wave.setLoading(true);
+    advance(FADE_MS);
+    wave.setLoading(false);
+    const settled = wave.settled();
+    callbacks.visibility.forEach((change) => change(false));
+    expect(host.querySelector('canvas')).not.toBeNull();
+    expect(await isResolved(settled)).toBe(true);
+    // asked again off screen, it does not wait for the host to come back
+    expect(await isResolved(wave.settled())).toBe(true);
+  });
+
+  it('waits through a restart by new options while loading', async () => {
+    const { wave, advance } = setUp();
+    wave.setLoading(true);
+    const settled = wave.settled();
+    wave.setOptions({ ...DEFAULT_LOADING_WAVE_OPTIONS, renderer: 'canvas' });
+    expect(await isResolved(settled)).toBe(false);
+    wave.setLoading(false);
+    advance(FADE_MS);
+    advance(16);
+    expect(await isResolved(settled)).toBe(true);
+  });
+
+  it.each(['hide', 'keep'] as const)(
+    "resolves when new options restart a fading wave with '%s'",
+    async (afterLoading) => {
+      const { wave, advance } = setUp({ afterLoading });
+      wave.setLoading(true);
+      advance(FADE_MS);
+      wave.setLoading(false);
+      const settled = wave.settled();
+      wave.setOptions({
+        ...DEFAULT_LOADING_WAVE_OPTIONS,
+        afterLoading,
+        renderer: 'canvas',
+      });
+      expect(await isResolved(settled)).toBe(true);
+    }
+  );
+
+  it('keeps waiting for the next fade-out when loading starts again mid-fade', async () => {
+    const { wave, advance } = setUp();
+    wave.setLoading(true);
+    advance(FADE_MS);
+    wave.setLoading(false);
+    const settled = wave.settled();
+    advance(FADE_MS / 2);
+    wave.setLoading(true);
+    advance(FADE_MS);
+    expect(await isResolved(settled)).toBe(false);
+    wave.setLoading(false);
+    advance(FADE_MS);
+    advance(16);
+    expect(await isResolved(settled)).toBe(true);
+  });
+});
+
 describe('fitPixelRatio', () => {
   it('keeps the pixel ratio of a host of usual size', () => {
     expect(fitPixelRatio(1200, 800, 2)).toBe(2);

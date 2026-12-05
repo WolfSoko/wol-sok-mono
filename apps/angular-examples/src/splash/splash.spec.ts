@@ -24,6 +24,7 @@ function fakeWave(): jest.Mocked<LoadingWaveHandle> {
     setLoading: jest.fn(),
     setOptions: jest.fn(),
     activeRenderer: jest.fn(() => 'webgl' as const),
+    settled: jest.fn(() => Promise.resolve()),
     dispose: jest.fn(),
   };
 }

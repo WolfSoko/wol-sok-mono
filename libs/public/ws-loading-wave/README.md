@@ -186,12 +186,21 @@ content at once and returns a handle:
 | `setLoading(loading)` | `false` fades the wave out (`afterLoading` says whether the dots stay), `true` starts it again     |
 | `setOptions(options)` | new [options](#options), laid over the defaults; a new renderer, shader or `afterLoading` restarts |
 | `activeRenderer()`    | `'webgl'`, `'canvas'` or `null`                                                                    |
+| `settled()`           | a promise that resolves once loading ended and the fade-out finished (at once when nothing draws)  |
 | `dispose()`           | removes the canvas and stops every observer at once                                                |
 
 `hooks.onRendererChange(kind)` tells you whenever `activeRenderer()`
-changes. An exception your hook throws is reported through the browser's
+changes. `null` does not mean the fade-out has finished: it also comes when
+the GPU context is lost and no 2D canvas can take over, and when
+`setOptions` restarts the wave. Wait for `settled()` for that: with
+`'hide'` it resolves once the canvas is gone, with `'keep'` once the dots
+rest, and while loading it waits for the next fade-out.
+
+An exception your hook throws is reported through the browser's
 `reportError` (the console where that is missing), not thrown on, so it
-never stops the wave from starting or cleaning up. A round spinner like `<ws-loading-wave-spinner>` takes
+never stops the wave from starting or cleaning up.
+
+A round spinner like `<ws-loading-wave-spinner>` takes
 `loadingWaveSpinnerOptions(overrides?)` on a round element of your own:
 
 ```ts
@@ -242,19 +251,15 @@ export const appReady = bootstrapApplication(AppComponent, appConfig);
 import { startLoadingWave } from '@wolsok/loading-wave/core';
 
 const splash = document.getElementById('splash')!;
-const wave = startLoadingWave(splash, undefined, {
-  // the wave has faded out and removed its canvas
-  onRendererChange: (kind) => kind === null && splash.remove(),
-});
+const wave = startLoadingWave(splash);
 
 import('./bootstrap')
   .then(({ appReady }) => appReady)
-  .finally(() => {
+  .finally(async () => {
     wave.setLoading(false);
-    // nothing was drawing (no canvas at all): no fade to wait for
-    if (wave.activeRenderer() === null) {
-      splash.remove();
-    }
+    // the wave has faded out and removed its canvas (at once where nothing drew)
+    await wave.settled();
+    splash.remove();
   });
 ```
 

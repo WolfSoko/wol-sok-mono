@@ -53,6 +53,8 @@ export class LoadingWave {
   private loading = false;
   private disconnects: Disconnect[] = [];
   private hostStyle?: { position: string; isolation: string };
+  /** what `settled()` handed out while the wave still loads or fades */
+  private pendingSettle?: { promise: Promise<void>; resolve: () => void };
 
   public constructor(
     private readonly host: HTMLElement,
@@ -77,12 +79,33 @@ export class LoadingWave {
     } else {
       this.host.removeAttribute('aria-busy');
       this.timeline?.stop(this.env.now());
-      // off screen no frame would finish the fade: free the canvas right away
-      if (!this.visible && this.options.afterLoading === 'hide') {
-        this.unmount();
+      if (!this.visible) {
+        this.endFadeOffScreen();
+      } else if (this.renderer == null) {
+        // nothing draws: no fade to wait for
+        this.resolveSettled();
       }
     }
     this.scheduleFrame();
+  }
+
+  /**
+   * resolves once the wave is not loading and nothing more moves: with
+   * `'hide'` faded out and its canvas removed, with `'keep'` the dots at
+   * rest, or nothing drawing at all (no canvas, a lost context without a 2D
+   * fallback, disposed); at once when that already holds. Loading again
+   * during the fade-out keeps it waiting for the next one.
+   */
+  public settled(): Promise<void> {
+    if (!this.loading && this.restsAfterLoading()) {
+      return Promise.resolve();
+    }
+    if (this.pendingSettle == null) {
+      let resolve: () => void = () => undefined;
+      const promise = new Promise<void>((done) => (resolve = done));
+      this.pendingSettle = { promise, resolve };
+    }
+    return this.pendingSettle.promise;
   }
 
   /**
@@ -119,6 +142,7 @@ export class LoadingWave {
   public dispose(): void {
     this.unmount();
     this.host.removeAttribute('aria-busy');
+    this.resolveSettled();
   }
 
   private mount(restingDots: number): void {
@@ -159,6 +183,41 @@ export class LoadingWave {
     this.renderer = undefined;
     this.timeline = undefined;
     this.restoreHost();
+    if (!this.loading) {
+      this.resolveSettled();
+    }
+  }
+
+  /** the fade-out has finished or nothing draws any more */
+  private resolveSettled(): void {
+    this.pendingSettle?.resolve();
+    this.pendingSettle = undefined;
+  }
+
+  /**
+   * nothing draws, or `'keep'`'s dots rest or are off screen; a `'hide'`
+   * wave rests only once it is gone
+   */
+  private restsAfterLoading(): boolean {
+    if (this.renderer == null || this.timeline == null) {
+      return true;
+    }
+    return (
+      this.options.afterLoading === 'keep' &&
+      (!this.visible || this.timeline.frameAt(this.env.now()).settled)
+    );
+  }
+
+  /**
+   * off screen no frame would finish the fade: `'hide'` frees the canvas
+   * right away, `'keep'` counts as at rest
+   */
+  private endFadeOffScreen(): void {
+    if (this.options.afterLoading === 'hide') {
+      this.unmount();
+    } else {
+      this.resolveSettled();
+    }
   }
 
   private createRenderer(
@@ -232,6 +291,9 @@ export class LoadingWave {
       this.scheduleFrame();
     } else {
       this.cancelFrame();
+      if (!this.loading) {
+        this.endFadeOffScreen();
+      }
     }
   }
 
@@ -262,6 +324,8 @@ export class LoadingWave {
     this.renderer.draw(frame);
     if (!settled) {
       this.scheduleFrame();
+    } else if (!this.loading) {
+      this.resolveSettled();
     }
   }
 
