@@ -93,6 +93,14 @@ game's own site, 2.09 MB) and the exposed `Routes` (the shell's way in,
 - Texts of the engine (`ENGINE_EN`) still live in the engine's chunks, and
   changing one still cascades. They change rarely; the engine is shared with
   the Cloud Functions.
+- **Texts at start (accepted cost):** on the game's own site the texts
+  (about 89 kB) now load with the bootstrap chunk, before Angular starts and
+  before the start-update check of #3340, where the game route used to bring
+  them after it. The update offer injects `I18nService` directly now, since
+  the app config holds the texts anyway. With the service worker, the start
+  serves them from its cache.
+- The lint rule doesn't see a dynamic `import()` of the texts under
+  `src/lib/`; `no-restricted-imports` checks static imports only.
 - `Routes` itself still holds the game. A text change renames it (it inlines
   the texts in the exposed graph). Making the shell's entry lazy is a
   separate trade-off: one more round trip.

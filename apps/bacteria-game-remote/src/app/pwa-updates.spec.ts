@@ -16,8 +16,7 @@ import {
   UnrecoverableStateEvent,
   VersionEvent,
 } from '@angular/service-worker';
-import { PlayInProgress } from '@wolsok/feat-lazy-bac-game';
-import { I18nService } from './remote-entry/entry.routes';
+import { I18nService, PlayInProgress } from '@wolsok/feat-lazy-bac-game';
 import { Subject } from 'rxjs';
 import {
   providePwaUpdates,
@@ -118,9 +117,8 @@ describe('providePwaUpdates', () => {
 
   afterEach(() => jest.useRealTimers());
 
-  /** Waits for the game's texts, which the offer loads lazily. */
-  async function gameTexts(): Promise<void> {
-    await import('./remote-entry/entry.routes');
+  /** Lets the offer's snack bar render. */
+  async function snackBarShown(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();
     await Promise.resolve();
@@ -207,7 +205,7 @@ describe('providePwaUpdates', () => {
       answer(true);
       versionUpdates.next(VERSION_READY);
       jest.useRealTimers();
-      await gameTexts();
+      await snackBarShown();
       expect(reloadPage).not.toHaveBeenCalled();
       expect(snackBar.open).toHaveBeenCalledTimes(1);
     });
@@ -222,7 +220,7 @@ describe('providePwaUpdates', () => {
 
       await jest.advanceTimersByTimeAsync(1);
       jest.useRealTimers();
-      await gameTexts();
+      await snackBarShown();
       expect(snackBar.open).toHaveBeenCalledTimes(1);
       expect(reloadPage).not.toHaveBeenCalled();
     });
@@ -230,7 +228,7 @@ describe('providePwaUpdates', () => {
     it('offers nothing while the start reloads into the new release', async () => {
       start({ found: true });
       versionUpdates.next(VERSION_READY);
-      await gameTexts();
+      await snackBarShown();
 
       expect(reloadPage).toHaveBeenCalledTimes(1);
       expect(snackBar.open).not.toHaveBeenCalled();
@@ -248,7 +246,7 @@ describe('providePwaUpdates', () => {
       expect(snackBar.open).not.toHaveBeenCalled();
 
       versionUpdates.next(VERSION_READY);
-      await gameTexts();
+      await snackBarShown();
       expect(snackBar.open).toHaveBeenCalledWith(
         'A new version of the game is ready',
         'Reload'
@@ -264,7 +262,7 @@ describe('providePwaUpdates', () => {
       TestBed.inject(I18nService).setLanguage('de');
 
       versionUpdates.next(VERSION_READY);
-      await gameTexts();
+      await snackBarShown();
       expect(snackBar.open).toHaveBeenCalledWith(
         'Eine neue Version des Spiels ist da',
         'Neu laden'
@@ -275,7 +273,7 @@ describe('providePwaUpdates', () => {
       await setUp();
 
       unrecoverable.next(UNRECOVERABLE);
-      await gameTexts();
+      await snackBarShown();
       expect(reloadPage).toHaveBeenCalledTimes(1);
     });
 
@@ -306,12 +304,12 @@ describe('providePwaUpdates', () => {
 
       versionUpdates.next(VERSION_READY);
       unrecoverable.next(UNRECOVERABLE);
-      await gameTexts();
+      await snackBarShown();
       expect(snackBar.open).not.toHaveBeenCalled();
       expect(reloadPage).not.toHaveBeenCalled();
 
       match.end();
-      await gameTexts();
+      await snackBarShown();
       expect(snackBar.open).toHaveBeenCalledTimes(1);
       expect(reloadPage).toHaveBeenCalledTimes(1);
     });
@@ -319,15 +317,15 @@ describe('providePwaUpdates', () => {
     it('takes an offer shown in the menu away as a match starts, and shows it again after', async () => {
       await setUp();
       versionUpdates.next(VERSION_READY);
-      await gameTexts();
+      await snackBarShown();
       expect(snackBar.open).toHaveBeenCalledTimes(1);
 
       const match = holdMatch();
-      await gameTexts();
+      await snackBarShown();
       expect(dismiss).toHaveBeenCalledTimes(1);
 
       match.end();
-      await gameTexts();
+      await snackBarShown();
       expect(snackBar.open).toHaveBeenCalledTimes(2);
       snackAction.next();
       expect(reloadPage).toHaveBeenCalledTimes(1);
@@ -339,7 +337,7 @@ describe('providePwaUpdates', () => {
 
     versionUpdates.next(VERSION_READY);
     unrecoverable.next(UNRECOVERABLE);
-    await gameTexts();
+    await snackBarShown();
     expect(checkForUpdate).not.toHaveBeenCalled();
     expect(snackBar.open).not.toHaveBeenCalled();
     expect(reloadPage).not.toHaveBeenCalled();
