@@ -22,7 +22,7 @@ describe('service worker', () => {
     readFileSync(join(__dirname, '../ngsw-config.json'), 'utf8')
   ) as Config;
 
-  it("leaves the public replay pages to the network, the SPA's defaults to itself", () => {
+  it("leaves the public replay pages and the static deletion page to the network, the SPA's defaults to itself", () => {
     expect(config.navigationUrls).toEqual([
       '/**',
       '!/**/*.*',
@@ -30,6 +30,7 @@ describe('service worker', () => {
       '!/**/*__*/**',
       '!/replays',
       '!/replays/**',
+      '!/delete-account',
     ]);
   });
 

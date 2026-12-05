@@ -1,0 +1,276 @@
+<!doctype html>
+<!--
+  How to delete a Bacteria Wars account (#3386): a static page, served by
+  Hosting at /delete-account without any script, so Google Play's check of
+  the deletion URL - and anyone who can no longer open the game - reads it.
+  The owner's name and address are SITE_OWNER's (@wolsok/shared-legal);
+  delete-account.spec.ts keeps them, and the text, in step.
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Konto löschen · Delete your account – Bacteria Wars</title>
+    <meta
+      name="description"
+      content="So löschst du dein Bacteria-Wars-Konto und was dabei gelöscht wird. How to delete your Bacteria Wars account, and what that deletes."
+    />
+    <link
+      rel="canonical"
+      href="https://bacteria-wars.wolsok.de/delete-account"
+    />
+    <meta name="theme-color" content="#0b0f14" />
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      @font-face {
+        font-family: "Bricolage Grotesque";
+        font-style: normal;
+        font-weight: 800;
+        font-display: swap;
+        src: url(/fonts/bricolage-grotesque-latin-800-normal.woff2)
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Atkinson Hyperlegible";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url(/fonts/atkinson-hyperlegible-latin-400-normal.woff2)
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Atkinson Hyperlegible";
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url(/fonts/atkinson-hyperlegible-latin-700-normal.woff2)
+          format("woff2");
+      }
+      /* The tokens are the menus' (menu/kit/_screen.scss in the game lib). */
+      :root {
+        --ground: #0b0f14;
+        --surface: #121821;
+        --line: #263142;
+        --text: #e8eef5;
+        --soft: #b7c3d0;
+        --muted: #9aa8b8;
+        --gold: #e9b949;
+        --danger: #f2706a;
+        --display: "Bricolage Grotesque", system-ui, sans-serif;
+        --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: var(--ground);
+        color: var(--text);
+        font: 1rem/1.55 var(--body);
+      }
+      main {
+        max-width: 48rem;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      a {
+        color: var(--gold);
+        text-underline-offset: 0.2em;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--display);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 6vw, 2.5rem);
+        margin: 0.5rem 0;
+      }
+      h3 {
+        font-size: 1.1rem;
+        margin: 1.25rem 0 0.25rem;
+      }
+      nav.languages {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 1.25rem;
+        padding: 1rem 1.25rem;
+        margin: 1rem 0;
+      }
+      ol.steps li {
+        margin: 0.25rem 0;
+      }
+      .warning {
+        color: var(--danger);
+        font-weight: 700;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 0.85rem;
+        border-top: 1px solid var(--line);
+        margin-top: 2rem;
+        padding-top: 0.75rem;
+      }
+      footer a {
+        color: var(--soft);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav class="languages" aria-label="Sprache / Language">
+        <a href="#de" hreflang="de">Deutsch</a>
+        <a href="#en" hreflang="en">English</a>
+      </nav>
+
+      <article id="de" lang="de">
+        <h1>Bacteria Wars: Konto löschen</h1>
+        <p>
+          Bacteria Wars ist ein Spiel von Wolfram Sokollek, im Browser unter
+          <a href="https://bacteria-wars.wolsok.de/">bacteria-wars.wolsok.de</a>
+          und als Android-App bei Google Play. Hier steht, wie du dein Konto und
+          die Daten dazu löschst.
+        </p>
+
+        <h2>Im Spiel</h2>
+        <ol class="steps">
+          <li>Öffne Bacteria Wars, im Browser oder in der Android-App.</li>
+          <li>Wähle im Hauptmenü <strong>Einstellungen</strong>.</li>
+          <li>Öffne <strong>Konto</strong>.</li>
+          <li>
+            Wähle in der Gefahrenzone <strong>Konto löschen</strong> und dann
+            <strong>Endgültig löschen</strong>.
+          </li>
+          <li>
+            Mit einem Google-Konto bestätigst du die Löschung in Googles
+            Anmeldefenster.
+          </li>
+        </ol>
+        <p class="warning">Eine Löschung lässt sich nicht rückgängig machen.</p>
+
+        <h2>Per E-Mail</h2>
+        <p>
+          Kannst du das Spiel nicht mehr öffnen, schreib an
+          <a
+            href="mailto:privacy@wolsok.de?subject=Bacteria%20Wars%3A%20Konto%20l%C3%B6schen"
+            >privacy@wolsok.de</a
+          >
+          mit dem Betreff „Bacteria Wars: Konto löschen“ und nenne die
+          E-Mail-Adresse deines Google-Kontos. Wir löschen das Konto innerhalb
+          von 30 Tagen und bestätigen dir die Löschung.
+        </p>
+
+        <h2>Was gelöscht wird</h2>
+        <p>
+          Mit dem Konto löschen unsere Funktionen automatisch, in der Regel
+          innerhalb von Minuten: deinen Spielstand und deine Einstellungen in
+          der Cloud, dein Online-Profil, deine Freundschaften,
+          Freundschaftsanfragen und Herausforderungen, deine offenen Räume und
+          deinen Online-Status, deine Einträge in den Bestenlisten und was
+          unsere Funktionen sonst zu deinem Konto vermerken.
+        </p>
+
+        <h3>Was bleibt, und wie lange</h3>
+        <ul>
+          <li>
+            Aufgezeichnete Matches bleiben für die Statistik, ohne deine Kennung
+            und ohne deinen Namen, bis sie 30 Tage nach dem Speichern ablaufen;
+            ein öffentliches Match bleibt so in der Galerie, bis es
+            heruntergenommen wird.
+          </li>
+          <li>
+            Gilt noch eine Sperre deines Kontos, bleibt ein Hashwert deiner
+            Kennungen bis zu ihrem Ende, höchstens 2 Jahre.
+          </li>
+          <li>
+            Reste eines Online-Raums verschwinden nach höchstens 6 Stunden.
+          </li>
+        </ul>
+        <p>
+          Ein Gastkonto, das du nicht mehr nutzt, löschen unsere Funktionen
+          ohnehin nach 90 Tagen ohne Nutzung. Mehr steht in Abschnitt 12 der
+          <a href="/privacy#de-loeschen">Datenschutzerklärung</a>.
+        </p>
+      </article>
+
+      <article id="en" lang="en">
+        <h1>Bacteria Wars: delete your account</h1>
+        <p>
+          Bacteria Wars is a game by Wolfram Sokollek, in the browser at
+          <a href="https://bacteria-wars.wolsok.de/">bacteria-wars.wolsok.de</a>
+          and as an Android app on Google Play. This page explains how to delete
+          your account and the data about it.
+        </p>
+
+        <h2>In the game</h2>
+        <ol class="steps">
+          <li>Open Bacteria Wars, in the browser or in the Android app.</li>
+          <li>Pick <strong>Settings</strong> in the main menu.</li>
+          <li>Open <strong>Account</strong>.</li>
+          <li>
+            In the danger zone, pick <strong>Delete account</strong>, then
+            <strong>Delete for good</strong>.
+          </li>
+          <li>
+            With a Google account, you confirm the deletion in Google's sign-in
+            window.
+          </li>
+        </ol>
+        <p class="warning">A deletion cannot be undone.</p>
+
+        <h2>By email</h2>
+        <p>
+          If you can no longer open the game, write to
+          <a
+            href="mailto:privacy@wolsok.de?subject=Bacteria%20Wars%3A%20delete%20account"
+            >privacy@wolsok.de</a
+          >
+          with the subject “Bacteria Wars: delete account” and give the email
+          address of your Google account. We delete the account within 30 days
+          and confirm the deletion to you.
+        </p>
+
+        <h2>What is deleted</h2>
+        <p>
+          With the account our functions delete by themselves, usually within
+          minutes: your progress and settings in the cloud, your online profile,
+          your friendships, friend requests and challenges, your open rooms and
+          online status, your entries on the leaderboards, and whatever else our
+          functions note about your account.
+        </p>
+
+        <h3>What stays, and for how long</h3>
+        <ul>
+          <li>
+            Recorded matches stay for the statistics, without your identifier
+            and without your name, until they expire 30 days after they were
+            saved; a public match stays in the gallery that way until it is
+            taken down.
+          </li>
+          <li>
+            If a ban of your account still holds, a hash of your identifiers
+            stays until it ends, 2 years at most.
+          </li>
+          <li>What is left of an online room is gone after 6 hours at most.</li>
+        </ul>
+        <p>
+          Our functions delete a guest account you no longer use anyway after 90
+          days without use. Section 12 of the
+          <a href="/privacy#en-delete">privacy policy</a> says more.
+        </p>
+      </article>
+
+      <footer>
+        <a href="/">Bacteria Wars</a> ·
+        <a href="/privacy">Datenschutz / Privacy</a> ·
+        <a href="/impressum">Impressum</a>
+      </footer>
+    </main>
+  </body>
+</html>

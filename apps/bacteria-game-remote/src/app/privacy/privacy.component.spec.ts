@@ -379,6 +379,17 @@ describe('PrivacyComponent', () => {
     });
   });
 
+  it('names both ways to delete the account: in the game and by email (#3386)', async () => {
+    const { de, en } = texts(await open());
+
+    expect(de).toContain('unter Einstellungen → Konto → Konto löschen');
+    expect(de).toContain('per E-Mail löschen');
+    expect(de).toContain('bacteria-wars.wolsok.de/delete-account');
+    expect(en).toContain('under Settings → Account → Delete account');
+    expect(en).toContain('deleted by email');
+    expect(en).toContain('bacteria-wars.wolsok.de/delete-account');
+  });
+
   it('says what an account deletion erases, and that recorded matches stay anonymised', async () => {
     const { de, en } = texts(await open());
 
