@@ -3,11 +3,12 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
 import { injectGameAnalytics } from '../analytics/game-analytics';
 import { ProgressService } from '../progress.service';
-import { GameAccount } from '../storage/game-account';
+import { type DeleteOutcome, GameAccount } from '../storage/game-account';
 import type { PlayGamesToken } from '../storage/game-play-games';
 
 /**
- * Signing in with Google and out again, for every button that offers it:
+ * Signing in with Google and out again, for every button that offers it
+ * (and deleting the account, Settings -> Account):
  * the profile's, the main menu's and the guest's notices - and with the
  * token of the Android app's Play Games sign-in (#3175). One at a time,
  * and a sign-in only once the guest's progress is here: an account that
@@ -26,6 +27,9 @@ export class SignIn {
   public readonly signIns = this.signInCount.asReadonly();
   /** True when the last sign-in or sign-out failed. */
   public readonly failed = signal(false);
+  /** How the last deletion of the account ended, null before one. */
+  private readonly deletionState = signal<DeleteOutcome | null>(null);
+  public readonly deletion = this.deletionState.asReadonly();
   /** True while a sign-in can start. */
   public readonly ready = computed(
     () => !this.busy() && this.progress.loaded()
@@ -73,6 +77,23 @@ export class SignIn {
     await this.whileBusy(async () => {
       await this.account.signOut();
       this.analytics.track('logout');
+    });
+  }
+
+  /**
+   * Deletes the player's account for good (#3386), one auth action at a
+   * time; a new guest plays on. How it ended is `deletion`.
+   */
+  public async deleteAccount(): Promise<void> {
+    if (this.busy()) return;
+    this.deletionState.set(null);
+    await this.whileBusy(async () => {
+      try {
+        this.deletionState.set(await this.account.deleteAccount());
+      } catch (error) {
+        console.error('Could not delete the account', error);
+        this.deletionState.set('failed');
+      }
     });
   }
 

@@ -10,6 +10,7 @@ export const settings = {
     matches: 'Recording and keeping matches',
     privacy: 'Usage statistics',
     language: "The game's language",
+    account: 'Deleting your account',
   },
   display: {
     title: 'Display',
@@ -110,6 +111,25 @@ export const settings = {
     stats: 'Usage statistics',
     statsNote:
       'Counts with Google Analytics which modes, levels and screens get played, to make the game better. Nothing that names you, no ads. The privacy policy says what exactly.',
+  },
+  account: {
+    title: 'Account',
+    dangerZone: 'Danger zone',
+    deleteNote:
+      'Deleting your account removes it for good, with your progress, profile, friends and board entries. Your replays stay, without your name, until they expire. A new guest plays on, from the start.',
+    guestNote:
+      'A guest account also deletes itself after {days} days without a visit.',
+    delete: 'Delete account',
+    confirm: 'Delete your account for good? This cannot be undone.',
+    deleteForGood: 'Delete for good',
+    outcome: {
+      deleted:
+        'Your account is deleted. Its data is erased within the next minutes.',
+      cancelled: 'Nothing was deleted.',
+      signInAgain:
+        'To delete it, sign in again - with Google in the profile, or by starting the app again - and try once more.',
+      failed: 'The account could not be deleted. Try again later.',
+    },
   },
   simulation: {
     choice: 'Simulation',

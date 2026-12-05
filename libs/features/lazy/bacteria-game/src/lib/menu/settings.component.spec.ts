@@ -79,6 +79,15 @@ describe('SettingsComponent', () => {
       expect(tiles(fixture.nativeElement)).toContain('privacy');
     });
 
+    it('offers Account too where the player has a cloud account', async () => {
+      TestBed.configureTestingModule({
+        providers: [{ provide: GameAccount, useValue: new FakeGameAccount() }],
+      });
+      const { fixture } = await render();
+
+      expect(tiles(fixture.nativeElement).at(-1)).toBe('account');
+    });
+
     it('asks for the page of the tile picked', async () => {
       const { fixture } = await render();
       const opened: SettingsPage[] = [];
@@ -370,6 +379,77 @@ describe('SettingsComponent', () => {
       const { text } = await render('display');
 
       expect(text()).not.toContain(LABEL);
+    });
+  });
+
+  describe('Account', () => {
+    let account: FakeGameAccount;
+
+    beforeEach(() => {
+      account = new FakeGameAccount();
+      account.profile.set({ guest: false, name: 'Ada' });
+      TestBed.configureTestingModule({
+        providers: [{ provide: GameAccount, useValue: account }],
+      });
+    });
+
+    const button = (element: HTMLElement, selector: string) =>
+      element.querySelector<HTMLButtonElement>(selector);
+
+    it('asks once more before deleting, and deletes nothing on Cancel', async () => {
+      const deletion = jest.spyOn(account, 'deleteAccount');
+      const { fixture, text } = await render('account');
+      expect(text()).toContain('Danger zone');
+
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      expect(text()).toContain('Delete your account for good?');
+
+      [...fixture.nativeElement.querySelectorAll('button')]
+        .find((candidate: HTMLButtonElement) =>
+          candidate.textContent?.includes('Cancel')
+        )
+        .click();
+      await fixture.whenStable();
+
+      expect(deletion).not.toHaveBeenCalled();
+      expect(button(fixture.nativeElement, 'button.delete')).not.toBeNull();
+    });
+
+    it.each([
+      ['deleted', 'Your account is deleted.'],
+      ['cancelled', 'Nothing was deleted.'],
+      ['sign-in-again', 'sign in again'],
+      ['failed', 'could not be deleted'],
+    ] as const)('deletes for good and tells when %s', async (how, said) => {
+      const deletion = jest
+        .spyOn(account, 'deleteAccount')
+        .mockResolvedValue(how);
+      const { fixture, text } = await render('account');
+
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      button(fixture.nativeElement, 'button.delete-for-good')?.click();
+      await fixture.whenStable();
+
+      expect(deletion).toHaveBeenCalledTimes(1);
+      expect(text()).toContain(said);
+    });
+
+    it('tells a guest that their account deletes itself too', async () => {
+      account.profile.set({ guest: true, name: null });
+      const { text } = await render('account');
+
+      expect(text()).toContain('after 90 days without a visit');
+    });
+
+    it('speaks German', async () => {
+      const { fixture, text } = await render('account');
+      TestBed.inject(I18nService).setLanguage('de');
+      await fixture.whenStable();
+
+      expect(text()).toContain('Gefahrenzone');
+      expect(text()).toContain('Konto löschen');
     });
   });
 

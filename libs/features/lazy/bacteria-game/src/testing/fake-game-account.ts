@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { BehaviorSubject, switchMap } from 'rxjs';
 import type {
+  DeleteOutcome,
   GameAccount,
   PlayerProfile,
   PlayerSwitch,
@@ -92,6 +93,10 @@ export class FakeGameAccount implements GameAccount {
 
   public signOut(): Promise<void> {
     return Promise.resolve();
+  }
+
+  public deleteAccount(): Promise<DeleteOutcome> {
+    return Promise.resolve('deleted');
   }
 
   private current(): LateGameStorage {

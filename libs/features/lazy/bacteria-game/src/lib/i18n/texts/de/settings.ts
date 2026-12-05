@@ -11,6 +11,7 @@ export const settings: Translation<typeof en> = {
     matches: 'Matches aufzeichnen und aufbewahren',
     privacy: 'Nutzungsstatistik',
     language: 'Die Sprache des Spiels',
+    account: 'Dein Konto löschen',
   },
   display: {
     title: 'Darstellung',
@@ -110,6 +111,27 @@ export const settings: Translation<typeof en> = {
     stats: 'Nutzungsstatistik',
     statsNote:
       'Zählt mit Google Analytics, welche Modi, Level und Bildschirme gespielt werden, um das Spiel besser zu machen. Nichts, was dich nennt, keine Werbung. Was genau, steht in der Datenschutzerklärung.',
+  },
+  account: {
+    title: 'Konto',
+    dangerZone: 'Gefahrenzone',
+    deleteNote:
+      'Löschst du dein Konto, ist es für immer weg, mit deinem Spielstand, Profil, Freunden und Ranglisteneinträgen. Deine Replays bleiben, ohne deinen Namen, bis sie ablaufen. Ein neuer Gast spielt weiter, von vorn.',
+    guestNote:
+      'Ein Gastkonto löscht sich außerdem nach {days} Tagen ohne Besuch von selbst.',
+    delete: 'Konto löschen',
+    confirm:
+      'Dein Konto für immer löschen? Das lässt sich nicht rückgängig machen.',
+    deleteForGood: 'Endgültig löschen',
+    outcome: {
+      deleted:
+        'Dein Konto ist gelöscht. Seine Daten werden in den nächsten Minuten entfernt.',
+      cancelled: 'Es wurde nichts gelöscht.',
+      signInAgain:
+        'Um es zu löschen, melde dich neu an - mit Google im Profil oder durch einen Neustart der App - und versuche es noch einmal.',
+      failed:
+        'Das Konto konnte nicht gelöscht werden. Versuche es später noch einmal.',
+    },
   },
   simulation: {
     choice: 'Simulation',

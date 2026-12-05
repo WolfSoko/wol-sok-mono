@@ -6,6 +6,7 @@ import {
 } from '@wolsok/shared-analytics/testing';
 import { ProgressService } from '../progress.service';
 import {
+  DeleteOutcome,
   GameAccount,
   PlayerProfile,
   SignInOutcome,
@@ -17,12 +18,14 @@ describe('SignIn', () => {
   let outcome: SignInOutcome;
   let profile: ReturnType<typeof signal<PlayerProfile | null>>;
   let tokenAccepted: boolean;
+  let deletion: () => Promise<DeleteOutcome>;
 
   beforeEach(() => {
     analytics = new RecordingAnalytics();
     outcome = 'signed-in';
     profile = signal<PlayerProfile | null>({ guest: true, name: null });
     tokenAccepted = true;
+    deletion = () => Promise.resolve('deleted');
     TestBed.configureTestingModule({
       providers: [
         provideRecordingAnalytics(analytics),
@@ -33,6 +36,7 @@ describe('SignIn', () => {
             signIn: () => Promise.resolve(outcome),
             signInWithToken: () => Promise.resolve(tokenAccepted),
             signOut: () => Promise.resolve(),
+            deleteAccount: () => deletion(),
           },
         },
         { provide: ProgressService, useValue: { loaded: signal(true) } },
@@ -115,5 +119,47 @@ describe('SignIn', () => {
     await TestBed.inject(SignIn).signOut();
 
     expect(analytics.events).toEqual([{ name: 'logout', params: undefined }]);
+  });
+
+  describe('deleting the account', () => {
+    it.each(['deleted', 'cancelled', 'sign-in-again', 'failed'] as const)(
+      'keeps how it ended: %s',
+      async (how) => {
+        deletion = () => Promise.resolve(how);
+        const signIn = TestBed.inject(SignIn);
+
+        await signIn.deleteAccount();
+
+        expect(signIn.deletion()).toBe(how);
+        expect(signIn.busy()).toBe(false);
+        expect(analytics.events).toEqual([]);
+      }
+    );
+
+    it('counts a throw as failed', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      deletion = () => Promise.reject(new Error('gone'));
+      const signIn = TestBed.inject(SignIn);
+
+      await signIn.deleteAccount();
+
+      expect(signIn.deletion()).toBe('failed');
+    });
+
+    it('is busy while it runs, and starts nothing else meanwhile', async () => {
+      let finish: (outcome: DeleteOutcome) => void = () => undefined;
+      deletion = () => new Promise((resolve) => (finish = resolve));
+      const signIn = TestBed.inject(SignIn);
+
+      const running = signIn.deleteAccount();
+      expect(signIn.busy()).toBe(true);
+      expect(signIn.deletion()).toBeNull();
+      await signIn.signIn();
+      finish('deleted');
+      await running;
+
+      expect(signIn.signIns()).toBe(0);
+      expect(signIn.deletion()).toBe('deleted');
+    });
   });
 });

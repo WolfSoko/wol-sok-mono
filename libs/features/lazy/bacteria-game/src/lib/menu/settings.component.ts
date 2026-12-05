@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { StatsConsent } from '../analytics/stats-consent.service';
+import { GameAccount } from '../storage/game-account';
+import { AccountSettingsComponent } from './settings/account-settings.component';
 import { ControlsSettingsComponent } from '../controls/controls-settings.component';
 import type { SettingsPage } from '../flow/stage-screens';
 import { Size } from '../fullscreen';
@@ -25,8 +27,8 @@ import { SoundSettingsComponent } from './settings/sound-settings.component';
 
 /**
  * The settings screen (#3360): an overview of the settings' pages - Display,
- * Sound, Controls, Screen, Matches, Privacy where the game measures, and
- * Language - and the page open, one component each under `settings/`. The
+ * Sound, Controls, Screen, Matches, Privacy where the game measures,
+ * Language, and Account where there is a cloud account to delete - and the page open, one component each under `settings/`. The
  * colony's colours and skin have the My Colony screen. Which page is open
  * is the play flow's (`PlayFlow.settingsPage`), so the way back and Escape
  * lead from a page to the overview; this screen only shows it and asks for
@@ -35,6 +37,7 @@ import { SoundSettingsComponent } from './settings/sound-settings.component';
 @Component({
   selector: 'feat-lazy-bac-game-settings',
   imports: [
+    AccountSettingsComponent,
     ControlsSettingsComponent,
     DisplaySettingsComponent,
     LanguageSettingsComponent,
@@ -79,7 +82,10 @@ export class SettingsComponent {
   public readonly back = output<void>();
 
   /** The overview's tiles. */
-  protected readonly pages = offeredPages(inject(StatsConsent).available);
+  protected readonly pages = offeredPages({
+    statsAvailable: inject(StatsConsent).available,
+    cloud: inject(GameAccount).cloud,
+  });
 
   /** The header's title: the open page's name, or the settings'. */
   protected readonly title = computed(() => {

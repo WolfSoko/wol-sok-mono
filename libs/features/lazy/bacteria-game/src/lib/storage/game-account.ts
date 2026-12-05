@@ -51,6 +51,17 @@ export interface AdoptionReceipt {
 export type SignInOutcome = 'signed-in' | 'cancelled' | 'failed';
 
 /**
+ * How deleting the account ended: deleted, the re-authentication's popup
+ * closed, Auth wanting a recent sign-in the game cannot ask for itself
+ * (a guest's or a Play Games player's session), or another error.
+ */
+export type DeleteOutcome =
+  | 'deleted'
+  | 'cancelled'
+  | 'sign-in-again'
+  | 'failed';
+
+/**
  * Whose game it is. The game's progress follows the player: `GameStorage`
  * answers for whoever plays, and the services start over on a switch
  * rather than carry one player's medallions over to the next.
@@ -104,4 +115,11 @@ export abstract class GameAccount {
 
   /** Signs out of Google; a new guest plays on, from the start. */
   public abstract signOut(): Promise<void>;
+
+  /**
+   * Deletes the player's account for good (#3386); the functions then
+   * erase its data. A Google player confirms who they are in a popup
+   * first. A new guest plays on, from the start, as after signing out.
+   */
+  public abstract deleteAccount(): Promise<DeleteOutcome>;
 }

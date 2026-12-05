@@ -5,6 +5,7 @@ import type { FirebaseConnection } from './firebase-connection';
 import { isOwnerToken } from './owner-token';
 import { beforeRetry, errorCode } from './retry';
 import type {
+  DeleteOutcome,
   GameAccount,
   PlayerProfile,
   PlayerSwitch,
@@ -23,6 +24,9 @@ const CANCELLED = new Set([
   'auth/cancelled-popup-request',
   'auth/user-cancelled',
 ]);
+
+/** Auth's answer to a deletion whose sign-in is too old. */
+const REQUIRES_RECENT_LOGIN = 'auth/requires-recent-login';
 
 /** The sign-in error of a device that is offline - the one worth retrying. */
 const NETWORK_ERROR = 'auth/network-request-failed';
@@ -169,6 +173,29 @@ export class FirebaseGameAccount implements GameAccount {
     await authSdk.signOut(auth);
   }
 
+  public async deleteAccount(): Promise<DeleteOutcome> {
+    const { auth, authSdk } = this.connection;
+    const user = auth.currentUser;
+    if (user === null) {
+      return 'failed';
+    }
+    try {
+      if (hasGoogle(user)) {
+        await authSdk.reauthenticateWithPopup(
+          user,
+          new authSdk.GoogleAuthProvider(),
+          authSdk.browserPopupRedirectResolver
+        );
+      }
+      // Nobody is signed in afterwards: the auth state's listener signs
+      // in the next guest.
+      await authSdk.deleteUser(user);
+      return 'deleted';
+    } catch (error) {
+      return deleteOutcomeOf(error);
+    }
+  }
+
   /**
    * Tells the switch to `playerId`. With a pending adoption, every player
    * document reports its landing while it hears of the switch, and the
@@ -258,6 +285,26 @@ export class FirebaseGameAccount implements GameAccount {
       }
     }
   }
+}
+
+/** Whether `user` signed in with Google, and can confirm it in a popup. */
+function hasGoogle(user: User): boolean {
+  return user.providerData.some(
+    (profile) => profile.providerId === 'google.com'
+  );
+}
+
+/** What a failed deletion means for the player. */
+function deleteOutcomeOf(error: unknown): DeleteOutcome {
+  const code = errorCode(error);
+  if (CANCELLED.has(code)) {
+    return 'cancelled';
+  }
+  if (code === REQUIRES_RECENT_LOGIN) {
+    return 'sign-in-again';
+  }
+  console.error('Could not delete the account', error);
+  return 'failed';
 }
 
 /** An account of a Play Games player alone: a custom token, no provider. */

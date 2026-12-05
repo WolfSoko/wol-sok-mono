@@ -268,6 +268,76 @@ describe('FirebaseGameAccount', () => {
     jest.useRealTimers();
   });
 
+  describe('deleting the account', () => {
+    it('re-authenticates a Google player, deletes the account and plays on as a new guest', async () => {
+      auth.become(googleUser('ada', 'Ada'));
+      await settle();
+
+      expect(await account.deleteAccount()).toBe('deleted');
+      await settle();
+
+      expect(auth.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+      expect(auth.deleteUser).toHaveBeenCalledWith(
+        expect.objectContaining({ uid: 'ada' })
+      );
+      expect(switches.at(-1)).toEqual({
+        playerId: 'guest-2',
+        adoptsGuest: false,
+      });
+      expect(account.profile()).toEqual({ guest: true, name: null });
+    });
+
+    it('deletes nothing when the player closes the popup', async () => {
+      auth.become(googleUser('ada', 'Ada'));
+      await settle();
+      auth.reauthenticateWithPopup.mockRejectedValue({
+        code: 'auth/popup-closed-by-user',
+      });
+
+      expect(await account.deleteAccount()).toBe('cancelled');
+
+      expect(auth.deleteUser).not.toHaveBeenCalled();
+      expect(auth.currentUser?.uid).toBe('ada');
+    });
+
+    it('deletes a guest without a popup', async () => {
+      expect(await account.deleteAccount()).toBe('deleted');
+      await settle();
+
+      expect(auth.reauthenticateWithPopup).not.toHaveBeenCalled();
+      expect(auth.deleteUser).toHaveBeenCalledWith(
+        expect.objectContaining({ uid: 'guest-1' })
+      );
+      expect(switches.at(-1)?.playerId).toBe('guest-2');
+    });
+
+    it('deletes the account of a Play Games player without a popup', async () => {
+      await account.signInWithToken(playGamesToken('guest-1'), 'guest-1');
+
+      expect(await account.deleteAccount()).toBe('deleted');
+
+      expect(auth.reauthenticateWithPopup).not.toHaveBeenCalled();
+    });
+
+    it('asks to sign in again when Auth wants a recent sign-in', async () => {
+      auth.deleteUser.mockRejectedValueOnce({
+        code: 'auth/requires-recent-login',
+      });
+
+      expect(await account.deleteAccount()).toBe('sign-in-again');
+      expect(auth.currentUser?.uid).toBe('guest-1');
+    });
+
+    it('fails on any other error', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      auth.deleteUser.mockRejectedValueOnce({
+        code: 'auth/network-request-failed',
+      });
+
+      expect(await account.deleteAccount()).toBe('failed');
+    });
+  });
+
   it('tells a closed popup from a failed sign-in', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     auth.linkWithPopup.mockRejectedValueOnce({
