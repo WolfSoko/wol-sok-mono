@@ -195,8 +195,14 @@ the GPU context is lost and no 2D canvas can take over, and when
 `setOptions` restarts the wave. Wait for `settled()` for that: with
 `'hide'` it resolves once the canvas is gone, with `'keep'` once the dots
 rest, and while loading it waits for the next fade-out. A host that leaves
-the screen during the fade-out ends it at once; in a background tab, where
-the browser runs no animation frames, it resolves once the tab shows again.
+the screen during the fade-out ends it at once: with `'hide'` the canvas
+goes right away (before 0.0.9 it stayed until the host came back), with
+`'keep'` the dots count as resting. In a background tab, where the browser
+runs no animation frames, `settled()` resolves once the tab shows again.
+
+`settled()` is a required member of `LoadingWaveHandle` since 0.0.9: a
+hand-written fake of the handle (in your specs, say) needs it too, for
+instance `settled: () => Promise.resolve()`.
 
 An exception your hook throws is reported through the browser's
 `reportError` (the console where that is missing), not thrown on, so it
