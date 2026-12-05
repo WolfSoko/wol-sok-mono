@@ -15,7 +15,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 import {
   provideGameSupport,
   provideGameTexts,
-} from '@wolsok/feat-lazy-bac-game';
+} from '@wolsok/feat-lazy-bac-game/start';
 import { GAME_DICTIONARIES } from '@wolsok/feat-lazy-bac-game/texts';
 import { provideErrorReports } from '@wolsok/shared-error-reports';
 import { environment } from '../environments/environment';

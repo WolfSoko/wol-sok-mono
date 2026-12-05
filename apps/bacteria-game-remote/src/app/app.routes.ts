@@ -5,7 +5,7 @@ import {
   PRIVACY_POLICY_PATH,
   WATCH_PARAM,
   WATCH_PATH,
-} from '@wolsok/feat-lazy-bac-game';
+} from '@wolsok/feat-shared-bacteria-engine';
 import { environment } from '../environments/environment';
 
 export const appRoutes: Route[] = [

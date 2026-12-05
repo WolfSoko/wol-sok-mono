@@ -2,7 +2,7 @@ import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import {
   gameFirebaseApp,
   type GameCloudOptions,
-} from '@wolsok/feat-lazy-bac-game';
+} from '@wolsok/feat-lazy-bac-game/start';
 import { provideFirebaseAnalytics } from '@wolsok/shared-analytics';
 
 /** Where the browser keeps the player's answer to the statistics question. */

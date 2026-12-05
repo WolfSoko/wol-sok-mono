@@ -246,6 +246,28 @@
       }
     },
     {
+      "files": [
+        "apps/bacteria-game-remote/src/main.ts",
+        "apps/bacteria-game-remote/src/release.ts",
+        "apps/bacteria-game-remote/src/app/{app.config,app.routes,app.component,pwa-updates}.ts",
+        "apps/bacteria-game-remote/src/app/analytics/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@wolsok/feat-lazy-bac-game",
+                "allowTypeImports": true,
+                "message": "The game's start takes the lib only through @wolsok/feat-lazy-bac-game/start (#3368): its index puts the game and Firebase into main.js, ahead of the first screen."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["libs/features/lazy/bacteria-game/src/lib/**/*.spec.ts"],
       "rules": {
         "no-restricted-imports": "off"
