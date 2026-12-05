@@ -5,7 +5,9 @@
  * so a run right after another (the deploy's retry after 30 s, #3363) would
  * not find what the first one uploaded and upload it again. `videos.list`
  * answers for an id at once, so the channel looks these ids up beside the
- * playlist's; a video deleted meanwhile is simply not returned.
+ * playlist's; a video deleted meanwhile is simply not returned, and one of
+ * another channel (an upload with another token on the same machine) is left
+ * out by the channel.
  *
  * A missing or damaged file reads as no uploads: the run then relies on the
  * playlist alone, as before.
@@ -38,11 +40,20 @@ function isIdList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((id) => typeof id === 'string');
 }
 
-/** Adds `id` as the newest upload, keeping the last `RECENT_UPLOADS_KEPT`. */
-export function recordUpload(file: string, id: string): void {
+/**
+ * Adds `id` as the newest upload, keeping the last `RECENT_UPLOADS_KEPT`.
+ * Returns false when the file cannot be written: the upload itself
+ * succeeded, so the caller warns rather than fails.
+ */
+export function recordUpload(file: string, id: string): boolean {
   const ids = [
     ...readRecentUploads(file).filter((each) => each !== id),
     id,
   ].slice(-RECENT_UPLOADS_KEPT);
-  writeFileSync(file, JSON.stringify(ids));
+  try {
+    writeFileSync(file, JSON.stringify(ids));
+    return true;
+  } catch {
+    return false;
+  }
 }

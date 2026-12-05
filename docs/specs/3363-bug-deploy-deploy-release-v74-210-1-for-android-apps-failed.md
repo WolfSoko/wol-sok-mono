@@ -61,8 +61,14 @@ as a `::warning::`, and fails only when the second attempt fails too.
   each upload in a file in the temp folder (`tools/youtube/recent-uploads.ts`,
   the last 50), and `videosByTag` looks those ids up through `videos.list`
   beside the playlist's, which answers at once; a video deleted meanwhile is
-  not returned, so its file goes up again as before. A missing or damaged file
-  reads as no uploads. The module is a new input of the Android deploy.
+  not returned, so its file goes up again as before, and a recorded id of
+  another channel (an upload with another token on the same machine) is left
+  out by its `channelId`. A missing or damaged file reads as no uploads, and a
+  file that cannot be written only logs a `::warning::`, since the upload
+  itself succeeded. The module is a new input of the Android deploy. One gap
+  stays: when YouTube stores a video but its answer to the upload is lost (a
+  timeout or 5xx), no id is recorded and the retry uploads the file again; a
+  duplicate costs one `videos.insert` and is deleted by hand.
 - **The helper stays out of the deploy's inputs**, as #3206 decided for the
   Hosting deploys: it changes how the deploy runs, not what it ships.
   `tools/ci/deploy-inputs.test.mjs` today takes the first `tools/…ts` script of
@@ -91,9 +97,10 @@ as a `::warning::`, and fails only when the second attempt fails too.
 4. The app's README ("Releases and Google Play") and CLAUDE.md ("Android App")
    say that the deploy reruns once after a failure.
 5. `npx nx test tools` (`recent-uploads.test.mjs`) shows that an upload's id is
-   read back by the next run, each id once, at most 50, and that a missing or
-   damaged file reads as none; `videosByTag` looks those ids up beside the
-   playlist's.
+   read back by the next run, each id once, at most 50, that a missing or
+   damaged file reads as none and that a file it cannot write is reported, not
+   thrown; `videosByTag` looks those ids up beside the playlist's and keeps
+   only the channel's own.
 6. The PR's CI run is green; after the merge the release's `android` leg runs
    the deploy through the helper and succeeds (or, on a transient error, shows
    the `::warning::` of the first attempt and the second succeeds).

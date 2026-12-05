@@ -32,7 +32,7 @@ void describe('recent uploads (#3363)', () => {
     assert.deepEqual(readRecentUploads(file), ['b', 'a']);
   });
 
-  void it(`keeps the last ${RECENT_UPLOADS_KEPT} ids, one lookup's worth`, () => {
+  void it(`keeps the last ${RECENT_UPLOADS_KEPT} ids`, () => {
     for (let i = 0; i <= RECENT_UPLOADS_KEPT; i++) {
       recordUpload(file, `id${i}`);
     }
@@ -49,6 +49,13 @@ void describe('recent uploads (#3363)', () => {
 
     recordUpload(file, 'c');
     assert.deepEqual(readRecentUploads(file), ['c']);
+  });
+
+  void it('reports a file it cannot write instead of throwing', () => {
+    const unwritable = join(dir, 'missing-folder', 'uploads.json');
+
+    assert.equal(recordUpload(unwritable, 'd'), false);
+    assert.equal(recordUpload(file, 'd'), true);
   });
 
   void it('reads a list holding other things than ids as nothing', () => {

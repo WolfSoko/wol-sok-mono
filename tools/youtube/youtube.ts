@@ -60,7 +60,7 @@ const VIDEOS_PER_LOOKUP = 50;
 /** A video as `videos.list` returns it with `snippet` and `status`. */
 interface ListedVideo {
   id: string;
-  snippet: { tags?: string[] };
+  snippet: { channelId: string; tags?: string[] };
   status: { privacyStatus: string; uploadStatus: string };
 }
 
@@ -128,13 +128,21 @@ export class YoutubeChannel {
    * run right after another, such as the deploy's retry, finds them too.
    */
   public async videosByTag(): Promise<Map<string, ChannelVideo>> {
+    const channel = await this.ownChannel();
+    if (channel == null) {
+      return new Map();
+    }
     const ids = new Set([
-      ...(await this.uploadedIds()),
+      ...(await this.playlistIds(channel.uploads)),
       ...readRecentUploads(RECENT_UPLOADS_FILE),
     ]);
     const byTag = new Map<string, ChannelVideo>();
     for (const video of await this.listedVideos([...ids])) {
-      if (BROKEN.has(video.status.uploadStatus)) {
+      // a recorded id may be another channel's, uploaded with another token
+      if (
+        video.snippet.channelId !== channel.id ||
+        BROKEN.has(video.status.uploadStatus)
+      ) {
         continue;
       }
       for (const tag of video.snippet.tags ?? []) {
@@ -144,15 +152,25 @@ export class YoutubeChannel {
     return byTag;
   }
 
-  /** The ids of the channel's uploads playlist, which lags a few minutes. */
-  private async uploadedIds(): Promise<string[]> {
+  /** The token's channel and its uploads playlist, if it has a channel. */
+  private async ownChannel(): Promise<{ id: string; uploads: string } | null> {
     const { items: channels = [] } = await this.call<{
-      items?: { contentDetails: { relatedPlaylists: { uploads: string } } }[];
+      items?: {
+        id: string;
+        contentDetails: { relatedPlaylists: { uploads: string } };
+      }[];
     }>(`${API}/channels?part=contentDetails&mine=true`);
-    const uploads = channels[0]?.contentDetails.relatedPlaylists.uploads;
-    if (uploads == null) {
-      return [];
-    }
+    const [channel] = channels;
+    return channel == null
+      ? null
+      : {
+          id: channel.id,
+          uploads: channel.contentDetails.relatedPlaylists.uploads,
+        };
+  }
+
+  /** The video ids of the uploads playlist, which lags a few minutes. */
+  private async playlistIds(uploads: string): Promise<string[]> {
     const ids: string[] = [];
     let pageToken = '';
     do {
@@ -232,7 +250,11 @@ export class YoutubeChannel {
     console.log(
       `Uploaded ${file} as https://youtu.be/${video.id} (${video.status.privacyStatus}).`
     );
-    recordUpload(RECENT_UPLOADS_FILE, video.id);
+    if (!recordUpload(RECENT_UPLOADS_FILE, video.id)) {
+      console.log(
+        `::warning::Could not note ${video.id} in ${RECENT_UPLOADS_FILE}: a run within minutes may upload ${file} again.`
+      );
+    }
     return { id: video.id, privacy: video.status.privacyStatus };
   }
 }
