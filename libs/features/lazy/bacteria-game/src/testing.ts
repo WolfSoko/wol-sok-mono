@@ -20,3 +20,4 @@ export {
   guestUser,
 } from './testing/fake-firebase-auth';
 export type { FakeUser } from './testing/fake-firebase-auth';
+export { gameTextsForSpecs } from './testing/game-texts';

@@ -645,6 +645,17 @@ play each other.
   game); a text the engine builds is one too. Keeping the texts here keeps
   a copy edit out of the engine's gates and the functions' deploy ([#3103](https://github.com/WolfSoko/wol-sok-mono/issues/3103)).
   No literal user-facing strings in templates or notices.
+- `I18nService` imports no texts: the remote hands them over with
+  `provideGameTexts(GAME_DICTIONARIES)` (from the entry
+  `@wolsok/feat-lazy-bac-game/texts`) in its app config and on the entry
+  route, the shell's way in. Imported by the service, the texts shared a
+  chunk with the engine, and a one-word change renamed 56 scripts (3.1 MB)
+  the PWA's service worker downloads again on every release; now it renames
+  the texts' chunk and the few entries that provide them (#3342). So no
+  file under `src/lib/` imports a value from `i18n/texts/` (type imports are
+  fine; `.oxlintrc.json` fails it), and the specs get the texts from their
+  setup (`gameTextsForSpecs` of the `testing` entry, on the platform, which
+  `TestBed.resetTestingModule()` leaves in place).
 - The state and the engine keep ids, not texts: level names, achievement
   texts, colour names and the like are looked up by their id in the
   components; the engine renders only the English strings its state

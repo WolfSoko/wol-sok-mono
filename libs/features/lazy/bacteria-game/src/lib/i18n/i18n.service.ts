@@ -1,13 +1,27 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import {
+  computed,
+  inject,
+  Injectable,
+  InjectionToken,
+  signal,
+} from '@angular/core';
 import {
   detectLanguage,
+  type Dictionary,
   Language,
   LOCALES,
   translate,
   TranslationParams,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { DICTIONARIES, EN, type TranslationKey } from './texts/dictionaries';
+import type { GameDictionaries, TranslationKey } from './texts/dictionaries';
+
+/**
+ * The texts {@link I18nService} starts with, before `provideGameTexts`
+ * hands it any: none in the apps. The specs' setup provides it on the
+ * platform, which no `TestBed.resetTestingModule()` clears.
+ */
+export const GAME_TEXTS = new InjectionToken<GameDictionaries>('GAME_TEXTS');
 
 /**
  * The language the game speaks, switched at runtime: the player's choice,
@@ -25,6 +39,9 @@ export class I18nService {
     inject(DOCUMENT).defaultView?.navigator.languages ?? []
   );
   private readonly chosen = signal<Language | null>(null);
+  private readonly dictionaries = signal<GameDictionaries | null>(
+    inject(GAME_TEXTS, { optional: true })
+  );
 
   /** The language the game speaks. */
   public readonly language = computed(() => this.chosen() ?? this.detected);
@@ -37,14 +54,31 @@ export class I18nService {
   }
 
   /**
+   * Speaks from these texts from now on. Only `provideGameTexts` calls it:
+   * the texts are no import of this service, so a changed text renames
+   * their own chunk and the entries that provide them, not every chunk
+   * that injects this service (#3342).
+   */
+  public useDictionaries(dictionaries: GameDictionaries): void {
+    this.dictionaries.set(dictionaries);
+  }
+
+  /**
    * The text at `key` in the active language, its placeholders filled from
    * `params` and the plural form picked by `params.count` - the English
    * text where the language lacks it.
    */
   public t(key: TranslationKey, params?: TranslationParams): string {
+    const dictionaries = this.dictionaries();
+    if (!dictionaries) {
+      throw new Error(
+        `No game texts for "${key}": provide them with provideGameTexts.`
+      );
+    }
+    const english: Dictionary = dictionaries.en;
     return translate(
-      DICTIONARIES[this.language()],
-      EN,
+      dictionaries[this.language()],
+      english,
       key,
       this.locale(),
       params
