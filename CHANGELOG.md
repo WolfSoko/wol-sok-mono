@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.211.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.3...v74.211.0) (2026-12-05)
+
+### Features
+
+* **ws-loading-wave:** tell when the fade-out has finished ([#3372](https://github.com/WolfSoko/wol-sok-mono/issues/3372)) ([e4ebb03](https://github.com/WolfSoko/wol-sok-mono/commit/e4ebb03a9030b3f9b3b62be0687c90e90bcc694b)), closes [#3316](https://github.com/WolfSoko/wol-sok-mono/issues/3316)
+
+### Bug Fixes
+
+* **deps:** update dompurify to 3.5.1 ([#3373](https://github.com/WolfSoko/wol-sok-mono/issues/3373)) ([e4a0e51](https://github.com/WolfSoko/wol-sok-mono/commit/e4a0e51ddfacbc08b4a9f84a9b6eb3c03caf9c00)), references [#3364](https://github.com/WolfSoko/wol-sok-mono/issues/3364) [#3364](https://github.com/WolfSoko/wol-sok-mono/issues/3364)
+* **feat-bacteria-rendering:** time the fronts in ticks and share block-count reads ([#3379](https://github.com/WolfSoko/wol-sok-mono/issues/3379)) ([b6aa2df](https://github.com/WolfSoko/wol-sok-mono/commit/b6aa2df5d898e8046015e28d4b442e4dc0ae590c)), references [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357)
+* **fourier-analysis-remote:** stop p5 translation downloads ([#3376](https://github.com/WolfSoko/wol-sok-mono/issues/3376)) ([094386e](https://github.com/WolfSoko/wol-sok-mono/commit/094386e31033559d0a0d83e2b2ae051076cd3cc5)), references [#3306](https://github.com/WolfSoko/wol-sok-mono/issues/3306) [#3306](https://github.com/WolfSoko/wol-sok-mono/issues/3306) [#3306](https://github.com/WolfSoko/wol-sok-mono/issues/3306)
+* **tools:** vendor the hardened graphify skill 0.9.123 from speed-dev ([#3374](https://github.com/WolfSoko/wol-sok-mono/issues/3374)) ([5b3d050](https://github.com/WolfSoko/wol-sok-mono/commit/5b3d050b940b89252341b7b5a2d0fb583e73a45f)), references [#3322](https://github.com/WolfSoko/wol-sok-mono/issues/3322) [#395](https://github.com/WolfSoko/wol-sok-mono/issues/395) [#3322](https://github.com/WolfSoko/wol-sok-mono/issues/3322)
+
+### Chore
+
+* **release:** publish ([798463e](https://github.com/WolfSoko/wol-sok-mono/commit/798463e207f6406d0ce5263f67184cd95eaa930a))
+
 ## [74.210.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.2...v74.210.3) (2026-12-04)
 
 ### Refactorings

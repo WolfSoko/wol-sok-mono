@@ -30,7 +30,10 @@ const PUBLIC_URLS: Record<string, string> = {
   'rollapolla-analog': 'https://rollapolla.com/',
 };
 
-/** The one-retry helper every Firebase CLI call of a deploy runs through. */
+/**
+ * The one-retry helper every Firebase CLI call and the Android deploy script
+ * run through; `RETRY_HELPER` in tools/ci/deploy-inputs.test.mjs names it too.
+ */
 const RETRIED =
   'tsx --tsconfig tools/tsconfig.tools.json tools/deploy/retry-once.ts';
 
@@ -78,5 +81,21 @@ describe('the Hosting deploys', () => {
     for (const line of [command, ...(commands ?? [])]) {
       expect(line ?? '').not.toMatch(/\bnx\b/);
     }
+  });
+});
+
+describe('the Android deploy', () => {
+  // a single transient error of Google Play must not fail the release (#3363);
+  // the script is made to run again, so the helper reruns it whole
+  it('runs its deploy script, and nothing else, through the one-retry helper', () => {
+    const { targets } = workspaceJson<{
+      targets: Record<string, DeployTarget>;
+    }>('apps/bacteria-wars-android/project.json');
+    const { command, commands } = targets['deploy'].options;
+
+    expect(commands).toBeUndefined();
+    expect(command).toBe(
+      `${RETRIED} tsx --tsconfig tools/tsconfig.tools.json ./tools/bacteria-game/deploy-android.ts`
+    );
   });
 });

@@ -203,7 +203,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "nx run-many -t serve -p angular-examples fourier-analysis-remote bacteria-game-remote shader-examples-remote"
+          "nx run-many -t serve -p angular-examples fourier-analysis-remote shader-examples-remote"
         ]
       },
       "continuous": true

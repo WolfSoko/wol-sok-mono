@@ -6,7 +6,6 @@
   "tags": ["tools"],
   "implicitDependencies": [
     "angular-examples",
-    "bacteria-game-remote",
     "fourier-analysis-remote",
     "shader-examples-remote"
   ],
@@ -17,7 +16,7 @@
       "dependsOn": [
         "^build",
         {
-          "projects": ["angular-examples", "bacteria-game-remote"],
+          "projects": ["angular-examples"],
           "target": "build-federation"
         }
       ],

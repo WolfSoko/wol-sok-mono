@@ -5,6 +5,7 @@ import { MatListModule } from '@angular/material/list';
 import { Router } from '@angular/router';
 import { ElevateCardDirective } from '@wolsok/ui-kit';
 import { MainNavRoute, MainNavRoutes } from '../../../../app-routing';
+import { EXTERNAL_LINKS } from '../../../../external-links';
 import { ROUTER_LINKS } from '../../../../router-links.token';
 import { NavItemComponent } from '../../../../shared/nav-item/nav-item.component';
 
@@ -25,6 +26,7 @@ export class AboutComponent {
   private router = inject(Router);
 
   public routerLinks: MainNavRoute[];
+  protected readonly externalLinks = EXTERNAL_LINKS;
 
   constructor() {
     const routerLinks = inject<MainNavRoutes>(ROUTER_LINKS);

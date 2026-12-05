@@ -50,10 +50,6 @@
   }
 
   .content-section {
-    // What lies above a page: the toolbar's row. A page that fills the
-    // viewport below it (the bacteria game's stage) takes its height from
-    // here instead of measuring it.
-    --stage-top: #{variables.$main-toolbar-height};
     display: grid;
     grid-template-rows: 1fr;
     grid-template-columns: minmax(0, 1fr);
@@ -78,10 +74,6 @@
 
     .page-content {
       margin: 0;
-    }
-
-    .content-section {
-      --stage-top: #{variables.$main-toolbar-height__small};
     }
   }
 }
