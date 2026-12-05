@@ -162,11 +162,13 @@ branch left for running inside another app.
   without the federation builder Angular's own `ngsw.json` already hashes
   the final output. `serve` and `serve-emulator` become
   `@angular/build:dev-server` targets on port 4202 (`esbuild:development`,
-  `esbuild:emulator`). The e2e build becomes an `e2e` configuration of
-  `esbuild` that holds everything it took from `production` (environment
-  replacement, service worker, output hashing, its own output folder);
-  `build-e2e` goes, and `serve-e2e` (configuration `e2e` by default) depends
-  on `esbuild`, which Nx then runs as `esbuild:e2e`. The project keeps its
+  `esbuild:emulator`). The e2e build becomes the target `esbuild-e2e`:
+  `esbuild`'s options with what it took from `production` (environment
+  replacement, service worker, output hashing, its own output folder), kept
+  equal by `src/e2e-build.spec.ts`; `build-e2e` goes, and `serve-e2e`
+  depends on `esbuild-e2e`. (An `e2e` configuration of `esbuild` does not
+  work: Nx hands a dependency the configuration a task was started with,
+  not the one it resolved by default.) The project keeps its
   name; its tag `type:remote` goes (nothing depends on it, and
   `.oxlintrc.json` keeps the tag for the other remotes).
 - **One start file.** `main.ts` bootstraps the app directly (the content of

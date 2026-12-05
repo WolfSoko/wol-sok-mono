@@ -658,6 +658,13 @@ play each other.
   fine; `.oxlintrc.json` fails it), and the specs get the texts from their
   setup (`gameTextsForSpecs` of the `testing` entry, on the platform, which
   `TestBed.resetTestingModule()` leaves in place).
+- The app's start (its `main.ts`, app config, routes, update offer and
+  statistics) takes the lib only through the entry
+  `@wolsok/feat-lazy-bac-game/start` (`src/start.ts`, #3368): the support
+  options, the texts' provider, the language, `PlayInProgress` and the named
+  Firebase app. Keep it free of the routes, the stage and the cloud's
+  backends, or the game and Firebase land in the app's `main.js`; an
+  `.oxlintrc.json` override fails an import of the lib's index there.
 - The state and the engine keep ids, not texts: level names, achievement
   texts, colour names and the like are looked up by their id in the
   components; the engine renders only the English strings its state
