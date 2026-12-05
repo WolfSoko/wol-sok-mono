@@ -83,12 +83,13 @@
     popup means `'cancelled'`, another Google account picked in it
     (`auth/user-mismatch`) `'wrong-account'`. Then `deleteUser(user)`.
   - A guest or a Play-only account (no provider) calls `deleteUser` directly.
-    `auth/requires-recent-login` maps to `'sign-in-again'`, with a text that
-    asks the player to sign in with Google in the profile (which links
-    Google to the account, so the popup can confirm it) and to try again,
-    or to use the email way. (Restarting the Android app renews no session:
-    the Play Games handover keeps a session of the same account, review of
-    PR #3389.)
+    `auth/requires-recent-login` maps to `'sign-in-again'`. A guest is asked
+    to sign in with Google in the profile (which links Google to the
+    account, so the popup can confirm it) and to try again, or to use the
+    email way. A Play-only account is sent to the email way and
+    `/delete-account`: the profile offers the Google sign-in only to guests,
+    and restarting the Android app renews no session, since the Play Games
+    handover keeps a session of the same account (reviews of PR #3389).
   - The device account (no cloud) answers `'failed'`; the page is never
     offered there.
   - After a deletion the auth state turns null and the account signs in a new

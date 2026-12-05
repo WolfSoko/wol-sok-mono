@@ -2,7 +2,6 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
-  computed,
   effect,
   ElementRef,
   inject,
@@ -26,9 +25,21 @@ const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
   deleted: 'settings.account.outcome.deleted',
   cancelled: 'settings.account.outcome.cancelled',
   'wrong-account': 'settings.account.outcome.wrongAccount',
-  'sign-in-again': 'settings.account.outcome.signInAgain',
+  // A Google player confirms in the popup and never gets here; a guest
+  // can link Google in the profile, which a Play Games player cannot.
+  'sign-in-again': 'settings.account.outcome.signInAgainByEmail',
   failed: 'settings.account.outcome.failed',
 };
+
+/** What the page says once a deletion of `player`'s account ended. */
+function outcomeText(
+  outcome: DeleteOutcome,
+  player: PlayerProfile | null
+): TranslationKey {
+  return outcome === 'sign-in-again' && player?.guest === true
+    ? 'settings.account.outcome.signInAgain'
+    : OUTCOME_TEXTS[outcome];
+}
 
 /**
  * Settings -> Account (#3386): the Danger zone, where the player deletes
@@ -103,12 +114,8 @@ export class AccountSettingsComponent {
    * at once, before the page renders again.
    */
   private confirmedFor: PlayerProfile | null = null;
-  /** How the deletion asked for on this page ended, null before one. */
-  private readonly outcome = signal<DeleteOutcome | null>(null);
-  protected readonly outcomeText = computed(() => {
-    const outcome = this.outcome();
-    return outcome === null ? null : OUTCOME_TEXTS[outcome];
-  });
+  /** What the page says on the deletion asked for on it, null before one. */
+  protected readonly outcomeText = signal<TranslationKey | null>(null);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
 
   public constructor() {
@@ -135,14 +142,15 @@ export class AccountSettingsComponent {
 
   protected async deleteForGood(): Promise<void> {
     this.confirming.set(false);
-    if (this.account.profile() !== this.confirmedFor) {
-      this.outcome.set('cancelled');
+    const player = this.confirmedFor;
+    if (this.account.profile() !== player) {
+      this.outcomeText.set(outcomeText('cancelled', player));
       return;
     }
-    this.outcome.set(null);
+    this.outcomeText.set(null);
     const outcome = await this.signIn.deleteAccount();
     if (outcome !== null) {
-      this.outcome.set(outcome);
+      this.outcomeText.set(outcomeText(outcome, player));
     }
   }
 }

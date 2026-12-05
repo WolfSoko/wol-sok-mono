@@ -130,6 +130,8 @@ export const settings = {
         'Nothing was deleted: pick the Google account you are signed in with.',
       signInAgain:
         'Your sign-in is too old to delete the account here. Sign in with Google in the profile and try once more - or have it deleted by email, as section 12 of the privacy policy says.',
+      signInAgainByEmail:
+        'Your sign-in is too old to delete the account here. Have it deleted by email instead: bacteria-wars.wolsok.de/delete-account says how.',
       failed: 'The account could not be deleted. Try again later.',
     },
   },

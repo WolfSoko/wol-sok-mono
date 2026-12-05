@@ -420,7 +420,7 @@ describe('SettingsComponent', () => {
       ['deleted', 'Your account is deleted.'],
       ['cancelled', 'Nothing was deleted.'],
       ['wrong-account', 'pick the Google account you are signed in with'],
-      ['sign-in-again', 'Your sign-in is too old'],
+      ['sign-in-again', 'Have it deleted by email instead'],
       ['failed', 'could not be deleted'],
     ] as const)('deletes for good and tells when %s', async (how, said) => {
       const deletion = jest
@@ -484,6 +484,20 @@ describe('SettingsComponent', () => {
       expect(fixture.nativeElement.textContent).toContain(
         'Nothing was deleted.'
       );
+    });
+
+    it('sends a guest whose sign-in is too old to the Google sign-in, which only a guest has', async () => {
+      account.profile.set({ guest: true, name: null });
+      jest.spyOn(account, 'deleteAccount').mockResolvedValue('sign-in-again');
+      const { fixture, text } = await render('account');
+
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      button(fixture.nativeElement, 'button.delete-for-good')?.click();
+      await fixture.whenStable();
+
+      expect(text()).toContain('Sign in with Google in the profile');
+      expect(text()).not.toContain('Have it deleted by email instead');
     });
 
     it('tells a guest that their account deletes itself too', async () => {
