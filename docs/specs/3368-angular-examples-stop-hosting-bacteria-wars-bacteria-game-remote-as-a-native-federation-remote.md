@@ -177,7 +177,7 @@ branch left for running inside another app.
   (`app.component.ts`), selector unchanged.
 - **The game's route.** `src/app/remote-entry/entry.routes.ts` moves to
   `src/app/game.routes.ts` (`gameRoutes`). It keeps `provideGameCloud` on the
-  route, so the privacy, legal and watch pages still load no Firebase; it
+  route, so the privacy, legal and watch pages still load no game cloud (the statistics start Firebase Analytics app-wide only with a saved consent); it
   drops its own `provideGameTexts`, which the app config already provides
   for every page. `entry-routes.spec.ts` becomes `game.routes.spec.ts` and
   checks that the route provides the game cloud.
