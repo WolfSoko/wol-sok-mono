@@ -319,6 +319,15 @@ describe('FirebaseGameAccount', () => {
       expect(auth.reauthenticateWithPopup).not.toHaveBeenCalled();
     });
 
+    it('deletes nobody but the player the game was last told of', async () => {
+      // Auth has switched the user, its listener has not run yet.
+      auth.currentUser = googleUser('bea', 'Bea');
+
+      expect(await account.deleteAccount()).toBe('cancelled');
+      expect(auth.reauthenticateWithPopup).not.toHaveBeenCalled();
+      expect(auth.deleteUser).not.toHaveBeenCalled();
+    });
+
     it('tells another Google account picked in the popup', async () => {
       auth.become(googleUser('ada', 'Ada'));
       await settle();

@@ -179,8 +179,11 @@ export class FirebaseGameAccount implements GameAccount {
   public async deleteAccount(): Promise<DeleteOutcome> {
     const { auth, authSdk } = this.connection;
     const user = auth.currentUser;
-    if (user === null) {
-      return 'failed';
+    // Only the player the game shows: Auth sets a switched user (another
+    // tab's sign-in, say) before its listener tells the game, and the
+    // player confirmed deleting the one they saw.
+    if (user === null || user.uid !== this.playerId) {
+      return 'cancelled';
     }
     try {
       if (hasGoogle(user)) {
