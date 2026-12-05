@@ -620,12 +620,16 @@ play each other.
   on its own) and what the stage draws, `drawn`, from the pure
   `drawnArena`: the level's own in a campaign match (against the computer
   with `freePlay` off), the host's word at an online guest (earned there or
-  not), else the pick once earned (`activeArena`, gold on its level). The
-  daily level, endless runs and the training leave the level set alone, so
-  the pick holds for all their matches.
+  not), else the pick once earned (`activeArena`, gold on its level) where
+  it was made for the level played: a ghost race or a challenge on another
+  level draws that level's own. The daily level, endless runs and the
+  training leave the level set alone, so the pick holds for all their
+  matches. "Continue" (`PlayFlow.playFurthestLevel`) is a campaign match
+  even after free play: it sets the play kind to `campaign`.
 - Online the host sends its pick for the room's level as the feature
   `arena` (`{ k: 'arena', levelId, arena }`, `OnlineMatchService.sendArena`)
-  once connected and on every change; the guest takes it for that level
+  once connected and on every change (only an arena it has earned, as it
+  draws it itself); the guest takes it for that level
   only and shows it read-only. Never let the arena reach the simulation,
   the replay or the lockstep: `game-state.service.spec.ts` keeps a recorded
   match free of it.

@@ -29,6 +29,8 @@ export interface ArenaChoiceState {
   freePlay: boolean;
   /** The level the setup holds - what a pick is made for. */
   setupLevelId: string;
+  /** The level the next match plays - a ghost's or a run's may differ. */
+  playedLevelId: string;
   /** This device's seat online, null offline. */
   online: OnlineSeat | null;
   /** This device's own pick - the host's, online. */
@@ -43,7 +45,7 @@ export interface ArenaChoiceState {
  * The arena the stage draws - null for the level's own (#3361). A
  * campaign match always draws the level's own; the guest of an online
  * match the host's pick for the room's level, earned there or not; any
- * other match this device's pick for the level set, once earned. The
+ * other match this device's pick for the level it plays, once earned. The
  * daily level, endless runs and the training choose their level without
  * touching the one set, so the pick holds for all their matches.
  */
@@ -56,9 +58,21 @@ export function drawnArena(state: ArenaChoiceState): string | null {
     return null;
   }
   return activeArena(
-    arenaFor(state.pick, online?.levelId ?? state.setupLevelId),
+    arenaFor(state.pick, online?.levelId ?? pickedFor(state)),
     state.locks
   );
+}
+
+/** Kinds of match that choose their own levels and keep the pick for all. */
+const LEVEL_RUNS: ReadonlySet<MatchKind> = new Set([
+  'daily',
+  'endless',
+  'training',
+]);
+
+/** The level a pick must be made for to hold in the next match. */
+function pickedFor(state: ArenaChoiceState): string {
+  return LEVEL_RUNS.has(state.kind) ? state.setupLevelId : state.playedLevelId;
 }
 
 /** The arena of a pick made for `levelId`, null for any other level. */
@@ -110,6 +124,7 @@ export class ArenaChoice {
       kind: this.store.matchRules().kind,
       freePlay: this.settings.value('freePlay'),
       setupLevelId: this.store.levelId(),
+      playedLevelId: this.store.boardLevel().id,
       online: this.store.online(),
       pick: { levelId: this.levelId(), arena: this.own() },
       heard: this.hostWord(),
@@ -138,9 +153,10 @@ export class ArenaChoice {
       ) {
         return;
       }
+      // What the host draws itself: an arena it no longer has is not sent.
       const word: ArenaPick = {
         levelId: this.levelId(),
-        arena: this.picked(),
+        arena: activeArena(this.picked(), this.progress.arenaLocks()),
       };
       untracked(() => this.online.sendArena(word));
     });

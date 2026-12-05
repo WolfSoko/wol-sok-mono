@@ -20,8 +20,9 @@ import { VAPORIZE_DURATIONS, VAPORIZE_QUALITIES } from '../../vaporize-effect';
 
 /**
  * Settings -> Display: how finely the war is simulated and drawn, how the
- * arena turns to dust, how the fronts show who is winning, the dish's ambience, the adaptive sharpness and
- * whether the intro film opens the game.
+ * arena turns to dust, how the fronts show who is winning, the dish's
+ * ambience, the adaptive sharpness and whether the intro film opens the
+ * game.
  */
 @Component({
   selector: 'feat-lazy-bac-game-display-settings',

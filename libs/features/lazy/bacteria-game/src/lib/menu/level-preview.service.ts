@@ -72,7 +72,7 @@ export class LevelPreviewService {
   /** True where previews are drawn at all. */
   public readonly supported = this.renderer.supported;
 
-  /** What each key asked for draws. */
+  /** What each key waiting to be drawn draws - see {@link url}. */
   private readonly targets = new Map<string, PreviewTarget>();
   /** The previews drawn, the oldest first. */
   private readonly urls = new Map<string, string>();
@@ -126,8 +126,8 @@ export class LevelPreviewService {
       released = true;
       const left = Math.max(0, (this.wanted.get(key) ?? 1) - 1);
       this.wanted.set(key, left);
-      if (left === 0) {
-        this.waiting.delete(key);
+      if (left === 0 && this.waiting.delete(key)) {
+        this.targets.delete(key);
       }
     };
   }
@@ -183,6 +183,7 @@ export class LevelPreviewService {
       this.keep(key, url);
     }
     this.waiting.delete(key);
+    this.targets.delete(key);
     if (this.waiting.size > 0) {
       whenIdle(() => void this.drawNext());
     } else {
@@ -202,7 +203,6 @@ export class LevelPreviewService {
       string,
     ];
     this.urls.delete(oldest);
-    this.targets.delete(oldest);
     // Its cards ask again, and get a fresh slot then.
     this.slots.get(oldest)?.set(null);
     this.slots.delete(oldest);

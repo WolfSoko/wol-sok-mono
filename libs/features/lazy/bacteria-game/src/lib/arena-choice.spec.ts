@@ -14,6 +14,7 @@ const FREE: ArenaChoiceState = {
   kind: 'vs-computer',
   freePlay: true,
   setupLevelId: FIRST,
+  playedLevelId: FIRST,
   online: null,
   pick: null,
   heard: null,
@@ -53,17 +54,36 @@ describe('drawnArena', () => {
     ).toBeNull();
   });
 
-  it.each(['daily', 'endless', 'training', 'two-players', 'ghost'] as const)(
-    'keeps the pick in a %s match, which leaves the level set alone',
+  it.each(['daily', 'endless', 'training'] as const)(
+    'keeps the pick in all of a %s run, which chooses no level of its own',
     (kind) => {
       expect(
         drawnArena({
           ...FREE,
           kind,
           freePlay: false,
+          playedLevelId: SECOND,
           pick: { levelId: FIRST, arena: THIRD },
         })
       ).toBe(THIRD);
+    }
+  );
+
+  it.each(['two-players', 'ghost'] as const)(
+    'keeps the pick in a %s match on its level only',
+    (kind) => {
+      const pick = { levelId: FIRST, arena: THIRD };
+      expect(drawnArena({ ...FREE, kind, freePlay: false, pick })).toBe(THIRD);
+      // A ghost race or a challenge on another level: that level's own.
+      expect(
+        drawnArena({
+          ...FREE,
+          kind,
+          freePlay: false,
+          playedLevelId: SECOND,
+          pick,
+        })
+      ).toBeNull();
     }
   );
 
@@ -187,6 +207,39 @@ describe('ArenaChoice', () => {
       expect(online.sendArena).toHaveBeenLastCalledWith({
         levelId: SECOND,
         arena: null,
+      });
+    });
+
+    it('tells the guest only an arena the host has earned, as it draws it itself', () => {
+      const choice = create();
+      online.connect(0);
+      choice.pick(THIRD);
+      TestBed.tick();
+
+      expect(choice.drawn()).toBeNull();
+      expect(online.sendArena).toHaveBeenLastCalledWith({
+        levelId: FIRST,
+        arena: null,
+      });
+    });
+
+    it('tells the pick again to the next guest that connects', () => {
+      earnGold(THIRD);
+      const choice = create();
+      online.connect(0);
+      choice.pick(THIRD);
+      TestBed.tick();
+
+      // The guest goes, the room waits for the next one.
+      online.lobby.update((lobby) => ({ ...lobby, phase: 'waiting' }));
+      TestBed.tick();
+      online.sendArena.mockClear();
+      online.connect(0);
+      TestBed.tick();
+
+      expect(online.sendArena).toHaveBeenCalledWith({
+        levelId: FIRST,
+        arena: THIRD,
       });
     });
 
