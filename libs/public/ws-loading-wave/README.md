@@ -194,7 +194,9 @@ changes. `null` does not mean the fade-out has finished: it also comes when
 the GPU context is lost and no 2D canvas can take over, and when
 `setOptions` restarts the wave. Wait for `settled()` for that: with
 `'hide'` it resolves once the canvas is gone, with `'keep'` once the dots
-rest, and while loading it waits for the next fade-out.
+rest, and while loading it waits for the next fade-out. A host that leaves
+the screen during the fade-out ends it at once; in a background tab, where
+the browser runs no animation frames, it resolves once the tab shows again.
 
 An exception your hook throws is reported through the browser's
 `reportError` (the console where that is missing), not thrown on, so it

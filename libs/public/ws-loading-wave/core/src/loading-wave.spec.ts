@@ -395,12 +395,27 @@ describe('LoadingWave.settled', () => {
     expect(await isResolved(wave.settled())).toBe(true);
   });
 
+  it('waits for the dots to fade out with reduced motion', async () => {
+    const { host, wave, advance } = setUp({}, { reducedMotion: true });
+    wave.setLoading(true);
+    advance(FADE_MS);
+    wave.setLoading(false);
+    const settled = wave.settled();
+    advance(FADE_MS / 2);
+    expect(await isResolved(settled)).toBe(false);
+    advance(FADE_MS);
+    expect(host.querySelector('canvas')).toBeNull();
+    expect(await isResolved(settled)).toBe(true);
+  });
+
   it('resolves on dispose', async () => {
     const { wave } = setUp();
     wave.setLoading(true);
     const settled = wave.settled();
     wave.dispose();
     expect(await isResolved(settled)).toBe(true);
+    // asked after dispose while it was still loading
+    expect(await isResolved(wave.settled())).toBe(true);
   });
 
   it("frees the canvas and resolves when the host leaves the screen mid-fade with 'hide'", async () => {

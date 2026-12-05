@@ -51,6 +51,7 @@ export class LoadingWave {
   private frameId?: number;
   private visible = true;
   private loading = false;
+  private disposed = false;
   private disconnects: Disconnect[] = [];
   private hostStyle?: { position: string; isolation: string };
   /** what `settled()` handed out while the wave still loads or fades */
@@ -97,7 +98,7 @@ export class LoadingWave {
    * during the fade-out keeps it waiting for the next one.
    */
   public settled(): Promise<void> {
-    if (!this.loading && this.restsAfterLoading()) {
+    if (this.disposed || (!this.loading && this.restsAfterLoading())) {
       return Promise.resolve();
     }
     if (this.pendingSettle == null) {
@@ -140,6 +141,7 @@ export class LoadingWave {
   }
 
   public dispose(): void {
+    this.disposed = true;
     this.unmount();
     this.host.removeAttribute('aria-busy');
     this.resolveSettled();
