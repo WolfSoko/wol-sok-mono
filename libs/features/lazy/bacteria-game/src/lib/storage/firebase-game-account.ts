@@ -192,6 +192,11 @@ export class FirebaseGameAccount implements GameAccount {
           new authSdk.GoogleAuthProvider(),
           authSdk.browserPopupRedirectResolver
         );
+        // Another tab may have switched the player while the popup was
+        // open: deleting would sign that one out as well.
+        if (auth.currentUser?.uid !== user.uid) {
+          return 'cancelled';
+        }
       }
       // Nobody is signed in afterwards: the auth state's listener signs
       // in the next guest.

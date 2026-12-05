@@ -136,6 +136,7 @@ export class AccountSettingsComponent {
   protected async deleteForGood(): Promise<void> {
     this.confirming.set(false);
     if (this.account.profile() !== this.confirmedFor) {
+      this.outcome.set('cancelled');
       return;
     }
     this.outcome.set(null);

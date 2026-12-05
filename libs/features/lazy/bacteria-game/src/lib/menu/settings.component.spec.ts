@@ -481,6 +481,9 @@ describe('SettingsComponent', () => {
       await fixture.whenStable();
 
       expect(deletion).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain(
+        'Nothing was deleted.'
+      );
     });
 
     it('tells a guest that their account deletes itself too', async () => {

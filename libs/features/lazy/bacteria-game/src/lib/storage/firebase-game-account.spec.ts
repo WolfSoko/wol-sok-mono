@@ -328,6 +328,25 @@ describe('FirebaseGameAccount', () => {
       expect(auth.deleteUser).not.toHaveBeenCalled();
     });
 
+    it('deletes nobody while nobody plays', async () => {
+      auth.currentUser = null;
+
+      expect(await account.deleteAccount()).toBe('cancelled');
+      expect(auth.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('deletes nothing when the player switched while the popup was open', async () => {
+      auth.become(googleUser('ada', 'Ada'));
+      await settle();
+      auth.reauthenticateWithPopup.mockImplementation(async (user) => {
+        auth.currentUser = googleUser('bea', 'Bea');
+        return { user };
+      });
+
+      expect(await account.deleteAccount()).toBe('cancelled');
+      expect(auth.deleteUser).not.toHaveBeenCalled();
+    });
+
     it('tells another Google account picked in the popup', async () => {
       auth.become(googleUser('ada', 'Ada'));
       await settle();
