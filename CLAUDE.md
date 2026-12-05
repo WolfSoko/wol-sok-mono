@@ -317,6 +317,8 @@ Single-context: one root `CONTEXT.md` plus `docs/adr/`. See `docs/agents/domain.
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships. `graphify-out/` is gitignored and built locally; setup and pinned version: [`docs/graphify.md`](docs/graphify.md).
 
+The skill in `.claude/skills/graphify/` is a byte-for-byte copy of wolfsoko-org/speed-dev's (#3322): never edit it here, change it there and copy the folder. oxfmt ignores it, and `tools/ci/graphify-skill.test.mjs` pins its checksum; `ci-cd.yml` runs that test on every run as the uncached step "Graphify skill matches speed-dev".
+
 These rules apply only where `command -v graphify` succeeds (local machines). Cloud sessions and CI have no CLI: skip them there, and never install graphifyy or run the `/graphify` skill to build a graph unless the user asks for it.
 
 Rules:

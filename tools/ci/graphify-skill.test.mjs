@@ -3,28 +3,39 @@
 // (#3322): one hardened skill for all three repos, so a fix lands once and is
 // copied. This guard pins the folder's checksum, keeps oxfmt from rewriting
 // it, and keeps the hooks' guard and GRAPHIFY_OUT prefix (request 2107).
-// A change in `.claude/` makes only the root project affected, never `tools`:
-// run `npx nx test tools` by hand after touching the skill.
+// A change in `.claude/` makes only the root project affected, never `tools`,
+// so CI runs this guard on every run as a step of its own, outside Nx.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, it } from 'node:test';
-import { readJson, ROOT } from './workspace-projects.mjs';
+import {
+  assertRunsOnEveryCiRun,
+  readJson,
+  ROOT,
+} from './workspace-projects.mjs';
 
 const SKILL_DIR = join(ROOT, '.claude', 'skills', 'graphify');
-// speed-dev commit ad29ab50472838332b3e2aed00fb82612959afb4 (merge of its #395). A new value comes from there, never from
-// an edit here: change the skill in one repo, then copy it to the others.
+// speed-dev commit ad29ab50472838332b3e2aed00fb82612959afb4 (merge of its
+// #395). A new value comes from there, never from an edit here: change the
+// skill in one repo, then copy it to the others.
 const SKILL_CHECKSUM =
   '44100dcdadf1d84f28a8ae6bcb3de9a1baba38c2cc23d83ce151cb19c558a981';
 const SKILL_IGNORE = '.claude/skills/graphify/**';
+const DOCS = join(ROOT, 'docs', 'graphify.md');
+const PINNED_VERSION = /graphifyy==(\d[\w.]*)/g;
 const HOOK_GUARD = 'command -v graphify >/dev/null 2>&1 && ';
 const HOOK_OUT = 'GRAPHIFY_OUT="$CLAUDE_PROJECT_DIR/graphify-out" ';
+const GUARD_STEP_NAME = '- name: Graphify skill matches speed-dev';
+const GUARD_COMMAND = 'run: node --test tools/ci/graphify-skill.test.mjs';
 
+/** The regular files below `dir`, skipping symlinks as `find -type f` does. */
 function filesBelow(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    return entry.isDirectory() ? filesBelow(path) : [path];
+    if (entry.isDirectory()) return filesBelow(path);
+    return entry.isFile() ? [path] : [];
   });
 }
 
@@ -33,8 +44,8 @@ function sha256(data) {
 }
 
 /**
- * The same value as
- * `(cd .claude/skills/graphify && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum)`,
+ * The value of
+ * `(cd <dir> && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum)`,
  * the recipe the other two repos pin.
  */
 function folderChecksum(dir) {
@@ -64,11 +75,9 @@ void describe('vendored graphify skill', () => {
       join(SKILL_DIR, '.graphify_version'),
       'utf8'
     ).trim();
-    const docs = readFileSync(join(ROOT, 'docs', 'graphify.md'), 'utf8');
-    assert.match(
-      docs,
-      new RegExp(`graphifyy==${version.replace(/\./g, '\\.')}\\b`)
-    );
+    const pinned = [...readFileSync(DOCS, 'utf8').matchAll(PINNED_VERSION)];
+    assert.ok(pinned.length > 0, 'docs/graphify.md pins no version');
+    for (const [, docsVersion] of pinned) assert.equal(docsVersion, version);
   });
 
   void it('is left alone by oxfmt', () => {
@@ -82,5 +91,9 @@ void describe('vendored graphify skill', () => {
       assert.ok(command.startsWith(HOOK_GUARD + HOOK_OUT), command);
       assert.ok(command.endsWith(' || true'), command);
     }
+  });
+
+  void it('runs on every CI run, outside the affected tasks', () => {
+    assertRunsOnEveryCiRun(GUARD_STEP_NAME, GUARD_COMMAND);
   });
 });
