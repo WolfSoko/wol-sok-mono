@@ -16,6 +16,7 @@
     "@ngneat/elf-entities": "^5.0.2"
   },
   "devDependencies": {
-    "tslib": "2.5.2"
+    "tslib": "2.5.2",
+    "@wolsok/utils-p5-translations": "0.0.1"
   }
 }
