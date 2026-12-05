@@ -23,7 +23,8 @@ import { MainMenuComponent } from './menu/main-menu.component';
 import { ProfileGate } from './menu/profile-gate';
 import { endLogoPage, showLogoPage, SPLASH_ID } from './splash';
 import { PlayInProgress } from './play-in-progress';
-import { PROGRESS_STORAGE_KEY } from './progress.service';
+import { PROGRESS_STORAGE_KEY, ProgressService } from './progress.service';
+import { NewGameComponent } from './menu/new-game.component';
 import { GameSettingsService } from './settings.service';
 import { ArenaChoice } from './arena-choice';
 import { GameStateService } from './state/game-state.service';
@@ -1024,6 +1025,28 @@ describe('BacteriaGameComponent', () => {
       // The campaign draws every level in its own.
       TestBed.inject(GameSettingsService).set('freePlay', false);
       expect(component['arenaStage'].theme()).toEqual(own);
+    });
+
+    describe('on the briefing', () => {
+      stubRendering();
+
+      it('takes the pick of the new game briefing, and shows it there', async () => {
+        create(false, true, true, [recordingPainters()]);
+        component['flow'].show('new-game');
+        await fixture.whenStable();
+        const newGame = fixture.debugElement.query(
+          (element) => element.name === 'feat-lazy-bac-game-new-game'
+        ).componentInstance as NewGameComponent;
+
+        newGame.arenaChange.emit(LEVELS[2].id);
+        await fixture.whenStable();
+
+        expect(TestBed.inject(ArenaChoice).picked()).toBe(LEVELS[2].id);
+        expect(newGame.arena()).toBe(LEVELS[2].id);
+        expect(newGame.arenaLocks()).toEqual(
+          TestBed.inject(ProgressService).arenaLocks()
+        );
+      });
     });
   });
 });

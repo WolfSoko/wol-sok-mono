@@ -97,6 +97,16 @@
       </div>
     }
     @if (isHost()) {
+      <feat-lazy-bac-game-arena-select
+        class="arena-picker"
+        [value]="arenaChoice.picked()"
+        [locks]="arenaLocks()"
+        (pick)="arenaChoice.pick($event)"
+      />
+    } @else if (hostArena(); as arena) {
+      <p class="host-arena" aria-live="polite">{{ arena }}</p>
+    }
+    @if (isHost()) {
       @if (suggests(); as suggests) {
         <p class="suggests" role="status">{{ suggests }}</p>
       }

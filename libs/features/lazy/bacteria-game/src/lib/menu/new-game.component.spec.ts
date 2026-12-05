@@ -66,6 +66,66 @@ describe('NewGameComponent', () => {
     );
   }
 
+  describe('the arena (#3361)', () => {
+    function arenaSelect(): HTMLElement | null {
+      return host().querySelector('feat-lazy-bac-game-arena-select');
+    }
+
+    it.each(['free', 'daily', 'endless', 'training', 'two-players'] as const)(
+      'offers the arena on the briefing in %s',
+      async (kind) => {
+        await render({ entry: { kind, step: 'start' } });
+
+        expect(arenaSelect()?.textContent).toContain('Each level its own');
+      }
+    );
+
+    it('offers none in the campaign, whose levels keep their own', async () => {
+      await render({ entry: { kind: 'campaign', step: 'start' } });
+
+      expect(host().querySelector('.start-step')).not.toBeNull();
+      expect(arenaSelect()).toBeNull();
+    });
+
+    it('offers none above the online lobby: the room has the host pick it', async () => {
+      await render({ entry: { kind: 'online', step: 'start' } });
+
+      expect(arenaSelect()).toBeNull();
+    });
+
+    it('shows the arena picked, and the locks', async () => {
+      await render({
+        entry: { kind: 'free', step: 'start' },
+        arena: LEVELS[2].id,
+        arenaLocks: { [LEVELS[3].id]: 'locked' },
+      });
+
+      expect(arenaSelect()?.textContent).not.toContain('Each level its own');
+      const select = fixture.debugElement.query(
+        (element) => element.name === 'feat-lazy-bac-game-arena-select'
+      );
+      expect(select.componentInstance.value()).toBe(LEVELS[2].id);
+      expect(select.componentInstance.locks()).toEqual({
+        [LEVELS[3].id]: 'locked',
+      });
+    });
+
+    it('reports the pick', async () => {
+      await render({ entry: { kind: 'free', step: 'start' } });
+      const picks: (string | null)[] = [];
+      fixture.componentInstance.arenaChange.subscribe((arena) =>
+        picks.push(arena)
+      );
+      const select = fixture.debugElement.query(
+        (element) => element.name === 'feat-lazy-bac-game-arena-select'
+      );
+
+      select.componentInstance.pick.emit(LEVELS[2].id);
+
+      expect(picks).toEqual([LEVELS[2].id]);
+    });
+  });
+
   it('opens on the modes, each with where the player stands in it', async () => {
     await render({
       openLevels: 5,

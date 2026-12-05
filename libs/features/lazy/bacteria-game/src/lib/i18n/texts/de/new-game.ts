@@ -74,6 +74,9 @@ export const newGame: Translation<typeof en> = {
     gene: '{name} {level}',
   },
   difficulty: 'Schwierigkeit',
+  arena: 'Arena',
+  ownArena: 'Jedes Level seine eigene',
+  hostArena: 'Arena: {arena}',
   yourBest: 'Dein Bestwert auf {difficulty}',
   allMedals: 'Alle Medaillen dieses Levels gehören dir.',
   headStart: {
