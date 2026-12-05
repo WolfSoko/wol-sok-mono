@@ -59,6 +59,12 @@
       Sitzungsspeicher), damit sie das nicht wiederholt.
     </li>
     <li>
+      Eine leere Übersetzung der Fehlermeldungen von p5 (im lokalen Speicher,
+      unter deiner Browsersprache und der Version von p5), damit die Bibliothek,
+      mit der einige Experimente zeichnen, ihre Übersetzungen nicht bei jedem
+      Besuch von cdn.jsdelivr.net nachlädt.
+    </li>
+    <li>
       Nach einer Anmeldung deinen Anmeldestatus (Abschnitt 4), bis du dich
       abmeldest.
     </li>
@@ -217,8 +223,9 @@
     bacteria-wars.wolsok.de (Firebase Hosting by Google), and your browser
     fetches their index files from all three on every visit. Fonts are served by
     the site itself. Your browser keeps the site's files in a service worker,
-    the loading screen's last pattern, a short-lived reload marker and, once you
-    sign in, your sign-in state.
+    the loading screen's last pattern, a short-lived reload marker, an empty
+    translation of p5's error messages (so p5 never fetches one from
+    cdn.jsdelivr.net) and, once you sign in, your sign-in state.
   </p>
   <p>
     Firebase Authentication starts on every visit; in Safari and on mobile
