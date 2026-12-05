@@ -92,6 +92,12 @@ jobs:
       - name: Root scripts are linted
         run: node --test tools/ci/root-lint.test.mjs
 
+      # Outside Nx too: a change to the vendored graphify skill, its hooks or
+      # docs makes only the root project affected, so tools:test would miss a
+      # copy that drifted from speed-dev's (#3322).
+      - name: Graphify skill matches speed-dev
+        run: node --test tools/ci/graphify-skill.test.mjs
+
       - name: run-checks in parallel on nx cloud workers
         run: |
           npx nx affected -t="lint,lint-templates,typecheck,typecheck-specs,typecheck-tools,test,test-emulator,build,e2e-ci,perf,lighthouse" -c=ci
