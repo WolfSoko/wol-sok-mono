@@ -26,6 +26,7 @@
     ".gemini/**",
     ".junie/**",
     "CHANGELOG.md",
-    "**/*__template__"
+    "**/*__template__",
+    ".claude/skills/graphify/**"
   ]
 }

@@ -37,7 +37,9 @@
         "{workspaceRoot}/**/vite.config.*",
         "{workspaceRoot}/**/vitest.config.*",
         "{workspaceRoot}/**/*.json",
-        "{workspaceRoot}/**/LICENSE"
+        "{workspaceRoot}/**/LICENSE",
+        "{workspaceRoot}/.claude/skills/graphify/**/*",
+        "{workspaceRoot}/docs/graphify.md"
       ]
     }
   }

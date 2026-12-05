@@ -7,7 +7,7 @@ The setup mirrors the one in pushup-stats-service (its PR #779), added here by [
 ## Setup
 
 ```bash
-uv tool install graphifyy==0.9.65   # or: pipx install graphifyy==0.9.65 (the vendored skill's version)
+uv tool install graphifyy==0.9.123   # or: pipx install graphifyy==0.9.123 (the vendored skill's version)
 graphify update .                    # build graphify-out/ for the whole monorepo
 ```
 
@@ -17,7 +17,7 @@ graphify update .                    # build graphify-out/ for the whole monorep
 
 | Path                                   | Purpose                                                                                                 |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `.claude/skills/graphify/`             | Project-scoped `/graphify` skill (vendored from the package, version in `.graphify_version`)            |
+| `.claude/skills/graphify/`             | Project-scoped `/graphify` skill (hardened copy of speed-dev's, version in `.graphify_version`)         |
 | `CLAUDE.md` → `## graphify`            | Query-first rules for every Claude session (kept at the end of the file, where the installer writes it) |
 | `.claude/settings.json` → `PreToolUse` | `graphify hook-guard` nudges toward `graphify query` before `Bash`/`Grep`/`Read`/`Glob` calls           |
 | `.gitignore`                           | `graphify-out/` and `*.graphify-bak`                                                                    |
@@ -38,15 +38,28 @@ graphify update .                                                 # after code c
 
 `graphify-out/GRAPH_REPORT.md` has god nodes, communities and surprising cross-module links for broad architecture reviews; `graph.html` is the interactive view.
 
+## The vendored skill
+
+`.claude/skills/graphify/` is byte-identical with wolfsoko-org/speed-dev's ([#3322](https://github.com/WolfSoko/wol-sok-mono/issues/3322)); wolfsoko-org/pushup-stats-service matches too once it copies speed-dev's #395 (it still holds the state of #394). It is graphifyy 0.9.123's Claude skill, locally hardened and patched in speed-dev (its PRs #394 and #395), copied here from speed-dev commit `ad29ab50472838332b3e2aed00fb82612959afb4` (the merge of #395):
+
+- **No dynamic value reaches shell or Python source.** Paths, questions, answers, labels (as JSON), the Obsidian folder, clone URL, branch and folders, push URI and database user, the Whisper model, `--correction` and the spec path go through `GRAPHIFY_*` environment variables, set from a quoted heredoc whose terminator `GRAPHIFY_EOF_NONCE` gets fresh random hex per call, and Python reads them through `os.environ` (see "Safe substitution" at the top of `SKILL.md`). `GRAPHIFY_BUDGET` must be a positive integer, `GRAPHIFY_MODE` `bfs` or `dfs`, clone URLs start with `https://github.com/`; passwords come only from `NEO4J_PASSWORD`/`FALKORDB_PASSWORD`.
+- **Upstream logic gaps are patched:** invalid chunk files are set aside, `--update` after a deleted source passes the shrink guard, the query fallbacks match short terms at word starts, prefer exact labels, keep edges between seeds, print `source_location` and follow incoming edges on directed graphs, multi-repo builds get one `graphify-out/` per clone, a PDF or image counts as read when it reports any coverage, and Step 1 upgrades a graphifyy older than `.graphify_version`.
+- **Cut:** upstream's "Graphify Cloud (hosted)" section, which has the agent suggest an external sign-up.
+
+`.oxfmtrc.json` ignores the folder, since `nx format:write` would rewrite its Markdown. `tools/ci/graphify-skill.test.mjs` (`npx nx test tools`) pins the folder checksum, the version above, that ignore and both hooks; a change in `.claude/` makes only the root project affected, so `ci-cd.yml` also runs it on every run as the uncached step "Graphify skill matches speed-dev". The checksum, as the other repos compute it:
+
+```bash
+(cd .claude/skills/graphify && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum)
+# 44100dcdadf1d84f28a8ae6bcb3de9a1baba38c2cc23d83ce151cb19c558a981  -
+```
+
 ## Upgrading
+
+Change the skill in one repo (speed-dev, so far), then copy the folder byte for byte into the other two and pin the new checksum in each. An upgrade there:
 
 ```bash
 uv tool install --force graphifyy==<new version>
 graphify install --project && graphify claude install --project
 ```
 
-Re-running the installers rewrites the skill, the `## graphify` section in `CLAUDE.md` and the hooks in place; review the diff before committing.
-
-**The vendored skill is locally hardened — an upgrade must keep that.** Upstream templates paste paths, questions, answers and graph labels straight into shell/Python source (command injection via `$(...)` or a stray `'`, and labels can come from cloned third-party repos). Our copy routes paths, questions, answers and node labels in its main templates through `GRAPHIFY_*` environment variables set via quoted heredoc (see "Safe substitution" at the top of `SKILL.md`), reads the Neo4j password from `NEO4J_PASSWORD` instead of argv, and lets the directed BFS fallback in `references/query.md` follow predecessors too. After an upgrade, re-apply those changes on top of the new upstream files (`git diff` against the previous skill commit shows them), put the `command -v graphify … || true` guard and the `GRAPHIFY_OUT` prefix back on both hooks, bump the pinned version above and `.graphify_version`, and restore the conditions in the `## graphify` section of `CLAUDE.md`.
-
-**The hardening is not complete yet.** Some places still paste values into commands: the fast path's `graphify query "<question>"`, the community labels inside `python -c "…"`, `--whisper-model`, `graphify clone <url> --branch`, `--obsidian-dir`, the Neo4j/FalkorDB push URI and user, `--correction` and `--budget`. The copy stays byte-identical with pushup-stats-service until both are hardened together; until then, pass such values only from sources you trust.
+Re-running the installers rewrites the skill, the `## graphify` section in `CLAUDE.md` and the hooks in place: re-apply the hardening and patches above on top of the new upstream files (`git diff` against the previous skill commit shows them), drop the Graphify Cloud section again, put the `command -v graphify … || true` guard and the `GRAPHIFY_OUT` prefix back on both hooks, bump the pinned version above and `.graphify_version`, and restore the conditions in the `## graphify` section of `CLAUDE.md`.

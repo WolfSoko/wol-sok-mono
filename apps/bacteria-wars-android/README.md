@@ -150,7 +150,12 @@ every release, in its own `android` leg that compares against the last
 
 Promoting a build to production stays a step in the Play Console. A release
 whose bundle is on Play already skips the upload, so a failed deploy can run
-again (Actions → Deploy release → Run workflow, with the tag). Web changes do
+again. The target does that once by itself: it runs the script through
+`tools/deploy/retry-once.ts`, which repeats a failed run after 30 s, so a
+single transient error of Google's APIs (a `503` from Play, #3363) does not
+fail the release; the failed attempt shows as a warning in the run. When both
+attempts fail, run it again by hand (Actions → Deploy release → Run workflow,
+with the tag). Web changes do
 not ship the app: the app shows the live site, so only changes here need a
 new build.
 

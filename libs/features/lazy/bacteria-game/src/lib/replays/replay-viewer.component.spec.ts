@@ -87,22 +87,24 @@ describe('ReplayScene', () => {
     scene?.dispose();
   });
 
-  it('tells the painter that the war jumped while a seek ahead plays on', () => {
+  it("hands the fronts counts stamped with the replay's tick, and none while a seek plays on", () => {
     const replay = recordedReplay('petri-dish', 60);
     const scene = ReplayScene.of(replay, look);
     if (scene === null) {
       throw new Error('The replay did not play');
     }
     scene.advance(5);
-    expect(scene.content(0.5).warJumped).toBe(false);
-
-    // Ahead on the same engine: only the flag tells the fronts it jumped.
-    scene.seek(40);
     const source = scene.content(0.5).blockSource;
-    expect(scene.content(0.5).warJumped).toBe(true);
+    expect(source?.blockCounts()?.tick).toBe(5);
+
+    // Ahead on the same engine: the fronts see no war until it arrives,
+    // then counts read afresh, of the tick it arrived at.
+    scene.seek(40);
+    expect(scene.content(0.5).blockSource).toBeNull();
     finishSeek(scene);
-    expect(scene.content(0.5).warJumped).toBe(false);
-    expect(scene.content(0.5).blockSource).toBe(source);
+    const after = scene.content(0.5).blockSource;
+    expect(after).not.toBe(source);
+    expect(after?.blockCounts()?.tick).toBe(40);
     scene.dispose();
   });
 

@@ -4,7 +4,8 @@ import {
   NEUTRAL_LOOK,
   planMatch,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { arenaContent, SeatColors } from './arena-content';
+import { arenaContent, type ArenaSource, SeatColors } from './arena-content';
+import { PacedBlockSource } from './paced-block-source';
 
 const PLAN: MatchPlan = {
   levelId: 'petri-dish',
@@ -18,18 +19,23 @@ const PLAN: MatchPlan = {
 };
 
 function contentOf(engine: MatchEngine) {
-  return arenaContent({
+  return arenaContent(sourceOf(engine));
+}
+
+function sourceOf(engine: MatchEngine): ArenaSource {
+  return {
     players: engine.players,
     crosshairAt: (player) =>
       engine.crosshairAt(player, 1, PLAN.width, PLAN.height),
     simulation: engine.simulation,
+    blockReads: new PacedBlockSource(engine.simulation),
     walls: [],
     balance: engine.balance,
     looks: engine.players.map(() => NEUTRAL_LOOK),
     reducedMotion: false,
     weaponFires: [],
     seatColors: new SeatColors(),
-  });
+  };
 }
 
 describe('arenaContent', () => {
@@ -45,17 +51,19 @@ describe('arenaContent', () => {
 
   afterEach(() => engine.simulation.dispose());
 
-  it('hands the painter the simulation to read block counts from, for the fronts', () => {
-    const content = contentOf(engine);
+  it('hands the fronts the paced reads of the block counts it was given', () => {
+    const blockReads = new PacedBlockSource(engine.simulation);
+    const content = arenaContent({ ...sourceOf(engine), blockReads });
 
-    expect(content.blockSource).toBe(engine.simulation);
+    expect(content.blockSource).toBe(blockReads);
   });
 
-  it('hands on the look of the fronts and a jump of the war', () => {
+  it('hands on the look of the fronts', () => {
     const content = arenaContent({
       players: engine.players,
       crosshairAt: () => ({ x: 0, y: 0 }),
       simulation: engine.simulation,
+      blockReads: new PacedBlockSource(engine.simulation),
       walls: [],
       balance: engine.balance,
       looks: engine.players.map(() => NEUTRAL_LOOK),
@@ -63,10 +71,8 @@ describe('arenaContent', () => {
       weaponFires: [],
       seatColors: new SeatColors(),
       frontLook: 'sharp',
-      warJumped: true,
     });
     expect(content.frontLook).toBe('sharp');
-    expect(content.warJumped).toBe(true);
   });
 
   it('counts each colony in the order of the colonies it paints', () => {

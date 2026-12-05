@@ -17,13 +17,8 @@ import {
   valueNoise,
 } from './canvas-math';
 import { paintZoneLayer } from './zone-decal';
-import {
-  CHEVRON_SPREAD,
-  ColonyTint,
-  MarkLayer,
-  sameRgb,
-  WeaponMark,
-} from './weapon-fx';
+import { ColonyTint } from './weapon-fx';
+import { CHEVRON_SPREAD, MarkLayer, sameRgb, Mark } from './marks';
 
 /**
  * Paints the floor of an arena into an RGBA pixel buffer: the theme's floor
@@ -224,10 +219,10 @@ export class ArenaRenderer {
   }
 
   /**
-   * Draws a layer of the weapons' marks - see `WeaponFx` - and, for
-   * `light`, adds it over the frame as light.
+   * Draws a layer of marks - the weapons' (`WeaponFx`) or the fronts'
+   * (`FrontFx`) - and, for `light`, adds it over the frame as light.
    */
-  public drawWeaponMarks(
+  public drawMarks(
     cx: CanvasRenderingContext2D,
     layer: MarkLayer,
     light: boolean
@@ -351,8 +346,8 @@ export class ArenaRenderer {
 const SICKLY: Rgb = [150, 190, 40];
 const FROZEN: Rgb = [205, 235, 255];
 
-/** One of the weapons' marks with the Canvas 2D API. */
-function drawMark(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
+/** One mark - of a weapon's effect or a front - with the Canvas 2D API. */
+function drawMark(cx: CanvasRenderingContext2D, mark: Mark): void {
   const { x, y, radius, size, angle, color, alpha } = mark;
   if (alpha <= 0 || radius <= 0) {
     return;
@@ -432,7 +427,7 @@ function drawMark(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
  */
 function twoTone(
   cx: CanvasRenderingContext2D,
-  mark: WeaponMark,
+  mark: Mark,
   x0: number,
   y0: number,
   x1: number,
@@ -453,7 +448,7 @@ function twoTone(
  * way it is turned - from its colour at the arms' ends to its second at the
  * tip, as the WebGL shape draws it.
  */
-function drawChevron(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
+function drawChevron(cx: CanvasRenderingContext2D, mark: Mark): void {
   const { x, y, radius, size, angle } = mark;
   const back = Math.cos(CHEVRON_SPREAD) * radius;
   const side = Math.sin(CHEVRON_SPREAD) * radius;
@@ -487,7 +482,7 @@ const SURGE_ROLL_PER_SEC = 0.9;
  * colour rolling the way the mark is turned, whitening as they break - the
  * WebGL shape's flowing tongues and sparks, in a few strokes.
  */
-function drawSurge(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
+function drawSurge(cx: CanvasRenderingContext2D, mark: Mark): void {
   const { x, y, radius, angle, color, color2, alpha, timeSec } = mark;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
@@ -520,7 +515,7 @@ function drawSurge(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
  * A weapon's effect over its circle: the gradients and lines that stand in
  * for the WebGL painter's patterns.
  */
-function drawField(cx: CanvasRenderingContext2D, mark: WeaponMark): void {
+function drawField(cx: CanvasRenderingContext2D, mark: Mark): void {
   const { x, y, radius, color, color2, alpha, growth, timeSec } = mark;
   const seed = Math.round(x * 13 + y * 7);
   switch (mark.weapon) {

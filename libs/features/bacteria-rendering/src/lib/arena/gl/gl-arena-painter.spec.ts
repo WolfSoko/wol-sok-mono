@@ -596,7 +596,9 @@ describe('GlArenaPainter fronts', () => {
     let before = 0;
     for (let tick = 0; tick < 60; tick++) {
       before = fake.callsOf('drawArraysInstanced');
-      painter.paint(frame(blockCounts(tick), tick / 30));
+      // A frame a thirtieth of a second on: two ticks of the war.
+      const counts = blockCounts(tick);
+      painter.paint(frame(counts && { ...counts, tick: tick * 2 }, tick / 30));
     }
     return fake.callsOf('drawArraysInstanced') - before;
   }
