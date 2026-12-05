@@ -3,9 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -100,6 +102,13 @@ export class AccountSettingsComponent {
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
 
   public constructor() {
+    // A confirmation holds for the player it was given for: any change of
+    // who plays - a sign-in, a sign-out, another tab's - drops it, so the
+    // second click never deletes an account nobody confirmed.
+    effect(() => {
+      this.account.profile();
+      untracked(() => this.confirming.set(false));
+    });
     // The button asked on is gone with the question: the focus goes on to
     // the answer that deletes.
     afterRenderEffect(() => {

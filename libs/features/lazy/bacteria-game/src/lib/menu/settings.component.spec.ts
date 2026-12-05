@@ -452,6 +452,23 @@ describe('SettingsComponent', () => {
       expect(again.text()).not.toContain('could not be deleted');
     });
 
+    it('drops the confirmation when another player signs in', async () => {
+      const { fixture } = await render('account');
+      button(fixture.nativeElement, 'button.delete')?.click();
+      await fixture.whenStable();
+      expect(
+        button(fixture.nativeElement, 'button.delete-for-good')
+      ).not.toBeNull();
+
+      account.profile.set({ guest: false, name: 'Bea' });
+      await fixture.whenStable();
+
+      expect(
+        button(fixture.nativeElement, 'button.delete-for-good')
+      ).toBeNull();
+      expect(button(fixture.nativeElement, 'button.delete')).not.toBeNull();
+    });
+
     it('tells a guest that their account deletes itself too', async () => {
       account.profile.set({ guest: true, name: null });
       const { text } = await render('account');
