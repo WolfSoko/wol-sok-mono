@@ -296,7 +296,7 @@
                   "**/storage/*",
                   "!**/storage/public-replays",
                   "**/net/*",
-                  "**/menu/*",
+                  "**/menu/**",
                   "**/bacteria-game.component",
                   "**/state/game-state.service",
                   "**/settings.service",

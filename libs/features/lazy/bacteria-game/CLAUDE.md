@@ -674,11 +674,11 @@ play each other.
 ## The bacterium menu (#3194)
 
 - The main menu shows its actions as the parts of a 3D bacterium
-  (`menu/bacterium-menu.component.*`; the toggle that held it back went in
+  (`menu/main/bacterium-menu.component.*`; the toggle that held it back went in
   [#3210](https://github.com/WolfSoko/wol-sok-mono/issues/3210), with the
   old play buttons and action tiles); Settings, Help, Support and Admin
   stay tiles below it. The parts and where they sit are
-  `menu/bacterium/bacterium-items.ts` (`bacteriumItems`, the main menu's
+  `menu/main/bacterium/bacterium-items.ts` (`bacteriumItems`, the main menu's
   one item list: label, icon, badge, when it shows and `ready`, while its
   DNA buys something, which makes part and lobe glow gold
   ([#3227](https://github.com/WolfSoko/wol-sok-mono/issues/3227));
