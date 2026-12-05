@@ -1,7 +1,6 @@
 import { enableProdMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { devTools } from '@ngneat/elf-devtools';
-import { deviceStorage } from '@wolsok/utils-browser-storage';
 import { skipP5TranslationDownload } from '@wolsok/utils-p5-translations';
 import { appConfig } from './app/app.config';
 import { RemoteEntryComponent } from './app/entry.component';
@@ -13,7 +12,7 @@ if (environment.production) {
 
 // Before any p5 code runs, which every app loads only with a lazy route: p5
 // would download its translations from cdn.jsdelivr.net otherwise (#3306).
-skipP5TranslationDownload(navigator.language, deviceStorage());
+skipP5TranslationDownload();
 
 bootstrapApplication(RemoteEntryComponent, appConfig)
   .then((appRef) =>

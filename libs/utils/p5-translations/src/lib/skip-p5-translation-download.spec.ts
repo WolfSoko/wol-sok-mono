@@ -39,6 +39,17 @@ describe('skipP5TranslationDownload', () => {
     expect(storage.entries).toEqual({ [`de-DE-${P5_VERSION}`]: cached });
   });
 
+  it.each(['', '{"cut short'])(
+    'replaces an entry p5 could not parse: %j',
+    (unreadable) => {
+      const storage = memoryStorage({ [`en-US-${P5_VERSION}`]: unreadable });
+
+      skipP5TranslationDownload('en-US', storage);
+
+      expect(storage.entries).toEqual({ [`en-US-${P5_VERSION}`]: '{}' });
+    }
+  );
+
   it('does nothing without a storage', () => {
     expect(() => skipP5TranslationDownload('en-US', undefined)).not.toThrow();
   });

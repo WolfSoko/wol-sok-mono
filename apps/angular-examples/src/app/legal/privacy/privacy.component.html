@@ -60,9 +60,11 @@
     </li>
     <li>
       Eine leere Übersetzung der Fehlermeldungen von p5 (im lokalen Speicher,
-      unter deiner Browsersprache und der Version von p5), damit die Bibliothek,
-      mit der einige Experimente zeichnen, ihre Übersetzungen nicht bei jedem
-      Besuch von cdn.jsdelivr.net nachlädt.
+      unter deiner Browsersprache und der Version von p5, beim Start der Seite),
+      damit die Bibliothek, mit der einige Experimente zeichnen, ihre
+      Übersetzungen nicht von cdn.jsdelivr.net nachlädt. Blockiert dein Browser
+      den lokalen Speicher, fragt p5 sie dort an, sobald du ein solches
+      Experiment öffnest; dabei erhält jsDelivr deine IP-Adresse.
     </li>
     <li>
       Nach einer Anmeldung deinen Anmeldestatus (Abschnitt 4), bis du dich
@@ -224,8 +226,9 @@
     fetches their index files from all three on every visit. Fonts are served by
     the site itself. Your browser keeps the site's files in a service worker,
     the loading screen's last pattern, a short-lived reload marker, an empty
-    translation of p5's error messages (so p5 never fetches one from
-    cdn.jsdelivr.net) and, once you sign in, your sign-in state.
+    translation of p5's error messages (so p5 does not fetch one from
+    cdn.jsdelivr.net, which it still does where your browser blocks this
+    storage) and, once you sign in, your sign-in state.
   </p>
   <p>
     Firebase Authentication starts on every visit; in Safari and on mobile

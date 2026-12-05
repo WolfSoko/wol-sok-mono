@@ -37,7 +37,9 @@ for every possible `navigator.language` on two hosts and their dev servers.
 there, so p5 takes the cached path: `TL.addTranslations(lang, {})` adds
 nothing, and every message stays the English text p5 bundles. This is what
 visitors get today, since both downloads fail. An entry already there (a real
-translation p5 cached earlier) stays as it is.
+translation p5 cached earlier) stays as it is, unless it is no JSON, which
+p5's own `JSON.parse` would fail on. Where the browser blocks `localStorage`,
+p5 still asks jsdelivr; the privacy policy says so.
 
 - A new lib `utils-p5-translations` (`libs/utils/p5-translations`, tag
   `utils`, alias `@wolsok/utils-p5-translations`) holds `P5_VERSION` and
@@ -79,7 +81,8 @@ as an input.
 2. The same in the shell's production build on the Fourier route.
 3. The Fourier sketches still draw, and the specs of
    `feat-lazy-fourier-analysis` pass.
-4. `skipP5TranslationDownload` writes `{}` only where nothing is stored, and
+4. `skipP5TranslationDownload` writes `{}` only where nothing readable is
+   stored (an entry p5 could not parse is replaced), and
    leaves a missing or refusing storage alone (unit specs).
 
 ## Open questions
