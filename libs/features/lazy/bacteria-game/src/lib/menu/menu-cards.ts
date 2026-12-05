@@ -37,9 +37,15 @@ export function endlessNoteText(best: number): GameText {
     : { key: 'newGame.notes.endless' };
 }
 
-/** The floor and the frame colour of a level's arena, as CSS triples. */
-export function levelColors(id: string): { floor: string; edge: string } {
-  const theme = arenaTheme(id);
+/**
+ * The floor and the frame colour of a level's arena - or of the arena of
+ * level `arena` it is drawn in (#3361) - as CSS triples.
+ */
+export function levelColors(
+  id: string,
+  arena: string | null = null
+): { floor: string; edge: string } {
+  const theme = arenaTheme(arena ?? id);
   return { floor: cssTriple(theme.floor), edge: cssTriple(theme.border) };
 }
 

@@ -29,7 +29,7 @@ import { ArenaSelectComponent } from './arena-select.component';
 import { LevelCard, LevelCardComponent } from './level-card.component';
 import { LevelPreviewComponent } from './level-preview.component';
 import { LevelPreviewService } from './level-preview.service';
-import { levelCard } from './menu-cards';
+import { levelCard, levelColors } from './menu-cards';
 
 /** One player of the room, as the room shows them. */
 export interface RoomPlayer {
@@ -159,7 +159,12 @@ export class OnlineRoomComponent {
   /** The level of the next match. */
   protected readonly next = computed(() => {
     const levelId = this.seat()?.levelId;
-    return levelId === undefined ? null : this.card(levelId);
+    if (levelId === undefined) {
+      return null;
+    }
+    // In the arena the host picked for it.
+    const arena = this.arenaChoice.drawn();
+    return { ...this.card(levelId), arena, ...levelColors(levelId, arena) };
   });
 
   /** The levels the host may pick from. */

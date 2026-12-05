@@ -9,6 +9,7 @@ import { RoomTally } from '../net/room-tally';
 import { GameAccount } from '../storage/game-account';
 import { GameStateService } from '../state/game-state.service';
 import { GameStateStore, type OnlineSeat } from '../state/game.states';
+import { levelColors } from './menu-cards';
 import { OnlineRoomComponent } from './online-room.component';
 import { ArenaChoice } from '../arena-choice';
 import { GameSettingsService } from '../settings.service';
@@ -118,6 +119,30 @@ describe('OnlineRoomComponent', () => {
       fixture.detectChanges();
       expect(text(host.querySelector('.host-arena') as HTMLElement)).toBe(
         'Arena: Hourglass'
+      );
+    });
+
+    it("shows the next level in the host's arena", () => {
+      store.update({ online: seat(1) });
+      const online = TestBed.inject(
+        OnlineMatchService
+      ) as unknown as FakeOnlineMatch;
+      online.connect(1);
+      store.update({ online: seat(1) });
+      const { fixture, host } = render();
+      const next = () => host.querySelector<HTMLElement>('.next-level')?.style;
+      expect(next()?.getPropertyValue('--card-floor')).toBe(
+        levelColors('petri-dish').floor
+      );
+
+      online.events.next({
+        type: 'arena',
+        arena: { levelId: 'petri-dish', arena: 'hourglass' },
+      });
+      fixture.detectChanges();
+
+      expect(next()?.getPropertyValue('--card-floor')).toBe(
+        levelColors('hourglass').floor
       );
     });
 

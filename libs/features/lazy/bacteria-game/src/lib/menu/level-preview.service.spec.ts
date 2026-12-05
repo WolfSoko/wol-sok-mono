@@ -34,6 +34,25 @@ describe('LevelPreviewService', () => {
     expect(renderer.drawn).toEqual(['petri-dish']);
   });
 
+  it('draws a level apart in each arena asked for (#3361)', async () => {
+    const renderer = new FakePreviewRenderer();
+    const previews = setUp(renderer);
+
+    previews.url('petri-dish');
+    previews.url('petri-dish', false, 'hourglass');
+    // Its own arena, named, is its own preview.
+    previews.url('petri-dish', false, 'petri-dish');
+    await drawPreviews();
+
+    expect(renderer.drawn).toEqual(['petri-dish', 'petri-dish@hourglass']);
+    expect(previews.url('petri-dish', false, 'hourglass')).toBe(
+      fakePreviewUrl('petri-dish@hourglass')
+    );
+    expect(previews.url('petri-dish', false, 'petri-dish')).toBe(
+      fakePreviewUrl('petri-dish')
+    );
+  });
+
   it('draws them one after the other, in the order asked for', async () => {
     const renderer = new FakePreviewRenderer();
     const previews = setUp(renderer);

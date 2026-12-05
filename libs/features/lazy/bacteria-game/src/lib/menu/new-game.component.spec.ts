@@ -9,6 +9,7 @@ import {
   fakePreviewUrl,
   provideFakePreviews,
 } from '../../testing/fake-preview-renderer';
+import { levelColors } from './menu-cards';
 import { NewGameComponent } from './new-game.component';
 import type { NewGameEntry } from '../flow/play-modes';
 import type { RankedOffer } from '../ranked/ranked.service';
@@ -108,6 +109,45 @@ describe('NewGameComponent', () => {
       expect(select.componentInstance.locks()).toEqual({
         [LEVELS[3].id]: 'locked',
       });
+    });
+
+    it('shows the briefing in the arena picked, earned, and not in the campaign', async () => {
+      const details = () =>
+        host().querySelector<HTMLElement>('.details')?.style;
+      const preview = () =>
+        fixture.debugElement.query(
+          (element) => element.name === 'feat-lazy-bac-game-level-preview'
+        )?.componentInstance;
+      TestBed.configureTestingModule({ providers: [provideFakePreviews()] });
+      await render({
+        entry: { kind: 'free', step: 'start' },
+        arena: LEVELS[2].id,
+      });
+
+      expect(details()?.getPropertyValue('--level-floor')).toBe(
+        levelColors(LEVELS[2].id).floor
+      );
+      expect(preview()?.arena()).toBe(LEVELS[2].id);
+
+      fixture.componentRef.setInput('arenaLocks', { [LEVELS[2].id]: 'locked' });
+      await settle();
+      expect(details()?.getPropertyValue('--level-floor')).toBe(
+        levelColors(LEVELS[0].id).floor
+      );
+      expect(preview()?.arena()).toBeNull();
+    });
+
+    it("shows the campaign briefing in the level's own arena", async () => {
+      await render({
+        entry: { kind: 'campaign', step: 'start' },
+        arena: LEVELS[2].id,
+      });
+
+      expect(
+        host()
+          .querySelector<HTMLElement>('.details')
+          ?.style.getPropertyValue('--level-floor')
+      ).toBe(levelColors(LEVELS[0].id).floor);
     });
 
     it('reports the pick', async () => {

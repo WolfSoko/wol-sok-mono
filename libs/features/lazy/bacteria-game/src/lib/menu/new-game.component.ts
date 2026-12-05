@@ -36,6 +36,7 @@ import { EvolutionService } from '../evolution.service';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import {
+  activeArena,
   BASE_ARENA,
   BOT_DIFFICULTIES,
   BotDifficulty,
@@ -209,6 +210,10 @@ export class NewGameComponent {
     const kind = this.kind();
     return kind !== null && kind !== 'campaign' && kind !== 'online';
   });
+  /** The arena the briefing shows the level in: the pick, where it applies. */
+  protected readonly briefingArena = computed(() =>
+    this.picksArena() ? activeArena(this.arena(), this.arenaLocks()) : null
+  );
   protected readonly steps = computed(() => stepsOf(this.kind()));
   /** The step the player is on - one the mode has, else its first. */
   protected readonly step = linkedSignal((): NewGameStep => this.entry().step);
@@ -349,7 +354,7 @@ export class NewGameComponent {
                 },
               }
       ),
-      ...levelColors(id),
+      ...levelColors(id, this.briefingArena()),
       facts: levelFacts(level).map(({ label, color }) => ({
         label: this.text(label),
         color,

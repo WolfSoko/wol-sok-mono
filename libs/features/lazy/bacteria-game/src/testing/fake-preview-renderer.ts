@@ -18,9 +18,14 @@ export class FakePreviewRenderer implements LevelPreviewRenderer {
     private readonly fails: readonly string[] = []
   ) {}
 
-  public async render(levelId: string): Promise<string | null> {
-    this.drawn.push(levelId);
-    return this.fails.includes(levelId) ? null : fakePreviewUrl(levelId);
+  /** Notes the level - `level@arena` in another level's arena. */
+  public async render(
+    levelId: string,
+    arena: string | null = null
+  ): Promise<string | null> {
+    const drawn = arena === null ? levelId : `${levelId}@${arena}`;
+    this.drawn.push(drawn);
+    return this.fails.includes(levelId) ? null : fakePreviewUrl(drawn);
   }
 
   public release(url: string): void {
@@ -28,7 +33,7 @@ export class FakePreviewRenderer implements LevelPreviewRenderer {
   }
 }
 
-/** The URL the fake draws for a level. */
+/** The URL the fake draws for a level - `level@arena` in another's arena. */
 export function fakePreviewUrl(levelId: string): string {
   return `data:image/webp;base64,${levelId}`;
 }
