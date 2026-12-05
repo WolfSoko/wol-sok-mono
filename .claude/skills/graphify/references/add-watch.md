@@ -24,10 +24,9 @@ except RuntimeError as e:
 "
 ```
 
-Replace `URL` with the actual URL, `AUTHOR` with the user's name if provided, `CONTRIBUTOR` likewise. If the command exits with an error, tell the user what went wrong - do not silently continue. After a successful save, automatically run the `--update` pipeline on `./raw` to merge the new file into the existing graph.
+Set `GRAPHIFY_URL` to the actual URL, `GRAPHIFY_AUTHOR` to the user's name if provided, `GRAPHIFY_CONTRIBUTOR` likewise (see "Safe substitution" in `SKILL.md`; leave the optional ones unset). If the command exits with an error, tell the user what went wrong - do not silently continue. After a successful save, merge the new file with the `--update` pipeline, which rescans the scan root stored in `graphify-out/.graphify_root`. Do this only when `./raw` lies inside that root. Never run `--update` on `./raw` by itself: that rewrites `.graphify_root` to `./raw`, and the update then treats every file outside it as deleted and prunes it from the graph. If `./raw` lies outside the stored root, tell the user and offer a full rebuild over a folder that holds both.
 
 Supported URL types (auto-detected):
-
 - YouTube / any video URL → audio downloaded via yt-dlp, transcribed to `.txt` on next run (requires `pip install 'graphifyy[video]'`)
 - Twitter/X → fetched via oEmbed, saved as `.md` with tweet text and author
 - arXiv → abstract + metadata saved as `.md`
@@ -42,10 +41,10 @@ Supported URL types (auto-detected):
 Start a background watcher that monitors a folder and auto-updates the graph when files change.
 
 ```bash
-$(cat graphify-out/.graphify_python) -m graphify.watch "$GRAPHIFY_INPUT_PATH" --debounce 3
+$(cat graphify-out/.graphify_python) -m graphify.watch "$(cat graphify-out/.graphify_root)" --debounce 3
 ```
 
-Replace INPUT_PATH with the folder to watch. Behavior depends on what changed:
+This watches the same folder graphify extracted, read from the trusted `graphify-out/.graphify_root` that Step 1 resolved - there is no path to substitute, so a scan root containing shell metacharacters can never be re-interpreted here. Behavior depends on what changed:
 
 - **Code files only (.py, .ts, .go, etc.):** re-runs AST extraction + rebuild + cluster immediately, no LLM needed. `graph.json` and `GRAPH_REPORT.md` are updated automatically.
 - **Docs, papers, or images:** writes a `graphify-out/needs_update` flag and prints a notification to run `/graphify --update` (LLM semantic re-extraction required).

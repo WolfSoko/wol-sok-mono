@@ -10,7 +10,7 @@ Video and audio files cannot be read directly. Transcribe them to text first, th
 
 **Strategy:** Read the god nodes from `graphify-out/.graphify_detect.json` (or the analysis file if it exists from a previous run). You are already a language model — write a one-sentence domain hint yourself from those labels. Then pass it to Whisper as the initial prompt. No separate API call needed.
 
-**However**, if the corpus has _only_ video files and no other docs/code, use the generic fallback prompt: `"Use proper punctuation and paragraph breaks."`
+**However**, if the corpus has *only* video files and no other docs/code, use the generic fallback prompt: `"Use proper punctuation and paragraph breaks."`
 
 **Step 1 - Write the Whisper prompt yourself.**
 
@@ -24,16 +24,16 @@ Read the top god node labels from detect output or analysis, then compose a shor
 **Step 2 - Transcribe:**
 
 ```bash
-export GRAPHIFY_WHISPER_MODEL="$(cat <<'GRAPHIFY_EOF'
+export GRAPHIFY_WHISPER_MODEL="$(cat <<'GRAPHIFY_EOF_NONCE'
 base
-GRAPHIFY_EOF
+GRAPHIFY_EOF_NONCE
 )"  # replace base with the --whisper-model the user passed, if any
 case "$GRAPHIFY_WHISPER_MODEL" in
   ''|*[!A-Za-z0-9._-]*) echo "error: invalid --whisper-model: $GRAPHIFY_WHISPER_MODEL" >&2; exit 1 ;;
 esac
-export GRAPHIFY_WHISPER_PROMPT="$(cat <<'GRAPHIFY_EOF'
+export GRAPHIFY_WHISPER_PROMPT="$(cat <<'GRAPHIFY_EOF_NONCE'
 <the one-sentence domain hint you composed in Step 1>
-GRAPHIFY_EOF
+GRAPHIFY_EOF_NONCE
 )"
 $(cat graphify-out/.graphify_python) -c "
 import json, os, sys
@@ -53,10 +53,9 @@ print(f'Transcribed {len(transcript_paths)} file(s)', file=sys.stderr)
 ```
 
 After transcription:
-
 - Read the transcript paths from `graphify-out/.graphify_transcripts.json`
 - Add them to the docs list before dispatching semantic subagents in Step 3B
 - Print how many transcripts were created: `Transcribed N video file(s) -> treating as docs`
 - If transcription fails for a file, print a warning and continue with the rest
 
-**Whisper model:** Default is `base`. If the user passed `--whisper-model <name>`, `export GRAPHIFY_WHISPER_MODEL=<name>` (it must be exported, not just assigned) before running the command above.
+**Whisper model:** Default is `base`. If the user passed `--whisper-model <name>`, put that name into the `GRAPHIFY_WHISPER_MODEL` heredoc in the block above instead of `base`; the `case` check rejects anything but a plain model name before it is used.

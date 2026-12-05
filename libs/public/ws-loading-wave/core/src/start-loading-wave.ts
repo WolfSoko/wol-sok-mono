@@ -19,12 +19,24 @@ export interface LoadingWaveHandle {
   setOptions(options?: Partial<LoadingWaveOptions>): void;
   /** what draws the wave right now, `null` while nothing shows */
   activeRenderer(): WaveRendererKind | null;
+  /**
+   * resolves once loading has ended and the fade-out has finished: with
+   * `'hide'` the canvas is gone, with `'keep'` the dots rest; at once when
+   * nothing draws. The end of a splash screen waits for this, not for
+   * `onRendererChange(null)`, which a lost GPU context or a restart sends too
+   */
+  settled(): Promise<void>;
   /** removes the canvas and stops every observer at once */
   dispose(): void;
 }
 
 export interface LoadingWaveHooks {
-  /** called whenever what draws the wave changes, `null` once nothing does */
+  /**
+   * called whenever what draws the wave changes, `null` once nothing does:
+   * after the fade-out, but also when the GPU context is lost without a 2D
+   * fallback and when new options restart the wave (`settled()` tells the
+   * end of the fade-out)
+   */
   readonly onRendererChange?: (kind: WaveRendererKind | null) => void;
   /** the browser APIs the wave runs on; unset, the host's window (for tests) */
   readonly environment?: WaveEnvironment;
@@ -59,6 +71,7 @@ export function startLoadingWave(
     setLoading: (loading) => wave.setLoading(loading),
     setOptions: (next) => wave.setOptions(resolveOptions(next)),
     activeRenderer: () => activeRenderer,
+    settled: () => wave.settled(),
     dispose: () => wave.dispose(),
   };
 }

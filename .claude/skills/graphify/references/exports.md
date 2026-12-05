@@ -20,13 +20,15 @@ graphify export wiki
 graphify export neo4j
 ```
 
-**If `--neo4j-push <uri>`** - push directly to a running Neo4j instance. Never put the password on the command line or into the chat transcript: ask the user to `export NEO4J_PASSWORD` in their own shell (graphify reads it from the environment):
+**If `--neo4j-push`** - push directly to Neo4j using the destination URI supplied with the original `/graphify` command. Only push when this flag was explicitly given.
+
+Pass the exact URI from the original `/graphify` command in `GRAPHIFY_PUSH_URI` and the user in `GRAPHIFY_DB_USER` (see "Safe substitution" in `SKILL.md`), so they stay data and are never evaluated as shell code. Never replace a supplied URI with localhost. If the user explicitly requested a push but supplied no URI, set `GRAPHIFY_PUSH_URI` to the documented local default: left empty, graphify writes `cypher.txt` instead of pushing. Do not print the URI or credentials in status output or generated artifacts.
 
 ```bash
-graphify export neo4j --push bolt://localhost:7687 --user neo4j  # password from NEO4J_PASSWORD
+graphify export neo4j ${GRAPHIFY_PUSH_URI:+--push "$GRAPHIFY_PUSH_URI"} ${GRAPHIFY_DB_USER:+--user "$GRAPHIFY_DB_USER"}  # password from NEO4J_PASSWORD
 ```
 
-Default URI is `bolt://localhost:7687`, default user is `neo4j`. Uses MERGE - safe to re-run without creating duplicates.
+Default URI is `bolt://localhost:7687`, default user is `neo4j`; leave `GRAPHIFY_DB_USER` unset when the user named none, and graphify uses `neo4j`. Never put the password on the command line or into the chat transcript: ask the user to `export NEO4J_PASSWORD` in their own shell (graphify reads it from the environment). Uses MERGE - safe to re-run without creating duplicates.
 
 ### Step 7a - FalkorDB export (only if --falkordb or --falkordb-push flag)
 
@@ -36,10 +38,12 @@ Default URI is `bolt://localhost:7687`, default user is `neo4j`. Uses MERGE - sa
 graphify export falkordb
 ```
 
-**If `--falkordb-push <uri>`** - push directly to a running FalkorDB instance. Credentials are optional; ask the user only if the instance requires auth:
+**If `--falkordb-push`** - push directly to FalkorDB using the destination URI supplied with the original `/graphify` command. Only push when this flag was explicitly given.
+
+Pass the exact URI from the original `/graphify` command in `GRAPHIFY_PUSH_URI` (see "Safe substitution" in `SKILL.md`), so it stays data and is never evaluated as shell code. Never replace a supplied URI with localhost. If the user explicitly requested a push but supplied no URI, set `GRAPHIFY_PUSH_URI` to the documented local default: left empty, graphify writes `cypher.txt` instead of pushing. Do not print the URI or credentials in status output or generated artifacts. Credentials are optional; ask only if the instance requires authentication, and have the user `export FALKORDB_PASSWORD` in their own shell rather than printing it.
 
 ```bash
-graphify export falkordb --push falkordb://localhost:6379
+graphify export falkordb ${GRAPHIFY_PUSH_URI:+--push "$GRAPHIFY_PUSH_URI"}  # password, if any, from FALKORDB_PASSWORD
 ```
 
 Default URI is `falkordb://localhost:6379` (the scheme is informational - `redis://` or a bare `host:port` work too), auth is optional, and the target graph defaults to `graphify`. Uses MERGE - safe to re-run without creating duplicates.
@@ -62,20 +66,15 @@ graphify export graphml
 $(cat graphify-out/.graphify_python) -m graphify.serve graphify-out/graph.json
 ```
 
-This starts a stdio MCP server that exposes tools: `query_graph`, `get_node`, `get_neighbors`, `get_community`, `god_nodes`, `graph_stats`, `shortest_path`. Add to Claude Desktop or any MCP-compatible agent orchestrator so other agents can query the graph live.
+This starts a stdio MCP server that exposes tools: `query_graph`, `get_node`, `get_section`, `get_neighbors`, `get_community`, `god_nodes`, `graph_stats`, `shortest_path`. Add to Claude Desktop or any MCP-compatible agent orchestrator so other agents can query the graph live.
 
 To configure in Claude Desktop, add to `claude_desktop_config.json`. Claude Desktop can't run `$(...)`, and under `uv tool install` the system `python3` can't import graphify — so set `command` to the **absolute interpreter path** printed by `cat graphify-out/.graphify_python`:
-
 ```json
 {
   "mcpServers": {
     "graphify": {
       "command": "<absolute path from: cat graphify-out/.graphify_python>",
-      "args": [
-        "-m",
-        "graphify.serve",
-        "/absolute/path/to/graphify-out/graph.json"
-      ]
+      "args": ["-m", "graphify.serve", "/absolute/path/to/graphify-out/graph.json"]
     }
   }
 }
