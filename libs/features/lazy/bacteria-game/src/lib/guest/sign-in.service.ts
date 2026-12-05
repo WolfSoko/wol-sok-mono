@@ -3,11 +3,12 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
 import { injectGameAnalytics } from '../analytics/game-analytics';
 import { ProgressService } from '../progress.service';
-import { GameAccount } from '../storage/game-account';
+import { type DeleteOutcome, GameAccount } from '../storage/game-account';
 import type { PlayGamesToken } from '../storage/game-play-games';
 
 /**
- * Signing in with Google and out again, for every button that offers it:
+ * Signing in with Google and out again, for every button that offers it
+ * (and deleting the account, Settings -> Account):
  * the profile's, the main menu's and the guest's notices - and with the
  * token of the Android app's Play Games sign-in (#3175). One at a time,
  * and a sign-in only once the guest's progress is here: an account that
@@ -74,6 +75,24 @@ export class SignIn {
       await this.account.signOut();
       this.analytics.track('logout');
     });
+  }
+
+  /**
+   * Deletes the player's account for good (#3386), one auth action at a
+   * time; a new guest plays on. How it ended, null when another auth
+   * action was still running.
+   */
+  public async deleteAccount(): Promise<DeleteOutcome | null> {
+    if (this.busy()) return null;
+    let outcome: DeleteOutcome = 'failed';
+    await this.whileBusy(async () => {
+      try {
+        outcome = await this.account.deleteAccount();
+      } catch (error) {
+        console.error('Could not delete the account', error);
+      }
+    });
+    return outcome;
   }
 
   private async whileBusy(task: () => Promise<void>): Promise<void> {

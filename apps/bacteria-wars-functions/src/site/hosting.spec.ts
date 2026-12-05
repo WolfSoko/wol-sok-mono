@@ -47,6 +47,8 @@ describe('publicSite behind Hosting', () => {
     expect(hosting.rewrites).toEqual([
       { source: '/replays', function: toSite },
       { source: '/replays/**', function: toSite },
+      // The static account deletion page (#3386), served by Hosting itself.
+      { source: '/delete-account', destination: '/delete-account.html' },
       SPA,
     ]);
   });
@@ -88,7 +90,9 @@ describe("the game's films behind Hosting", () => {
     // The SPA's catch-all takes only paths whose last part has no dot, so a
     // film that is missing answers 404, never `index.html` with a 200.
     const mayTakeAFilm = hosting.rewrites.filter(
-      (rewrite) => !String(rewrite['source']).startsWith('/replays')
+      (rewrite) =>
+        !String(rewrite['source']).startsWith('/replays') &&
+        rewrite['source'] !== '/delete-account'
     );
     expect(mayTakeAFilm).toEqual([SPA]);
   });

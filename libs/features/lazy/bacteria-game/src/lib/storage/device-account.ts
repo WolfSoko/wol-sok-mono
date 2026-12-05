@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import type {
+  DeleteOutcome,
   GameAccount,
   PlayerProfile,
   PlayerSwitch,
@@ -28,5 +29,10 @@ export class DeviceAccount implements GameAccount {
 
   public signOut(): Promise<void> {
     return Promise.resolve();
+  }
+
+  /** The device has no account to delete. */
+  public deleteAccount(): Promise<DeleteOutcome> {
+    return Promise.resolve('failed');
   }
 }

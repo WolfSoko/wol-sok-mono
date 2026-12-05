@@ -24,7 +24,8 @@ export type SettingsPage =
   | 'screen'
   | 'matches'
   | 'privacy'
-  | 'language';
+  | 'language'
+  | 'account';
 
 /** What is laid over the arena right now, nothing while a match is on. */
 export type StagePanel = MenuScreen | 'pause' | 'over' | null;

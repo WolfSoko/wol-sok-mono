@@ -14,7 +14,9 @@ import { ControlsSettingsComponent } from '../../controls/controls-settings.comp
 import type { SettingsPage } from '../../flow/stage-screens';
 import { Size } from '../../fullscreen';
 import { TranslatePipe } from '../../i18n/translate.pipe';
+import { GameAccount } from '../../storage/game-account';
 import { ScreenHeaderComponent } from '../kit/screen-header.component';
+import { AccountSettingsComponent } from './account-settings.component';
 import { DisplaySettingsComponent } from './display-settings.component';
 import { LanguageSettingsComponent } from './language-settings.component';
 import { MatchesSettingsComponent } from './matches-settings.component';
@@ -25,16 +27,18 @@ import { SoundSettingsComponent } from './sound-settings.component';
 
 /**
  * The settings screen (#3360): an overview of the settings' pages - Display,
- * Sound, Controls, Screen, Matches, Privacy where the game measures, and
- * Language - and the page open, one component each under `settings/`. The
- * colony's colours and skin have the My Colony screen. Which page is open
- * is the play flow's (`PlayFlow.settingsPage`), so the way back and Escape
- * lead from a page to the overview; this screen only shows it and asks for
+ * Sound, Controls, Screen, Matches, Privacy where the game measures,
+ * Language, and Account where there is a cloud account to delete - and
+ * the page open, one component each under `settings/`. The colony's
+ * colours and skin have the My Colony screen. Which page is open is the
+ * play flow's (`PlayFlow.settingsPage`), so the way back and Escape lead
+ * from a page to the overview; this screen only shows it and asks for
  * another. The inputs and outputs it passes on to the pages are theirs.
  */
 @Component({
   selector: 'feat-lazy-bac-game-settings',
   imports: [
+    AccountSettingsComponent,
     ControlsSettingsComponent,
     DisplaySettingsComponent,
     LanguageSettingsComponent,
@@ -75,7 +79,10 @@ export class SettingsComponent {
   public readonly back = output<void>();
 
   /** The overview's tiles. */
-  protected readonly pages = offeredPages(inject(StatsConsent).available);
+  protected readonly pages = offeredPages({
+    statsAvailable: inject(StatsConsent).available,
+    cloud: inject(GameAccount).cloud,
+  });
 
   /** The header's title: the open page's name, or the settings'. */
   protected readonly title = computed(() => {
