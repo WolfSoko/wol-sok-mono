@@ -44,16 +44,18 @@ describe('PrivacyComponent', () => {
     );
   });
 
-  it('names the hosting at AWS and the hosts every visit loads the experiments from', async () => {
+  it('names the hosting at AWS and the two hosts every visit loads the experiments from', async () => {
     const hosting = section(await render(), 'de-hosting');
 
     expect(hosting).toContain('Bei jedem Aufruf der Seite');
     expect(hosting).toContain('remoteEntry.json');
     expect(hosting).toContain('Amazon Web Services');
+    expect(hosting).toContain('Zwei Experimente');
     expect(hosting).toContain('fourier-analysis.wolsok.de');
     expect(hosting).toContain('shader-examples.wolsok.de');
-    expect(hosting).toContain('bacteria-wars.wolsok.de');
-    expect(hosting).toContain('Firebase Hosting');
+    // Bacteria Wars left the shell for its own site (#3368).
+    expect(hosting).not.toContain('bacteria-wars.wolsok.de');
+    expect(hosting).not.toContain('Firebase Hosting');
   });
 
   it('names what the browser keeps, and that only the sign-in state leaves the device', async () => {
@@ -94,6 +96,7 @@ describe('PrivacyComponent', () => {
     expect(errors).toContain('speichert sie aber nicht');
     expect(errors).toContain('Sitzungsaufzeichnung');
     expect(errors).toContain('90 Tagen');
+    expect(errors).not.toContain('Bacteria Wars');
   });
 
   it('names Google Tag Manager and Universal Analytics with their cookies, the account id and how to object', async () => {
@@ -112,12 +115,23 @@ describe('PrivacyComponent', () => {
     ).not.toBeNull();
   });
 
-  it("points to the game's own privacy policy for Bacteria Wars", async () => {
+  it("sends Bacteria Wars players to the game's own site and privacy policy", async () => {
     const page = await render();
 
-    expect(section(page, 'de-game')).toContain('Bacteria Wars');
+    const experiments = section(page, 'de-experiments');
+    expect(experiments).toContain('Bacteria Wars');
+    expect(experiments).toContain('neuen Tab');
+    expect(experiments).not.toContain('eingebettet');
+    // what the game saved while it ran inside the shell stays (request 2237)
+    expect(experiments).toContain('bleibt dort, bis du es in deinem Browser');
+    expect(experiments).toContain('liest es nicht mehr und sendet es');
+    expect(section(page, 'de-storage')).toContain(
+      'Bacteria Wars früher auf dieser Seite gespielt'
+    );
     expect(
-      page.querySelector('a[href="https://bacteria-wars.wolsok.de/privacy"]')
+      page.querySelector(
+        '#de-experiments ~ p a[href="https://bacteria-wars.wolsok.de/privacy"]'
+      )
     ).not.toBeNull();
   });
 
@@ -141,5 +155,9 @@ describe('PrivacyComponent', () => {
     ]) {
       expect(english).toContain(service);
     }
+    expect(english).toContain('two experiments come from their own hosts');
+    expect(english).not.toContain('shows no ads');
+    expect(english).toContain('stays in your browser until you delete it');
+    expect(english).toContain('no longer reads or sends it');
   });
 });

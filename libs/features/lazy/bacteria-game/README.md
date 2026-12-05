@@ -220,8 +220,9 @@ only; development builds stay local). Its config sits in
 project needs, in the [Firebase console](https://console.firebase.google.com/project/bacteria-wars):
 
 1. **Authentication** with the providers **Anonymous** and **Google**, and the
-   domains the game runs on (`bacteria-wars.wolsok.de` and the shell's
-   `angularexamples.wolsok.de`)
+   domains the game runs on (`bacteria-wars.wolsok.de`; the shell's
+   `angularexamples.wolsok.de` only until step 2 of #3368 ships, since shells
+   cached before #3368 may still load the game)
    under _Authentication > Settings > Authorized domains_.
 2. A **Firestore** database.
 

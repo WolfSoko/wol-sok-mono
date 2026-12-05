@@ -10,7 +10,7 @@ describe('reloadOnStaleBundle', () => {
   );
 
   function failed(error: unknown): NavigationError {
-    return new NavigationError(1, '/bacteriaGame', error);
+    return new NavigationError(1, '/fourierAnalysis', error);
   }
 
   function memory(): Pick<Storage, 'getItem' | 'setItem'> {
@@ -39,7 +39,7 @@ describe('reloadOnStaleBundle', () => {
     reloadOnStaleBundle(failed(stale), { storage, reload, now: 105_000 });
 
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(reload).toHaveBeenCalledWith('/bacteriaGame');
+    expect(reload).toHaveBeenCalledWith('/fourierAnalysis');
 
     reloadOnStaleBundle(failed(stale), { storage, reload, now: 120_000 });
     expect(reload).toHaveBeenCalledTimes(2);

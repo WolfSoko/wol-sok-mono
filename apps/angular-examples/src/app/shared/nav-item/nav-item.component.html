@@ -1,9 +1,26 @@
-<a [routerLink]="path" class="app-nav-item">
-  <mat-list-item routerLinkActive="active">
-    <mat-icon class="arrow-icon" matListItemIcon>play_arrow</mat-icon>
-    <span matListItemTitle class="link-text">{{ linkText }}</span>
-    @if (subTitle) {
-      <span matListItemLine class="sub-title">{{ subTitle }}</span>
-    }
-  </mat-list-item>
-</a>
+<!-- Title and subtitle stay inline in each branch: mat-list-item projects
+     them by attribute, which a template outlet would hide. -->
+@if (href) {
+  <a [href]="href" target="_blank" rel="noopener" class="app-nav-item">
+    <mat-list-item>
+      <mat-icon class="arrow-icon" matListItemIcon>open_in_new</mat-icon>
+      <span matListItemTitle class="link-text"
+        >{{ linkText
+        }}<span class="cdk-visually-hidden"> (opens in a new tab)</span></span
+      >
+      @if (subTitle) {
+        <span matListItemLine class="sub-title">{{ subTitle }}</span>
+      }
+    </mat-list-item>
+  </a>
+} @else {
+  <a [routerLink]="path" class="app-nav-item">
+    <mat-list-item routerLinkActive="active">
+      <mat-icon class="arrow-icon" matListItemIcon>play_arrow</mat-icon>
+      <span matListItemTitle class="link-text">{{ linkText }}</span>
+      @if (subTitle) {
+        <span matListItemLine class="sub-title">{{ subTitle }}</span>
+      }
+    </mat-list-item>
+  </a>
+}
