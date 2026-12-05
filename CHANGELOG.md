@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.213.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.2...v74.213.3) (2026-12-05)
+
+### Refactorings
+
+* **bacteria-game-remote:** build the game as a plain Angular app, step 2 of [#3368](https://github.com/WolfSoko/wol-sok-mono/issues/3368) ([#3392](https://github.com/WolfSoko/wol-sok-mono/issues/3392)) ([f890095](https://github.com/WolfSoko/wol-sok-mono/commit/f890095934dac0fda3f3099cd9f9d65b8698fb4f))
+
 ## [74.213.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.1...v74.213.2) (2026-12-05)
 
 ### Refactorings
