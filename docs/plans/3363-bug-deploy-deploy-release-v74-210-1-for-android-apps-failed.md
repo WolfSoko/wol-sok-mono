@@ -35,4 +35,10 @@ Spec: [docs/specs/3363-bug-deploy-deploy-release-v74-210-1-for-android-apps-fail
    playlist's ids and the recorded ones; `upload` records its id.
    Commit: `fix(bacteria-wars-android): a retried deploy does not upload a promo video twice`.
 
+6. **Review fixes, rounds 2 and 3.** `recordUpload` reports a file it cannot
+   write; the choice of the channel's own videos moves into the pure
+   `tools/youtube/channel-videos.ts` (`ownVideosByTag`, tested by
+   `channel-videos.test.mjs`), which drops videos of another channel; both
+   modules are inputs of the deploy.
+
 Before each commit: `npx nx format:write`, `npx nx affected -t lint,lint-templates`.

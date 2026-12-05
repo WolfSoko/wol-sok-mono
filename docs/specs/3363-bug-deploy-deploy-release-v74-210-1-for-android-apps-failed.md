@@ -99,8 +99,10 @@ as a `::warning::`, and fails only when the second attempt fails too.
 5. `npx nx test tools` (`recent-uploads.test.mjs`) shows that an upload's id is
    read back by the next run, each id once, at most 50, that a missing or
    damaged file reads as none and that a file it cannot write is reported, not
-   thrown; `videosByTag` looks those ids up beside the playlist's and keeps
-   only the channel's own.
+   thrown; `channel-videos.test.mjs` shows that of the looked-up videos only
+   the channel's own that play or will count, by their tags. `videosByTag`
+   looks the recorded ids up beside the playlist's (no test: it calls the
+   API).
 6. The PR's CI run is green; after the merge the release's `android` leg runs
    the deploy through the helper and succeeds (or, on a transient error, shows
    the `::warning::` of the first attempt and the second succeeds).

@@ -16,6 +16,7 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
+import { ChannelVideo, ListedVideo, ownVideosByTag } from './channel-videos';
 import {
   readRecentUploads,
   RECENT_UPLOADS_FILE,
@@ -44,25 +45,8 @@ export interface VideoMeta {
   privacy: 'private' | 'unlisted' | 'public';
 }
 
-/** A video on the channel. */
-export interface ChannelVideo {
-  id: string;
-  /** `private` for every upload of a project YouTube has not audited. */
-  privacy: string;
-}
-
-/** Upload states of a video that will never play. */
-const BROKEN = new Set(['failed', 'rejected', 'deleted']);
-
 /** The most ids one `videos.list` call and one playlist page take. */
 const VIDEOS_PER_LOOKUP = 50;
-
-/** A video as `videos.list` returns it with `snippet` and `status`. */
-interface ListedVideo {
-  id: string;
-  snippet: { channelId: string; tags?: string[] };
-  status: { privacyStatus: string; uploadStatus: string };
-}
 
 /** True when the environment holds a refresh token to upload with. */
 export function youtubeConfigured(): boolean {
@@ -121,8 +105,8 @@ export class YoutubeChannel {
   }
 
   /**
-   * Every video on the channel that plays or will, by its tags; failed and
-   * rejected uploads are left out, so their files go up again. The uploads
+   * Every video on the channel that plays or will, by its tags (see
+   * `channel-videos.ts`). The uploads
    * playlist lists a new video only after a few minutes, so the videos this
    * machine uploaded last (`recent-uploads.ts`) are looked up beside it: a
    * run right after another, such as the deploy's retry, finds them too.
@@ -136,20 +120,7 @@ export class YoutubeChannel {
       ...(await this.playlistIds(channel.uploads)),
       ...readRecentUploads(RECENT_UPLOADS_FILE),
     ]);
-    const byTag = new Map<string, ChannelVideo>();
-    for (const video of await this.listedVideos([...ids])) {
-      // a recorded id may be another channel's, uploaded with another token
-      if (
-        video.snippet.channelId !== channel.id ||
-        BROKEN.has(video.status.uploadStatus)
-      ) {
-        continue;
-      }
-      for (const tag of video.snippet.tags ?? []) {
-        byTag.set(tag, { id: video.id, privacy: video.status.privacyStatus });
-      }
-    }
-    return byTag;
+    return ownVideosByTag(await this.listedVideos([...ids]), channel.id);
   }
 
   /** The token's channel and its uploads playlist, if it has a channel. */
