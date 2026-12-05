@@ -898,6 +898,24 @@ describe('BacteriaSimulation block counts', () => {
     expect(blocks.counts[1][blocks.blocksX * blocks.blocksY - 1]).toBe(1);
     expect(blocks.counts[1].reduce((sum, n) => sum + n, 0)).toBe(1);
   });
+
+  it('stamps the counts with the tick they were taken after', () => {
+    const { simulation, players } = setup([[bacterium(1, 1)]]);
+    expect(simulation.blockCounts().tick).toBe(0);
+
+    simulation.step(players, 1 / 60);
+    simulation.step(players, 1 / 60);
+    expect(simulation.blockCounts().tick).toBe(2);
+
+    // A frame that runs no tick is no tick.
+    simulation.step(players, 0);
+    expect(simulation.blockCounts().tick).toBe(2);
+
+    simulation.init([
+      { playerId: 0, color: [255, 0, 0, 255], x: 0, y: 0, radius: 0 },
+    ]);
+    expect(simulation.blockCounts().tick).toBe(0);
+  });
 });
 
 describe('BacteriaSimulation with evolution', () => {

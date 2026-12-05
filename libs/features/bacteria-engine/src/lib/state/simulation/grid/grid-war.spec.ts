@@ -251,7 +251,9 @@ describe('GridWar', () => {
     expect(grid.getEvents()).toMatchObject({ captures: 2, crushed: 1 });
     expect(passes.ticks[1]).toMatchObject({ step: 2, reportStep: 1 });
     expect(passes.ticks[1].report?.colonies[0].count).toBe(7);
-    expect(grid.blockCounts()).not.toBeNull();
+    // The counts carry the tick the report was rendered in, not the one
+    // it arrived at.
+    expect(grid.blockCounts()?.tick).toBe(1);
   });
 
   it('counts each capture once, however many reports carry the total', () => {
