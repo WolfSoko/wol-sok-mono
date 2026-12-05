@@ -274,7 +274,10 @@ export class GridWar implements Simulation {
     return this.colonySummaries;
   }
 
-  /** The block counts of the last report read back - a frame late. */
+  /**
+   * The block counts of the last report read back - a frame late, stamped
+   * with the tick the report was rendered in.
+   */
   public blockCounts(): BlockCounts | null {
     if (this.report == null) {
       return null;
@@ -285,6 +288,7 @@ export class GridWar implements Simulation {
       blocksY,
       cellSize,
       counts: this.report.blockCounts,
+      tick: this.reportStep,
     };
   }
 

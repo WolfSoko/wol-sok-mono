@@ -1,10 +1,12 @@
 import type { BlockCounts, Rect } from '@wolsok/feat-shared-bacteria-engine';
+import { TICKS_PER_SEC } from '@wolsok/feat-shared-bacteria-engine';
 import { FrontFrame, FrontFx, spaceOut } from './front-fx';
 import type { Front } from './fronts';
 import { aWar, FRONT_ARENA, sideBySide } from './testing/fronts';
-import { WeaponMark } from './weapon-fx';
+import { Mark } from './marks';
 
-const TICK_SEC = 1 / 30;
+/** A frame of these specs: a thirtieth of a second. */
+const FRAME_SEC = 1 / 30;
 const { cellSize: CELL_SIZE, blocksX: WIDTH, blocksY: HEIGHT } = FRONT_ARENA;
 const ORANGE = [255, 140, 0, 255];
 const BLUE = [40, 120, 255, 255];
@@ -18,17 +20,22 @@ const WHOLE_ARENA: Rect = {
 /** Orange (the first colony) holds the left, blue the right. */
 const war = aWar();
 
+/**
+ * A frame at `timeSec`, the war playing at its own pace: `blockCounts`
+ * stamped with the tick of that moment.
+ */
 function frame(
   blockCounts: BlockCounts | null,
   timeSec: number,
   overrides: Partial<FrontFrame> = {}
 ): FrontFrame {
+  const tick = Math.round(timeSec * TICKS_PER_SEC);
   return {
-    deltaTimeSec: TICK_SEC,
+    deltaTimeSec: FRAME_SEC,
     timeSec,
     reducedMotion: false,
     view: WHOLE_ARENA,
-    blockSource: war.showing(blockCounts),
+    blockSource: war.showing(blockCounts && { ...blockCounts, tick }),
     colonies: [{ color: ORANGE }, { color: BLUE }],
     // The chevrons' specs draw the look with two ellipse arms; the
     // surge's set their look themselves.
@@ -43,27 +50,27 @@ function orangeAdvances(
   overrides: Partial<FrontFrame> = {}
 ): number {
   let timeSec = 0;
-  const ticks = Math.round(1 / TICK_SEC);
+  const ticks = Math.round(1 / FRAME_SEC);
   for (let tick = 0; tick < ticks; tick++) {
-    fx.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC), overrides));
+    fx.update(frame(sideBySide(15, 15), (timeSec += FRAME_SEC), overrides));
   }
   for (let tick = 1; tick <= ticks; tick++) {
     const orange = Math.round(15 + (13 * tick) / ticks);
     fx.update(
-      frame(sideBySide(orange, 30 - orange), (timeSec += TICK_SEC), overrides)
+      frame(sideBySide(orange, 30 - orange), (timeSec += FRAME_SEC), overrides)
     );
   }
   return timeSec;
 }
 
-function marks(fx: FrontFx): WeaponMark[] {
+function marks(fx: FrontFx): Mark[] {
   return Array.from({ length: fx.marks.count }, (_, i) => ({
     ...fx.marks.at(i),
   }));
 }
 
 /** The arms of the chevrons in the colony's colour, without their rims. */
-function arms(fx: FrontFx): WeaponMark[] {
+function arms(fx: FrontFx): Mark[] {
   return fx.marks
     .ofKind('ellipse')
     .filter((mark) => mark.color[0] === ORANGE[0] || mark.color[0] === BLUE[0]);
@@ -79,7 +86,7 @@ describe('FrontFx', () => {
   it('draws nothing at a front that stands still', () => {
     const fx = new FrontFx();
     for (let tick = 0; tick < 60; tick++) {
-      fx.update(frame(sideBySide(15, 15), tick * TICK_SEC));
+      fx.update(frame(sideBySide(15, 15), tick * FRAME_SEC));
     }
     expect(fx.marks.count).toBe(0);
   });
@@ -114,7 +121,7 @@ describe('FrontFx', () => {
     }
     // The two arms of a chevron meet at its tip.
     const [left, right] = bodies;
-    const tip = (arm: WeaponMark) => [
+    const tip = (arm: Mark) => [
       arm.x + Math.cos(arm.angle) * arm.radius,
       arm.y + Math.sin(arm.angle) * arm.radius,
     ];
@@ -149,12 +156,12 @@ describe('FrontFx', () => {
     const faint = new FrontFx();
     let timeSec = 0;
     for (let tick = 0; tick < 30; tick++) {
-      faint.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
+      faint.update(frame(sideBySide(15, 15), (timeSec += FRAME_SEC)));
     }
     for (let tick = 1; tick <= 30; tick++) {
       const orange = 15 + Math.round((2 * tick) / 30);
       faint.update(
-        frame(sideBySide(orange, 30 - orange), (timeSec += TICK_SEC))
+        frame(sideBySide(orange, 30 - orange), (timeSec += FRAME_SEC))
       );
     }
 
@@ -214,14 +221,13 @@ describe('FrontFx over time', () => {
     const fx = new FrontFx();
     let timeSec = 0;
     for (let tick = 0; tick < 30; tick++) {
-      fx.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
+      fx.update(frame(sideBySide(15, 15), (timeSec += FRAME_SEC)));
     }
-    // A seek lands where orange holds the middle: no fight was seen.
-    fx.update(
-      frame(sideBySide(28, 2), (timeSec += TICK_SEC), { warJumped: true })
-    );
-    for (let tick = 0; tick < 15; tick++) {
-      fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+    // A seek two seconds ahead lands where orange holds the middle: no
+    // fight was seen.
+    timeSec += 2;
+    for (let tick = 0; tick < 16; tick++) {
+      fx.update(frame(sideBySide(28, 2), (timeSec += FRAME_SEC)));
     }
     expect(fx.marks.count).toBe(0);
 
@@ -229,10 +235,10 @@ describe('FrontFx over time', () => {
     const unwarned = new FrontFx();
     timeSec = 0;
     for (let tick = 0; tick < 30; tick++) {
-      unwarned.update(frame(sideBySide(15, 15), (timeSec += TICK_SEC)));
+      unwarned.update(frame(sideBySide(15, 15), (timeSec += FRAME_SEC)));
     }
     for (let tick = 0; tick < 16; tick++) {
-      unwarned.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+      unwarned.update(frame(sideBySide(28, 2), (timeSec += FRAME_SEC)));
     }
     expect(unwarned.marks.count).toBeGreaterThan(0);
   });
@@ -244,14 +250,14 @@ describe('FrontFx over time', () => {
     // The front stands still: its chevrons fade until they are gone.
     for (let tick = 0; tick < 120 && arms(fx).length > 0; tick++) {
       lastAlpha = Math.max(...arms(fx).map((arm) => arm.alpha));
-      fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+      fx.update(frame(sideBySide(28, 2), (timeSec += FRAME_SEC)));
     }
     expect(arms(fx)).toHaveLength(0);
     // Nothing left to see by the time the front stops showing.
     expect(lastAlpha).toBeLessThan(0.02);
   });
 
-  it('reads the block counts ten times a second, and at once after a jump', () => {
+  it("reads its source every frame - the pacing is the source's", () => {
     const fx = new FrontFx();
     let reads = 0;
     const blockSource = {
@@ -263,18 +269,7 @@ describe('FrontFx over time', () => {
     for (let tick = 0; tick < 60; tick++) {
       fx.update(frame(null, tick / 60, { blockSource, deltaTimeSec: 1 / 60 }));
     }
-    // A second of frames at 60 per second: about ten reads.
-    expect(reads).toBeGreaterThanOrEqual(9);
-    expect(reads).toBeLessThanOrEqual(11);
-
-    // While the war jumps nothing is read; the frame after reads at once.
-    reads = 0;
-    fx.update(
-      frame(null, 1.01, { blockSource, deltaTimeSec: 1 / 60, warJumped: true })
-    );
-    expect(reads).toBe(0);
-    fx.update(frame(null, 1.02, { blockSource, deltaTimeSec: 1 / 60 }));
-    expect(reads).toBe(1);
+    expect(reads).toBe(60);
   });
 
   it('starts over for another war - a new match on the same painter', () => {
@@ -285,7 +280,7 @@ describe('FrontFx over time', () => {
     // The next match's simulation, with its colonies apart at first.
     const next = { blockCounts: () => sideBySide(15, 15) };
     for (let tick = 0; tick < 30; tick++) {
-      fx.update(frame(null, (timeSec += TICK_SEC), { blockSource: next }));
+      fx.update(frame(null, (timeSec += FRAME_SEC), { blockSource: next }));
     }
     expect(fx.marks.count).toBe(0);
   });
@@ -300,13 +295,13 @@ describe('FrontFx over time', () => {
 
     // The view narrows to the top row, then opens again.
     fx.update(
-      frame(sideBySide(28, 2), (timeSec += TICK_SEC), {
+      frame(sideBySide(28, 2), (timeSec += FRAME_SEC), {
         view: { x: 0, y: 0, width: WIDTH * CELL_SIZE, height: CELL_SIZE },
       })
     );
     // The view keeps a block's margin: the top two rows are left.
     expect(glowsOf().length).toBeLessThan(before.length);
-    fx.update(frame(sideBySide(28, 2), (timeSec += TICK_SEC)));
+    fx.update(frame(sideBySide(28, 2), (timeSec += FRAME_SEC)));
     const after = glowsOf();
     expect(new Set(after).size).toBe(after.length);
     expect(after.sort()).toEqual([...before].sort());
@@ -400,13 +395,15 @@ describe('FrontFx surge', () => {
     let timeSec = 0;
     for (let tick = 0; tick < 30; tick++) {
       faint.update(
-        frame(sideBySide(15, 15), (timeSec += TICK_SEC), { frontLook: 'surge' })
+        frame(sideBySide(15, 15), (timeSec += FRAME_SEC), {
+          frontLook: 'surge',
+        })
       );
     }
     for (let tick = 1; tick <= 30; tick++) {
       const orange = 15 + Math.round((2 * tick) / 30);
       faint.update(
-        frame(sideBySide(orange, 30 - orange), (timeSec += TICK_SEC), {
+        frame(sideBySide(orange, 30 - orange), (timeSec += FRAME_SEC), {
           frontLook: 'surge',
         })
       );

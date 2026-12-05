@@ -19,6 +19,7 @@ import {
   CameraShake,
   FramePerf,
   MinimapPainter,
+  PacedBlockSource,
   type GpuTimer,
   type PainterDiagnostics,
 } from '@wolsok/feat-bacteria-rendering';
@@ -30,6 +31,7 @@ import { HudGl, HudPerf, simulationLabel } from '../hud-perf';
 import { GameSettingsService } from '../settings.service';
 import { GameSoundService } from '../sound/game-sound.service';
 import {
+  type BlockCounts,
   computerLook,
   DynamicWall,
   GameFrame,
@@ -37,6 +39,7 @@ import {
   Rect,
   runsOnGpu,
   seatLooks,
+  type Simulation,
   type WeaponFire,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { GameStateService } from '../state/game-state.service';
@@ -44,9 +47,6 @@ import { GameStateStore } from '../state/game.states';
 import { PlayerService } from '../state/player.service';
 import { PlayerStore } from '../state/player.store';
 import { ArenaStage } from './arena-stage';
-
-/** How often the minimap takes in where the colonies are. */
-const MINIMAP_UPDATE_MS = 100;
 
 /**
  * What the stage paints, frame by frame: the war advanced by the game loop,
@@ -91,8 +91,13 @@ export class StageFrame {
   private lastCamera: Rect | null = null;
   /** The whole map in a corner, while the camera shows part of it. */
   private minimap: MinimapPainter | null = null;
-  /** When the minimap last took in where the colonies are. */
-  private minimapUpdatedAt = Number.NEGATIVE_INFINITY;
+  /** The block counts the minimap last took in - null to take the next. */
+  private minimapBlocks: BlockCounts | null = null;
+  /**
+   * The simulation's block counts, paced: the minimap and the fronts read
+   * the same counts, taken once for both.
+   */
+  private blockReads: PacedBlockSource | null = null;
   /** Where the frames spend their time, while the HUD shows it. */
   private readonly framePerf = new FramePerf();
   /** How many of the canvas's pixels the frames of a match are built with. */
@@ -162,7 +167,7 @@ export class StageFrame {
         this.minimap =
           cx == null ? null : new MinimapPainter(cx, width, height);
         this.minimap?.setMap(theme, walls);
-        this.minimapUpdatedAt = Number.NEGATIVE_INFINITY;
+        this.minimapBlocks = null;
         this.stage.draw();
       });
     });
@@ -433,25 +438,29 @@ export class StageFrame {
 
   /**
    * Draws the minimap: the camera's frame on every frame, where the
-   * colonies are ten times a second - enough to follow a fight.
+   * colonies are whenever the paced block counts were read anew - ten
+   * times a second, enough to follow a fight.
    */
   private paintMinimap(view: Rect, dynamicWalls: readonly DynamicWall[]): void {
     if (this.minimap == null) {
       return;
     }
-    const now = performance.now();
-    if (now - this.minimapUpdatedAt >= MINIMAP_UPDATE_MS) {
-      const simulation = this.playerService.getSimulation();
-      const blocks = simulation.blockCounts();
-      if (blocks != null) {
-        this.minimap.update(
-          blocks,
-          simulation.summaries().map((colony) => colony.color)
-        );
-        this.minimapUpdatedAt = now;
-      }
+    const simulation = this.playerService.getSimulation();
+    const blocks = this.pacedBlocks(simulation).blockCounts();
+    if (blocks != null && blocks !== this.minimapBlocks) {
+      this.minimap.update(
+        blocks,
+        simulation.summaries().map((colony) => colony.color)
+      );
+      this.minimapBlocks = blocks;
     }
     this.minimap.paint(view, dynamicWalls);
+  }
+
+  /** The paced block counts of the simulation running the war now. */
+  private pacedBlocks(simulation: Simulation): PacedBlockSource {
+    this.blockReads = PacedBlockSource.over(this.blockReads, simulation);
+    return this.blockReads;
   }
 
   /**
@@ -511,6 +520,7 @@ export class StageFrame {
         players,
         crosshairAt: (player) => this.playerService.crosshairAt(player, alpha),
         simulation,
+        blockReads: this.pacedBlocks(simulation),
         walls: this.stage.walls(),
         balance: this.stage.balance(),
         looks: seatLooks(players, this.skin(), this.computerLook()),

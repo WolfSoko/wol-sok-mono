@@ -1,9 +1,29 @@
 import type { BlockCounts } from '@wolsok/feat-shared-bacteria-engine';
+import { TICKS_PER_SEC } from '@wolsok/feat-shared-bacteria-engine';
 import { Front, FrontTracker, MIN_PRESENT, SHOWN, turnTowards } from './fronts';
 import { FRONT_ARENA, MIDDLE, sideBySide } from './testing/fronts';
 
-const TICK_SEC = 1 / 30;
+/** A frame of these specs: two ticks of the war, a thirtieth of a second. */
+const FRAME_SEC = 1 / 30;
+const TICKS_PER_FRAME = 2;
 const { blocksX: WIDTH, blocksY: HEIGHT } = FRONT_ARENA;
+
+/** The tick each tracker's war stands at. */
+const clocks = new WeakMap<FrontTracker, number>();
+
+/**
+ * Hands the tracker a frame `ticks` ticks on from its last - its counts
+ * stamped with the war's tick, as a simulation stamps them.
+ */
+function feed(
+  tracker: FrontTracker,
+  counts: BlockCounts | null,
+  ticks = TICKS_PER_FRAME
+): void {
+  const tick = (clocks.get(tracker) ?? 0) + ticks;
+  clocks.set(tracker, tick);
+  tracker.update(counts && { ...counts, tick }, FRAME_SEC);
+}
 
 /** Plays `seconds` of ticks, the middle going from one split to another. */
 function play(
@@ -12,12 +32,12 @@ function play(
   from: [number, number],
   to: [number, number] = from
 ): void {
-  const ticks = Math.round(seconds / TICK_SEC);
+  const ticks = Math.round(seconds / FRAME_SEC);
   for (let tick = 1; tick <= ticks; tick++) {
     const t = tick / ticks;
     const a = Math.round(from[0] + (to[0] - from[0]) * t);
     const b = Math.round(from[1] + (to[1] - from[1]) * t);
-    tracker.update(sideBySide(a, b), TICK_SEC);
+    feed(tracker, sideBySide(a, b));
   }
 }
 
@@ -36,7 +56,7 @@ function middleFront(tracker: FrontTracker): Front | undefined {
 describe('FrontTracker', () => {
   it('shows nothing before any counts', () => {
     const tracker = new FrontTracker();
-    tracker.update(null, TICK_SEC);
+    feed(tracker, null);
     expect(fronts(tracker)).toEqual([]);
   });
 
@@ -105,10 +125,10 @@ describe('FrontTracker', () => {
 
     // B strikes back: A's colour fades before B's shows.
     const winners: (number | null)[] = [];
-    const ticks = Math.round(1.2 / TICK_SEC);
+    const ticks = Math.round(1.2 / FRAME_SEC);
     for (let tick = 1; tick <= ticks; tick++) {
       const a = Math.round(26 - (24 * tick) / ticks);
-      tracker.update(sideBySide(a, 30 - a), TICK_SEC);
+      feed(tracker, sideBySide(a, 30 - a));
       winners.push(middleFront(tracker)?.winner ?? null);
     }
     const lastA = winners.lastIndexOf(0);
@@ -130,7 +150,7 @@ describe('FrontTracker', () => {
       return blocks;
     };
     for (let tick = 0; tick < 60; tick++) {
-      tracker.update(counts(10 + tick), TICK_SEC);
+      feed(tracker, counts(10 + tick));
     }
     expect(fronts(tracker)).toEqual([]);
   });
@@ -152,12 +172,12 @@ describe('FrontTracker', () => {
     play(tracker, 1, [15, 15]);
     play(tracker, 0.3, [15, 15], [26, 4]);
     const counts = sideBySide(26, 4);
-    tracker.update(counts, TICK_SEC);
+    feed(tracker, counts);
     const before = middleFront(tracker)?.intensity ?? 0;
 
     // Frames without a new tick: the same counts, read once.
     for (let frame = 0; frame < 3; frame++) {
-      tracker.update(counts, TICK_SEC);
+      feed(tracker, counts, 0);
     }
     expect(middleFront(tracker)?.intensity ?? 0).toBeGreaterThanOrEqual(before);
   });
@@ -168,7 +188,7 @@ describe('FrontTracker', () => {
     play(tracker, 1, [15, 15], [28, 2]);
     expect(fronts(tracker).length).toBeGreaterThan(0);
 
-    tracker.update(sideBySide(28, 2, 7), TICK_SEC);
+    feed(tracker, sideBySide(28, 2, 7));
     expect(fronts(tracker)).toEqual([]);
   });
 
@@ -182,11 +202,11 @@ describe('FrontTracker', () => {
       return { ...blocks, counts: [...blocks.counts, strays] };
     };
     for (let tick = 0; tick < 30; tick++) {
-      tracker.update(withStrays(15, 15), TICK_SEC);
+      feed(tracker, withStrays(15, 15));
     }
     for (let tick = 1; tick <= 30; tick++) {
       const a = 15 + Math.round((13 * tick) / 30);
-      tracker.update(withStrays(a, 30 - a), TICK_SEC);
+      feed(tracker, withStrays(a, 30 - a));
     }
 
     const front = middleFront(tracker);
@@ -205,11 +225,11 @@ describe('FrontTracker', () => {
       return { ...blocks, counts: [...blocks.counts, neighbour] };
     };
     for (let tick = 0; tick < 30; tick++) {
-      tracker.update(withNeighbour(15, 15), TICK_SEC);
+      feed(tracker, withNeighbour(15, 15));
     }
     for (let tick = 1; tick <= 30; tick++) {
       const a = 15 + Math.round((13 * tick) / 30);
-      tracker.update(withNeighbour(a, 30 - a), TICK_SEC);
+      feed(tracker, withNeighbour(a, 30 - a));
     }
 
     expect(middleFront(tracker)?.winner).toBe(0);
@@ -229,19 +249,19 @@ describe('FrontTracker', () => {
       return { ...blocks, counts: [...blocks.counts, third] };
     };
     for (let tick = 0; tick < 30; tick++) {
-      tracker.update(withNeighbour(10, 20, 30), TICK_SEC);
+      feed(tracker, withNeighbour(10, 20, 30));
     }
     // The third colony leaves the middle within the first half second - its
     // share there falls fastest - while A pushes B back for a second.
     for (let tick = 1; tick <= 30; tick++) {
       const t = tick / 30;
-      tracker.update(
+      feed(
+        tracker,
         withNeighbour(
           Math.round(10 + 15 * t),
           Math.round(20 - 15 * t),
           Math.max(0, Math.round(30 * (1 - 2 * t)))
-        ),
-        TICK_SEC
+        )
       );
     }
 
@@ -258,17 +278,18 @@ describe('FrontTracker', () => {
       blocksX: WIDTH,
       blocksY: HEIGHT,
       cellSize: 8,
+      tick: 0,
       counts: [
         new Uint32Array(WIDTH * HEIGHT).fill(a),
         new Uint32Array(WIDTH * HEIGHT).fill(b),
       ],
     });
     for (let tick = 0; tick < 30; tick++) {
-      tracker.update(mixed(15, 15), TICK_SEC);
+      feed(tracker, mixed(15, 15));
     }
     for (let tick = 1; tick <= 30; tick++) {
       const a = 15 + Math.round((13 * tick) / 30);
-      tracker.update(mixed(a, 30 - a), TICK_SEC);
+      feed(tracker, mixed(a, 30 - a));
     }
 
     expect(fronts(tracker)).toEqual([]);
@@ -287,20 +308,21 @@ describe('FrontTracker', () => {
       blocksX: WIDTH,
       blocksY: HEIGHT,
       cellSize: 8,
+      tick: 0,
       counts: [
         new Uint32Array(WIDTH * HEIGHT).fill(a),
         new Uint32Array(WIDTH * HEIGHT).fill(b),
       ],
     });
     for (let tick = 0; tick < 60; tick++) {
-      tracker.update(mixed(30, 0), TICK_SEC);
+      feed(tracker, mixed(30, 0));
     }
     for (let tick = 0; tick < 30; tick++) {
-      tracker.update(mixed(15, 15), TICK_SEC);
+      feed(tracker, mixed(15, 15));
     }
     for (let tick = 1; tick <= 30; tick++) {
       const a = 15 + Math.round((13 * tick) / 30);
-      tracker.update(mixed(a, 30 - a), TICK_SEC);
+      feed(tracker, mixed(a, 30 - a));
     }
 
     expect(middleFront(tracker)).toBeUndefined();
@@ -323,6 +345,117 @@ describe('FrontTracker', () => {
     for (const front of fronts(tracker)) {
       expect(front.intensity).toBeGreaterThanOrEqual(SHOWN);
     }
+  });
+});
+
+/**
+ * The middle of a scripted war at a tick: two seconds of a standoff, then
+ * A pushing B back for two seconds, then holding.
+ */
+function scriptedWar(tick: number): BlockCounts {
+  const pushed = Math.min(1, Math.max(0, (tick - 120) / 120));
+  const a = Math.round(15 + 13 * pushed);
+  return sideBySide(a, 30 - a, FRONT_ARENA.blocksX, tick);
+}
+
+/**
+ * Plays the scripted war up to `untilTick` at a replay speed on a 60 Hz
+ * display, the counts read ten times a second as the painter reads them,
+ * then lets what shows settle on paused frames - and returns the fronts.
+ */
+function replayAt(speed: number, untilTick: number): Front[] {
+  const tracker = new FrontTracker();
+  const frameSec = 1 / 60;
+  const framesPerRead = 6;
+  let counts: BlockCounts | null = null;
+  for (let frame = 1; frame * speed <= untilTick; frame++) {
+    if (frame % framesPerRead === 0) {
+      counts = scriptedWar(frame * speed);
+    }
+    tracker.update(counts, frameSec);
+  }
+  for (let frame = 0; frame < 120; frame++) {
+    tracker.update(counts, frameSec);
+  }
+  return fronts(tracker);
+}
+
+describe("FrontTracker on the war's clock", () => {
+  it('shows the same fronts at the same tick at every replay speed', () => {
+    // Half a second into the push: every speed read the counts at it.
+    const atTick = 168;
+    const atOne = replayAt(1, atTick);
+    expect(atOne.length).toBeGreaterThan(0);
+
+    for (const speed of [2, 4]) {
+      const atSpeed = replayAt(speed, atTick);
+      expect(atSpeed.map(({ bx, by, winner }) => ({ bx, by, winner }))).toEqual(
+        atOne.map(({ bx, by, winner }) => ({ bx, by, winner }))
+      );
+      atSpeed.forEach((front, i) => {
+        expect(Math.abs(front.intensity - atOne[i].intensity)).toBeLessThan(
+          0.05
+        );
+      });
+    }
+  });
+
+  it('takes counts of a tick it read already as no news', () => {
+    const tracker = new FrontTracker();
+    play(tracker, 1, [15, 15]);
+    play(tracker, 0.5, [15, 15], [26, 4]);
+    const before = middleFront(tracker);
+    expect(before).toBeDefined();
+
+    // A paused replay: its frames hand the same tick on, the counts made
+    // afresh - which neither builds the front nor clears it.
+    for (let frame = 0; frame < 120; frame++) {
+      feed(tracker, sideBySide(15, 15), 0);
+    }
+    expect(middleFront(tracker)?.winner).toBe(before?.winner);
+  });
+
+  it('plays a replay stepped tick by tick on, not as a jump', () => {
+    const tracker = new FrontTracker();
+    play(tracker, 1, [15, 15]);
+    play(tracker, 0.5, [15, 15], [26, 4]);
+    expect(middleFront(tracker)).toBeDefined();
+
+    // One tick at a time, each held for a while.
+    for (let step = 1; step <= 10; step++) {
+      for (let frame = 0; frame < 10; frame++) {
+        feed(
+          tracker,
+          sideBySide(26 + step / 5, 4 - step / 5),
+          frame === 0 ? 1 : 0
+        );
+      }
+    }
+    expect(middleFront(tracker)?.winner).toBe(0);
+  });
+
+  it('starts over where the war jumped two seconds or more ahead', () => {
+    const tracker = new FrontTracker();
+    play(tracker, 1, [15, 15]);
+    play(tracker, 0.5, [15, 15], [26, 4]);
+    expect(middleFront(tracker)).toBeDefined();
+
+    // A jump two seconds ahead lands where A holds even more: no fight seen.
+    feed(tracker, sideBySide(28, 2), 2 * TICKS_PER_SEC);
+    expect(fronts(tracker)).toEqual([]);
+    play(tracker, 0.5, [28, 2]);
+    expect(fronts(tracker)).toEqual([]);
+  });
+
+  it('starts over where the war went back', () => {
+    const tracker = new FrontTracker();
+    play(tracker, 1, [15, 15]);
+    play(tracker, 0.5, [15, 15], [26, 4]);
+    expect(middleFront(tracker)).toBeDefined();
+
+    // A seek back, or a replay from its first tick again.
+    feed(tracker, sideBySide(15, 15), -TICKS_PER_SEC / 2);
+    expect(fronts(tracker)).toEqual([]);
   });
 });
 
