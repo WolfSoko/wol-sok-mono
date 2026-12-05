@@ -127,8 +127,10 @@ export const settings: Translation<typeof en> = {
       deleted:
         'Dein Konto ist gelöscht. Seine Daten werden in den nächsten Minuten entfernt.',
       cancelled: 'Es wurde nichts gelöscht.',
+      wrongAccount:
+        'Es wurde nichts gelöscht: Wähle das Google-Konto, mit dem du angemeldet bist.',
       signInAgain:
-        'Um es zu löschen, melde dich neu an - mit Google im Profil oder durch einen Neustart der App - und versuche es noch einmal.',
+        'Deine Anmeldung ist zu alt, um das Konto hier zu löschen. Melde dich im Profil mit Google an und versuche es noch einmal - oder lass es per E-Mail löschen, wie Abschnitt 12 der Datenschutzerklärung sagt.',
       failed:
         'Das Konto konnte nicht gelöscht werden. Versuche es später noch einmal.',
     },

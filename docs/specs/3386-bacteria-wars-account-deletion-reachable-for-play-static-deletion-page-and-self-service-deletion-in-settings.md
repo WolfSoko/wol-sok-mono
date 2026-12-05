@@ -77,20 +77,26 @@
   - For a guest, the text adds that a guest account also deletes itself after
     90 idle days.
 - **`GameAccount.deleteAccount(): Promise<DeleteOutcome>`**, where
-  `DeleteOutcome` is `'deleted' | 'cancelled' | 'failed' | 'sign-in-again'`.
+  `DeleteOutcome` is `'deleted' | 'cancelled' | 'wrong-account' | 'sign-in-again' | 'failed'`.
   - **Firebase:** a user signed in with Google re-authenticates first, with
     `reauthenticateWithPopup(user, GoogleAuthProvider, popups)`. A closed
-    popup means `'cancelled'`. Then `deleteUser(user)`.
+    popup means `'cancelled'`, another Google account picked in it
+    (`auth/user-mismatch`) `'wrong-account'`. Then `deleteUser(user)`.
   - A guest or a Play-only account (no provider) calls `deleteUser` directly.
     `auth/requires-recent-login` maps to `'sign-in-again'`, with a text that
-    asks the player to sign in again (with Google in the profile, or by
-    restarting the app) and to try again.
+    asks the player to sign in with Google in the profile (which links
+    Google to the account, so the popup can confirm it) and to try again,
+    or to use the email way. (Restarting the Android app renews no session:
+    the Play Games handover keeps a session of the same account, review of
+    PR #3389.)
   - The device account (no cloud) answers `'failed'`; the page is never
     offered there.
   - After a deletion the auth state turns null and the account signs in a new
     guest, exactly as after a sign-out: the game goes on from the start.
-- **`SignIn.deleteAccount()`** runs it inside `whileBusy` (one auth action at
-  a time) and keeps the outcome as a signal for the page's message.
+- **`SignIn.deleteAccount()`** returns the outcome (null while another auth
+  action runs); the page keeps it, so a later visit shows no old message.
+  It runs inside `whileBusy` (one auth action at
+  a time).
 - **Texts** go into the game's dictionaries in German and English
   (`settings.account.*`, `settings.overview.account`).
 

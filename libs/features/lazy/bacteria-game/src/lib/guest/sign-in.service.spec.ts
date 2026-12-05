@@ -128,9 +128,7 @@ describe('SignIn', () => {
         deletion = () => Promise.resolve(how);
         const signIn = TestBed.inject(SignIn);
 
-        await signIn.deleteAccount();
-
-        expect(signIn.deletion()).toBe(how);
+        expect(await signIn.deleteAccount()).toBe(how);
         expect(signIn.busy()).toBe(false);
         expect(analytics.events).toEqual([]);
       }
@@ -141,9 +139,7 @@ describe('SignIn', () => {
       deletion = () => Promise.reject(new Error('gone'));
       const signIn = TestBed.inject(SignIn);
 
-      await signIn.deleteAccount();
-
-      expect(signIn.deletion()).toBe('failed');
+      expect(await signIn.deleteAccount()).toBe('failed');
     });
 
     it('is busy while it runs, and starts nothing else meanwhile', async () => {
@@ -153,13 +149,12 @@ describe('SignIn', () => {
 
       const running = signIn.deleteAccount();
       expect(signIn.busy()).toBe(true);
-      expect(signIn.deletion()).toBeNull();
       await signIn.signIn();
+      expect(await signIn.deleteAccount()).toBeNull();
       finish('deleted');
-      await running;
 
+      expect(await running).toBe('deleted');
       expect(signIn.signIns()).toBe(0);
-      expect(signIn.deletion()).toBe('deleted');
     });
   });
 });

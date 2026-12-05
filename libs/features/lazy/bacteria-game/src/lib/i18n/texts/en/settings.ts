@@ -126,8 +126,10 @@ export const settings = {
       deleted:
         'Your account is deleted. Its data is erased within the next minutes.',
       cancelled: 'Nothing was deleted.',
+      wrongAccount:
+        'Nothing was deleted: pick the Google account you are signed in with.',
       signInAgain:
-        'To delete it, sign in again - with Google in the profile, or by starting the app again - and try once more.',
+        'Your sign-in is too old to delete the account here. Sign in with Google in the profile and try once more - or have it deleted by email, as section 12 of the privacy policy says.',
       failed: 'The account could not be deleted. Try again later.',
     },
   },

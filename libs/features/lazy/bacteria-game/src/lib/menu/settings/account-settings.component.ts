@@ -1,7 +1,9 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   signal,
 } from '@angular/core';
@@ -17,6 +19,7 @@ import { GameAccount, type DeleteOutcome } from '../../storage/game-account';
 const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
   deleted: 'settings.account.outcome.deleted',
   cancelled: 'settings.account.outcome.cancelled',
+  'wrong-account': 'settings.account.outcome.wrongAccount',
   'sign-in-again': 'settings.account.outcome.signInAgain',
   failed: 'settings.account.outcome.failed',
 };
@@ -40,7 +43,7 @@ const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
         </p>
       }
       @if (confirming()) {
-        <p class="confirm-question" role="alert">
+        <p class="confirm-question">
           {{ 'settings.account.confirm' | t }}
         </p>
         <div class="actions">
@@ -70,10 +73,13 @@ const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
           {{ 'settings.account.delete' | t }}
         </button>
       }
-      @let outcome = outcomeText();
-      @if (outcome !== null) {
-        <p class="outcome" role="status">{{ outcome | t }}</p>
-      }
+      <!-- Always there, so screen readers announce the text it gets. -->
+      <p class="outcome" role="status">
+        @let outcome = outcomeText();
+        @if (outcome !== null) {
+          {{ outcome | t }}
+        }
+      </p>
     </section>
   `,
   styleUrls: ['./settings-page.scss', './account-settings.component.scss'],
@@ -85,13 +91,30 @@ export class AccountSettingsComponent {
   protected readonly idleDays = GUEST_IDLE_DAYS;
   /** True while the page asks once more before deleting. */
   protected readonly confirming = signal(false);
+  /** How the deletion asked for on this page ended, null before one. */
+  private readonly outcome = signal<DeleteOutcome | null>(null);
   protected readonly outcomeText = computed(() => {
-    const outcome = this.signIn.deletion();
+    const outcome = this.outcome();
     return outcome === null ? null : OUTCOME_TEXTS[outcome];
   });
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+
+  public constructor() {
+    // The button asked on is gone with the question: the focus goes on to
+    // the answer that deletes.
+    afterRenderEffect(() => {
+      if (this.confirming()) {
+        this.host.querySelector<HTMLElement>('.delete-for-good')?.focus();
+      }
+    });
+  }
 
   protected async deleteForGood(): Promise<void> {
     this.confirming.set(false);
-    await this.signIn.deleteAccount();
+    this.outcome.set(null);
+    const outcome = await this.signIn.deleteAccount();
+    if (outcome !== null) {
+      this.outcome.set(outcome);
+    }
   }
 }

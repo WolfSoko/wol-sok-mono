@@ -27,9 +27,6 @@ export class SignIn {
   public readonly signIns = this.signInCount.asReadonly();
   /** True when the last sign-in or sign-out failed. */
   public readonly failed = signal(false);
-  /** How the last deletion of the account ended, null before one. */
-  private readonly deletionState = signal<DeleteOutcome | null>(null);
-  public readonly deletion = this.deletionState.asReadonly();
   /** True while a sign-in can start. */
   public readonly ready = computed(
     () => !this.busy() && this.progress.loaded()
@@ -82,19 +79,20 @@ export class SignIn {
 
   /**
    * Deletes the player's account for good (#3386), one auth action at a
-   * time; a new guest plays on. How it ended is `deletion`.
+   * time; a new guest plays on. How it ended, null when another auth
+   * action was still running.
    */
-  public async deleteAccount(): Promise<void> {
-    if (this.busy()) return;
-    this.deletionState.set(null);
+  public async deleteAccount(): Promise<DeleteOutcome | null> {
+    if (this.busy()) return null;
+    let outcome: DeleteOutcome = 'failed';
     await this.whileBusy(async () => {
       try {
-        this.deletionState.set(await this.account.deleteAccount());
+        outcome = await this.account.deleteAccount();
       } catch (error) {
         console.error('Could not delete the account', error);
-        this.deletionState.set('failed');
       }
     });
+    return outcome;
   }
 
   private async whileBusy(task: () => Promise<void>): Promise<void> {

@@ -10,13 +10,13 @@ import {
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { StatsConsent } from '../analytics/stats-consent.service';
-import { GameAccount } from '../storage/game-account';
-import { AccountSettingsComponent } from './settings/account-settings.component';
 import { ControlsSettingsComponent } from '../controls/controls-settings.component';
 import type { SettingsPage } from '../flow/stage-screens';
 import { Size } from '../fullscreen';
 import { TranslatePipe } from '../i18n/translate.pipe';
+import { GameAccount } from '../storage/game-account';
 import { ScreenHeaderComponent } from './kit/screen-header.component';
+import { AccountSettingsComponent } from './settings/account-settings.component';
 import { DisplaySettingsComponent } from './settings/display-settings.component';
 import { LanguageSettingsComponent } from './settings/language-settings.component';
 import { MatchesSettingsComponent } from './settings/matches-settings.component';
@@ -28,10 +28,11 @@ import { SoundSettingsComponent } from './settings/sound-settings.component';
 /**
  * The settings screen (#3360): an overview of the settings' pages - Display,
  * Sound, Controls, Screen, Matches, Privacy where the game measures,
- * Language, and Account where there is a cloud account to delete - and the page open, one component each under `settings/`. The
- * colony's colours and skin have the My Colony screen. Which page is open
- * is the play flow's (`PlayFlow.settingsPage`), so the way back and Escape
- * lead from a page to the overview; this screen only shows it and asks for
+ * Language, and Account where there is a cloud account to delete - and
+ * the page open, one component each under `settings/`. The colony's
+ * colours and skin have the My Colony screen. Which page is open is the
+ * play flow's (`PlayFlow.settingsPage`), so the way back and Escape lead
+ * from a page to the overview; this screen only shows it and asks for
  * another. The inputs and outputs it passes on to the pages are theirs.
  */
 @Component({

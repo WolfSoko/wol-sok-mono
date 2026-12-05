@@ -28,6 +28,9 @@ const CANCELLED = new Set([
 /** Auth's answer to a deletion whose sign-in is too old. */
 const REQUIRES_RECENT_LOGIN = 'auth/requires-recent-login';
 
+/** Auth's answer to a re-authentication with another account. */
+const USER_MISMATCH = 'auth/user-mismatch';
+
 /** The sign-in error of a device that is offline - the one worth retrying. */
 const NETWORK_ERROR = 'auth/network-request-failed';
 
@@ -302,6 +305,9 @@ function deleteOutcomeOf(error: unknown): DeleteOutcome {
   }
   if (code === REQUIRES_RECENT_LOGIN) {
     return 'sign-in-again';
+  }
+  if (code === USER_MISMATCH) {
+    return 'wrong-account';
   }
   console.error('Could not delete the account', error);
   return 'failed';

@@ -419,7 +419,8 @@ describe('SettingsComponent', () => {
     it.each([
       ['deleted', 'Your account is deleted.'],
       ['cancelled', 'Nothing was deleted.'],
-      ['sign-in-again', 'sign in again'],
+      ['wrong-account', 'pick the Google account you are signed in with'],
+      ['sign-in-again', 'Your sign-in is too old'],
       ['failed', 'could not be deleted'],
     ] as const)('deletes for good and tells when %s', async (how, said) => {
       const deletion = jest
@@ -434,6 +435,21 @@ describe('SettingsComponent', () => {
 
       expect(deletion).toHaveBeenCalledTimes(1);
       expect(text()).toContain(said);
+    });
+
+    it('takes the focus to the answer that deletes, and tells nothing old on a new visit', async () => {
+      jest.spyOn(account, 'deleteAccount').mockResolvedValue('failed');
+      const first = await render('account');
+      button(first.fixture.nativeElement, 'button.delete')?.click();
+      await first.fixture.whenStable();
+      expect(document.activeElement?.classList).toContain('delete-for-good');
+      button(first.fixture.nativeElement, 'button.delete-for-good')?.click();
+      await first.fixture.whenStable();
+      expect(first.text()).toContain('could not be deleted');
+
+      const again = await render('account');
+
+      expect(again.text()).not.toContain('could not be deleted');
     });
 
     it('tells a guest that their account deletes itself too', async () => {

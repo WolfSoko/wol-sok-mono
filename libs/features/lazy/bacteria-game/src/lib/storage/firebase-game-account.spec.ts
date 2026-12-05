@@ -319,6 +319,17 @@ describe('FirebaseGameAccount', () => {
       expect(auth.reauthenticateWithPopup).not.toHaveBeenCalled();
     });
 
+    it('tells another Google account picked in the popup', async () => {
+      auth.become(googleUser('ada', 'Ada'));
+      await settle();
+      auth.reauthenticateWithPopup.mockRejectedValue({
+        code: 'auth/user-mismatch',
+      });
+
+      expect(await account.deleteAccount()).toBe('wrong-account');
+      expect(auth.deleteUser).not.toHaveBeenCalled();
+    });
+
     it('asks to sign in again when Auth wants a recent sign-in', async () => {
       auth.deleteUser.mockRejectedValueOnce({
         code: 'auth/requires-recent-login',
