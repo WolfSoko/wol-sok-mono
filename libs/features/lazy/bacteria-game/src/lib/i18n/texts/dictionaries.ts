@@ -103,7 +103,10 @@ export const DE: Translation<typeof EN> = {
   films: deFilms,
 };
 
-export const DICTIONARIES: Readonly<Record<Language, Dictionary>> = {
+/** The game's texts in every language it speaks. */
+export type GameDictionaries = Readonly<Record<Language, Dictionary>>;
+
+export const DICTIONARIES: GameDictionaries = {
   en: EN,
   de: DE,
 };

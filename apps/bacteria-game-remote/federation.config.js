@@ -20,6 +20,11 @@ module.exports = workspaceFederation({
     '@angular/material/table',
     '@angular/material/tabs',
     '@angular/material/toolbar',
+    // The game's texts (#3342), which only this app imports (its app config
+    // and the exposed entry route), like the lib's other entries that
+    // workspace-federation.js skips: skipped, each graph bundles them. Here
+    // rather than there, which would redeploy every federated app.
+    '@wolsok/feat-lazy-bac-game/texts',
   ],
 
   exposes: {

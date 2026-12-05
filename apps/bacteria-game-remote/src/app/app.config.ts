@@ -12,9 +12,14 @@ import {
   withEnabledBlockingInitialNavigation,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideGameSupport } from '@wolsok/feat-lazy-bac-game';
+import {
+  provideGameSupport,
+  provideGameTexts,
+} from '@wolsok/feat-lazy-bac-game';
+import { GAME_DICTIONARIES } from '@wolsok/feat-lazy-bac-game/texts';
 import { provideErrorReports } from '@wolsok/shared-error-reports';
 import { environment } from '../environments/environment';
+import { errorReports } from '../release';
 import { provideGameAnalytics } from './analytics/analytics';
 import { appRoutes } from './app.routes';
 import { providePwaUpdates } from './pwa-updates';
@@ -27,8 +32,11 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     // Angular's errors to Sentry, on the live site only (bootstrap.ts
     // starts it); the shell reports to its own project.
-    provideErrorReports(environment.sentry),
+    provideErrorReports(errorReports(environment.sentry)),
     provideAnimations(),
+    // The game's texts for the pages outside the entry route (the watch
+    // page, the update offer); the entry route provides them for the shell.
+    provideGameTexts(GAME_DICTIONARIES),
     // Blocking: providePwaUpdates holds this first navigation, which loads
     // the game, until its start check settled (LOCATION_INITIALIZED, #3340).
     provideRouter(appRoutes, withEnabledBlockingInitialNavigation()),

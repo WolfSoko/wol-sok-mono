@@ -28,6 +28,9 @@
       "@wolsok/feat-lazy-bac-game/admin-kit": [
         "./libs/features/lazy/bacteria-game/src/admin-kit.ts"
       ],
+      "@wolsok/feat-lazy-bac-game/texts": [
+        "./libs/features/lazy/bacteria-game/src/texts.ts"
+      ],
       "@wolsok/feat-lazy-bac-game/testing": [
         "./libs/features/lazy/bacteria-game/src/testing.ts"
       ],
