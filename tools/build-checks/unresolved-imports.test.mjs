@@ -12,15 +12,20 @@ afterEach(() => {
   mock.restoreAll();
 });
 
-/** A federation build: `main-M.js` plus `files`, with the given maps. */
+/**
+ * A federation build whose `main-M.js` loads `chunk-BOOT.js` (holding
+ * `boot`) behind an `import()`, as a shell's main.ts does, plus `files`.
+ */
 function federationDist(
-  files,
+  boot,
+  files = {},
   { imports = {}, shared = [], importMap = true } = {}
 ) {
   return distFixture({
     'remoteEntry.json': JSON.stringify({ name: 'shell', shared, exposes: [] }),
     ...(importMap ? { 'importmap.json': JSON.stringify({ imports }) } : {}),
-    'main-M.js': '',
+    'main-M.js': 'import("./chunk-BOOT.js");',
+    'chunk-BOOT.js': boot,
     ...files,
   });
 }
@@ -32,13 +37,15 @@ function captureConsole() {
   };
 }
 
-void describe('unresolvedImports', async () => {
+void describe('unresolvedImports', () => {
   void it('reports a bare import no map names, with the scripts importing it', async () => {
-    const dist = federationDist({
-      'main-M.js': 'import("./chunk-A.js");import("./chunk-B.js");',
-      'chunk-A.js': 'import{default as e}from"vega-embed";',
-      'chunk-B.js': 'import e from"vega-embed";export*from"vega-lite";',
-    });
+    const dist = federationDist(
+      'import("./chunk-A.js");import("./chunk-B.js");',
+      {
+        'chunk-A.js': 'import{default as e}from"vega-embed";e();',
+        'chunk-B.js': 'import e from"vega-embed";e();export*from"vega-lite";',
+      }
+    );
 
     assert.deepEqual(
       await unresolvedImports(dist),
@@ -49,13 +56,11 @@ void describe('unresolvedImports', async () => {
     );
   });
 
-  void it('counts a specifier of importmap.json, of the shared list or of a remote as resolved', async () => {
+  void it('counts a specifier of importmap.json, of the shared list or a remote module as resolved', async () => {
     const dist = federationDist(
-      {
-        'main-M.js':
-          'import{a}from"@angular/core";import{b}from"@wolsok/ui-kit";' +
-          'import("fourier-analysis-remote/Routes");import"shader-examples-remote";',
-      },
+      'import{a}from"@angular/core";import{b}from"@wolsok/ui-kit";a(b);' +
+        'import("fourier-analysis-remote/Routes");',
+      { '_wolsok_ui_kit-U.js': '', '_angular_core-C.js': '' },
       {
         imports: { '@angular/core': './_angular_core-C.js' },
         shared: [
@@ -65,33 +70,30 @@ void describe('unresolvedImports', async () => {
     );
 
     assert.deepEqual(
-      await unresolvedImports(dist, [
-        'fourier-analysis-remote',
-        'shader-examples-remote',
-      ]),
+      await unresolvedImports(dist, ['fourier-analysis-remote']),
       new Map()
     );
   });
 
-  void it('does not take a remote name for a prefix of another package', async () => {
-    const dist = federationDist({
-      'main-M.js': 'import"fourier-analysis-remote-extra";',
-    });
+  void it('reports a bare remote name and a package that only starts like a remote', async () => {
+    const dist = federationDist(
+      'import"fourier-analysis-remote";import"fourier-analysis-remote-extra";'
+    );
 
     assert.deepEqual(
       [...(await unresolvedImports(dist, ['fourier-analysis-remote'])).keys()],
-      ['fourier-analysis-remote-extra']
+      ['fourier-analysis-remote', 'fourier-analysis-remote-extra']
     );
   });
 
   void it('follows static and dynamic relative imports and the shared bundles', async () => {
     const dist = federationDist(
+      'import"./chunk-S.js";',
       {
-        'main-M.js': 'import"./chunk-S.js";',
-        'chunk-S.js': 'const l=()=>import("./chunk-LAZY.js");',
-        'chunk-LAZY.js': 'import{x}from"lazy-only";',
-        '_wolsok_ui_kit-U.js': 'import{y}from"bundle-only";',
-        'chunk-UNREACHED.js': 'import{z}from"never-loaded";',
+        'chunk-S.js': 'export const l=()=>import("./chunk-LAZY.js");',
+        'chunk-LAZY.js': 'import{x}from"lazy-only";x();',
+        '_wolsok_ui_kit-U.js': 'import{y}from"bundle-only";y();',
+        'chunk-UNREACHED.js': 'import{z}from"never-loaded";z();',
       },
       {
         shared: [
@@ -106,26 +108,51 @@ void describe('unresolvedImports', async () => {
     );
   });
 
-  void it('ignores an import inside a string or a comment', async () => {
-    const dist = federationDist({
-      'main-M.js':
-        'throw new Error(\'Is "zone.js/plugins/task-tracking" loaded? import "zone.js/plugins/task-tracking"\');/* import "in-comment" */',
-    });
+  void it('ignores an import inside a string or a comment, and a CommonJS require', async () => {
+    const dist = federationDist(
+      'throw new Error(\'Is "zone.js/plugins/task-tracking" loaded? import "zone.js/plugins/task-tracking"\');' +
+        '/* import "in-comment" */ typeof require<"u"&&require("gl");'
+    );
 
     assert.deepEqual(await unresolvedImports(dist), new Map());
   });
 
-  void it('ignores absolute, root-relative and data specifiers', async () => {
-    const dist = federationDist({
-      'main-M.js':
-        'import"https://example.org/x.js";import"/abs.js";import"data:text/javascript,";',
-    });
+  void it('ignores URLs and root-relative paths, but reports node: specifiers', async () => {
+    const dist = federationDist(
+      'import"https://example.org/x.js";import"/abs.js";import"data:text/javascript,";import"node:util";'
+    );
 
-    assert.deepEqual(await unresolvedImports(dist), new Map());
+    assert.deepEqual(
+      [...(await unresolvedImports(dist)).keys()],
+      ['node:util']
+    );
+  });
+
+  void it('refuses a relative import of a script missing from the dist', async () => {
+    const dist = federationDist('import"./chunk-GONE.js";');
+
+    await assert.rejects(
+      unresolvedImports(dist),
+      new BuildCheckError(
+        `chunk-BOOT.js imports chunk-GONE.js, which is missing from ${dist}.`
+      )
+    );
+  });
+
+  void it('refuses a dist whose scripts import nothing relative', async () => {
+    const dist = federationDist('', { 'main-M.js': 'import"vega-embed";' });
+
+    await assert.rejects(unresolvedImports(dist), BuildCheckError);
+  });
+
+  void it('refuses a script esbuild cannot parse', async () => {
+    const dist = federationDist('import{from"broken";');
+
+    await assert.rejects(unresolvedImports(dist), BuildCheckError);
   });
 
   void it('refuses a dist without importmap.json', async () => {
-    const dist = federationDist({}, { importMap: false });
+    const dist = federationDist('', {}, { importMap: false });
 
     await assert.rejects(
       unresolvedImports(dist),
@@ -136,25 +163,26 @@ void describe('unresolvedImports', async () => {
   });
 
   void it('refuses a dist without remoteEntry.json', async () => {
-    const dist = federationDist({});
+    const dist = federationDist('');
     rmSync(join(dist, 'remoteEntry.json'));
 
     await assert.rejects(unresolvedImports(dist), BuildCheckError);
   });
 
   void it('refuses a dist without index.html', async () => {
-    const dist = federationDist({});
+    const dist = federationDist('');
     rmSync(join(dist, 'index.html'));
 
     await assert.rejects(unresolvedImports(dist), BuildCheckError);
   });
 });
 
-void describe('checkImportMap', async () => {
+void describe('checkImportMap', () => {
   void it('passes when every bare import resolves', async () => {
     const output = captureConsole();
     const dist = federationDist(
-      { 'main-M.js': 'import{a}from"@angular/core";' },
+      'import{a}from"@angular/core";a();',
+      { '_angular_core-C.js': '' },
       { imports: { '@angular/core': './_angular_core-C.js' } }
     );
 
@@ -164,10 +192,13 @@ void describe('checkImportMap', async () => {
 
   void it('fails naming each gap and its importers', async () => {
     const output = captureConsole();
-    const dist = federationDist({
-      'main-M.js': 'import("./polynomial-regression.component-P.js");',
-      'polynomial-regression.component-P.js': 'import e from"vega-embed";',
-    });
+    const dist = federationDist(
+      'import("./polynomial-regression.component-P.js");',
+      {
+        'polynomial-regression.component-P.js':
+          'import e from"vega-embed";e();',
+      }
+    );
 
     assert.equal(await checkImportMap(dist), 1);
     const message = output.error.mock.calls[0].arguments[0];
@@ -177,8 +208,7 @@ void describe('checkImportMap', async () => {
 
   void it('reads the remotes from a manifest', async () => {
     captureConsole();
-    const dist = federationDist({
-      'main-M.js': 'import("fourier-analysis-remote/Routes");',
+    const dist = federationDist('import("fourier-analysis-remote/Routes");', {
       'manifest.json': JSON.stringify({
         'fourier-analysis-remote': 'https://fourier.example/remoteEntry.json',
       }),
@@ -187,9 +217,17 @@ void describe('checkImportMap', async () => {
     assert.equal(await checkImportMap(dist, join(dist, 'manifest.json')), 0);
   });
 
+  void it('exits 2 on a manifest it cannot read', async () => {
+    const output = captureConsole();
+    const dist = federationDist('', { 'manifest.json': '{ not json' });
+
+    assert.equal(await checkImportMap(dist, join(dist, 'manifest.json')), 2);
+    assert.match(output.error.mock.calls[0].arguments[0], /manifest/);
+  });
+
   void it('exits 2 on a dist it cannot judge', async () => {
     const output = captureConsole();
-    const dist = federationDist({}, { importMap: false });
+    const dist = federationDist('', {}, { importMap: false });
 
     assert.equal(await checkImportMap(dist), 2);
     assert.match(output.error.mock.calls[0].arguments[0], /importmap\.json/);

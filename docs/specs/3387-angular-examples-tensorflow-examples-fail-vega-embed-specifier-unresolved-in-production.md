@@ -69,26 +69,32 @@ secondary only a shared bundle imports).
   federation dist from `index.html`'s scripts and every shared bundle,
   through relative static and dynamic imports, and collects each bare
   specifier that neither `importmap.json`'s `imports` nor `remoteEntry.json`'s
-  `shared` names. It reads the scripts with `es-module-lexer`, the lexer
-  es-module-shims itself uses (a root devDependency, pinned to the 1.7.0
-  already installed): a regex took an `import "…"` inside a string of
-  minified code (Angular's hint about `zone.js/plugins/task-tracking`) for
-  an import. A specifier whose first segment is a remote of the given
-  manifest (`fourier-analysis-remote/Routes`) resolves through the remote's
-  own `remoteEntry.json` at runtime and counts as resolved. The CLI
-  `tools/build-checks/check-import-map.mjs <dist> [<manifest>]` prints each
-  gap with the scripts that import it and exits 1; a dist it cannot judge
-  (no `index.html`, `remoteEntry.json` or `importmap.json`) exits 2, like
-  the other build checks. The shell's production `build` runs it after
-  `check-lazy-shaders.mjs`, with the prod manifest.
+  `shared` names. It parses the scripts with esbuild (a root devDependency
+  already), counting only ES imports: a regex took an `import "…"` inside a
+  string of minified code (Angular's hint about
+  `zone.js/plugins/task-tracking`) for an import, and a new parser
+  dependency would change the lockfile, which marks every project affected
+  and releases every app. esbuild finds the same imports in every script of
+  the shell's build as `es-module-lexer`, the lexer es-module-shims uses. A
+  specifier `<remote>/<module>` for a remote of the given manifest
+  (`fourier-analysis-remote/Routes`) resolves through the remote's own
+  `remoteEntry.json` at runtime and counts as resolved; the bare remote
+  name, a `node:` specifier and a relative import of a missing script do
+  not. The CLI `tools/build-checks/check-import-map.mjs <dist> [<manifest>]`
+  prints each gap with the scripts that import it and exits 1; a dist it
+  cannot judge (no `index.html`, `remoteEntry.json` or `importmap.json`, a
+  missing or unparsable script, an unreadable manifest, or no script reached
+  through a relative import) exits 2, like the other build checks. The
+  shell's production `build` runs it after `check-lazy-shaders.mjs`, with
+  the prod manifest.
   - Rejected: failing on Native Federation's "No meta data found for shared
     lib" warning in the build log. It is a log line, not the artefact, and
     would miss a gap with another cause (#3287).
 - **An e2e test for the examples on the dev server**,
   `apps/angular-examples/e2e/tensorflow-examples.spec.ts`: the polynomial
   regression page draws its training data chart (`.vega-embed` visible), and
-  each of the two pages loads with no page error and no console error from
-  module resolution. It covers the dev build, which the production check
+  each of the two pages loads with no error from loading a module
+  ("Unable to resolve specifier", a failed dynamic import). It covers the dev build, which the production check
   does not see.
 
 ## Acceptance
