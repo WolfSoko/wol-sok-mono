@@ -2,7 +2,7 @@ import { Provider } from '@angular/core';
 import {
   LEVEL_PREVIEW_RENDERER,
   LevelPreviewRenderer,
-} from '../lib/menu/level-preview.service';
+} from '../lib/menu/new-game/level-preview.service';
 
 /**
  * Draws a fake preview URL per level and notes each drawing - the test DOM

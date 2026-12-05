@@ -22,7 +22,9 @@ text, style or bundle change.
 
 The issue plans four steps, each its own PR (guideline G9). Step 1 was
 merged in [#3302](https://github.com/WolfSoko/wol-sok-mono/pull/3302) and
-deployed in 74.196.1; step 2 is specified below. After each deployed step
+deployed in 74.196.1, step 2 in
+[#3312](https://github.com/WolfSoko/wol-sok-mono/pull/3312) and 74.198.1;
+step 3 is specified below. After each deployed step
 but the last the issue goes back to `status:create-spec`, and the next
 end-to-end session starts the next step from this spec.
 
@@ -37,10 +39,12 @@ end-to-end session starts the next step from this spec.
    `colony-colors/evolution-look.ts`. `flow/` and `weapon-pad/` then import
    no TypeScript from `menu/`, and `state/`, `net/` and `storage/` import
    none already (see the step-2 decisions below).
-3. **One folder per screen group**: `menu/main/`, `menu/new-game/`,
-   `menu/colony/` (with `bacterium/` below it), `menu/online/`,
+3. **One folder per screen group**: `menu/main/` (with `bacterium/` below
+   it), `menu/new-game/` (with `online/` below it), `menu/colony/`,
    `menu/profile/`, `menu/friends/`, `menu/achievements/`,
-   `menu/settings/`, `menu/help/`.
+   `menu/settings/`, `menu/help/`; the two widgets still shared go to
+   `menu/kit/` (see the step-3 decisions below for where this departs from
+   the issue's list).
 4. **The guard**: a spec (or an oxlint `no-restricted-imports` override)
    that keeps the direction: screens import `menu/kit` and sibling domain
    folders, never another screen folder; folders outside `menu/` import only
@@ -57,7 +61,8 @@ end-to-end session starts the next step from this spec.
    `AchievementIconComponent` (`achievements`, `winner-info`) and
    `AchievementCountComponent` (`achievements`, `profile-card`). Reason:
    the issue's list; a widget only one screen uses moves with that screen in
-   step 3. The rule, not a count, decides membership in later steps.
+   step 3. The rule, not a count, decides membership in later steps
+   (step 3 adds two more, Decision 15).
 2. **`git mv`, not copy and delete**, so `git log --follow` keeps each
    file's history.
 3. **`@use 'kit/screen'` keeps the namespace.** Sass names a module after
@@ -155,10 +160,110 @@ end-to-end session starts the next step from this spec.
    differences only in hashes, minified names, debugIds and map paths
    (Decision 6).
 
+## Decisions (step 3)
+
+12. **Where each file goes.** Paths relative to `menu/`; `{…}` lists the
+    extensions that exist (`ts`, `html`, `scss`, `spec.ts`).
+
+    | Folder             | Files                                                                                                                                                                                                                                                                      |
+    | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `main/`            | `main-menu.component.{ts,html,scss,spec.ts}`, `bacterium-menu.component.{ts,html,scss,spec.ts}`, the folder `bacterium/`                                                                                                                                                   |
+    | `new-game/`        | `new-game.component.{ts,html,scss,spec.ts}`, `level-map.component.{ts,html,scss,spec.ts}`, `level-card.component.{ts,html,scss}`, `level-preview.component.{ts,html,scss}`, `level-preview.service.{ts,spec.ts}`, `mission-list.component.{ts,html,scss}`, `menu-cards.ts` |
+    | `new-game/online/` | `online-lobby.component.{ts,html,scss,spec.ts}`, `online-room.component.{ts,html,scss,spec.ts}`                                                                                                                                                                            |
+    | `colony/`          | `my-colony.component.{ts,html,scss,spec.ts}`, `evolution.component.{ts,html,scss,spec.ts}`, `evolution-fx.{ts,spec.ts}`, `colony-preview.component.{ts,spec.ts}`, `weapon-demo.component.{ts,scss}`                                                                        |
+    | `profile/`         | `profile.component.{ts,html,scss,spec.ts}`, `profile-card.component.{ts,html,scss,spec.ts}`, `account.component.{ts,spec.ts}`, `profile-curtain.component.{ts,spec.ts}`, `profile-gate.{ts,spec.ts}`                                                                       |
+    | `friends/`         | `friends-screen.component.{ts,html,scss,spec.ts}`                                                                                                                                                                                                                          |
+    | `achievements/`    | `achievements.component.{ts,html,scss,spec.ts}`                                                                                                                                                                                                                            |
+    | `help/`            | `help.component.{ts,html,scss,spec.ts}`                                                                                                                                                                                                                                    |
+    | `settings/`        | `settings.component.{ts,html,scss,spec.ts}`, next to the sub-pages already there                                                                                                                                                                                           |
+    | `kit/`             | `dna-counter.component.ts`, `swarm.component.{ts,scss,spec.ts}`                                                                                                                                                                                                            |
+
+    File names stay as they are (`main/main-menu.component.ts`,
+    `friends/friends-screen.component.ts`): renaming would change the
+    selectors' files for no structural gain, and a move plus a rename is
+    harder to follow in `git log --follow`.
+
+13. **`bacterium/` goes below `main/`, not `colony/` as the issue
+    proposes.** Only `main-menu` and `bacterium-menu` import it: it is the
+    3D bacterium that carries the main menu's action buttons
+    ([#3194](https://github.com/WolfSoko/wol-sok-mono/issues/3194)), and no
+    colony screen uses it. Below `colony/` it would make `main/` import
+    another screen folder.
+14. **The online lobby and room go below `new-game/`, as `new-game/online/`,
+    not to a sibling `menu/online/`.** The lobby is a tab of the new-game
+    screen (`new-game.component.html` mounts
+    `feat-lazy-bac-game-online-lobby`; `bacteria-game.component` mounts
+    neither), and the room shows the new-game group's level card, level
+    preview and `levelCard()`. As siblings, `new-game/` would import
+    `online/` for the lobby and `online/` would import `new-game/` for the
+    level widgets: the cross-screen imports step 4's guard forbids.
+    Nested, both directions stay inside one screen group.
+15. **Two more widgets join `menu/kit/`, by Decision 1's rule.**
+    `dna-counter.component.ts` is used by three screen groups (main menu, my
+    colony, evolution); `swarm.component` is no screen's own but the living
+    background `bacteria-game.component` mounts behind every menu screen.
+    `dna-counter`'s inline `@use 'kit/screen'` becomes `@use 'screen'`, as
+    `achievement-count` has it next to `_screen.scss`. The level widgets
+    stay in `new-game/`: after Decision 14 only that group uses them.
+16. **The profile group holds the curtain and the gate.**
+    `profile-curtain.component` (mounted by `bacteria-game.component`
+    around the screens) and `profile-gate.ts` (the service it and
+    `bacteria-game.component` inject) hold the menu back until the player
+    has a profile; they move with `profile`, `profile-card` and `account`.
+    How the guard admits outside imports of a service (the gate) and of a
+    component no shell mounts (`winner-info/` takes
+    `new-game/online/online-room.component` for the rematch room) is
+    decided in step 4's spec update.
+17. **`settings.component` joins its own `settings/` subfolder**, which
+    already holds the sub-pages it mounts; `settings/settings-page.scss`
+    keeps `@use '../kit/screen'`.
+18. **Every relative path is resolved, not edited by hand.** For each
+    moved file and each file importing one, every relative specifier (TS
+    `import`/`export … from`, `import()`, `jest.mock`, SCSS `@use`,
+    `templateUrl`/`styleUrl`) is resolved against the old tree and written
+    again from the new place. Moving whole groups keeps `templateUrl` and
+    `styleUrl` at `./`; the stylesheets one level deeper take
+    `@use '../kit/screen'` (`new-game/online/` takes `'../../kit/screen'`).
+    The lib's `src/testing/fake-preview-renderer.ts` takes
+    `menu/new-game/level-preview.service`.
+19. **Docs and comments follow the move**: the lib's `README.md` links
+    (`my-colony`, `new-game`, `level-map`), the lib's `CLAUDE.md`
+    (`bacterium-menu`, `bacterium/bacterium-items.ts`), the root
+    `CLAUDE.md` (`menu/mission-list.component.ts`) and the comment in
+    `busy/bacteria-spinner.component.ts` (`menu/swarm.component.ts`).
+    The watch entry's `no-restricted-imports` override in `.oxlintrc.json`
+    bans `**/menu/**` instead of `**/menu/*`: oxlint matches `*` within one
+    segment, so the old glob covered only files at `menu/`'s top level
+    (none after the move, and `menu/kit/` already escaped it since step 1).
+    Older specs and plans keep their history.
+
+## Acceptance (step 3)
+
+1. `menu/` holds no file at its top level, only the folders `kit/`,
+   `main/`, `new-game/`, `colony/`, `profile/`, `friends/`,
+   `achievements/`, `help/` and `settings/`, each with the files of
+   Decision 12.
+2. No file of a screen folder imports another screen folder: no relative
+   specifier (TS or SCSS, specs included) in `menu/<group>/` resolves into
+   another group of Decision 12; they resolve only into their own group,
+   `menu/kit/` or folders outside `menu/`. Checked by resolving every
+   specifier, since the lib has folders of the same names outside `menu/`
+   (`settings/`).
+3. No source or config file under `apps/`, `libs/` or `tools/`, and no
+   `CLAUDE.md` or `README.md`, names a moved file at its old path
+   (`menu/<file>` for any file of Decision 12), and no config glob that
+   guards `menu/` stops at its top level (`.oxlintrc.json`, Decision 19).
+4. `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
+   feat-lazy-bacteria-game` is green, with as many tests as on `main`.
+5. `npx nx build bacteria-game-remote` is green within its budgets, with the
+   same script sizes and CSS as the build of `main` before the move,
+   differences only in hashes, minified names, debugIds and map paths
+   (Decision 6).
+
 ## Acceptance (whole issue, from #3301)
 
 - `menu/` has no source file at its top level except an optional
-  `index.ts` (step 3).
+  `index.ts` (step 3, with no `index.ts`).
 - No file in `flow/`, `state/`, `net/`, `storage/` or `weapon-pad/`
   imports from `menu/` (step 2 for TypeScript; `weapon-pad`'s stylesheet
   follows step 4's decision on where the tokens live).

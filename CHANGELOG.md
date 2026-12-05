@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.213.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.0...v74.213.1) (2026-12-05)
+
+### Bug Fixes
+
+* **angular-examples:** load the tensorflow examples again, vega-embed bundled ([#3390](https://github.com/WolfSoko/wol-sok-mono/issues/3390)) ([55363ee](https://github.com/WolfSoko/wol-sok-mono/commit/55363eebaa443306cc8488204a44bdb215db7793)), closes [#3387](https://github.com/WolfSoko/wol-sok-mono/issues/3387), references [#3387](https://github.com/WolfSoko/wol-sok-mono/issues/3387)
+
+## [74.213.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.212.0...v74.213.0) (2026-12-05)
+
+### Features
+
+* **bacteria-wars-android:** report app crashes to Crashlytics ([#3384](https://github.com/WolfSoko/wol-sok-mono/issues/3384)) ([c250aeb](https://github.com/WolfSoko/wol-sok-mono/commit/c250aebb60f52e61a1cdef3f141ab7384a50eb68)), closes [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382), references [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382) [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382)
+
+### Performance
+
+* **bacteria-game-remote:** keep texts and the version out of shared chunks ([#3377](https://github.com/WolfSoko/wol-sok-mono/issues/3377)) ([0d043dd](https://github.com/WolfSoko/wol-sok-mono/commit/0d043dd17d4dbf19e30f1e44f579449d71642aab)), references [#3342](https://github.com/WolfSoko/wol-sok-mono/issues/3342)
+
+## [74.212.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.211.0...v74.212.0) (2026-12-05)
+
+### Features
+
+* **angular-examples:** stop hosting Bacteria Wars as a federation remote (step 1) ([#3369](https://github.com/WolfSoko/wol-sok-mono/issues/3369)) ([a1f392f](https://github.com/WolfSoko/wol-sok-mono/commit/a1f392f50b231ec226d007e03ebd9da38f71728e)), references [#3368](https://github.com/WolfSoko/wol-sok-mono/issues/3368) [#3368](https://github.com/WolfSoko/wol-sok-mono/issues/3368)
+
+### Bug Fixes
+
+* **bacteria-wars-android:** retry a failed deploy once ([#3375](https://github.com/WolfSoko/wol-sok-mono/issues/3375)) ([a296b3f](https://github.com/WolfSoko/wol-sok-mono/commit/a296b3f5f730ebe1ffe365df502f8782da96a800)), references [#3363](https://github.com/WolfSoko/wol-sok-mono/issues/3363) [#3363](https://github.com/WolfSoko/wol-sok-mono/issues/3363)
+
+### Chore
+
+* **release:** publish ([3dfc0cd](https://github.com/WolfSoko/wol-sok-mono/commit/3dfc0cde7f835d7dd70698cac4f8b4b794c44ac6))
+
+### Documentation
+
+* **ws-loading-wave:** settled() is a required handle member; off-screen 'hide' fade drops its canvas ([#3385](https://github.com/WolfSoko/wol-sok-mono/issues/3385)) ([2c33875](https://github.com/WolfSoko/wol-sok-mono/commit/2c338758346aaea18bba468e5c7d870b6fa8e0d4)), references [#3316](https://github.com/WolfSoko/wol-sok-mono/issues/3316)
+
 ## [74.211.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.3...v74.211.0) (2026-12-05)
 
 ### Features

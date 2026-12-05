@@ -617,7 +617,7 @@ play each other.
 - The arena a match is drawn in (only the stage's look and sound,
   `ArenaStage.theme`) is picked on the New game briefing, in every mode but
   the campaign, and online by the host in the room
-  (`menu/arena-select.component.ts`). It is no device setting: nothing is
+  (`menu/new-game/arena-select.component.ts`). It is no device setting: nothing is
   stored, and a stored `arena` of an older release is ignored.
 - `ArenaChoice` (`arena-choice.ts`, root) holds the pick for the level set
   (`store.online()?.levelId ?? store.levelId()`; another level starts over
@@ -678,6 +678,17 @@ play each other.
   game); a text the engine builds is one too. Keeping the texts here keeps
   a copy edit out of the engine's gates and the functions' deploy ([#3103](https://github.com/WolfSoko/wol-sok-mono/issues/3103)).
   No literal user-facing strings in templates or notices.
+- `I18nService` imports no texts: the remote hands them over with
+  `provideGameTexts(GAME_DICTIONARIES)` (from the entry
+  `@wolsok/feat-lazy-bac-game/texts`) in its app config and on the entry
+  route, the shell's way in. Imported by the service, the texts shared a
+  chunk with the engine, and a one-word change renamed 56 scripts (3.1 MB)
+  the PWA's service worker downloads again on every release; now it renames
+  the texts' chunk and the few entries that provide them (#3342). So no
+  file under `src/lib/` imports a value from `i18n/texts/` (type imports are
+  fine; `.oxlintrc.json` fails it), and the specs get the texts from their
+  setup (`gameTextsForSpecs` of the `testing` entry, on the platform, which
+  `TestBed.resetTestingModule()` leaves in place).
 - The state and the engine keep ids, not texts: level names, achievement
   texts, colour names and the like are looked up by their id in the
   components; the engine renders only the English strings its state
@@ -686,11 +697,11 @@ play each other.
 ## The bacterium menu (#3194)
 
 - The main menu shows its actions as the parts of a 3D bacterium
-  (`menu/bacterium-menu.component.*`; the toggle that held it back went in
+  (`menu/main/bacterium-menu.component.*`; the toggle that held it back went in
   [#3210](https://github.com/WolfSoko/wol-sok-mono/issues/3210), with the
   old play buttons and action tiles); Settings, Help, Support and Admin
   stay tiles below it. The parts and where they sit are
-  `menu/bacterium/bacterium-items.ts` (`bacteriumItems`, the main menu's
+  `menu/main/bacterium/bacterium-items.ts` (`bacteriumItems`, the main menu's
   one item list: label, icon, badge, when it shows and `ready`, while its
   DNA buys something, which makes part and lobe glow gold
   ([#3227](https://github.com/WolfSoko/wol-sok-mono/issues/3227));

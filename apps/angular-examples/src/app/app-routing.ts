@@ -8,6 +8,7 @@ import {
   withNavigationErrorHandler,
   withRouterConfig,
 } from '@angular/router';
+import { GAME_SITE_REDIRECT_ROUTE } from './core/game-site-redirect';
 import { reloadOnStaleBundle } from './core/reload-on-stale-bundle';
 import { InfoComponent } from './feature/lazy/info/info.component';
 import { LEGAL_ROUTES } from './legal/legal.routes';
@@ -96,20 +97,6 @@ export const APP_ROUTES: MainNavRoutes = [
       linkText: 'Poisson Distribution Algorithm',
       description:
         'Poisson disk sampling visualised: evenly distributed random circles on a plane, generated step by step from a seed point you click.',
-    },
-  },
-  {
-    path: 'bacteriaGame',
-    loadChildren: () =>
-      loadRemoteModule<typeof import('bacteria-game-remote/Routes')>(
-        'bacteria-game-remote',
-        './Routes'
-      ).then((routes) => routes.entryRoutes),
-    data: {
-      linkText: 'Bacteria Wars',
-      subTitle: 'Served independently by MF',
-      description:
-        'Bacteria Wars: a browser game where bacteria colonies fight for territory, built with Angular and loaded at runtime via Native Federation.',
     },
   },
   {
@@ -207,7 +194,12 @@ const DEFAULT_APP_ROUTE = { path: '**', redirectTo: '/home' };
 
 export const provideAppRouter = () =>
   provideRouter(
-    [...APP_ROUTES, ...LEGAL_ROUTES, DEFAULT_APP_ROUTE],
+    [
+      ...APP_ROUTES,
+      ...LEGAL_ROUTES,
+      GAME_SITE_REDIRECT_ROUTE,
+      DEFAULT_APP_ROUTE,
+    ],
     withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     withComponentInputBinding(),
     withEnabledBlockingInitialNavigation(),

@@ -2,5 +2,6 @@
 // which jsdom lacks.
 import 'cross-fetch/polyfill';
 import { setupZonelessTestEnv } from 'jest-preset-angular/setup-env/zoneless';
+import { gameTextsForSpecs } from '@wolsok/feat-lazy-bac-game/testing';
 
-setupZonelessTestEnv();
+setupZonelessTestEnv({ extraProviders: [gameTextsForSpecs] });

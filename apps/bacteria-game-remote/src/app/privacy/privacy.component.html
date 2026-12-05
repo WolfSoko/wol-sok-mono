@@ -24,7 +24,7 @@
 
   <article id="de" lang="de">
     <h1>Datenschutzerklärung</h1>
-    <p class="stand">Stand: 1. Dezember 2026</p>
+    <p class="stand">Stand: 5. Dezember 2026</p>
     <p>
       Diese Erklärung gilt für das Spiel Bacteria Wars unter
       <a href="https://bacteria-wars.wolsok.de">bacteria-wars.wolsok.de</a>
@@ -32,16 +32,16 @@
       (de.wolsok.bacteriawars). Kurz gesagt: Nur wenn du einwilligst, zählt das
       Spiel mit Google Analytics, wie es gespielt wird, ohne Angaben, die dich
       nennen (Abschnitt 11); die Android-App zählt ihre Installationen und
-      Starts und meldet dich bei Google Play Spiele an (Abschnitt 6).
-      Programmfehler meldet das Spiel ohne Angaben zu deiner Person an Sentry
-      (Abschnitt 10). Das Spiel verkauft keine Daten. Es speichert, was es
-      braucht, um deinen Spielstand zu behalten. In der Cloud kannst du ein
-      Online-Profil für Freunde und Online-Matches anlegen, und aus deinem
-      Fortschritt entsteht ein Eintrag in einer Bestenliste, mit deinem Namen
-      nur, wenn du ihn öffentlich zeigst (Abschnitt 4). Deine Matches zeichnet
-      das Spiel auf und speichert sie 30 Tage in der Cloud, lesbar nur für die
-      Spieler des Matches; öffentlich wird ein Match nur, wenn wir es in der
-      Galerie zeigen (Abschnitt 4).
+      Starts, meldet ihre Abstürze an Firebase Crashlytics und meldet dich bei
+      Google Play Spiele an (Abschnitt 6). Programmfehler meldet das Spiel ohne
+      Angaben zu deiner Person an Sentry (Abschnitt 10). Das Spiel verkauft
+      keine Daten. Es speichert, was es braucht, um deinen Spielstand zu
+      behalten. In der Cloud kannst du ein Online-Profil für Freunde und
+      Online-Matches anlegen, und aus deinem Fortschritt entsteht ein Eintrag in
+      einer Bestenliste, mit deinem Namen nur, wenn du ihn öffentlich zeigst
+      (Abschnitt 4). Deine Matches zeichnet das Spiel auf und speichert sie 30
+      Tage in der Cloud, lesbar nur für die Spieler des Matches; öffentlich wird
+      ein Match nur, wenn wir es in der Galerie zeigen (Abschnitt 4).
       @if (ads.networkName) {
         Auf einigen Menüseiten zeigt das Spiel Werbung, nach deiner Wahl in
         einem Einwilligungsfenster (Abschnitt 7).
@@ -593,18 +593,37 @@
       das Spiel in einer eingebauten WebView von Android. Die App fordert keine
       Berechtigungen für Standort, Kontakte, Kamera, Mikrofon oder Dateien an.
       Sie bindet Google Play Billing für das Trinkgeld an (Abschnitt 8) und
-      nutzt zwei Dienste von Google: Firebase Analytics zählt, wie oft die App
+      nutzt drei Dienste von Google: Firebase Analytics zählt, wie oft die App
       installiert und gestartet wird, mit technischen Angaben zu Gerät und
       App-Version; die Werbe-ID deines Geräts haben wir dafür abgeschaltet.
-      Google Play Spiele meldet dich beim Start der App ohne Nachfrage mit dem
-      Play-Spiele-Profil deines Google-Kontos an, damit Bacteria Wars in deiner
-      Play-Spiele-Bibliothek erscheint; wir erhalten dabei deine
-      Play-Spiele-Spieler-ID und deinen Spielernamen, keine E-Mail-Adresse. Für
-      beide Dienste gilt die Datenschutzerklärung von Google. Es gilt alles, was
-      oben für das Spiel im Browser steht. Für den Browser gilt die
-      Datenschutzerklärung seines Anbieters. Den Download und die Updates der
-      App wickelt Google Play ab; dafür gilt die Datenschutzerklärung von
-      Google.
+      Firebase Crashlytics meldet uns Abstürze der App selbst (Abschnitt 10 gilt
+      für das Spiel darin). Google Play Spiele meldet dich beim Start der App
+      ohne Nachfrage mit dem Play-Spiele-Profil deines Google-Kontos an, damit
+      Bacteria Wars in deiner Play-Spiele-Bibliothek erscheint; wir erhalten
+      dabei deine Play-Spiele-Spieler-ID und deinen Spielernamen, keine
+      E-Mail-Adresse. Für alle drei Dienste gilt die Datenschutzerklärung von
+      Google. Es gilt alles, was oben für das Spiel im Browser steht. Für den
+      Browser gilt die Datenschutzerklärung seines Anbieters. Den Download und
+      die Updates der App wickelt Google Play ab; dafür gilt die
+      Datenschutzerklärung von Google.
+    </p>
+    <p>
+      Stürzt die App ab, reagiert sie nicht mehr (ANR) oder tritt in ihrem
+      eigenen Code ein Fehler auf, sendet Firebase Crashlytics (Google Ireland
+      Limited, Gordon House, Barrow Street, Dublin 4, Irland) einen Bericht: den
+      Stacktrace (wo im Programm der Fehler geschah), Zeitpunkt, technische
+      Angaben zu Gerät und App wie Gerätemodell, Version von Android und der
+      App, freier Speicher, Akkustand, Ausrichtung und ob das Gerät gerootet
+      ist, die letzten Ereignisse von Firebase Analytics vor dem Absturz sowie
+      eine zufällige Installations-ID von Crashlytics, die nur diese
+      Installation der App kennzeichnet. Firebase Analytics zählt dabei den
+      Absturz als Ereignis „app_exception“. Deine IP-Adresse erhält Google beim
+      Empfang technisch bedingt. Namen, E-Mail-Adresse, Konto- oder Spieler-IDs
+      setzt die App in keinem Bericht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f
+      DSGVO: Unser berechtigtes Interesse ist eine App, die nicht abstürzt;
+      widersprechen kannst du nach Abschnitt 13. Google speichert die Berichte
+      90 Tage, auch in den USA; Google LLC ist unter dem EU-US Data Privacy
+      Framework zertifiziert (Art. 45 DSGVO).
     </p>
     <p>
       Mit dieser Anmeldung meldet die App dich auch im Spiel an: Beim Start gibt
@@ -1003,22 +1022,23 @@
 
   <article id="en" lang="en">
     <h1>Privacy policy</h1>
-    <p class="stand">Last updated: 1 December 2026</p>
+    <p class="stand">Last updated: 5 December 2026</p>
     <p>
       This policy covers the game Bacteria Wars at
       <a href="https://bacteria-wars.wolsok.de">bacteria-wars.wolsok.de</a>
       (formerly bacteria-game.wolsok.de) and the Android app “Bacteria Wars”
       (de.wolsok.bacteriawars). In short: only if you consent does the game
       count with Google Analytics how it is played, without details that name
-      you (section 11); the Android app counts its installs and launches and
-      signs you in to Google Play Games (section 6). The game reports program
-      errors to Sentry without personal details (section 10). The game sells no
-      data. It stores what it needs to keep your progress. In the cloud you can
-      set up an online profile for friends and online matches, and your progress
-      makes an entry on a leaderboard, with your name only if you show it in
-      public (section 4). The game records your matches and keeps them in the
-      cloud for 30 days, readable only by the players of the match; a match
-      becomes public only if we show it in the gallery (section 4).
+      you (section 11); the Android app counts its installs and launches,
+      reports its crashes to Firebase Crashlytics and signs you in to Google
+      Play Games (section 6). The game reports program errors to Sentry without
+      personal details (section 10). The game sells no data. It stores what it
+      needs to keep your progress. In the cloud you can set up an online profile
+      for friends and online matches, and your progress makes an entry on a
+      leaderboard, with your name only if you show it in public (section 4). The
+      game records your matches and keeps them in the cloud for 30 days,
+      readable only by the players of the match; a match becomes public only if
+      we show it in the gallery (section 4).
       @if (ads.networkName) {
         The game shows ads on some menu pages, by your choice in a consent
         window (section 7).
@@ -1522,17 +1542,36 @@
       your device). Without a suitable browser, the app shows the game in
       Android's built-in WebView. The app asks for no permission to your
       location, contacts, camera, microphone or files. It connects Google Play
-      Billing for the tip (section 8) and uses two Google services: Firebase
+      Billing for the tip (section 8) and uses three Google services: Firebase
       Analytics counts how often the app is installed and launched, with
       technical details of the device and the app version; we have turned the
-      advertising ID of your device off for it. Google Play Games signs you in
-      with the Play Games profile of your Google account when the app starts,
-      without asking, so that Bacteria Wars appears in your Play Games library;
-      we receive your Play Games player ID and player name, not your email
-      address. Google's privacy policy applies to both services. Everything
-      above about the game in the browser applies. The browser's own privacy
-      policy applies to the browser. Google Play handles downloading and
-      updating the app, under Google's privacy policy.
+      advertising ID of your device off for it. Firebase Crashlytics reports
+      crashes of the app itself to us (section 10 covers the game inside it).
+      Google Play Games signs you in with the Play Games profile of your Google
+      account when the app starts, without asking, so that Bacteria Wars appears
+      in your Play Games library; we receive your Play Games player ID and
+      player name, not your email address. Google's privacy policy applies to
+      all three services. Everything above about the game in the browser
+      applies. The browser's own privacy policy applies to the browser. Google
+      Play handles downloading and updating the app, under Google's privacy
+      policy.
+    </p>
+    <p>
+      If the app crashes, stops responding (ANR) or hits an error in its own
+      code, Firebase Crashlytics (Google Ireland Limited, Gordon House, Barrow
+      Street, Dublin 4, Ireland) sends a report: the stack trace (where in the
+      program the error happened), the time, technical details of the device and
+      the app such as the device model, the Android and app versions, free
+      memory, battery level, orientation and whether the device is rooted, the
+      last Firebase Analytics events before the crash, and a random Crashlytics
+      installation ID that marks only this installation of the app. Firebase
+      Analytics counts the crash as an “app_exception” event. Google receives
+      your IP address on receipt for technical reasons. The app puts no name,
+      email address, account or player ID into any report. The legal basis is
+      Art. 6 (1) (f) GDPR: our legitimate interest is an app that does not
+      crash; you can object as section 13 says. Google keeps the reports for 90
+      days, also in the USA; Google LLC is certified under the EU-US Data
+      Privacy Framework (Art. 45 GDPR).
     </p>
     <p>
       With this sign-in the app also signs you in to the game: on start it hands

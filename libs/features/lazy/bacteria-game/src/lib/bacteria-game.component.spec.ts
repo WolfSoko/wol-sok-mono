@@ -19,12 +19,12 @@ import {
 } from './films/film-screen';
 import { IntroFilm } from './films/intro-film';
 import { I18nService } from './i18n/i18n.service';
-import { MainMenuComponent } from './menu/main-menu.component';
-import { ProfileGate } from './menu/profile-gate';
+import { MainMenuComponent } from './menu/main/main-menu.component';
+import { ProfileGate } from './menu/profile/profile-gate';
 import { endLogoPage, showLogoPage, SPLASH_ID } from './splash';
 import { PlayInProgress } from './play-in-progress';
 import { PROGRESS_STORAGE_KEY, ProgressService } from './progress.service';
-import { NewGameComponent } from './menu/new-game.component';
+import { NewGameComponent } from './menu/new-game/new-game.component';
 import { GameSettingsService } from './settings.service';
 import { ArenaChoice } from './arena-choice';
 import { GameStateService } from './state/game-state.service';

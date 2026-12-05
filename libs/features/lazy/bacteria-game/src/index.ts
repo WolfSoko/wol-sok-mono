@@ -23,4 +23,5 @@ export type { GameSupportOptions } from './lib/support/game-support';
 export { buyMeACoffeeUrl } from './lib/support/game-support';
 export type { AdNetworkName } from './lib/support/ads/ad-network-options';
 export { I18nService } from './lib/i18n/i18n.service';
+export { provideGameTexts } from './lib/i18n/provide-game-texts';
 export { FILM_IDS, filmSources } from './lib/films/film-catalog';
