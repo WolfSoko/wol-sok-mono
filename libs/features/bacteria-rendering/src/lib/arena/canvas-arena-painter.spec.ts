@@ -4,7 +4,7 @@ import { ArenaRenderer } from './arena-renderer';
 import { arenaTheme } from './arena-theme';
 import { CanvasArenaPainter } from './canvas-arena-painter';
 import { aWar, sideBySide } from './testing/fronts';
-import { MarkLayer } from './weapon-fx';
+import { MarkLayer } from './marks';
 
 const WIDTH = 40;
 const HEIGHT = 24;
@@ -79,7 +79,7 @@ describe('CanvasArenaPainter', () => {
   it('draws the winning side at a moving front over the colonies', () => {
     const drawn: { kinds: string[]; light: boolean }[] = [];
     jest
-      .spyOn(ArenaRenderer.prototype, 'drawWeaponMarks')
+      .spyOn(ArenaRenderer.prototype, 'drawMarks')
       .mockImplementation((_, layer: MarkLayer, light) => {
         const kinds = Array.from(
           { length: layer.count },

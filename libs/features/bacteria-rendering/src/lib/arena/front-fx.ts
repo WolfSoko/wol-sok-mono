@@ -8,7 +8,7 @@ import { hash, lerp, mixInto, smoothstep } from './canvas-math';
 import { Front, FrontTracker, SHOWN } from './fronts';
 import { WHITE } from './look-shading';
 import type { BlockSource } from './paced-block-source';
-import { CHEVRON_SPREAD, copyColor, MarkLayer, WeaponMark } from './weapon-fx';
+import { CHEVRON_SPREAD, copyColor, MarkLayer, Mark } from './marks';
 
 /**
  * How the fronts are drawn - the player's choice, `surge` unless they made
@@ -391,7 +391,7 @@ export class FrontFx {
     x: number,
     y: number,
     length: number
-  ): WeaponMark {
+  ): Mark {
     const { halfWidth } = chevron;
     const mark = this.marks.add(
       kind,

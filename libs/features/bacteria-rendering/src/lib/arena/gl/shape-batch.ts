@@ -19,7 +19,7 @@ import { ArenaTheme, Rgb } from '../arena-theme';
 import { darker } from '../canvas-math';
 import { JamDrop } from '../jam';
 import { Motes } from '../motes';
-import { MarkLayer } from '../weapon-fx';
+import { MarkLayer } from '../marks';
 import { AMBIENCE, DishAmbience } from '../ambience';
 
 /**
@@ -379,10 +379,10 @@ export function pushForeground(
 }
 
 /**
- * A layer of the weapons' effects - see `WeaponFx` - one instance per
- * mark.
+ * A layer of marks - the weapons' effects (`WeaponFx`) or the fronts
+ * (`FrontFx`) - one instance per mark.
  */
-export function pushWeaponMarks(batch: ShapeBatch, layer: MarkLayer): void {
+export function pushMarks(batch: ShapeBatch, layer: MarkLayer): void {
   for (let i = 0; i < layer.count; i++) {
     const mark = layer.at(i);
     const { x, y, radius, size, angle, color, color2, alpha } = mark;

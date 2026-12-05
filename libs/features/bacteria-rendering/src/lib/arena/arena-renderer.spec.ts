@@ -5,7 +5,8 @@ import {
   LEVELS,
   WEAPONS,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { MarkLayer, WeaponFx } from './weapon-fx';
+import { WeaponFx } from './weapon-fx';
+import { MarkLayer } from './marks';
 
 /** A 2D context that records what is drawn and how it is blended. */
 function recordingContext() {
@@ -60,11 +61,7 @@ describe('ArenaRenderer weapons', () => {
     const layer = new MarkLayer();
     layer.add('ring', 40, 20, 9, [255, 255, 255], 0.8).size = 2;
 
-    renderer.drawWeaponMarks(
-      cx as unknown as CanvasRenderingContext2D,
-      layer,
-      true
-    );
+    renderer.drawMarks(cx as unknown as CanvasRenderingContext2D, layer, true);
 
     expect(cx.drawn.map(({ op, blend }) => [op, blend])).toEqual([
       ['arc', 'lighter'],
@@ -81,11 +78,7 @@ describe('ArenaRenderer weapons', () => {
     const chevron = layer.add('chevron', 40, 20, 10, [255, 140, 0], 1);
     chevron.size = 1.5;
 
-    renderer.drawWeaponMarks(
-      cx as unknown as CanvasRenderingContext2D,
-      layer,
-      false
-    );
+    renderer.drawMarks(cx as unknown as CanvasRenderingContext2D, layer, false);
 
     expect(cx.drawn.map(({ op }) => op)).toEqual(['stroke']);
     expect(cx['lineWidth']).toBe(3);
@@ -107,11 +100,7 @@ describe('ArenaRenderer weapons', () => {
     const surge = layer.add('surge', 40, 20, 10, [40, 120, 255], 1);
     surge.timeSec = 0.4;
 
-    renderer.drawWeaponMarks(
-      cx as unknown as CanvasRenderingContext2D,
-      layer,
-      false
-    );
+    renderer.drawMarks(cx as unknown as CanvasRenderingContext2D, layer, false);
 
     const crests = cx.drawn.filter(({ op }) => op === 'arc');
     expect(crests).toHaveLength(3);
@@ -145,9 +134,9 @@ describe('ArenaRenderer weapons', () => {
       const cx = recordingContext();
       const context = cx as unknown as CanvasRenderingContext2D;
 
-      renderer.drawWeaponMarks(context, effects.ground, false);
-      renderer.drawWeaponMarks(context, effects.over, false);
-      renderer.drawWeaponMarks(context, effects.light, true);
+      renderer.drawMarks(context, effects.ground, false);
+      renderer.drawMarks(context, effects.over, false);
+      renderer.drawMarks(context, effects.light, true);
 
       expect(cx.drawn.filter(({ op }) => op === 'fill').length).toBeGreaterThan(
         3

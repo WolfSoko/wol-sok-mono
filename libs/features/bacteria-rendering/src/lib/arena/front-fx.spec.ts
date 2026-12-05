@@ -3,7 +3,7 @@ import { TICKS_PER_SEC } from '@wolsok/feat-shared-bacteria-engine';
 import { FrontFrame, FrontFx, spaceOut } from './front-fx';
 import type { Front } from './fronts';
 import { aWar, FRONT_ARENA, sideBySide } from './testing/fronts';
-import { WeaponMark } from './weapon-fx';
+import { Mark } from './marks';
 
 const TICK_SEC = 1 / 30;
 const { cellSize: CELL_SIZE, blocksX: WIDTH, blocksY: HEIGHT } = FRONT_ARENA;
@@ -62,14 +62,14 @@ function orangeAdvances(
   return timeSec;
 }
 
-function marks(fx: FrontFx): WeaponMark[] {
+function marks(fx: FrontFx): Mark[] {
   return Array.from({ length: fx.marks.count }, (_, i) => ({
     ...fx.marks.at(i),
   }));
 }
 
 /** The arms of the chevrons in the colony's colour, without their rims. */
-function arms(fx: FrontFx): WeaponMark[] {
+function arms(fx: FrontFx): Mark[] {
   return fx.marks
     .ofKind('ellipse')
     .filter((mark) => mark.color[0] === ORANGE[0] || mark.color[0] === BLUE[0]);
@@ -120,7 +120,7 @@ describe('FrontFx', () => {
     }
     // The two arms of a chevron meet at its tip.
     const [left, right] = bodies;
-    const tip = (arm: WeaponMark) => [
+    const tip = (arm: Mark) => [
       arm.x + Math.cos(arm.angle) * arm.radius,
       arm.y + Math.sin(arm.angle) * arm.radius,
     ];
