@@ -214,6 +214,17 @@ test('the host picks the arena for both, and the match plays on in it (#3361)', 
   await host.page.screenshot({ path: testInfo.outputPath('arena-host.png') });
   await guest.page.screenshot({ path: testInfo.outputPath('arena-guest.png') });
 
+  // Another level starts over on its own arena, on both devices.
+  const hostSelect = host.po.room.locator('feat-lazy-bac-game-arena-select');
+  await host.po.pickRoomLevel('Corridors');
+  await expect(hostArena).toHaveText('Arena: Each level its own');
+  await expect(hostSelect).toContainText('Each level its own');
+  await host.po.pickRoomLevel('Petri Dish');
+  await expect(hostArena).toHaveText('Arena: Each level its own');
+  await hostSelect.locator('mat-select').click();
+  await host.page.getByRole('option', { name: /Hourglass/ }).click();
+  await expect(hostArena).toHaveText('Arena: Hourglass');
+
   // Only the look: the match runs in lockstep on both, in the host's arena.
   await host.po.startCta.click();
   for (const { po } of [host, guest]) {
