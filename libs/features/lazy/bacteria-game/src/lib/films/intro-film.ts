@@ -7,7 +7,6 @@ import {
   hideSplash,
   showLogoPage,
 } from '../splash';
-import { onGameSite } from '../support/game-support';
 import { FilmScreen } from './film-screen';
 import { FilmSession } from './film-session';
 
@@ -20,8 +19,7 @@ export const INTRO_START_TIMEOUT_MS = 3_000;
 
 /**
  * The logo film that opens the game, between the site's loading screen
- * and the main menu: on the game's own site (inside the showcase nobody
- * "starts the app"), once per visit of the page, while the device setting
+ * and the main menu: once per visit of the page, while the device setting
  * `introFilm` is on and the system does not ask for less motion. After it
  * the loading screen comes back as the logo page, which hands over to the
  * menu.
@@ -38,7 +36,6 @@ export class IntroFilm {
   private readonly settings = inject(GameSettingsService);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  private readonly onSite = onGameSite();
   /**
    * The opening under way: the film, or the logo page after it, still
    * holds the loading screen.
@@ -112,7 +109,6 @@ export class IntroFilm {
    */
   private due(): boolean {
     return (
-      this.onSite &&
       !this.session.introOffered &&
       this.settings.loaded() &&
       this.settings.value('introFilm') &&

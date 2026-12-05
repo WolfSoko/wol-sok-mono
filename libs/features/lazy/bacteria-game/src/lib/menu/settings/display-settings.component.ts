@@ -21,7 +21,6 @@ import { GameTextPipe } from '../../i18n/game-text.pipe';
 import { TranslationKey } from '../../i18n/game-texts';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { GameSettingsService } from '../../settings.service';
-import { onGameSite } from '../../support/game-support';
 import { VAPORIZE_DURATIONS, VAPORIZE_QUALITIES } from '../../vaporize-effect';
 
 /**
@@ -46,12 +45,6 @@ import { VAPORIZE_DURATIONS, VAPORIZE_QUALITIES } from '../../vaporize-effect';
 })
 export class DisplaySettingsComponent {
   protected readonly settings = inject(GameSettingsService);
-  /**
-   * True where the intro film opens the game - its own site: inside the
-   * showcase its switch is left out.
-   */
-  protected readonly opensWithFilm = onGameSite();
-
   /** True while a match is on: the resolutions wait for the next. */
   public readonly locked = input(false);
   /** The arena in cells at the chosen simulation resolution. */

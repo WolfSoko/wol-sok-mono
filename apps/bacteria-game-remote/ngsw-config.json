@@ -20,8 +20,6 @@
           "/favicon.ico",
           "/index.html",
           "/manifest.webmanifest",
-          "/remoteEntry.json",
-          "/importmap.json",
           "/*.css",
           "/*.js",
           "!/ngsw-worker.js",

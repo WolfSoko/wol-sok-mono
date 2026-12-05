@@ -64,12 +64,7 @@
         <nav class="tiles" [attr.aria-label]="'menu.bacterium.label' | t">
           @for (item of bacteriumItems(); track item.id) {
             @if (item.link; as link) {
-              <a
-                class="tile"
-                [href]="link.url"
-                [attr.target]="link.external ? '_blank' : null"
-                [attr.rel]="link.external ? 'noopener' : null"
-              >
+              <a class="tile" [href]="link">
                 <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
                 {{ item.label | t }}
               </a>
@@ -196,6 +191,6 @@
   </aside>
 </div>
 
-@if (onSite) {
+@if (showsFooter) {
   <feat-lazy-bac-game-site-footer />
 }

@@ -58,7 +58,7 @@ describe('StatsConsent', () => {
     expect(consent.granted()).toBe(true);
   });
 
-  it('asks nothing where the game does not measure, as inside the shell', () => {
+  it('asks nothing where the game does not measure', () => {
     const consent = create(false);
     settled.set(true);
 

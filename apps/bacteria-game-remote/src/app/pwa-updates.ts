@@ -12,7 +12,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate } from '@angular/service-worker';
-import { I18nService, PlayInProgress } from '@wolsok/feat-lazy-bac-game';
+import { I18nService, PlayInProgress } from '@wolsok/feat-lazy-bac-game/start';
 import {
   distinctUntilChanged,
   EMPTY,

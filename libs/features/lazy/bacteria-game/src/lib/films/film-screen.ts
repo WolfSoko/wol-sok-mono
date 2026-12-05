@@ -10,7 +10,6 @@ import { reducedMotionNow } from '@wolsok/feat-bacteria-rendering';
 import { firstValueFrom, Observable, Subject } from 'rxjs';
 import { map } from 'rxjs/operators';
 import type { TranslationKey } from '../i18n/game-texts';
-import { onGameSite } from '../support/game-support';
 import {
   filmAbout,
   FilmId,
@@ -136,7 +135,6 @@ interface Deadline {
 @Injectable()
 export class FilmScreen {
   private readonly document = inject(DOCUMENT);
-  private readonly onSite = onGameSite();
   private readonly current = signal<FilmShowing | null>(null);
   /**
    * True for {@link FILM_SKIP_GUARD_MS} after a film came up, and again
@@ -233,7 +231,7 @@ export class FilmScreen {
     }
     const showing: FilmShowing = {
       id,
-      ...filmSources(id, this.onSite),
+      ...filmSources(id),
       title: filmTitle(id),
       about: filmAbout(id),
       captioned: FILMS[id].captioned,

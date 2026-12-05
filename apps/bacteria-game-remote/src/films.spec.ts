@@ -16,7 +16,7 @@ describe('the films of the game site', () => {
   );
 
   it.each(FILM_IDS)('serves the picture and the poster of %s', (id) => {
-    const { video, poster } = filmSources(id, true);
+    const { video, poster } = filmSources(id);
 
     expect(video).toMatch(/^\/videos\/[a-z-]+\.mp4$/);
     expect(poster).toMatch(/^\/videos\/[a-z-]+\.jpg$/);
@@ -26,7 +26,7 @@ describe('the films of the game site', () => {
 
   it('serves no file that no film of the game asks for', () => {
     const asked = FILM_IDS.flatMap((id) => {
-      const { video, poster } = filmSources(id, true);
+      const { video, poster } = filmSources(id);
       return [video, poster];
     });
 
