@@ -10,7 +10,7 @@ import { CACHE, SITEMAP_CACHE } from './public-site';
  * sitemap.)
  *
  * It serves the game's films from `/videos/` as the files they are, cached
- * for a week and readable from the showcase shell's origin. (The remote's
+ * for a week, for the game's own origin only. (The remote's
  * `service-worker.spec.ts` checks that the service worker leaves them to
  * the network.)
  */
@@ -71,11 +71,10 @@ describe("the game's films behind Hosting", () => {
     expect(sources.indexOf('**')).toBeLessThan(sources.indexOf('/videos/**'));
   });
 
-  it('keep the CORS header of every file: the shell plays them from its own origin', () => {
-    expect(headersOf('**')).toContainEqual({
-      key: 'Access-Control-Allow-Origin',
-      value: '*',
-    });
+  it("are served to the game's own origin only, with no CORS header (#3368)", () => {
+    expect(headersOf('**').map((header) => header.key)).not.toContain(
+      'Access-Control-Allow-Origin'
+    );
     // Their own rule sets the cache alone, so it takes nothing back.
     expect(headersOf('/videos/**').map((header) => header.key)).toEqual([
       'Cache-Control',

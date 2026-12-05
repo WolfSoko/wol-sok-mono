@@ -10,9 +10,8 @@ import { GAME_SUPPORT, GameSupportOptions } from './game-support';
 import { InstallOffer } from './install-offer.service';
 
 /**
- * Turns on the tips and the ads. Belongs into the game's own app config,
- * not into the route: inside the shell, which has no consent banner of its
- * own for the ads, the game stays free of both.
+ * Turns on the tips, the ads and the install offer, in the app config:
+ * without it the game offers none of them.
  */
 export function provideGameSupport(
   options: GameSupportOptions

@@ -21,7 +21,7 @@ const STATE: BacteriumMenuState = {
   colonyDna: 0,
   evolveDna: 0,
   friendRequests: 0,
-  gallery: { url: '/replays', external: false },
+  gallery: '/replays',
 };
 
 const ids = (state: Partial<BacteriumMenuState>): BacteriumItemId[] =>
@@ -97,17 +97,10 @@ describe('bacteriumItems', () => {
   });
 
   it('links the matches of the day, and picks the rest', () => {
-    const items = bacteriumItems({
-      ...STATE,
-      gallery: {
-        url: 'https://bacteria-wars.wolsok.de/replays',
-        external: true,
-      },
-    });
-    expect(items.find((item) => item.id === 'gallery')?.link).toEqual({
-      url: 'https://bacteria-wars.wolsok.de/replays',
-      external: true,
-    });
+    const items = bacteriumItems({ ...STATE, gallery: '/replays?lang=de' });
+    expect(items.find((item) => item.id === 'gallery')?.link).toBe(
+      '/replays?lang=de'
+    );
     expect(
       items.filter((item) => item.id !== 'gallery').every((item) => !item.link)
     ).toBe(true);

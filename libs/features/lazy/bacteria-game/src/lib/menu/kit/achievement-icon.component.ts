@@ -68,6 +68,6 @@ export class AchievementIconComponent {
   /** False shows the icon locked: greyed out, with a lock on it. */
   public readonly earned = input.required<boolean>();
 
-  /** The icon as a data URL: nothing to fetch, here or inside the shell. */
+  /** The icon as a data URL: nothing to fetch. */
   protected readonly url = computed(() => achievementIconDataUrl(this.id()));
 }
