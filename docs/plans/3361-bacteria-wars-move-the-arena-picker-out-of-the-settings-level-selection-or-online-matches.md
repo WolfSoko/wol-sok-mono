@@ -58,6 +58,9 @@ One PR, branch `3361-arena-picker-new-game`, test first per task. Game lib paths
 
 ## 5. Take the picker out of the settings
 
+Landed with task 2: `ArenaChoice` replaced `CampaignService.activeArena`, which the old select read, so no commit
+kept a select that no longer drew anything.
+
 - Files: `menu/settings/display-settings.component.*`, `menu/settings.component.*`, `bacteria-game.component.html`,
   `settings/setting-table.ts` (+ `setting-table.spec.ts`, `device-settings.spec.ts`, `settings.service.spec.ts`),
   `i18n/texts/{en,de}/settings.ts` (drop `display.arena`, `display.ownArena`; overview line without the arena),
