@@ -677,6 +677,8 @@ All of it is written by functions only, except `attempts`,
   - It is **not** in `entry.routes.ts`, so the shell, which loads only the
     exposed `Routes`, never sees it, and nothing is added under
     `remote-entry/`.
+    (Since #3368 the game is no federation remote: the game's route is
+    `src/app/game.routes.ts`, and no shell loads it.)
   - `adminRoutes()` puts `provideGameCloud(options)` on its own root
     route, so `app.routes.ts` imports nothing from the game lib and the
     bootstrap chunk does not grow.

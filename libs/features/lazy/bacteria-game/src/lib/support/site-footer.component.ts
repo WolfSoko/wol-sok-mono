@@ -11,9 +11,9 @@ import {
 /**
  * The legal lines a site owes under every page: who runs it, the privacy
  * policy, the legal notice (Impressum) and, once the consent banner was
- * answered, the way back into it. Shown by the menu on the game's own
- * site only, in the browser and the Play Store app alike, where the pages
- * are routes of this app: the shell has pages of its own.
+ * answered, the way back into it. Shown by the main menu where the support
+ * options are provided, in the browser and the Play Store app alike; the
+ * pages are routes of the app.
  */
 @Component({
   selector: 'feat-lazy-bac-game-site-footer',

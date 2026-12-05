@@ -29,12 +29,7 @@
       (focusout)="hot.set(null)"
     >
       @if (item.link; as link) {
-        <a
-          class="spot"
-          [href]="link.url"
-          [attr.target]="link.external ? '_blank' : null"
-          [attr.rel]="link.external ? 'noopener' : null"
-        >
+        <a class="spot" [href]="link">
           <ng-container
             [ngTemplateOutlet]="face"
             [ngTemplateOutletContext]="{ $implicit: item }"

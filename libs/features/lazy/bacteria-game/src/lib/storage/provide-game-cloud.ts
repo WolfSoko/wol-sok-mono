@@ -15,9 +15,8 @@ import { GameCloud, GameCloudOptions } from './game-cloud';
  * with Google later. Without options - no project set up yet - everything
  * stays in the browser's local storage.
  *
- * Belongs into the providers of the route the game is loaded under, so it
- * holds inside the shell, which never sees the remote's app config, as
- * well as on the game's own page.
+ * Belongs into the providers of the route the game is loaded under, so the
+ * app's other pages (privacy, legal notice, `/watch`) load no game cloud.
  */
 export function provideGameCloud(
   options: GameCloudOptions | null

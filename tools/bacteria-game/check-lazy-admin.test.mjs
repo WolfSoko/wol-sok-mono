@@ -4,10 +4,10 @@ import {
   distFixture,
   removeDistFixtures,
 } from '../build-checks/dist-fixture.mjs';
-import { BOOTSTRAP_SOURCE, checkLazyAdmin } from './check-lazy-admin.mjs';
+import { checkLazyAdmin, MAIN_SOURCE } from './check-lazy-admin.mjs';
 
 const ADMIN = '../../../libs/features/lazy/bacteria-wars-admin/src/index.ts';
-const BOOTSTRAP = `../../../${BOOTSTRAP_SOURCE}`;
+const MAIN = `../../../${MAIN_SOURCE}`;
 
 afterEach(() => {
   removeDistFixtures();
@@ -15,31 +15,21 @@ afterEach(() => {
 });
 
 /**
- * A game build: main crosses to a bootstrap chunk, which imports a shared
- * bundle by name and loads the admin route behind an `import()`; the shell
- * loads `Routes-R.js`. `files` and `sources` replace or add entries.
+ * A plain Angular build of the game: main imports a chunk statically and
+ * loads the admin route behind an `import()`. `files` and `sources` replace
+ * or add entries.
  */
 function gameDist(files = {}, sources = {}) {
   return distFixture(
     {
-      'remoteEntry.json': JSON.stringify({
-        name: 'bacteria-game-remote',
-        shared: [
-          { packageName: '@wolsok/lib', outFileName: '_wolsok_lib-L.js' },
-        ],
-        exposes: [{ key: './Routes', outFileName: 'Routes-R.js' }],
-      }),
-      'main-M.js': 'init().then(()=>import("./chunk-BOOT.js"));',
-      'chunk-BOOT.js':
-        'import{l}from"@wolsok/lib";const a=()=>import("./chunk-ADMIN.js");',
+      'main-M.js':
+        'import"./chunk-CORE.js";const a=()=>import("./chunk-ADMIN.js");',
+      'chunk-CORE.js': '',
       'chunk-ADMIN.js': '',
-      'Routes-R.js': 'import"./chunk-ROUTES.js";',
-      'chunk-ROUTES.js': '',
-      '_wolsok_lib-L.js': '',
       ...files,
     },
     {
-      'chunk-BOOT.js': [BOOTSTRAP],
+      'main-M.js': [MAIN],
       'chunk-ADMIN.js': [ADMIN],
       ...sources,
     }
@@ -58,111 +48,52 @@ function printed(method) {
 }
 
 void describe('checkLazyAdmin', () => {
-  void it('passes when the admin stays behind a dynamic import of the bootstrap chunk, listing every script it inspected', () => {
+  void it('passes when the admin stays behind a dynamic import, listing every script it inspected', () => {
     const output = captureConsole();
 
     assert.equal(checkLazyAdmin(gameDist()), 0);
 
     const log = printed(output.log);
-    for (const script of [
-      '_wolsok_lib-L.js',
-      'chunk-BOOT.js',
-      'chunk-ROUTES.js',
-      'main-M.js',
-      'polyfills-P.js',
-      'Routes-R.js',
-    ]) {
+    for (const script of ['chunk-CORE.js', 'main-M.js', 'polyfills-P.js']) {
       assert.match(log, new RegExp(`\\n  ${script.replaceAll('.', '\\.')}`));
     }
     assert.doesNotMatch(log, /chunk-ADMIN\.js/);
   });
 
-  void it('fails when the bootstrap chunk holds the admin', () => {
+  void it('fails when the main script holds the admin', () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin(
-      gameDist({}, { 'chunk-BOOT.js': [BOOTSTRAP, ADMIN] })
-    );
+    const code = checkLazyAdmin(gameDist({}, { 'main-M.js': [MAIN, ADMIN] }));
 
     assert.equal(code, 1);
-    assert.match(
-      printed(output.error),
-      /chunk-BOOT\.js: .*bacteria-wars-admin/
-    );
+    assert.match(printed(output.error), /main-M\.js: .*bacteria-wars-admin/);
   });
 
-  void it('fails when a chunk the bootstrap chunk imports statically holds the admin', () => {
+  void it('fails when a chunk the main script imports statically holds the admin', () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin(
-      gameDist(
-        {
-          'chunk-BOOT.js':
-            'import"./chunk-CONFIG.js";import{l}from"@wolsok/lib";',
-          'chunk-CONFIG.js': '',
-        },
-        { 'chunk-CONFIG.js': [ADMIN] }
-      )
-    );
+    const code = checkLazyAdmin(gameDist({}, { 'chunk-CORE.js': [ADMIN] }));
 
     assert.equal(code, 1);
-    assert.match(printed(output.error), /chunk-CONFIG\.js: /);
+    assert.match(printed(output.error), /chunk-CORE\.js: /);
   });
 
-  void it('fails when a shared bundle the bootstrap chunk imports by name holds the admin', () => {
+  void it('exits 2 when no inspected script holds main.ts, since it would inspect the wrong set', () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin(gameDist({}, { '_wolsok_lib-L.js': [ADMIN] }));
-
-    assert.equal(code, 1);
-    assert.match(printed(output.error), /_wolsok_lib-L\.js: /);
-  });
-
-  void it('fails when a chunk the exposed Routes import holds the admin', () => {
-    const output = captureConsole();
-
-    const code = checkLazyAdmin(gameDist({}, { 'chunk-ROUTES.js': [ADMIN] }));
-
-    assert.equal(code, 1);
-    assert.match(printed(output.error), /chunk-ROUTES\.js: /);
-  });
-
-  void it('exits 2 when no inspected script holds the bootstrap, since it would inspect the wrong set', () => {
-    const output = captureConsole();
-
-    const code = checkLazyAdmin(gameDist({ 'main-M.js': 'init();' }));
+    const code = checkLazyAdmin(gameDist({}, { 'main-M.js': [] }));
 
     assert.equal(code, 2);
-    assert.match(printed(output.error), /bootstrap\.ts/);
-  });
-
-  void it('exits 2 when no inspected script is a shared bundle, since it would inspect the wrong set', () => {
-    const output = captureConsole();
-
-    const code = checkLazyAdmin(
-      gameDist({ 'chunk-BOOT.js': 'const a=()=>import("./chunk-ADMIN.js");' })
-    );
-
-    assert.equal(code, 2);
-    assert.match(printed(output.error), /shared bundle/);
+    assert.match(printed(output.error), /main\.ts/);
   });
 
   void it('exits 2 when a script has no source map', () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin(gameDist({}, { 'chunk-ROUTES.js': null }));
+    const code = checkLazyAdmin(gameDist({}, { 'chunk-CORE.js': null }));
 
     assert.equal(code, 2);
-    assert.match(printed(output.error), /No source map for chunk-ROUTES\.js/);
-  });
-
-  void it('exits 2 on a folder without remoteEntry.json', () => {
-    const output = captureConsole();
-
-    const code = checkLazyAdmin(distFixture({ 'main-M.js': '' }));
-
-    assert.equal(code, 2);
-    assert.match(printed(output.error), /remoteEntry\.json/);
+    assert.match(printed(output.error), /No source map for chunk-CORE\.js/);
   });
 
   void it('exits 2 on a path that is a file, not a folder', () => {

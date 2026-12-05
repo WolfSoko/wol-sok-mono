@@ -621,7 +621,7 @@ void describe('release-affected on the workspace', () => {
   });
 
   // Nx folds no dependency's inputs into a task's, so the selection reads the
-  // inputs of every task a deploy runs: the game's deploy runs its federation
+  // inputs of every task a deploy runs: the game's deploy runs its Angular
   // build first, and each of its libraries' builds.
   void it('reads the inputs of the tasks a deploy depends on', async () => {
     const tasks = (await tasksOf('bacteria-game-remote', 'deploy')).map(
@@ -631,7 +631,7 @@ void describe('release-affected on the workspace', () => {
     );
     for (const task of [
       'bacteria-game-remote:deploy',
-      'bacteria-game-remote:build-federation',
+      'bacteria-game-remote:esbuild',
       'feat-shared-bacteria-engine:build',
     ]) {
       assert.ok(tasks.includes(task), `misses ${task}`);

@@ -20,8 +20,8 @@ const PRODUCT_LOAD_ATTEMPTS = 3;
 /**
  * How a player can pay for the game where they play it: the Buy Me a
  * Coffee page on the web, the Play tip products inside the Play Store app,
- * which allows tips only through Play Billing - or nothing, inside the
- * shell. Decided after the first render, when the referrer tells the app
+ * which allows tips only through Play Billing - or nothing, without
+ * support options. Decided after the first render, when the referrer tells the app
  * from the web.
  */
 @Injectable({ providedIn: 'root' })
