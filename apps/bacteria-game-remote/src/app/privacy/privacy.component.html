@@ -32,16 +32,16 @@
       (de.wolsok.bacteriawars). Kurz gesagt: Nur wenn du einwilligst, zählt das
       Spiel mit Google Analytics, wie es gespielt wird, ohne Angaben, die dich
       nennen (Abschnitt 11); die Android-App zählt ihre Installationen und
-      Starts und meldet dich bei Google Play Spiele an (Abschnitt 6).
-      Programmfehler meldet das Spiel ohne Angaben zu deiner Person an Sentry
-      (Abschnitt 10). Das Spiel verkauft keine Daten. Es speichert, was es
-      braucht, um deinen Spielstand zu behalten. In der Cloud kannst du ein
-      Online-Profil für Freunde und Online-Matches anlegen, und aus deinem
-      Fortschritt entsteht ein Eintrag in einer Bestenliste, mit deinem Namen
-      nur, wenn du ihn öffentlich zeigst (Abschnitt 4). Deine Matches zeichnet
-      das Spiel auf und speichert sie 30 Tage in der Cloud, lesbar nur für die
-      Spieler des Matches; öffentlich wird ein Match nur, wenn wir es in der
-      Galerie zeigen (Abschnitt 4).
+      Starts, meldet ihre Abstürze an Firebase Crashlytics und meldet dich bei
+      Google Play Spiele an (Abschnitt 6). Programmfehler meldet das Spiel ohne
+      Angaben zu deiner Person an Sentry (Abschnitt 10). Das Spiel verkauft
+      keine Daten. Es speichert, was es braucht, um deinen Spielstand zu
+      behalten. In der Cloud kannst du ein Online-Profil für Freunde und
+      Online-Matches anlegen, und aus deinem Fortschritt entsteht ein Eintrag in
+      einer Bestenliste, mit deinem Namen nur, wenn du ihn öffentlich zeigst
+      (Abschnitt 4). Deine Matches zeichnet das Spiel auf und speichert sie 30
+      Tage in der Cloud, lesbar nur für die Spieler des Matches; öffentlich wird
+      ein Match nur, wenn wir es in der Galerie zeigen (Abschnitt 4).
       @if (ads.networkName) {
         Auf einigen Menüseiten zeigt das Spiel Werbung, nach deiner Wahl in
         einem Einwilligungsfenster (Abschnitt 7).
@@ -608,16 +608,22 @@
       Datenschutzerklärung von Google.
     </p>
     <p>
-      Stürzt die App ab, sendet Firebase Crashlytics (Google Ireland Limited,
-      Gordon House, Barrow Street, Dublin 4, Irland) einen Absturzbericht: den
-      Stacktrace (wo im Programm der Absturz geschah), Gerätemodell, Version von
-      Android und der App, freien Speicher und Ausrichtung des Geräts sowie eine
-      zufällige Installations-ID von Crashlytics, die nur diese Installation der
-      App kennzeichnet. Namen, E-Mail-Adresse, Konto- oder Spieler-IDs enthält
-      ein Bericht nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO: Unser
-      berechtigtes Interesse ist eine App, die nicht abstürzt. Google speichert
-      die Berichte 90 Tage, auch in den USA; Google LLC ist unter dem EU-US Data
-      Privacy Framework zertifiziert (Art. 45 DSGVO).
+      Stürzt die App ab, reagiert sie nicht mehr (ANR) oder tritt in ihrem
+      eigenen Code ein Fehler auf, sendet Firebase Crashlytics (Google Ireland
+      Limited, Gordon House, Barrow Street, Dublin 4, Irland) einen Bericht: den
+      Stacktrace (wo im Programm der Fehler geschah), Zeitpunkt, technische
+      Angaben zu Gerät und App wie Gerätemodell, Version von Android und der
+      App, freier Speicher, Akkustand, Ausrichtung und ob das Gerät gerootet
+      ist, die letzten Ereignisse von Firebase Analytics vor dem Absturz sowie
+      eine zufällige Installations-ID von Crashlytics, die nur diese
+      Installation der App kennzeichnet. Firebase Analytics zählt dabei den
+      Absturz als Ereignis „app_exception“. Deine IP-Adresse erhält Google beim
+      Empfang technisch bedingt. Namen, E-Mail-Adresse, Konto- oder Spieler-IDs
+      setzt die App in keinem Bericht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f
+      DSGVO: Unser berechtigtes Interesse ist eine App, die nicht abstürzt;
+      widersprechen kannst du nach Abschnitt 13. Google speichert die Berichte
+      90 Tage, auch in den USA; Google LLC ist unter dem EU-US Data Privacy
+      Framework zertifiziert (Art. 45 DSGVO).
     </p>
     <p>
       Mit dieser Anmeldung meldet die App dich auch im Spiel an: Beim Start gibt
@@ -1023,15 +1029,16 @@
       (formerly bacteria-game.wolsok.de) and the Android app “Bacteria Wars”
       (de.wolsok.bacteriawars). In short: only if you consent does the game
       count with Google Analytics how it is played, without details that name
-      you (section 11); the Android app counts its installs and launches and
-      signs you in to Google Play Games (section 6). The game reports program
-      errors to Sentry without personal details (section 10). The game sells no
-      data. It stores what it needs to keep your progress. In the cloud you can
-      set up an online profile for friends and online matches, and your progress
-      makes an entry on a leaderboard, with your name only if you show it in
-      public (section 4). The game records your matches and keeps them in the
-      cloud for 30 days, readable only by the players of the match; a match
-      becomes public only if we show it in the gallery (section 4).
+      you (section 11); the Android app counts its installs and launches,
+      reports its crashes to Firebase Crashlytics and signs you in to Google
+      Play Games (section 6). The game reports program errors to Sentry without
+      personal details (section 10). The game sells no data. It stores what it
+      needs to keep your progress. In the cloud you can set up an online profile
+      for friends and online matches, and your progress makes an entry on a
+      leaderboard, with your name only if you show it in public (section 4). The
+      game records your matches and keeps them in the cloud for 30 days,
+      readable only by the players of the match; a match becomes public only if
+      we show it in the gallery (section 4).
       @if (ads.networkName) {
         The game shows ads on some menu pages, by your choice in a consent
         window (section 7).
@@ -1550,16 +1557,21 @@
       policy.
     </p>
     <p>
-      If the app crashes, Firebase Crashlytics (Google Ireland Limited, Gordon
-      House, Barrow Street, Dublin 4, Ireland) sends a crash report: the stack
-      trace (where in the program the crash happened), the device model, the
-      Android and app versions, free memory and the device's orientation, and a
-      random Crashlytics installation ID that marks only this installation of
-      the app. A report holds no name, email address, account or player ID. The
-      legal basis is Art. 6 (1) (f) GDPR: our legitimate interest is an app that
-      does not crash. Google keeps the reports for 90 days, also in the USA;
-      Google LLC is certified under the EU-US Data Privacy Framework (Art. 45
-      GDPR).
+      If the app crashes, stops responding (ANR) or hits an error in its own
+      code, Firebase Crashlytics (Google Ireland Limited, Gordon House, Barrow
+      Street, Dublin 4, Ireland) sends a report: the stack trace (where in the
+      program the error happened), the time, technical details of the device and
+      the app such as the device model, the Android and app versions, free
+      memory, battery level, orientation and whether the device is rooted, the
+      last Firebase Analytics events before the crash, and a random Crashlytics
+      installation ID that marks only this installation of the app. Firebase
+      Analytics counts the crash as an “app_exception” event. Google receives
+      your IP address on receipt for technical reasons. The app puts no name,
+      email address, account or player ID into any report. The legal basis is
+      Art. 6 (1) (f) GDPR: our legitimate interest is an app that does not
+      crash; you can object as section 13 says. Google keeps the reports for 90
+      days, also in the USA; Google LLC is certified under the EU-US Data
+      Privacy Framework (Art. 45 GDPR).
     </p>
     <p>
       With this sign-in the app also signs you in to the game: on start it hands

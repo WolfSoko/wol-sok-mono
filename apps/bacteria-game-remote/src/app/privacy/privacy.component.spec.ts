@@ -79,9 +79,11 @@ describe('PrivacyComponent', () => {
     const { de, en } = texts(await open());
 
     expect(de).toContain('nutzt drei Dienste von Google');
-    expect(de).toContain('Stürzt die App ab, sendet Firebase Crashlytics');
+    expect(de).toContain('meldet ihre Abstürze an Firebase Crashlytics');
     expect(en).toContain('uses three Google services');
-    expect(en).toContain('If the app crashes, Firebase Crashlytics');
+    expect(en).toContain('reports its crashes to Firebase Crashlytics');
+    expect(de).toContain('Absturz als Ereignis „app_exception“');
+    expect(en).toContain('counts the crash as an “app_exception” event');
   });
 
   it('says the game reports its achievements to Play Games, in both languages', async () => {

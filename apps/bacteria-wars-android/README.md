@@ -16,12 +16,6 @@ What the shell adds:
 - immersive mode, matching `"display": "fullscreen"` of the web manifest
 - links to bacteria-wars.wolsok.de open in the app
 - a WebView fallback for devices without a TWA-capable browser
-- crash reports of the app's own code (Play Games, Play Billing, the
-  launcher) through Firebase Crashlytics (the `com.google.firebase.crashlytics`
-  Gradle plugin and `firebase-crashlytics` from the BoM, #3382), in the Firebase
-  console of `bacteria-wars`; the game inside Chrome reports to Sentry. It sets
-  no user id. Play's Data safety form declares crash logs and diagnostics, and
-  the game's privacy policy (section 6) names it
 - the Firebase app `de.wolsok.bacteriawars` of the game's project
   `bacteria-wars` (`app/google-services.json`, the `google-services` Gradle
   plugin and Firebase Analytics): Analytics counts the app's installs and
@@ -37,6 +31,12 @@ What the shell adds:
   build, so restrict it in the Cloud console rather than hide it. Download
   it again from the Firebase console (Project settings → Your apps) after
   adding a signing key there.
+- crash reports of the app's own code (Play Games, Play Billing, the
+  launcher) through Firebase Crashlytics (the `com.google.firebase.crashlytics`
+  Gradle plugin and `firebase-crashlytics` from the BoM, #3382), in the Firebase
+  console of `bacteria-wars`; the game inside Chrome reports to Sentry. It sets
+  no user id. Play's Data safety form must declare crash logs and diagnostics,
+  and the game's privacy policy (section 6) names it
 - Google Play Billing for tips, see below
 - the Play Games Services SDK (`play-services-games-v2`), started by
   `BacteriaWarsApplication`: on every launch it signs the player in to Play
