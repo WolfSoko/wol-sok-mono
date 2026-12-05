@@ -25,6 +25,7 @@ import { endLogoPage, showLogoPage, SPLASH_ID } from './splash';
 import { PlayInProgress } from './play-in-progress';
 import { PROGRESS_STORAGE_KEY } from './progress.service';
 import { GameSettingsService } from './settings.service';
+import { ArenaChoice } from './arena-choice';
 import { GameStateService } from './state/game-state.service';
 import { GameState, GameStateStore } from './state/game.states';
 import { LEVELS, levelTitle } from '@wolsok/feat-shared-bacteria-engine';
@@ -1003,12 +1004,12 @@ describe('BacteriaGameComponent', () => {
   });
 
   describe('the arena', () => {
-    it('draws a level in an arena the player earned, in its own otherwise', () => {
+    it('draws a level in an arena the player picked and earned, in its own otherwise', () => {
       create();
-      const settings = TestBed.inject(GameSettingsService);
+      TestBed.inject(GameSettingsService).set('freePlay', true);
       const own = component['arenaStage'].theme();
 
-      settings.set('arena', LEVELS[2].id);
+      TestBed.inject(ArenaChoice).pick(LEVELS[2].id);
       expect(component['arenaStage'].theme()).toEqual(own);
 
       localStorage.setItem(
@@ -1016,8 +1017,13 @@ describe('BacteriaGameComponent', () => {
         JSON.stringify({ medals: { [LEVELS[2].id]: { easy: 'gold' } } })
       );
       create();
-      TestBed.inject(GameSettingsService).set('arena', LEVELS[2].id);
+      TestBed.inject(GameSettingsService).set('freePlay', true);
+      TestBed.inject(ArenaChoice).pick(LEVELS[2].id);
       expect(component['arenaStage'].theme()).toEqual(arenaTheme(LEVELS[2].id));
+
+      // The campaign draws every level in its own.
+      TestBed.inject(GameSettingsService).set('freePlay', false);
+      expect(component['arenaStage'].theme()).toEqual(own);
     });
   });
 });

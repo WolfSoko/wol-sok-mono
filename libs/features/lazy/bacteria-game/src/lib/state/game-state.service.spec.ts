@@ -28,7 +28,9 @@ import {
   type RankedMatch,
   rankedPlan,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { ProgressService } from '../progress.service';
+import { PROGRESS_STORAGE_KEY, ProgressService } from '../progress.service';
+import { GameSettingsService } from '../settings.service';
+import { ArenaChoice } from '../arena-choice';
 import { TestBed } from '@angular/core/testing';
 import { GameStateService } from './game-state.service';
 import { MatchRecorder } from './match-recorder';
@@ -1319,6 +1321,38 @@ describe('GameStateService local recordings', () => {
     expect(replays.submissions).toEqual([{ replay, hint: recording?.hint }]);
     expect(recording?.id).toBe('l_fake0');
     expect(store.snapshot().lastReplay).toBe(replay);
+  });
+
+  it('records the same match whatever arena it is drawn in (#3361)', async () => {
+    service.cleanup();
+    TestBed.resetTestingModule();
+    localStorage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({ medals: { hourglass: { easy: 'gold' } } })
+    );
+    TestBed.configureTestingModule({
+      providers: [{ provide: GameReplays, useValue: replays }, NO_COUNTDOWN],
+    });
+    service = TestBed.inject(GameStateService);
+    recorder = TestBed.inject(MatchRecorder);
+    store = TestBed.inject(GameStateStore);
+    players = TestBed.inject(PlayerService);
+    recorder.setPrefs({ recordLocal: true });
+    TestBed.inject(GameSettingsService).set('freePlay', true);
+    service.setLevel('petri-dish');
+    const arena = TestBed.inject(ArenaChoice);
+    arena.pick('hourglass');
+    expect(arena.drawn()).toBe('hourglass');
+
+    await play('vs-computer');
+
+    // The arena is the stage's look alone: the replay names none, and plays
+    // back to the same match without it.
+    const replay = recorder.lastRecording()?.replay as Replay;
+    expect(replay.header.levelId).toBe('petri-dish');
+    expect(JSON.stringify(replay)).not.toContain('hourglass');
+    expect(playReplay(replay)?.checksum).toBe(replay.header.checksum);
+    expect(replay.header.checksum).toBe(matchChecksum(players.players));
   });
 
   it('records nothing on the GPU with recording off', async () => {

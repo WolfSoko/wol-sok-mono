@@ -21,7 +21,6 @@ const SAMPLES: {
   showFps: { valid: true, invalid: 'yes' },
   glDebug: { valid: true, invalid: 'on' },
   freePlay: { valid: true, invalid: 1 },
-  arena: { valid: LEVELS[3].id, invalid: 'moon' },
   sound: { valid: false, invalid: 'off' },
   music: { valid: false, invalid: null },
   effects: { valid: false, invalid: 0 },
@@ -100,7 +99,6 @@ describe('DeviceSettings', () => {
   });
 
   it('leaves the settings without a value out of the stored form', () => {
-    expect(settings.toStore()).not.toHaveProperty('arena', expect.anything());
     expect(settings.toStore().language).toBeUndefined();
     expect(settings.toStore().matchLevel).toBeUndefined();
   });

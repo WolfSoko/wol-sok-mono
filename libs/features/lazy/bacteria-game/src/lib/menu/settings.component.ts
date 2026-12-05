@@ -63,10 +63,6 @@ export class SettingsComponent {
   public readonly vibrationSupported = input(false);
   /** Names where the way back leads - the menu unless told otherwise. */
   public readonly backLabel = input<string | null>(null);
-  /** Why each level's arena is still locked, by level id. */
-  public readonly arenaLocks = input<Readonly<Record<string, string>>>({});
-  /** The arena every level is drawn in, null for each its own. */
-  public readonly activeArena = input<string | null>(null);
 
   /** A tile of the overview was picked: the page it opens. */
   public readonly openPage = output<SettingsPage>();

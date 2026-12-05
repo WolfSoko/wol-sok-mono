@@ -3,7 +3,6 @@ import { ProgressService } from './progress.service';
 import { GameSettingsService } from './settings.service';
 import {
   achievementTally,
-  activeArena,
   CampaignSummary,
   continueText,
   difficultyOption,
@@ -37,14 +36,6 @@ export class CampaignService {
   private readonly levelId = this.store.levelId;
   private readonly matchOn = this.store.isMatchOn;
   private readonly difficulty = this.store.difficulty;
-
-  /**
-   * The arena every level is drawn in - the one chosen in the settings once
-   * it is earned - null for each level its own.
-   */
-  public readonly activeArena = computed(() =>
-    activeArena(this.settings.value('arena'), this.progress.arenaLocks())
-  );
 
   /** The furthest level the ladder has opened - where Continue picks up. */
   public readonly furthestLevel = computed(() =>

@@ -81,11 +81,25 @@ describe('GameSettingsService', () => {
   it('leaves the settings without a value out of the stored entry', () => {
     const service = TestBed.inject(GameSettingsService);
 
-    service.set('arena', LEVELS[3].id);
-    expect(stored()['arena']).toBe(LEVELS[3].id);
+    service.set('matchLevel', 'petri-dish');
+    expect(stored()['matchLevel']).toBe('petri-dish');
 
-    service.set('arena', null);
+    service.set('matchLevel', null);
+    expect(stored()).not.toHaveProperty('matchLevel');
+  });
+
+  it('ignores the arena an older release stored, and drops it with the next write (#3361)', () => {
+    localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ arena: LEVELS[3].id, sound: false })
+    );
+    const service = TestBed.inject(GameSettingsService);
+    TestBed.tick();
+
+    expect(service.value('sound')).toBe(false);
+    service.set('music', false);
     expect(stored()).not.toHaveProperty('arena');
+    expect(stored()).toMatchObject({ sound: false, music: false });
   });
 
   it('counts the settings the player changes, not the volumes or a value set again', () => {
@@ -315,18 +329,18 @@ describe('GameSettingsService', () => {
       });
     });
 
-    it('keeps an arena and free play picked before the storage answered', () => {
-      const service = createWith({ arena: LEVELS[2].id, freePlay: true });
+    it('keeps a match level and free play picked before the storage answered', () => {
+      const service = createWith({ matchLevel: 'corridors', freePlay: true });
 
-      service.set('arena', LEVELS[5].id);
+      service.set('matchLevel', 'petri-dish');
       service.set('freePlay', false);
       storage.flush();
       storage.flush();
 
-      expect(service.value('arena')).toBe(LEVELS[5].id);
+      expect(service.value('matchLevel')).toBe('petri-dish');
       expect(service.value('freePlay')).toBe(false);
       expect(storage.stored(SETTINGS_STORAGE_KEY)).toMatchObject({
-        arena: LEVELS[5].id,
+        matchLevel: 'petri-dish',
         freePlay: false,
       });
     });

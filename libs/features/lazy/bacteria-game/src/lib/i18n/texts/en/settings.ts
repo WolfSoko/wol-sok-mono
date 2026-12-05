@@ -3,7 +3,7 @@ export const settings = {
   title: 'Settings',
   /** One line under each page's name on the settings' overview. */
   overview: {
-    display: 'Arena, resolutions, vaporizing, the fronts',
+    display: 'Resolutions, vaporizing, the fronts',
     sound: 'Sound, music, effects, vibration',
     controls: "Both players' keys and mouse buttons",
     screen: 'Frame rate, simulation, fullscreen',
@@ -13,8 +13,6 @@ export const settings = {
   },
   display: {
     title: 'Display',
-    arena: 'Arena',
-    ownArena: 'Each level its own',
     simResolution: 'Simulation resolution',
     simResolutions: {
       low: 'Low',
