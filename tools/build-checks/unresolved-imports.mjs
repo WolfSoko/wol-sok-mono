@@ -13,7 +13,7 @@
 // code counts for nothing, and neither does a CommonJS `require`.
 
 import { existsSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { build } from 'esbuild';
 import {
   BuildCheckError,
@@ -118,10 +118,16 @@ async function moduleGraph(dist, entries) {
 
 /** What `script` imports as an ES module, as esbuild parses it. */
 async function importedSpecifiers(dist, script) {
+  const entry = resolve(dist, script);
   const specifiers = [];
   const collect = {
     name: 'collect-imports',
     setup(builder) {
+      // A computed relative `import("./" + k)` becomes a glob that esbuild
+      // loads itself, bypassing onResolve: only the entry is read.
+      builder.onLoad({ filter: /.*/ }, ({ path }) =>
+        path === entry ? undefined : { contents: '', loader: 'empty' }
+      );
       builder.onResolve({ filter: /.*/ }, ({ kind, path }) => {
         if (kind === 'entry-point') {
           return undefined;
@@ -135,7 +141,7 @@ async function importedSpecifiers(dist, script) {
   };
   try {
     await build({
-      entryPoints: [join(dist, script)],
+      entryPoints: [entry],
       bundle: true,
       write: false,
       format: 'esm',

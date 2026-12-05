@@ -42,8 +42,8 @@ void describe('unresolvedImports', () => {
     const dist = federationDist(
       'import("./chunk-A.js");import("./chunk-B.js");',
       {
-        'chunk-A.js': 'import{default as e}from"vega-embed";e();',
-        'chunk-B.js': 'import e from"vega-embed";e();export*from"vega-lite";',
+        'chunk-A.js': 'import{default as e}from"vega-embed";',
+        'chunk-B.js': 'import e from"vega-embed";export*from"vega-lite";',
       }
     );
 
@@ -58,7 +58,7 @@ void describe('unresolvedImports', () => {
 
   void it('counts a specifier of importmap.json, of the shared list or a remote module as resolved', async () => {
     const dist = federationDist(
-      'import{a}from"@angular/core";import{b}from"@wolsok/ui-kit";a(b);' +
+      'import{a}from"@angular/core";import{b}from"@wolsok/ui-kit";' +
         'import("fourier-analysis-remote/Routes");',
       { '_wolsok_ui_kit-U.js': '', '_angular_core-C.js': '' },
       {
@@ -91,9 +91,9 @@ void describe('unresolvedImports', () => {
       'import"./chunk-S.js";',
       {
         'chunk-S.js': 'export const l=()=>import("./chunk-LAZY.js");',
-        'chunk-LAZY.js': 'import{x}from"lazy-only";x();',
-        '_wolsok_ui_kit-U.js': 'import{y}from"bundle-only";y();',
-        'chunk-UNREACHED.js': 'import{z}from"never-loaded";z();',
+        'chunk-LAZY.js': 'import{x}from"lazy-only";',
+        '_wolsok_ui_kit-U.js': 'import{y}from"bundle-only";',
+        'chunk-UNREACHED.js': 'import{z}from"never-loaded";',
       },
       {
         shared: [
@@ -142,13 +142,31 @@ void describe('unresolvedImports', () => {
   void it('refuses a dist whose scripts import nothing relative', async () => {
     const dist = federationDist('', { 'main-M.js': 'import"vega-embed";' });
 
-    await assert.rejects(unresolvedImports(dist), BuildCheckError);
+    await assert.rejects(
+      unresolvedImports(dist),
+      new BuildCheckError(
+        `No script of ${dist} imports another one by a relative path - the check would inspect only the entry scripts.`
+      )
+    );
   });
 
   void it('refuses a script esbuild cannot parse', async () => {
     const dist = federationDist('import{from"broken";');
 
-    await assert.rejects(unresolvedImports(dist), BuildCheckError);
+    await assert.rejects(
+      unresolvedImports(dist),
+      (error) =>
+        error instanceof BuildCheckError &&
+        error.message.startsWith('chunk-BOOT.js could not be read as a module')
+    );
+  });
+
+  void it('reads only the script itself when a computed import names a folder', async () => {
+    const dist = federationDist('const l=k=>import("./"+k);', {
+      'picture.png': 'not a module',
+    });
+
+    assert.deepEqual(await unresolvedImports(dist), new Map());
   });
 
   void it('refuses a dist without importmap.json', async () => {
@@ -181,7 +199,7 @@ void describe('checkImportMap', () => {
   void it('passes when every bare import resolves', async () => {
     const output = captureConsole();
     const dist = federationDist(
-      'import{a}from"@angular/core";a();',
+      'import{a}from"@angular/core";',
       { '_angular_core-C.js': '' },
       { imports: { '@angular/core': './_angular_core-C.js' } }
     );
@@ -195,8 +213,7 @@ void describe('checkImportMap', () => {
     const dist = federationDist(
       'import("./polynomial-regression.component-P.js");',
       {
-        'polynomial-regression.component-P.js':
-          'import e from"vega-embed";e();',
+        'polynomial-regression.component-P.js': 'import e from"vega-embed";',
       }
     );
 

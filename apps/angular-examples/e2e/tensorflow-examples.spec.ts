@@ -8,7 +8,7 @@ import { APP_START_TIMEOUT_MS } from './po/angular-examples.page';
  * test's concern.
  */
 const MODULE_LOAD_FAILURE =
-  /Unable to resolve specifier|Failed to fetch dynamically imported module|error loading dynamically imported module/;
+  /Unable to resolve specifier|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/;
 
 // Both pages load the lazy chunks that import vega-embed. Training and
 // prediction are not waited for: they take long, and need no check here.
