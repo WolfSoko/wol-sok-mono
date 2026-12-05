@@ -47,3 +47,53 @@ Branch `3368-stop-hosting-bacteria-wars`, one PR "Part of #3368".
    production build (`npx nx build angular-examples`, budgets and
    `check-lazy-shaders`), the e2e of `angular-examples` on a free port
    (learnings L899, L803), all in the background (L634).
+
+---
+
+# Plan, step 2 (Part of #3368)
+
+One PR, `Part of #3368` (the issue closes by hand after the deploy). Each
+task is test first where it changes behaviour.
+
+1. **Lib: drop `onGameSite`.** Specs first: `main-menu.component.spec.ts`
+   (gallery by relative path, not external; admin link for the owner without
+   support options), `film-catalog` / `film-screen` specs (sources on
+   `/videos/`), `intro-film` spec (due without support options),
+   `display-settings` spec (switch always shown). Then remove `onGameSite`
+   from `support/game-support.ts` and its callers, `filmSources`' `onSite`
+   parameter, `--stage-top`, and reword the shell comments of the lib
+   (`support/`, `analytics/`, `storage/`, `i18n/`, `play-in-progress.ts`,
+   `achievement-icon.component.ts`, `main-menu.component.scss`) and the
+   specs' "inside the shell" names. Commit
+   `refactor(feat-lazy-bacteria-game): drop the in-shell branches (#3368)`.
+2. **App: plain Angular app.** `main.ts` takes `bootstrap.ts`' content;
+   `entry.component.ts` → `app.component.ts` (`AppComponent`);
+   `remote-entry/entry.routes.ts` → `game.routes.ts` (`gameRoutes`, without
+   `provideGameTexts`) with `game.routes.spec.ts`; `app.routes.ts`,
+   `app.config.ts`, `release.ts` comments; `project.json` as the spec says;
+   `federation.config.js` and its `tsconfig.editor.json` entry go;
+   `.codecov.yml` and `release-affected.test.mjs`
+   (`bacteria-game-remote:esbuild` in place of `build-federation`). Checks:
+   `npx nx test bacteria-game-remote`, `npx nx build bacteria-game-remote`
+   (budgets, `ngsw.json`), `npx nx test tools`. Commit
+   `refactor(bacteria-game-remote): build as a plain Angular app (#3368)`.
+3. **`check-lazy-admin.mjs`.** Test first (`check-lazy-admin.test.mjs`:
+   plain-build fixtures, a leak through a static import fails, a dist
+   without `src/main.ts` exits 2), then the script. Run it on the real build.
+   Same commit as task 2 or `refactor(tools): …`.
+4. **Hosting header.** Remove `Access-Control-Allow-Origin`; adjust any spec
+   that reads the headers (`apps/bacteria-wars-functions/src/site/hosting.spec.ts`).
+5. **`workspace-federation.js`.** Build `angular-examples`,
+   `fourier-analysis-remote` and `shader-examples-remote` in production
+   before and after, compare `importmap.json` / `remoteEntry.json`; remove
+   the game's skip entries and comments. Commit `refactor(tools-federation): …`.
+6. **Privacy policy.** `privacy.component.spec.ts` first (no "eingebettet" /
+   "embedded" sentences), then the HTML. Commit
+   `docs(bacteria-game-remote): …`.
+7. **Docs.** Root `CLAUDE.md`, lib `README.md` and `CLAUDE.md`, ADR 0012 note.
+8. **Before each commit:** `npx nx format:write`,
+   `npx nx affected -t lint,lint-templates,test,typecheck-specs` (in the
+   background, L634); the game's e2e against `serve-e2e` once at the end.
+9. **After the merge:** watch the CI/CD run on `main`, check the live site
+   (acceptance 8) with Playwright, file the manual step for the Firebase Auth
+   domain, comment the result on #3368 and set `status:done`.

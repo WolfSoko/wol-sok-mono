@@ -46,6 +46,12 @@ describe('PrivacyComponent', () => {
     );
   });
 
+  it('no longer speaks of the game embedded in another site (#3368)', async () => {
+    const text = (await open()).textContent ?? '';
+
+    expect(text).not.toMatch(/eingebettet|embedded|angularexamples/);
+  });
+
   it('names the forwarding of emails, in both languages', async () => {
     const { de, en } = texts(await open());
 

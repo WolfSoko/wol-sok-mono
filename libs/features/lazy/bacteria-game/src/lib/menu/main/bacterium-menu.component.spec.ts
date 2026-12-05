@@ -17,7 +17,7 @@ const ITEMS = bacteriumItems({
   colonyDna: 4,
   evolveDna: 0,
   friendRequests: 0,
-  gallery: { url: '/replays', external: false },
+  gallery: '/replays',
 });
 
 /** A renderer that keeps what it was asked to draw. */
@@ -288,7 +288,7 @@ describe('BacteriumMenuComponent', () => {
           colonyDna: 4,
           evolveDna: 2,
           friendRequests: 0,
-          gallery: { url: '/replays', external: false },
+          gallery: '/replays',
         })
       );
       fixture.detectChanges();

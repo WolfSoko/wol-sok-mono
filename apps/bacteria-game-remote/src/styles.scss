@@ -40,5 +40,5 @@ body {
 }
 
 // The CDK's visually hidden class, for the game's texts only a screen reader
-// reads. One global definition for every component; the shell has its own.
+// reads. One global definition for every component.
 @include cdk.a11y-visually-hidden;

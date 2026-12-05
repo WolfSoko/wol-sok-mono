@@ -224,7 +224,7 @@ describe('InstallOffer', () => {
     expect(offer.visible()).toBe(false);
   });
 
-  it('offers nothing inside the shell, which has no support options', () => {
+  it('offers nothing without support options', () => {
     const offer = setUp(ANDROID_UA, null);
     storage.flush();
     installPrompt();

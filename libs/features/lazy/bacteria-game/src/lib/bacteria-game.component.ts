@@ -125,7 +125,7 @@ import { WinnerComponent } from './winner-info/winner.component';
   providers: STAGE_PROVIDERS,
   styleUrls: ['./bacteria-game.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The game speaks its own language, whatever the shell around it speaks.
+  // The game speaks its own language, whatever the page says.
   host: { '[attr.lang]': 'language()' },
 })
 export class BacteriaGameComponent implements AfterViewInit, OnDestroy {

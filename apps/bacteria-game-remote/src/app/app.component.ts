@@ -7,4 +7,4 @@ import { RouterOutlet } from '@angular/router';
   imports: [RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RemoteEntryComponent {}
+export class AppComponent {}

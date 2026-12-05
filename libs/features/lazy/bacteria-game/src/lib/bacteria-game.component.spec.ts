@@ -32,6 +32,7 @@ import { GameState, GameStateStore } from './state/game.states';
 import { LEVELS, levelTitle } from '@wolsok/feat-shared-bacteria-engine';
 import { PlayerStore } from './state/player.store';
 import { GameSoundService } from './sound/game-sound.service';
+import { SETTINGS_STORAGE_KEY } from './settings.service';
 import { GAME_SUPPORT } from './support/game-support';
 import { provideRouter } from '@angular/router';
 import { GAME_SUPPORT_OPTIONS } from '../testing/game-support-options';
@@ -276,7 +277,14 @@ describe('BacteriaGameComponent', () => {
     let playback: MediaPlayback;
 
     stubRendering();
-    beforeEach(() => (playback = stubMediaPlayback()));
+    beforeEach(() => {
+      playback = stubMediaPlayback();
+      // The intro opens the game; these tests play their own films.
+      localStorage.setItem(
+        SETTINGS_STORAGE_KEY,
+        JSON.stringify({ introFilm: false })
+      );
+    });
     afterEach(() => playback.restore());
 
     /** Renders the stage with its film player, and gives back its screen. */
@@ -428,11 +436,12 @@ describe('BacteriaGameComponent', () => {
       });
     });
 
-    describe('on the game’s own site', () => {
+    describe('the intro', () => {
       const ready = signal(false);
       let splash: HTMLElement;
 
       beforeEach(() => {
+        localStorage.removeItem(SETTINGS_STORAGE_KEY);
         ready.set(false);
         splash = document.createElement('div');
         splash.id = SPLASH_ID;
@@ -446,7 +455,8 @@ describe('BacteriaGameComponent', () => {
       });
 
       it('opens with the intro, the loading screen going once the film covers the menu', async () => {
-        // The site's footer links to its legal pages.
+        // The site's footer, shown with the support options, links to its
+        // legal pages.
         await createWithFilms([
           provideRouter([]),
           { provide: ProfileGate, useValue: { ready, known: ready } },

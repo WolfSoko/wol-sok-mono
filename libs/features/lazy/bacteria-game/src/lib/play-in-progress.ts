@@ -10,7 +10,7 @@ import {
 /**
  * Tells whether the player is in a match or watches a replay - something a
  * reload of the page would end. The game's site holds back its update
- * offer and its reloads meanwhile (#3340); inside the shell nothing asks.
+ * offer and its reloads meanwhile (#3340).
  *
  * The parts that start such a moment hold it ({@link holdWhile}): the stage
  * while a match is on, paused too, and the replay viewer while it shows.

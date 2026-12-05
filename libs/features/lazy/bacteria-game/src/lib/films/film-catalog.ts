@@ -1,4 +1,3 @@
-import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
 import type { TranslationKey } from '../i18n/game-texts';
 
 /**
@@ -86,14 +85,9 @@ export interface FilmSources {
   readonly poster: string;
 }
 
-/**
- * The URLs of a film: from the site the game runs on where that is its own
- * (`onSite`), else from the game's site - inside the showcase only the
- * game's scripts are loaded, so a relative URL would miss the films there.
- */
-export function filmSources(id: FilmId, onSite: boolean): FilmSources {
-  const origin = onSite ? '' : GAME_SITE_URL;
-  const file = `${origin}/${FILMS_PATH}/${FILMS[id].file}`;
+/** The URLs of a film, on the game's own site. */
+export function filmSources(id: FilmId): FilmSources {
+  const file = `/${FILMS_PATH}/${FILMS[id].file}`;
   return { video: `${file}.mp4`, poster: `${file}.jpg` };
 }
 

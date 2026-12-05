@@ -76,7 +76,7 @@ export function detectInstallPlatform(
 /**
  * The offer to play the game as an app: the Android app from Google Play,
  * or the web app installed from the browser. Made only on the game's own
- * site in a browser - not inside the shell, not inside the Play Store app,
+ * site in a browser with support options - not inside the Play Store app,
  * and not once the web app is installed - and only where there is a way to
  * install: on Android and iOS always, elsewhere once the browser offers its
  * install prompt. A dismissed offer stays away for a month, per device.

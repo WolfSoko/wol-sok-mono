@@ -122,7 +122,7 @@ describe('GameSupport', () => {
     expect(support.url()).toBeNull();
   });
 
-  it('offers nothing without support options, as inside the shell', async () => {
+  it('offers nothing without support options', async () => {
     const support = await setUp(null);
 
     expect(support.available()).toBe(false);

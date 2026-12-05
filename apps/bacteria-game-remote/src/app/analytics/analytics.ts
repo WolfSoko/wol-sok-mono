@@ -2,7 +2,7 @@ import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import {
   gameFirebaseApp,
   type GameCloudOptions,
-} from '@wolsok/feat-lazy-bac-game';
+} from '@wolsok/feat-lazy-bac-game/start';
 import { provideFirebaseAnalytics } from '@wolsok/shared-analytics';
 
 /** Where the browser keeps the player's answer to the statistics question. */
@@ -13,8 +13,7 @@ const STATS_CONSENT_KEY = 'bacteria-wars-stats-consent';
  * GA4 stream of the game's web app (`measurementId`), once the player
  * allows it in the main menu (`StatsConsent`). Only with a measurement id,
  * which only the live site's environment has - development and e2e measure
- * nothing - and never inside the shell, which loads the routes, not this
- * config. The SDK, and the game's Firebase app if the game has not started
+ * nothing. The SDK, and the game's Firebase app if the game has not started
  * it yet, load only once the player said yes.
  */
 export function provideGameAnalytics(

@@ -1,4 +1,3 @@
-import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
 import { I18nService } from '../i18n/i18n.service';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -11,17 +10,14 @@ import {
 } from './film-catalog';
 
 describe('the film catalog', () => {
-  it('fetches a film from the site the game runs on where that is its own', () => {
-    expect(filmSources('intro', true)).toEqual({
+  it('fetches a film from the game’s own site', () => {
+    expect(filmSources('intro')).toEqual({
       video: '/videos/title-dish.mp4',
       poster: '/videos/title-dish.jpg',
     });
-  });
-
-  it('fetches a film from the game’s site inside the showcase', () => {
-    expect(filmSources('victory', false)).toEqual({
-      video: `${GAME_SITE_URL}/videos/bacteria-fight.mp4`,
-      poster: `${GAME_SITE_URL}/videos/bacteria-fight.jpg`,
+    expect(filmSources('victory')).toEqual({
+      video: '/videos/bacteria-fight.mp4',
+      poster: '/videos/bacteria-fight.jpg',
     });
   });
 
