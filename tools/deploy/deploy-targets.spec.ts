@@ -30,7 +30,10 @@ const PUBLIC_URLS: Record<string, string> = {
   'rollapolla-analog': 'https://rollapolla.com/',
 };
 
-/** The one-retry helper every Firebase CLI call of a deploy runs through. */
+/**
+ * The one-retry helper every Firebase CLI call and the Android deploy script
+ * run through; `RETRY_HELPER` in tools/ci/deploy-inputs.test.mjs names it too.
+ */
 const RETRIED =
   'tsx --tsconfig tools/tsconfig.tools.json tools/deploy/retry-once.ts';
 

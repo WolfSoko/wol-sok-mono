@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** As many ids as one `videos.list` call takes. */
+/** Far more than one deploy uploads; older ids are listed by the playlist. */
 export const RECENT_UPLOADS_KEPT = 50;
 
 /** Where a deploy and its retry on the same runner share the ids. */

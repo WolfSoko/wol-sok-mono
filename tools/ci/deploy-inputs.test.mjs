@@ -62,6 +62,7 @@ const ANDROID_APP = 'bacteria-wars-android';
 const TSX_SCRIPT = /(?:^|\s)(?:\.\/)?(tools\/\S+\.ts)(?=\s|$)/g;
 // It reruns the deploy once (#3363): it changes how the deploy runs, not what
 // it ships, so it is no input of it (#3206), and its imports are not asked for.
+// `RETRIED` in tools/deploy/deploy-targets.spec.ts names the same script.
 const RETRY_HELPER = 'tools/deploy/retry-once.ts';
 // Every module specifier: `from '…'`, a bare `import '…'` and `import('…')`.
 const IMPORT = /(?:\bfrom\s+|\bimport\s*\(?\s*)'([^']+)'/g;

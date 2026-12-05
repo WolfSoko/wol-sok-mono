@@ -106,10 +106,9 @@ export class YoutubeChannel {
 
   /**
    * Every video on the channel that plays or will, by its tags (see
-   * `channel-videos.ts`). The uploads
-   * playlist lists a new video only after a few minutes, so the videos this
-   * machine uploaded last (`recent-uploads.ts`) are looked up beside it: a
-   * run right after another, such as the deploy's retry, finds them too.
+   * `channel-videos.ts`): those of the uploads playlist and the ones this
+   * machine uploaded last, which the playlist may not list yet (see
+   * `recent-uploads.ts`).
    */
   public async videosByTag(): Promise<Map<string, ChannelVideo>> {
     const channel = await this.ownChannel();
@@ -140,7 +139,7 @@ export class YoutubeChannel {
         };
   }
 
-  /** The video ids of the uploads playlist, which lags a few minutes. */
+  /** The video ids of the uploads playlist. */
   private async playlistIds(uploads: string): Promise<string[]> {
     const ids: string[] = [];
     let pageToken = '';
