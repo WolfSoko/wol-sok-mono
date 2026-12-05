@@ -4,7 +4,7 @@ import type { settings as en } from '../en/settings';
 export const settings: Translation<typeof en> = {
   title: 'Einstellungen',
   overview: {
-    display: 'Arena, Auflösungen, Verdampfen, die Fronten',
+    display: 'Auflösungen, Verdampfen, die Fronten',
     sound: 'Ton, Musik, Effekte, Vibration',
     controls: 'Tasten und Maustasten beider Spieler',
     screen: 'Bildrate, Simulation, Vollbild',
@@ -14,8 +14,6 @@ export const settings: Translation<typeof en> = {
   },
   display: {
     title: 'Darstellung',
-    arena: 'Arena',
-    ownArena: 'Jedes Level seine eigene',
     simResolution: 'Simulationsauflösung',
     simResolutions: {
       low: 'Niedrig',

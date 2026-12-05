@@ -9,6 +9,7 @@ import {
   fakePreviewUrl,
   provideFakePreviews,
 } from '../../../testing/fake-preview-renderer';
+import { levelColors } from './menu-cards';
 import { NewGameComponent } from './new-game.component';
 import type { NewGameEntry } from '../../flow/play-modes';
 import type { RankedOffer } from '../../ranked/ranked.service';
@@ -65,6 +66,105 @@ describe('NewGameComponent', () => {
       (label) => label.textContent?.trim() ?? ''
     );
   }
+
+  describe('the arena (#3361)', () => {
+    function arenaSelect(): HTMLElement | null {
+      return host().querySelector('feat-lazy-bac-game-arena-select');
+    }
+
+    it.each(['free', 'daily', 'endless', 'training', 'two-players'] as const)(
+      'offers the arena on the briefing in %s',
+      async (kind) => {
+        await render({ entry: { kind, step: 'start' } });
+
+        expect(arenaSelect()?.textContent).toContain('Each level its own');
+      }
+    );
+
+    it('offers none in the campaign, whose levels keep their own', async () => {
+      await render({ entry: { kind: 'campaign', step: 'start' } });
+
+      expect(host().querySelector('.start-step')).not.toBeNull();
+      expect(arenaSelect()).toBeNull();
+    });
+
+    it('offers none above the online lobby: the room has the host pick it', async () => {
+      await render({ entry: { kind: 'online', step: 'start' } });
+
+      expect(arenaSelect()).toBeNull();
+    });
+
+    it('shows the arena picked, and the locks', async () => {
+      await render({
+        entry: { kind: 'free', step: 'start' },
+        arena: LEVELS[2].id,
+        arenaLocks: { [LEVELS[3].id]: 'locked' },
+      });
+
+      expect(arenaSelect()?.textContent).not.toContain('Each level its own');
+      const select = fixture.debugElement.query(
+        (element) => element.name === 'feat-lazy-bac-game-arena-select'
+      );
+      expect(select.componentInstance.value()).toBe(LEVELS[2].id);
+      expect(select.componentInstance.locks()).toEqual({
+        [LEVELS[3].id]: 'locked',
+      });
+    });
+
+    it('shows the briefing in the arena picked, earned, and not in the campaign', async () => {
+      const details = () =>
+        host().querySelector<HTMLElement>('.details')?.style;
+      const preview = () =>
+        fixture.debugElement.query(
+          (element) => element.name === 'feat-lazy-bac-game-level-preview'
+        )?.componentInstance;
+      TestBed.configureTestingModule({ providers: [provideFakePreviews()] });
+      await render({
+        entry: { kind: 'free', step: 'start' },
+        arena: LEVELS[2].id,
+      });
+
+      expect(details()?.getPropertyValue('--level-floor')).toBe(
+        levelColors(LEVELS[2].id).floor
+      );
+      expect(preview()?.arena()).toBe(LEVELS[2].id);
+
+      fixture.componentRef.setInput('arenaLocks', { [LEVELS[2].id]: 'locked' });
+      await settle();
+      expect(details()?.getPropertyValue('--level-floor')).toBe(
+        levelColors(LEVELS[0].id).floor
+      );
+      expect(preview()?.arena()).toBeNull();
+    });
+
+    it("shows the campaign briefing in the level's own arena", async () => {
+      await render({
+        entry: { kind: 'campaign', step: 'start' },
+        arena: LEVELS[2].id,
+      });
+
+      expect(
+        host()
+          .querySelector<HTMLElement>('.details')
+          ?.style.getPropertyValue('--level-floor')
+      ).toBe(levelColors(LEVELS[0].id).floor);
+    });
+
+    it('reports the pick', async () => {
+      await render({ entry: { kind: 'free', step: 'start' } });
+      const picks: (string | null)[] = [];
+      fixture.componentInstance.arenaChange.subscribe((arena) =>
+        picks.push(arena)
+      );
+      const select = fixture.debugElement.query(
+        (element) => element.name === 'feat-lazy-bac-game-arena-select'
+      );
+
+      select.componentInstance.pick.emit(LEVELS[2].id);
+
+      expect(picks).toEqual([LEVELS[2].id]);
+    });
+  });
 
   it('opens on the modes, each with where the player stands in it', async () => {
     await render({

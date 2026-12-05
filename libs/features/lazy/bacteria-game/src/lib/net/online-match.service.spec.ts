@@ -368,8 +368,8 @@ describe('OnlineMatchService between two devices', () => {
     it('names the room feature on both devices', async () => {
       const { host, guest } = await connected();
 
-      expect(host.online.peerFeatures()).toEqual(['room']);
-      expect(guest.online.peerFeatures()).toEqual(['room']);
+      expect(host.online.peerFeatures()).toEqual(['room', 'arena']);
+      expect(guest.online.peerFeatures()).toEqual(['room', 'arena']);
     });
 
     it("brings the guest's wish and ready to the host", async () => {
@@ -412,6 +412,60 @@ describe('OnlineMatchService between two devices', () => {
 
       expect(host.online.peerFeatures()).toEqual([]);
       expect(guest.online.peerFeatures()).toEqual([]);
+    });
+  });
+
+  describe("the host's arena", () => {
+    /** A guest of an older release, playing the protocol by hand. */
+    async function oldGuest(): Promise<{ host: Device; heard: unknown[] }> {
+      const { host, hosting, code } = await waitingHost('ada');
+      const room = await rooms.join(code);
+      const { link, answer } = await transport.answer(room?.offer ?? '', {
+        servers: [],
+        fresh: async () => [],
+      });
+      const heard: unknown[] = [];
+      link.messages$.subscribe((data) => heard.push(JSON.parse(data)));
+      await room?.answer(answer);
+      await link.opened;
+      link.send(
+        JSON.stringify({ k: 'hello', v: NET_VERSION, id: 'eve', r: ['cpu'] })
+      );
+      await hosting;
+      await flush();
+      return { host, heard };
+    }
+
+    it('brings the arena the host picked to the guest', async () => {
+      const { host, guest } = await connected();
+
+      host.online.sendArena({ levelId: 'petri-dish', arena: 'hourglass' });
+      await flush();
+
+      expect(guest.events).toContainEqual({
+        type: 'arena',
+        arena: { levelId: 'petri-dish', arena: 'hourglass' },
+      });
+    });
+
+    it('sends nothing from the guest', async () => {
+      const { host, guest } = await connected();
+
+      guest.online.sendArena({ levelId: 'petri-dish', arena: 'hourglass' });
+      await flush();
+
+      expect(host.events.map(({ type }) => type)).toEqual(['connected']);
+    });
+
+    it('plays an older guest, which names no features, and sends it no arena', async () => {
+      const { host, heard } = await oldGuest();
+
+      expect(host.online.lobby().phase).toBe('connected');
+      expect(host.online.peerFeatures()).toEqual([]);
+      host.online.sendArena({ levelId: 'petri-dish', arena: 'hourglass' });
+      await flush();
+      expect(heard).toContainEqual(expect.objectContaining({ k: 'hello' }));
+      expect(heard).not.toContainEqual(expect.objectContaining({ k: 'arena' }));
     });
   });
 

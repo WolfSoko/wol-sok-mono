@@ -96,6 +96,7 @@
                         <feat-lazy-bac-game-level-preview
                           class="details-preview"
                           [levelId]="chosen.id"
+                          [arena]="briefingArena()"
                           [title]="chosen.title"
                           [size]="chosen.size"
                           urgent
@@ -147,6 +148,14 @@
                   class="setup"
                   [attr.aria-label]="'newGame.opponent' | t"
                 >
+                  @if (picksArena()) {
+                    <feat-lazy-bac-game-arena-select
+                      class="arena-picker"
+                      [value]="arena()"
+                      [locks]="arenaLocks()"
+                      (pick)="arenaChange.emit($event)"
+                    />
+                  }
                   @if (kind() === "online") {
                     <feat-lazy-bac-game-online-lobby
                       [lobby]="online()"

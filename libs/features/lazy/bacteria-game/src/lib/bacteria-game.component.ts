@@ -24,6 +24,7 @@ import {
   type GpuSelfTestResult,
 } from '@wolsok/feat-bacteria-rendering';
 import { StageBusyComponent } from './busy/stage-busy.component';
+import { ArenaChoice } from './arena-choice';
 import { CampaignService } from './campaign.service';
 import { EvolutionService } from './evolution.service';
 import { FeatureTogglesService } from './feature-toggles.service';
@@ -141,6 +142,8 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   protected readonly progress = inject(ProgressService);
   protected readonly evolution = inject(EvolutionService);
   protected readonly campaign = inject(CampaignService);
+  /** The arena the next match is drawn in, picked on the briefing. */
+  protected readonly arenaChoice = inject(ArenaChoice);
   protected readonly social = inject(SocialService);
   /** The ban holding the player, and the owner's notices (ADR 0012). */
   protected readonly moderation = inject(ModerationService);

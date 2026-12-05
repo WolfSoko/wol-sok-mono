@@ -18,11 +18,23 @@ test.use({
 // candidates: seconds on a busy agent.
 const expect = baseExpect.configure({ timeout: 30_000 });
 
-/** A device on the start of a new online game. */
+/** A device on the start of a new online game, with the progress it kept. */
 async function device(
-  browser: Browser
+  browser: Browser,
+  progress: object | null = null
 ): Promise<{ page: Page; po: BacteriaGamePo }> {
   const page = await (await browser.newContext()).newPage();
+  if (progress !== null) {
+    // Kept on the device before the cloud: the first cloud player adopts it.
+    await page.addInitScript(
+      ([key, stored]) => {
+        if (localStorage.getItem(key) === null) {
+          localStorage.setItem(key, stored);
+        }
+      },
+      ['bacteria-game.progress', JSON.stringify(progress)] as const
+    );
+  }
   const po = new BacteriaGamePo(page);
   await po.goto();
   await po.setUpOnline();
@@ -34,8 +46,11 @@ function lobby(page: Page) {
 }
 
 /** Two devices connected over a code: the host opened, the guest joined. */
-async function connectedPair(browser: Browser) {
-  const host = await device(browser);
+async function connectedPair(
+  browser: Browser,
+  hostProgress: object | null = null
+) {
+  const host = await device(browser, hostProgress);
   const guest = await device(browser);
 
   await host.po.openMatch();
@@ -154,4 +169,74 @@ test('two devices share a room: the guest wishes a level and says ready, the hos
     'The connection to your opponent is gone.'
   );
   await expect(host.po.winner).not.toContainText(/computer/i);
+});
+
+test('the host picks the arena for both, and the match plays on in it (#3361)', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  // Gold on Hourglass opens its arena - to the host only.
+  const { host, guest } = await connectedPair(browser, {
+    medals: { hourglass: { easy: 'gold' } },
+  });
+  const border = (page: Page) =>
+    page
+      .locator('.stage')
+      .evaluate((stage) =>
+        getComputedStyle(stage).getPropertyValue('--arena-border').trim()
+      );
+  for (const { po } of [host, guest]) {
+    await expect(po.room.locator('.player')).toHaveCount(2);
+  }
+  const hostArena = guest.po.room.locator('.host-arena');
+  await expect(hostArena).toHaveText('Arena: Each level its own');
+  await expect(
+    guest.po.room.locator('feat-lazy-bac-game-arena-select')
+  ).toHaveCount(0);
+  const own = await border(guest.page);
+  const nextPreview = guest.po.room.locator('.next-preview img');
+  await expect(nextPreview).toBeVisible();
+  const ownPreview = await nextPreview.getAttribute('src');
+
+  await host.po.room
+    .locator('feat-lazy-bac-game-arena-select mat-select')
+    .click();
+  const option = host.page.getByRole('option', { name: /Hourglass/ });
+  await expect(option).toBeEnabled();
+  await option.click();
+
+  await expect(hostArena).toHaveText('Arena: Hourglass');
+  // The next level's preview is drawn again, in the host's arena.
+  await expect.poll(() => nextPreview.getAttribute('src')).not.toBe(ownPreview);
+  await expect(nextPreview).toBeVisible();
+  await expect.poll(() => border(guest.page)).not.toBe(own);
+  expect(await border(guest.page)).toBe(await border(host.page));
+  await host.page.screenshot({ path: testInfo.outputPath('arena-host.png') });
+  await guest.page.screenshot({ path: testInfo.outputPath('arena-guest.png') });
+
+  // Another level starts over on its own arena, on both devices.
+  const hostSelect = host.po.room.locator('feat-lazy-bac-game-arena-select');
+  await host.po.pickRoomLevel('Corridors');
+  await expect(hostArena).toHaveText('Arena: Each level its own');
+  await expect(hostSelect).toContainText('Each level its own');
+  await host.po.pickRoomLevel('Petri Dish');
+  await expect(hostArena).toHaveText('Arena: Each level its own');
+  await hostSelect.locator('mat-select').click();
+  await host.page.getByRole('option', { name: /Hourglass/ }).click();
+  await expect(hostArena).toHaveText('Arena: Hourglass');
+
+  // Only the look: the match runs in lockstep on both, in the host's arena.
+  await host.po.startCta.click();
+  for (const { po } of [host, guest]) {
+    await expect(po.pauseCta).toBeVisible();
+  }
+  await host.page.waitForTimeout(5000);
+  for (const { po } of [host, guest]) {
+    await expect(po.pauseCta).toBeVisible();
+    await expect(po.winner).toHaveCount(0);
+  }
+  expect(await border(guest.page)).toBe(await border(host.page));
+  await guest.page.screenshot({
+    path: testInfo.outputPath('arena-match-guest.png'),
+  });
 });

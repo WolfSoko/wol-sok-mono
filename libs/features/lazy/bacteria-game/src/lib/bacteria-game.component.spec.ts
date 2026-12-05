@@ -23,8 +23,10 @@ import { MainMenuComponent } from './menu/main/main-menu.component';
 import { ProfileGate } from './menu/profile/profile-gate';
 import { endLogoPage, showLogoPage, SPLASH_ID } from './splash';
 import { PlayInProgress } from './play-in-progress';
-import { PROGRESS_STORAGE_KEY } from './progress.service';
+import { PROGRESS_STORAGE_KEY, ProgressService } from './progress.service';
+import { NewGameComponent } from './menu/new-game/new-game.component';
 import { GameSettingsService } from './settings.service';
+import { ArenaChoice } from './arena-choice';
 import { GameStateService } from './state/game-state.service';
 import { GameState, GameStateStore } from './state/game.states';
 import { LEVELS, levelTitle } from '@wolsok/feat-shared-bacteria-engine';
@@ -1003,12 +1005,12 @@ describe('BacteriaGameComponent', () => {
   });
 
   describe('the arena', () => {
-    it('draws a level in an arena the player earned, in its own otherwise', () => {
+    it('draws a level in an arena the player picked and earned, in its own otherwise', () => {
       create();
-      const settings = TestBed.inject(GameSettingsService);
+      TestBed.inject(GameSettingsService).set('freePlay', true);
       const own = component['arenaStage'].theme();
 
-      settings.set('arena', LEVELS[2].id);
+      TestBed.inject(ArenaChoice).pick(LEVELS[2].id);
       expect(component['arenaStage'].theme()).toEqual(own);
 
       localStorage.setItem(
@@ -1016,8 +1018,35 @@ describe('BacteriaGameComponent', () => {
         JSON.stringify({ medals: { [LEVELS[2].id]: { easy: 'gold' } } })
       );
       create();
-      TestBed.inject(GameSettingsService).set('arena', LEVELS[2].id);
+      TestBed.inject(GameSettingsService).set('freePlay', true);
+      TestBed.inject(ArenaChoice).pick(LEVELS[2].id);
       expect(component['arenaStage'].theme()).toEqual(arenaTheme(LEVELS[2].id));
+
+      // The campaign draws every level in its own.
+      TestBed.inject(GameSettingsService).set('freePlay', false);
+      expect(component['arenaStage'].theme()).toEqual(own);
+    });
+
+    describe('on the briefing', () => {
+      stubRendering();
+
+      it('takes the pick of the new game briefing, and shows it there', async () => {
+        create(false, true, true, [recordingPainters()]);
+        component['flow'].show('new-game');
+        await fixture.whenStable();
+        const newGame = fixture.debugElement.query(
+          (element) => element.name === 'feat-lazy-bac-game-new-game'
+        ).componentInstance as NewGameComponent;
+
+        newGame.arenaChange.emit(LEVELS[2].id);
+        await fixture.whenStable();
+
+        expect(TestBed.inject(ArenaChoice).picked()).toBe(LEVELS[2].id);
+        expect(newGame.arena()).toBe(LEVELS[2].id);
+        expect(newGame.arenaLocks()).toEqual(
+          TestBed.inject(ProgressService).arenaLocks()
+        );
+      });
     });
   });
 });

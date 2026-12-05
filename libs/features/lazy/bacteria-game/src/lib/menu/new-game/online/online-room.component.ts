@@ -13,19 +13,23 @@ import {
   getColonyColor,
   MATCH_LEVELS,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { ArenaChoice } from '../../../arena-choice';
 import { I18nService } from '../../../i18n/i18n.service';
 import type { TranslationKey } from '../../../i18n/game-texts';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { GuestRoom } from '../../../net/guest-room';
+import { OnlineMatchService } from '../../../net/online-match.service';
+import { ProgressService } from '../../../progress.service';
 import { RoomTally } from '../../../net/room-tally';
 import { AvatarComponent } from '../../../social/avatar.component';
 import { SocialService } from '../../../social/social.service';
 import { GameStateService } from '../../../state/game-state.service';
 import { GameStateStore } from '../../../state/game.states';
+import { ArenaSelectComponent } from '../arena-select.component';
 import { LevelCard, LevelCardComponent } from '../level-card.component';
 import { LevelPreviewComponent } from '../level-preview.component';
 import { LevelPreviewService } from '../level-preview.service';
-import { levelCard } from '../menu-cards';
+import { levelCard, levelColors } from '../menu-cards';
 
 /** One player of the room, as the room shows them. */
 export interface RoomPlayer {
@@ -55,6 +59,7 @@ export interface RoomPlayer {
 @Component({
   selector: 'feat-lazy-bac-game-online-room',
   imports: [
+    ArenaSelectComponent,
     AvatarComponent,
     LevelCardComponent,
     LevelPreviewComponent,
@@ -126,10 +131,40 @@ export class OnlineRoomComponent {
     });
   });
 
+  /** The arena the host picks for both (#3361). */
+  protected readonly arenaChoice = inject(ArenaChoice);
+  protected readonly arenaLocks = inject(ProgressService).arenaLocks;
+  private readonly online = inject(OnlineMatchService);
+
+  /**
+   * What the guest reads of the arena the host picked for the next level -
+   * null where the host cannot tell (an older release).
+   */
+  protected readonly hostArena = computed(() => {
+    const levelId = this.seat()?.levelId;
+    if (this.isHost() || !this.online.peerHas('arena')) {
+      return null;
+    }
+    const heard = this.arenaChoice.heard();
+    const arena =
+      heard !== null && heard.levelId === levelId ? heard.arena : null;
+    return this.i18n.t('newGame.hostArena', {
+      arena:
+        arena === null
+          ? this.i18n.t('newGame.ownArena')
+          : this.card(arena).title,
+    });
+  });
+
   /** The level of the next match. */
   protected readonly next = computed(() => {
     const levelId = this.seat()?.levelId;
-    return levelId === undefined ? null : this.card(levelId);
+    if (levelId === undefined) {
+      return null;
+    }
+    // In the arena the host picked for it.
+    const arena = this.arenaChoice.drawn();
+    return { ...this.card(levelId), arena, ...levelColors(levelId, arena) };
   });
 
   /** The levels the host may pick from. */

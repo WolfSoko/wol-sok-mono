@@ -172,6 +172,12 @@
   color: var(--bw-gold);
 }
 
+// The guest reads the arena the host picked (#3361).
+.host-arena {
+  margin: 0;
+  color: var(--bw-soft);
+}
+
 .choosing {
   margin: 0;
   color: var(--bw-soft);

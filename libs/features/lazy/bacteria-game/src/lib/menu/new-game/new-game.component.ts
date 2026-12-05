@@ -36,6 +36,7 @@ import { EvolutionService } from '../../evolution.service';
 import { I18nService } from '../../i18n/i18n.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import {
+  activeArena,
   BASE_ARENA,
   BOT_DIFFICULTIES,
   BotDifficulty,
@@ -67,6 +68,7 @@ import {
   winRuleOf,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { MedallionComponent } from '../../medallion/medallion.component';
+import { ArenaSelectComponent } from './arena-select.component';
 import { geneKeys, weaponKeys } from '../../colony-colors/evolution-look';
 import { LevelMapComponent } from './level-map.component';
 import { MissionListComponent, MissionRow } from './mission-list.component';
@@ -99,6 +101,7 @@ import type { RankedKind, RankedOffer } from '../../ranked/ranked.service';
 @Component({
   selector: 'feat-lazy-bac-game-new-game',
   imports: [
+    ArenaSelectComponent,
     LevelMapComponent,
     LevelPreviewComponent,
     MatButtonModule,
@@ -172,6 +175,10 @@ export class NewGameComponent {
   >({});
   /** True while a ranked attempt is being declared: Start waits. */
   public readonly declaring = input(false);
+  /** The arena picked for the level set, null for its own (#3361). */
+  public readonly arena = input<string | null>(null);
+  /** Why each level's arena is still locked, by level id. */
+  public readonly arenaLocks = input<Readonly<Record<string, string>>>({});
 
   /** A mode was picked - the host sets the game up for it. */
   public readonly kindChange = output<PlayKind>();
@@ -182,6 +189,8 @@ export class NewGameComponent {
   public readonly headStartChange = output<HeadStart>();
   /** Ranked or practice for daily matches and endless runs - the setting. */
   public readonly rankedChange = output<boolean>();
+  /** The arena picked for the level set - null for its own. */
+  public readonly arenaChange = output<string | null>();
   /** Start the match - or the run - of the mode picked. */
   public readonly start = output<PlayKind>();
   public readonly hostOnline = output<void>();
@@ -193,6 +202,18 @@ export class NewGameComponent {
   protected readonly kind = linkedSignal(() => this.entry().kind);
   /** False online: the room the players share shows the level. */
   protected readonly briefed = computed(() => this.kind() !== 'online');
+  /**
+   * True where the briefing offers the arena: not in the campaign, whose
+   * levels keep their own, nor online, where the room has the host pick.
+   */
+  protected readonly picksArena = computed(() => {
+    const kind = this.kind();
+    return kind !== null && kind !== 'campaign' && kind !== 'online';
+  });
+  /** The arena the briefing shows the level in: the pick, where it applies. */
+  protected readonly briefingArena = computed(() =>
+    this.picksArena() ? activeArena(this.arena(), this.arenaLocks()) : null
+  );
   protected readonly steps = computed(() => stepsOf(this.kind()));
   /** The step the player is on - one the mode has, else its first. */
   protected readonly step = linkedSignal((): NewGameStep => this.entry().step);
@@ -333,7 +354,7 @@ export class NewGameComponent {
                 },
               }
       ),
-      ...levelColors(id),
+      ...levelColors(id, this.briefingArena()),
       facts: levelFacts(level).map(({ label, color }) => ({
         label: this.text(label),
         color,
