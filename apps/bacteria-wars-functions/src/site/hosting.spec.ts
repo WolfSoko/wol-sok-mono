@@ -71,11 +71,10 @@ describe("the game's films behind Hosting", () => {
     expect(sources.indexOf('**')).toBeLessThan(sources.indexOf('/videos/**'));
   });
 
-  it('keep the CORS header of every file: the shell plays them from its own origin', () => {
-    expect(headersOf('**')).toContainEqual({
-      key: 'Access-Control-Allow-Origin',
-      value: '*',
-    });
+  it("are served to the game's own origin only, with no CORS header (#3368)", () => {
+    expect(headersOf('**').map((header) => header.key)).not.toContain(
+      'Access-Control-Allow-Origin'
+    );
     // Their own rule sets the cache alone, so it takes nothing back.
     expect(headersOf('/videos/**').map((header) => header.key)).toEqual([
       'Cache-Control',

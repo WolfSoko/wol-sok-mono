@@ -390,17 +390,17 @@ describe('MainMenuComponent', () => {
     expect(open).toHaveBeenCalledWith('my-matches');
   });
 
-  it('links the matches of the day in a tab of its own inside the shell', () => {
+  it("links the matches of the day on the game's own site", () => {
     const link = part('gallery') as HTMLAnchorElement | null;
 
     expect(link?.textContent).toContain('Matches of the day');
-    expect(link?.href).toBe('https://bacteria-wars.wolsok.de/replays');
-    expect(link?.target).toBe('_blank');
+    expect(link?.getAttribute('href')).toBe('/replays');
+    expect(link?.target).toBe('');
 
     TestBed.inject(I18nService).setLanguage('de');
     fixture.detectChanges();
     expect(link?.textContent).toContain('Matches des Tages');
-    expect(link?.href).toBe('https://bacteria-wars.wolsok.de/replays?lang=de');
+    expect(link?.getAttribute('href')).toBe('/replays?lang=de');
   });
 
   it('speaks German, the campaign line included', () => {
@@ -418,9 +418,8 @@ describe('MainMenuComponent', () => {
     );
   });
 
-  it('offers no support where the game does not ask for it', () => {
+  it('offers no support, no install offer and no legal lines without support options', () => {
     expect(host.textContent).not.toContain('Support');
-    // Inside the shell: neither the legal lines nor the offer to install.
     expect(host.querySelector('footer')).toBeNull();
     expect(host.querySelector('feat-lazy-bac-game-install-banner')).toBeNull();
   });
@@ -566,16 +565,13 @@ describe('MainMenuComponent support tile', () => {
 });
 
 describe('MainMenuComponent admin tile', () => {
-  function render(options: { onSite: boolean; account?: FakeGameAccount }): {
+  function render(options: { account?: FakeGameAccount } = {}): {
     host: HTMLElement;
     fixture: ComponentFixture<MainMenuComponent>;
   } {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        ...(options.onSite
-          ? [{ provide: GAME_SUPPORT, useValue: GAME_SUPPORT_OPTIONS }]
-          : []),
         ...(options.account === undefined
           ? []
           : [{ provide: GameAccount, useValue: options.account }]),
@@ -597,12 +593,12 @@ describe('MainMenuComponent admin tile', () => {
   }
 
   it('is not there for a game without a project', () => {
-    expect(tile(render({ onSite: true }).host)).toBeNull();
+    expect(tile(render().host)).toBeNull();
   });
 
   it('is not there for a guest or a player who is not the owner', () => {
     const account = new FakeGameAccount('ada');
-    const { host, fixture } = render({ onSite: true, account });
+    const { host, fixture } = render({ account });
     expect(tile(host)).toBeNull();
 
     // Signed in with Google, without the claim.
@@ -611,12 +607,8 @@ describe('MainMenuComponent admin tile', () => {
     expect(tile(host)).toBeNull();
   });
 
-  it('is not there inside the shell, which has no admin route', () => {
-    expect(tile(render({ onSite: false, account: owner() }).host)).toBeNull();
-  });
-
-  it("leads the owner to the admin area on the game's own site", () => {
-    const { host } = render({ onSite: true, account: owner() });
+  it('leads the owner to the admin area', () => {
+    const { host } = render({ account: owner() });
 
     expect(tile(host)?.textContent).toContain('Admin');
     expect(tile(host)?.getAttribute('href')).toBe(`/${ADMIN_PATH}`);
@@ -624,7 +616,7 @@ describe('MainMenuComponent admin tile', () => {
 
   it('shows once the owner is known, and in German', () => {
     const account = new FakeGameAccount('wolf');
-    const { host, fixture } = render({ onSite: true, account });
+    const { host, fixture } = render({ account });
     expect(tile(host)).toBeNull();
 
     account.owner.set(true);

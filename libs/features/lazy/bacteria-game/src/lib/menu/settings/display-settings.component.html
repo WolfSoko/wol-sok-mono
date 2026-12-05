@@ -131,15 +131,13 @@
 <p class="section-note">
   {{ "settings.display.adaptiveQualityNote" | t }}
 </p>
-@if (opensWithFilm) {
-  <mat-slide-toggle
-    class="intro-film"
-    [checked]="settings.value('introFilm')"
-    (change)="settings.set('introFilm', $event.checked)"
-  >
-    {{ "settings.display.introFilm" | t }}
-  </mat-slide-toggle>
-}
+<mat-slide-toggle
+  class="intro-film"
+  [checked]="settings.value('introFilm')"
+  (change)="settings.set('introFilm', $event.checked)"
+>
+  {{ "settings.display.introFilm" | t }}
+</mat-slide-toggle>
 @if (locked()) {
   <span class="hint">{{ "settings.display.locked" | t }}</span>
 }

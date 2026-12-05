@@ -1,8 +1,9 @@
 import type { FirebaseApp, FirebaseOptions } from 'firebase/app';
 
 /**
- * The game's own Firebase app, named so it stands next to the shell's
- * default app, which belongs to another project.
+ * The game's own Firebase app. Named since the game ran inside another
+ * app too (#3368); the sign-in and the offline cache are stored under the
+ * name, so a rename would sign every player out.
  */
 const GAME_FIREBASE_APP = 'bacteria-wars';
 

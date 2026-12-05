@@ -129,7 +129,7 @@ export type GameEvents = {
 
 /**
  * The game's analytics. Only the game's own site provides it (the remote's
- * app config, with the player's consent): inside the shell, in development
+ * app config, with the player's consent): in development
  * and in specs every call does nothing.
  */
 export function injectGameAnalytics(): AppAnalytics<GameEvents> {

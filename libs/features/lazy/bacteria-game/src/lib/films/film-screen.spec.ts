@@ -1,9 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
 import { keyEvent } from '../../testing/fullscreen-stubs';
-import { GAME_SUPPORT_OPTIONS } from '../../testing/game-support-options';
 import { setPageHidden, stubReducedMotion } from '../../testing/media-stubs';
-import { GAME_SUPPORT } from '../support/game-support';
 import {
   FILM_DEADLINE_STEP_MS,
   FILM_LENGTH_UNKNOWN_MS,
@@ -77,26 +74,13 @@ describe('FilmScreen', () => {
 
     expect(showing).toEqual({
       id: 'tutorial',
-      video: `${GAME_SITE_URL}/videos/feeding.mp4`,
-      poster: `${GAME_SITE_URL}/videos/feeding.jpg`,
+      video: '/videos/feeding.mp4',
+      poster: '/videos/feeding.jpg',
       title: 'films.tutorial.title',
       about: 'films.tutorial.about',
       captioned: true,
       titleFromMs: null,
     });
-  });
-
-  it('fetches the film from the site itself on the game’s own site', () => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [
-        FilmScreen,
-        { provide: GAME_SUPPORT, useValue: GAME_SUPPORT_OPTIONS },
-      ],
-    });
-    screen = TestBed.inject(FilmScreen);
-
-    expect(play('intro').showing.video).toBe('/videos/title-dish.mp4');
   });
 
   it('tells that the film was watched once its player says it ended', async () => {

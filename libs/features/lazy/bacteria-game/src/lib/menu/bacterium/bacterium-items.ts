@@ -89,8 +89,8 @@ export interface BacteriumItem {
    * glows gold, as the My Colony and Evolution tiles did.
    */
   ready: boolean;
-  /** A page to open rather than an item to pick, null for most. */
-  link: { url: string; external: boolean } | null;
+  /** The URL of a page to open rather than an item to pick, null for most. */
+  link: string | null;
 }
 
 /** What the main menu knows that decides the items, as its tiles do. */
@@ -106,8 +106,8 @@ export interface BacteriumMenuState {
   colonyDna: number;
   evolveDna: number;
   friendRequests: number;
-  /** The matches of the day's page and whether it opens a tab of its own. */
-  gallery: { url: string; external: boolean };
+  /** The matches of the day's page. */
+  gallery: string;
 }
 
 /**

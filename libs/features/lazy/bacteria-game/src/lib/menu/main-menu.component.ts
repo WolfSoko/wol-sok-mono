@@ -28,7 +28,6 @@ import {
   BOT_DIFFICULTIES,
   CampaignSummary,
   galleryPath,
-  galleryUrl,
   Level,
   LEVELS,
   MEDAL_TIERS_RAREST_FIRST,
@@ -44,8 +43,8 @@ import {
   bacteriumItems,
 } from './bacterium/bacterium-items';
 import { GameAccount } from '../storage/game-account';
-import { onGameSite } from '../support/game-support';
 import { GameSupport } from '../support/game-support.service';
+import { GAME_SUPPORT } from '../support/game-support';
 import { AccountChipComponent } from '../guest/account-chip.component';
 import { LabPassCardComponent } from '../guest/lab-pass-card.component';
 import { LabPass } from '../guest/lab-pass.service';
@@ -220,36 +219,25 @@ export class MainMenuComponent {
       colonyDna: this.colonyDna(),
       evolveDna: this.evolveDna(),
       friendRequests: this.friendRequests(),
-      gallery: { url: this.galleryUrl(), external: !this.onSite },
+      gallery: this.galleryPath(),
     })
   );
 
   protected readonly support = inject(GameSupport);
   protected readonly installOffer = inject(InstallOffer);
+  /** The legal lines, where the support options name the site's owner. */
+  protected readonly showsFooter = inject(GAME_SUPPORT) !== null;
   /** The Lab Pass, which the install offer waits behind. */
   protected readonly labPass = inject(LabPass);
   protected readonly stats = inject(StatsConsent);
-  /** True on the game's own site, where the support options are provided. */
-  protected readonly onSite = onGameSite();
   private readonly account = inject(GameAccount);
-  /**
-   * True for the owner on the game's own site, the one with the admin
-   * route - the shell has none.
-   */
-  protected readonly showsAdmin = computed(
-    () => this.onSite && this.account.owner()
-  );
+  /** True for the owner, who gets a way into the admin area. */
+  protected readonly showsAdmin = this.account.owner;
   protected readonly adminPath = ADMIN_PATH;
   private readonly i18n = inject(I18nService);
-  /**
-   * The matches of the day (`publicSite`), in the game's language: a page
-   * of the site the game runs on, or of the game's site in a tab of its
-   * own from the shell.
-   */
-  protected readonly galleryUrl = computed(() =>
-    this.onSite
-      ? galleryPath(this.i18n.language())
-      : galleryUrl(this.i18n.language())
+  /** The matches of the day (`publicSite`), in the game's language. */
+  protected readonly galleryPath = computed(() =>
+    galleryPath(this.i18n.language())
   );
   private readonly dialog = inject(MatDialog);
   private readonly analytics = injectGameAnalytics();

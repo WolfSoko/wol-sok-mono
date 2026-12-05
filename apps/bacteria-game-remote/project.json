@@ -4,14 +4,14 @@
   "projectType": "application",
   "sourceRoot": "apps/bacteria-game-remote/src",
   "prefix": "wolsok",
-  "tags": ["app", "type:remote", "type:firebase"],
+  "tags": ["app", "type:firebase"],
   "namedInputs": {
-    "default": ["{projectRoot}/**/*", "sharedGlobals", "federation"]
+    "default": ["{projectRoot}/**/*", "sharedGlobals"]
   },
   "targets": {
     "esbuild": {
       "executor": "@angular/build:application",
-      "outputs": ["{workspaceRoot}/{options.outputPath.base}"],
+      "outputs": ["{options.outputPath.base}"],
       "dependsOn": ["^build"],
       "options": {
         "outputPath": {
@@ -56,8 +56,7 @@
           "node_modules/@angular/material/prebuilt-themes/pink-bluegrey.css"
         ],
         "scripts": [],
-        "browser": "apps/bacteria-game-remote/src/main.ts",
-        "polyfills": ["es-module-shims"]
+        "browser": "apps/bacteria-game-remote/src/main.ts"
       },
       "configurations": {
         "production": {
@@ -127,47 +126,31 @@
           "outputPath": {
             "base": "dist/apps/bacteria-game-remote-e2e",
             "browser": ""
-          }
+          },
+          "serviceWorker": "apps/bacteria-game-remote/ngsw-config.json",
+          "outputHashing": "all"
         }
       },
       "defaultConfiguration": "production"
     },
     "build": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/apps/bacteria-game-remote/ngsw.json"],
+      "outputs": [],
       "inputs": ["sharedGlobals", "production", "^production"],
-      "dependsOn": ["build-federation"],
+      "dependsOn": ["esbuild"],
       "options": {
-        "command": "echo No service worker in development builds.",
+        "command": "echo The admin check runs on production builds only.",
         "forwardAllArgs": false
       },
       "configurations": {
         "production": {
-          "command": "ngsw-config dist/apps/bacteria-game-remote apps/bacteria-game-remote/ngsw-config.json / && node tools/bacteria-game/check-lazy-admin.mjs dist/apps/bacteria-game-remote"
+          "command": "node tools/bacteria-game/check-lazy-admin.mjs dist/apps/bacteria-game-remote"
         },
         "development": {}
       },
       "defaultConfiguration": "production"
     },
-    "build-federation": {
-      "executor": "@angular-architects/native-federation:build",
-      "outputs": ["{workspaceRoot}/dist/apps/bacteria-game-remote"],
-      "inputs": ["sharedGlobals", "production", "^production"],
-      "dependsOn": ["^build"],
-      "cache": true,
-      "options": {},
-      "configurations": {
-        "production": {
-          "target": "bacteria-game-remote:esbuild:production"
-        },
-        "development": {
-          "target": "bacteria-game-remote:esbuild:development",
-          "dev": true
-        }
-      },
-      "defaultConfiguration": "production"
-    },
-    "serve-original": {
+    "serve": {
       "executor": "@angular/build:dev-server",
       "options": {
         "port": 4202
@@ -178,34 +161,17 @@
         },
         "development": {
           "buildTarget": "bacteria-game-remote:esbuild:development"
-        },
-        "emulator": {
-          "buildTarget": "bacteria-game-remote:esbuild:emulator"
         }
       },
       "defaultConfiguration": "development",
       "continuous": true
     },
-    "serve": {
-      "executor": "@angular-architects/native-federation:build",
-      "options": {
-        "target": "bacteria-game-remote:serve-original:development",
-        "rebuildDelay": 500,
-        "dev": true,
-        "port": 4202,
-        "open": false
-      },
-      "continuous": true
-    },
     "serve-emulator": {
-      "executor": "@angular-architects/native-federation:build",
+      "executor": "@angular/build:dev-server",
       "dependsOn": ["firebase-emulators"],
       "options": {
-        "target": "bacteria-game-remote:serve-original:emulator",
-        "rebuildDelay": 500,
-        "dev": true,
         "port": 4202,
-        "open": false
+        "buildTarget": "bacteria-game-remote:esbuild:emulator"
       },
       "continuous": true
     },
@@ -283,35 +249,18 @@
         "production": {}
       }
     },
-    "build-federation-e2e": {
-      "executor": "@angular-architects/native-federation:build",
-      "outputs": ["{workspaceRoot}/dist/apps/bacteria-game-remote-e2e"],
-      "inputs": ["sharedGlobals", "production", "^production"],
-      "dependsOn": ["^build"],
-      "cache": true,
-      "options": {
-        "target": "bacteria-game-remote:esbuild:production,e2e",
-        "projectName": "bacteria-game-remote-e2e"
-      }
-    },
-    "build-e2e": {
-      "executor": "nx:run-commands",
-      "outputs": [
-        "{workspaceRoot}/dist/apps/bacteria-game-remote-e2e/ngsw.json"
-      ],
-      "dependsOn": ["build-federation-e2e"],
-      "options": {
-        "command": "ngsw-config dist/apps/bacteria-game-remote-e2e apps/bacteria-game-remote/ngsw-config.json /"
-      }
-    },
     "serve-e2e": {
       "executor": "@nx/web:file-server",
-      "dependsOn": ["build-e2e"],
+      "dependsOn": ["esbuild"],
       "options": {
         "staticFilePath": "dist/apps/bacteria-game-remote-e2e",
         "port": 4222,
         "spa": true,
         "watch": false
+      },
+      "defaultConfiguration": "e2e",
+      "configurations": {
+        "e2e": {}
       }
     },
     "test-emulator": {

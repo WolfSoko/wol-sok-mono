@@ -7,8 +7,7 @@ import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
 
 /**
  * The legal notice (Impressum) the game's site owes under § 5 DDG, in
- * German (binding) and English. Only on the game's own site: the shell
- * loads the game's routes, not this one.
+ * German (binding) and English.
  */
 @Component({
   selector: 'wolsok-impressum',

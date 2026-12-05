@@ -37,9 +37,8 @@ one screen (and keyboard) with a second human.
 ## Touch layout
 
 The [`BacteriaGameComponent`](./src/lib/bacteria-game.component.ts) has one
-stage, which looks the same embedded in the page and fullscreen. Embedded, it
-fills the viewport below whatever is above it (the shell's toolbar, or nothing
-on the game's own site). Fullscreen - the button in the menu or the bar, or F -
+stage, which looks the same in the page and fullscreen. In the page it fills
+the viewport. Fullscreen - the button in the menu or the bar, or F -
 lays it over the whole viewport and asks the browser's Fullscreen API for the
 rest, where a browser offers it (iPhones do not). A touch device opens
 fullscreen and asks right away when a click brought the player here, otherwise
@@ -161,7 +160,7 @@ these settings.
 ## Languages
 
 The game speaks English and German ([`i18n/`](./src/lib/i18n)), switched at
-runtime: one build serves both, as a remote inside the shell and as the PWA.
+runtime: one build of the PWA serves both.
 [`I18nService`](./src/lib/i18n/i18n.service.ts) follows the browser's
 preferred language (German if it starts with `de`, English otherwise) until
 the player picks one under Settings > Language; the choice is a setting of
@@ -220,9 +219,8 @@ only; development builds stay local). Its config sits in
 project needs, in the [Firebase console](https://console.firebase.google.com/project/bacteria-wars):
 
 1. **Authentication** with the providers **Anonymous** and **Google**, and the
-   domains the game runs on (`bacteria-wars.wolsok.de`; the shell's
-   `angularexamples.wolsok.de` only until step 2 of #3368 ships, since shells
-   cached before #3368 may still load the game)
+   domain the game runs on (`bacteria-wars.wolsok.de`; the shell's
+   `angularexamples.wolsok.de` can go since step 2 of #3368)
    under _Authentication > Settings > Authorized domains_.
 2. A **Firestore** database.
 

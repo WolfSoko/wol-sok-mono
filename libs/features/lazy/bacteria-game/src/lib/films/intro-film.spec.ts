@@ -5,7 +5,6 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { settle } from '../../testing/fullscreen-stubs';
-import { GAME_SUPPORT_OPTIONS } from '../../testing/game-support-options';
 import { LateGameStorage } from '../../testing/late-game-storage';
 import { setPageHidden, stubReducedMotion } from '../../testing/media-stubs';
 import { GameSettingsService } from '../settings.service';
@@ -17,7 +16,6 @@ import {
   SPLASH_ID,
 } from '../splash';
 import { DeviceStorage } from '../storage/game-storage';
-import { GAME_SUPPORT } from '../support/game-support';
 import { type FilmEnding, FilmScreen, type FilmShowing } from './film-screen';
 import { INTRO_START_TIMEOUT_MS, IntroFilm } from './intro-film';
 
@@ -26,13 +24,8 @@ describe('IntroFilm', () => {
   let intro: IntroFilm;
   let splash: HTMLElement;
 
-  const ON_SITE: Provider = {
-    provide: GAME_SUPPORT,
-    useValue: GAME_SUPPORT_OPTIONS,
-  };
-
-  /** A stage with a film player on it, on the game's own site unless told. */
-  function stage(providers: Provider[] = [ON_SITE]): void {
+  /** A stage with a film player on it. */
+  function stage(providers: Provider[] = []): void {
     TestBed.configureTestingModule({
       providers: [FilmScreen, IntroFilm, ...providers],
     });
@@ -227,15 +220,6 @@ describe('IntroFilm', () => {
     expect(over()).toBe(true);
   });
 
-  it('lets the loading screen go at once without a film: inside the showcase', async () => {
-    stage([]);
-
-    const over = await open();
-
-    expect(screen.showing()).toBeNull();
-    expectStraightToMenu(over);
-  });
-
   it('lets it go at once with the intro switched off', async () => {
     stage();
     TestBed.inject(GameSettingsService).set('introFilm', false);
@@ -247,10 +231,7 @@ describe('IntroFilm', () => {
   });
 
   it('plays nothing while the stored settings are unknown: the player may have switched it off', async () => {
-    stage([
-      ON_SITE,
-      { provide: DeviceStorage, useValue: new LateGameStorage() },
-    ]);
+    stage([{ provide: DeviceStorage, useValue: new LateGameStorage() }]);
 
     const over = await open();
 
@@ -281,7 +262,7 @@ describe('IntroFilm', () => {
 
   it('plays nothing on a stage without a film player, and holds the menu back for none', async () => {
     TestBed.configureTestingModule({
-      providers: [FilmScreen, IntroFilm, ON_SITE],
+      providers: [FilmScreen, IntroFilm],
     });
     screen = TestBed.inject(FilmScreen);
 

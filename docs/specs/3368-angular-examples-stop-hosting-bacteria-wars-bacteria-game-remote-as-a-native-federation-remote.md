@@ -208,13 +208,13 @@ branch left for running inside another app.
     `onSite` parameter and the `GAME_SITE_URL` origin);
   - the intro film is due without a site check, and Settings always shows its
     switch.
-  `GAME_SUPPORT` stays optional (null: no tips, ads or install offer), as a
-  plain option of the lib for specs and builds without support, but its
-  comments and the specs no longer speak of a shell. `--stage-top` goes from
-  `bacteria-game.component.scss` (`height: max(30rem, 100dvh)`), and the
-  comments, `README.md` and `CLAUDE.md` of the lib describe one app. The
-  named Firebase app `gameFirebaseApp` keeps its name: its sign-in and
-  offline cache are stored under it, and a rename would sign every player out.
+    `GAME_SUPPORT` stays optional (null: no tips, ads or install offer), as a
+    plain option of the lib for specs and builds without support, but its
+    comments and the specs no longer speak of a shell. `--stage-top` goes from
+    `bacteria-game.component.scss` (`height: max(30rem, 100dvh)`), and the
+    comments, `README.md` and `CLAUDE.md` of the lib describe one app. The
+    named Firebase app `gameFirebaseApp` keeps its name: its sign-in and
+    offline cache are stored under it, and a rename would sign every player out.
 - **Privacy policy of the game** (`src/app/privacy/`): the sentences about
   playing the game embedded in another site (sections on hosting, films,
   Sentry, analytics, and their English summary) go. Its spec checks they are

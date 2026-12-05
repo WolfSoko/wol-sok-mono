@@ -54,15 +54,15 @@ storage until then. Settings stay with the device either way.
     a verified email and a Google sign-in in the current token) only shows
     the main menu's way to `/admin` on the game's own site.
 - The project is named with `provideGameCloud(environment.gameCloud)` in the
-  providers of the remote's entry route, not in its app config: inside the
-  shell only the entry routes are loaded. The game's services sit in the root
+  providers of the app's game route (`game.routes.ts`), not in its app
+  config: the app's other pages load no Firebase. The game's services sit in the root
   injector and would not see a provider on that route, so `GameStorage` and
   `GameAccount` ask the root `GameCloud`, which the route's initializer sets
   before the game starts. `gameCloud: null` keeps everything local.
 - Firebase comes through AngularFire (`@angular/fire`): `provideGameCloud`
-  provides the game's own named app (`bacteria-wars`), Auth and Firestore on
-  that route, where they stand in for the shell's, which belong to another
-  project. The backends call the Firebase SDK itself on the injected
+  provides the game's own named app (`bacteria-wars`; the name stays, since
+  the sign-in and the offline cache are stored under it), Auth and
+  Firestore on that route. The backends call the Firebase SDK itself on the injected
   instances, not AngularFire's wrapped functions: the app is zoneless, where
   the wrapping only adds pending tasks (a write held offline keeps the app
   from turning stable), and it wraps every function argument as a callback,
@@ -254,10 +254,9 @@ storage until then. Settings stay with the device either way.
   played and "My matches" show it alone on the screen (`:host.playing`,
   `screen.player`), the list or the header only while nothing plays.
   Specs draw with `recordingPainters` and play `recordedReplay` (`src/testing/`).
-- `/watch/{publicId}` (the remote's `app.routes.ts`, outside the entry
-  route with the cloud) loads `WatchPageComponent` from the narrow entry
-  `@wolsok/feat-lazy-bac-game/watch` (`src/watch.ts`), skipped by
-  federation like `admin-kit`. Keep that entry free of the stage, the
+- `/watch/{publicId}` (the app's `app.routes.ts`, outside the game's route
+  with the cloud) loads `WatchPageComponent` from the narrow entry
+  `@wolsok/feat-lazy-bac-game/watch` (`src/watch.ts`). Keep that entry free of the stage, the
   storage backends and Firebase: it reaches the public replay through
   `loadPublicReplay` (`storage/public-replays.ts`, plain `fetch` of
   `/replays/{id}/replay.json`, base64 `bytes`), nothing else. An oxlint
@@ -651,11 +650,10 @@ play each other.
   No literal user-facing strings in templates or notices.
 - `I18nService` imports no texts: the remote hands them over with
   `provideGameTexts(GAME_DICTIONARIES)` (from the entry
-  `@wolsok/feat-lazy-bac-game/texts`) in its app config and on the entry
-  route, the shell's way in. Imported by the service, the texts shared a
+  `@wolsok/feat-lazy-bac-game/texts`) in its app config. Imported by the service, the texts shared a
   chunk with the engine, and a one-word change renamed 56 scripts (3.1 MB)
   the PWA's service worker downloads again on every release; now it renames
-  the texts' chunk and the few entries that provide them (#3342). So no
+  the texts' chunk and the app config that provides them (#3342). So no
   file under `src/lib/` imports a value from `i18n/texts/` (type imports are
   fine; `.oxlintrc.json` fails it), and the specs get the texts from their
   setup (`gameTextsForSpecs` of the `testing` entry, on the platform, which
@@ -712,9 +710,8 @@ play each other.
 - The files are the game site's own, `/videos/<file>.mp4` with a poster
   `<file>.jpg` (`apps/bacteria-game-remote/src/videos`), fetched when a
   film plays: no script bundles them and the service worker does not
-  cache them. `filmSources` is the one place that builds their URLs:
-  relative on the game's site, from `GAME_SITE_URL` inside the showcase
-  (`onGameSite()`). The remote's `src/films.spec.ts` holds the catalog
+  cache them. `filmSources` is the one place that builds their URLs,
+  relative to the game's site. The remote's `src/films.spec.ts` holds the catalog
   against that folder: every film's picture and poster is there, and no
   file besides. The catalog keeps no length: the player reads it off the
   picture.
@@ -775,8 +772,7 @@ play each other.
   moves to be looked at holds still under a film: the main menu's cell
   and the Evolution screen's preview take `covered` and draw a frame the
   moment the film leaves.
-- When each plays is a service of its own: `IntroFilm` (the game's own
-  site only, once per page visit, setting `introFilm`; the stage calls
+- When each plays is a service of its own: `IntroFilm` (once per page visit, setting `introFilm`; the stage calls
   `opening()` whenever the profile gate opens, which on a slow start
   happens twice: on the gate's timeout and when the cloud's player
   arrives. A call while an opening is under way gets that same opening,
