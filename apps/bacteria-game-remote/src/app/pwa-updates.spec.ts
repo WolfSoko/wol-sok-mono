@@ -119,9 +119,8 @@ describe('providePwaUpdates', () => {
 
   /** Lets the offer's snack bar render. */
   async function snackBarShown(): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();
-    await Promise.resolve();
+    await flush();
   }
 
   describe('on start', () => {
@@ -204,7 +203,6 @@ describe('providePwaUpdates', () => {
       // is offered, as one the hourly check finds.
       answer(true);
       versionUpdates.next(VERSION_READY);
-      jest.useRealTimers();
       await snackBarShown();
       expect(reloadPage).not.toHaveBeenCalled();
       expect(snackBar.open).toHaveBeenCalledTimes(1);
@@ -219,7 +217,6 @@ describe('providePwaUpdates', () => {
       expect(snackBar.open).not.toHaveBeenCalled();
 
       await jest.advanceTimersByTimeAsync(1);
-      jest.useRealTimers();
       await snackBarShown();
       expect(snackBar.open).toHaveBeenCalledTimes(1);
       expect(reloadPage).not.toHaveBeenCalled();

@@ -1,14 +1,7 @@
-import { controls } from '../i18n/texts/en/controls';
 import { DEFAULT_CONTROL_BINDINGS } from './control-bindings';
 import { inputLabel, inputText, steeringText } from './input-label';
 
 describe('inputLabel', () => {
-  it('names every input the texts name, by its text', () => {
-    for (const code of Object.keys(controls.keys)) {
-      expect(inputLabel(code)).toEqual({ key: `controls.keys.${code}` });
-    }
-  });
-
   it('shows a letter or digit key as a US layout prints it', () => {
     expect(inputLabel('KeyW')).toEqual({ text: 'W' });
     expect(inputLabel('Digit7')).toEqual({ text: '7' });

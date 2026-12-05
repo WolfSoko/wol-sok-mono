@@ -23,28 +23,30 @@ export type KeyboardLayout = ReadonlyMap<string, string>;
  */
 type NamedInput = keyof typeof controls.keys;
 /**
- * The keys of `controls.keys`, listed rather than read from the texts: a
- * value import would pull the texts into this file's chunk, which every
- * text change then renamed (#3342). The spec keeps both lists equal.
+ * The keys of `controls.keys`, named here rather than read from the texts:
+ * a value import would pull the texts into this file's chunk, which every
+ * text change then renamed (#3342). The record type fails to compile when
+ * a key is missing or unknown.
  */
-const NAMED_INPUTS: ReadonlySet<string> = new Set<NamedInput>([
-  'Space',
-  'Enter',
-  'ShiftLeft',
-  'ShiftRight',
-  'ControlLeft',
-  'ControlRight',
-  'AltLeft',
-  'AltRight',
-  'MetaLeft',
-  'MetaRight',
-  'Backspace',
-  'CapsLock',
-  'Mouse1',
-  'Mouse2',
-  'Mouse3',
-  'Mouse4',
-]);
+const NAMED: Readonly<Record<NamedInput, true>> = {
+  Space: true,
+  Enter: true,
+  ShiftLeft: true,
+  ShiftRight: true,
+  ControlLeft: true,
+  ControlRight: true,
+  AltLeft: true,
+  AltRight: true,
+  MetaLeft: true,
+  MetaRight: true,
+  Backspace: true,
+  CapsLock: true,
+  Mouse1: true,
+  Mouse2: true,
+  Mouse3: true,
+  Mouse4: true,
+};
+const NAMED_INPUTS: ReadonlySet<string> = new Set(Object.keys(NAMED));
 
 const ARROWS: Readonly<Record<string, string>> = {
   ArrowUp: '↑',

@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import {
   detectLanguage,
-  type Dictionary,
   Language,
   LOCALES,
   translate,
@@ -75,10 +74,9 @@ export class I18nService {
         `No game texts for "${key}": provide them with provideGameTexts.`
       );
     }
-    const english: Dictionary = dictionaries.en;
     return translate(
       dictionaries[this.language()],
-      english,
+      dictionaries.en,
       key,
       this.locale(),
       params
