@@ -4,6 +4,8 @@ plugins {
   id("com.android.application")
   // Registers the app with the Firebase project of the game (app/google-services.json).
   id("com.google.gms.google-services")
+  // Uploads the mapping and build ids Crashlytics needs to read a crash report.
+  id("com.google.firebase.crashlytics")
 }
 
 // The app is a Trusted Web Activity: Chrome shows the game from this host
@@ -83,6 +85,9 @@ dependencies {
   // and Analytics counts the app's installs and opens beside the web game's.
   implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
   implementation("com.google.firebase:firebase-analytics")
+  // Reports crashes of the app's own code (Play Games, Play Billing, the launcher) to
+  // Crashlytics; the game inside Chrome reports to Sentry (#3382). It starts itself.
+  implementation("com.google.firebase:firebase-crashlytics")
   // Play Games Services: signs the player in to Play Games on launch (BacteriaWarsApplication).
   implementation("com.google.android.gms:play-services-games-v2:22.1.0")
   // Tips through Play Billing, offered to the game by the Digital Goods API.
