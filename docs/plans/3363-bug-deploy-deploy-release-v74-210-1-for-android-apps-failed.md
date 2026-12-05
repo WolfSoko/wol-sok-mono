@@ -27,4 +27,12 @@ Spec: [docs/specs/3363-bug-deploy-deploy-release-v74-210-1-for-android-apps-fail
    through the helper) name the retry.
    Commit: `docs(bacteria-wars-android): the deploy reruns once after a failure`.
 
+5. **Review fix: the YouTube upload finds its own recent uploads.**
+   Files: `tools/youtube/recent-uploads.ts`, `tools/youtube/recent-uploads.test.mjs`,
+   `tools/youtube/youtube.ts`, `apps/bacteria-wars-android/project.json` (input).
+   Test first: the ledger reads back recorded ids (each once, last 50) and
+   reads a missing or damaged file as none. `videosByTag` looks up the
+   playlist's ids and the recorded ones; `upload` records its id.
+   Commit: `fix(bacteria-wars-android): a retried deploy does not upload a promo video twice`.
+
 Before each commit: `npx nx format:write`, `npx nx affected -t lint,lint-templates`.

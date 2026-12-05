@@ -54,6 +54,15 @@ as a `::warning::`, and fails only when the second attempt fails too.
   non-idempotent calls one by one (a bundle upload or an edit commit that
   succeeded although Google answered 5xx) fails in ways the whole-run retry
   avoids, since a fresh run starts from a fresh edit.
+- **The YouTube upload remembers its own uploads** (found in review): the
+  channel's uploads playlist lists a new video only after a few minutes, so a
+  retry 30 s after an attempt that uploaded a new promo video and failed later
+  would not find it and upload it again. `YoutubeChannel` records the id of
+  each upload in a file in the temp folder (`tools/youtube/recent-uploads.ts`,
+  the last 50), and `videosByTag` looks those ids up through `videos.list`
+  beside the playlist's, which answers at once; a video deleted meanwhile is
+  not returned, so its file goes up again as before. A missing or damaged file
+  reads as no uploads. The module is a new input of the Android deploy.
 - **The helper stays out of the deploy's inputs**, as #3206 decided for the
   Hosting deploys: it changes how the deploy runs, not what it ships.
   `tools/ci/deploy-inputs.test.mjs` today takes the first `tools/…ts` script of
@@ -81,7 +90,11 @@ as a `::warning::`, and fails only when the second attempt fails too.
    workspace without the helper among the inputs.
 4. The app's README ("Releases and Google Play") and CLAUDE.md ("Android App")
    say that the deploy reruns once after a failure.
-5. The PR's CI run is green; after the merge the release's `android` leg runs
+5. `npx nx test tools` (`recent-uploads.test.mjs`) shows that an upload's id is
+   read back by the next run, each id once, at most 50, and that a missing or
+   damaged file reads as none; `videosByTag` looks those ids up beside the
+   playlist's.
+6. The PR's CI run is green; after the merge the release's `android` leg runs
    the deploy through the helper and succeeds (or, on a transient error, shows
    the `::warning::` of the first attempt and the second succeeds).
 

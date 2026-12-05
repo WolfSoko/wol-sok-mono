@@ -41,6 +41,7 @@
         "{workspaceRoot}/tools/bacteria-game/play-games.ts",
         "{workspaceRoot}/tools/bacteria-game/play-tips.ts",
         "{workspaceRoot}/tools/youtube/youtube.ts",
+        "{workspaceRoot}/tools/youtube/recent-uploads.ts",
         "{workspaceRoot}/libs/utils/version/src/index.ts",
         "{workspaceRoot}/libs/utils/version/src/version.ts"
       ],
