@@ -194,6 +194,9 @@ test('the host picks the arena for both, and the match plays on in it (#3361)', 
     guest.po.room.locator('feat-lazy-bac-game-arena-select')
   ).toHaveCount(0);
   const own = await border(guest.page);
+  const nextPreview = guest.po.room.locator('.next-preview img');
+  await expect(nextPreview).toBeVisible();
+  const ownPreview = await nextPreview.getAttribute('src');
 
   await host.po.room
     .locator('feat-lazy-bac-game-arena-select mat-select')
@@ -203,6 +206,9 @@ test('the host picks the arena for both, and the match plays on in it (#3361)', 
   await option.click();
 
   await expect(hostArena).toHaveText('Arena: Hourglass');
+  // The next level's preview is drawn again, in the host's arena.
+  await expect.poll(() => nextPreview.getAttribute('src')).not.toBe(ownPreview);
+  await expect(nextPreview).toBeVisible();
   await expect.poll(() => border(guest.page)).not.toBe(own);
   expect(await border(guest.page)).toBe(await border(host.page));
   await host.page.screenshot({ path: testInfo.outputPath('arena-host.png') });

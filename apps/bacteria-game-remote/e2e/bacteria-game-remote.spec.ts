@@ -450,6 +450,9 @@ test('should offer the arena on the briefing, not in the settings or the campaig
   await po.goto();
   await po.setUp('Free play');
   await expect(arenaSelect).toContainText('Each level its own');
+  // The briefing slides in: shoot it once it has arrived.
+  await expect(arenaSelect).toBeInViewport({ ratio: 1 });
+  await expect(po.startCta).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath('briefing-free.png') });
 
   await po.goto();

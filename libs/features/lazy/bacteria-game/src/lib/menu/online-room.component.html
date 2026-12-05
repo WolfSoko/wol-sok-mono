@@ -76,6 +76,9 @@
             <span class="next-title">{{ level.title }}</span>
           </div>
         }
+        @if (hostArena(); as arena) {
+          <p class="host-arena">{{ arena }}</p>
+        }
       </div>
     }
 
@@ -104,8 +107,6 @@
         [locks]="arenaLocks()"
         (pick)="arenaChoice.pick($event)"
       />
-    } @else if (hostArena(); as arena) {
-      <p class="host-arena" aria-live="polite">{{ arena }}</p>
     }
     @if (isHost()) {
       @if (suggests(); as suggests) {
