@@ -42,10 +42,11 @@ export const SHOWN = 0.05;
 
 /**
  * The tick gap between two block counts from which the war jumped rather
- * than played on - a seek or a restart: the fronts start over. A replay at
- * its fastest reads the counts about 24 ticks apart.
+ * than played on: the fronts start over. A replay at its fastest reads the
+ * counts about 24 ticks apart, so this leaves half a second of a stalled
+ * frame at 4x. A replay hands the fronts no counts at all while it seeks.
  */
-const JUMP_TICKS = TICKS_PER_SEC;
+const JUMP_TICKS = 2 * TICKS_PER_SEC;
 
 /**
  * How far apart, in blocks, the two colonies' centres in a neighbourhood

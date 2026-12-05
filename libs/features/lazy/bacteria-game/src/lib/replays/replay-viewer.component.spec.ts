@@ -3,7 +3,6 @@ import { By } from '@angular/platform-browser';
 import {
   ArenaViewComponent,
   GlArenaPainter,
-  PacedBlockSource,
 } from '@wolsok/feat-bacteria-rendering';
 import { recordedReplay } from '@wolsok/feat-shared-bacteria-engine/testing';
 import {
@@ -88,7 +87,7 @@ describe('ReplayScene', () => {
     scene?.dispose();
   });
 
-  it("hands the fronts counts stamped with the replay's tick, so a seek reads as a jump", () => {
+  it("hands the fronts counts stamped with the replay's tick, and none while a seek plays on", () => {
     const replay = recordedReplay('petri-dish', 60);
     const scene = ReplayScene.of(replay, look);
     if (scene === null) {
@@ -96,15 +95,16 @@ describe('ReplayScene', () => {
     }
     scene.advance(5);
     const source = scene.content(0.5).blockSource;
-    // The simulation the paced reads take their counts from.
-    const simulation = (source as PacedBlockSource).source;
-    expect(simulation.blockCounts()?.tick).toBe(5);
+    expect(source?.blockCounts()?.tick).toBe(5);
 
-    // Ahead on the same engine: the counts' tick tells the fronts it jumped.
+    // Ahead on the same engine: the fronts see no war until it arrives,
+    // then counts read afresh, of the tick it arrived at.
     scene.seek(40);
+    expect(scene.content(0.5).blockSource).toBeNull();
     finishSeek(scene);
-    expect(scene.content(0.5).blockSource).toBe(source);
-    expect(simulation.blockCounts()?.tick).toBe(40);
+    const after = scene.content(0.5).blockSource;
+    expect(after).not.toBe(source);
+    expect(after?.blockCounts()?.tick).toBe(40);
     scene.dispose();
   });
 

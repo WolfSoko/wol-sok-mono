@@ -19,6 +19,7 @@ import {
   type Replay,
   replayRun,
   seatLooks,
+  type Simulation,
   type SimulationFactory,
 } from '@wolsok/feat-shared-bacteria-engine';
 
@@ -77,7 +78,7 @@ export class ReplayScene implements ArenaScene {
   private run: MatchRun;
   /**
    * The block counts of the run's simulation, paced for the fronts - made
-   * anew with a new simulation.
+   * anew with a new simulation and after a seek.
    */
   private blockReads: PacedBlockSource | null = null;
   /** The painter whose GPU the war runs on - null on the CPU. */
@@ -221,10 +222,7 @@ export class ReplayScene implements ArenaScene {
       players: engine.players,
       crosshairAt: (player) => engine.crosshairAt(player, alpha, width, height),
       simulation: engine.simulation,
-      blockReads: (this.blockReads = PacedBlockSource.over(
-        this.blockReads,
-        engine.simulation
-      )),
+      blockReads: this.pacedBlocks(engine.simulation),
       walls: this.walls,
       // The level's balance at the replay's scale, as `planMatch` made it.
       balance: engine.balance,
@@ -234,6 +232,19 @@ export class ReplayScene implements ArenaScene {
       seatColors: this.seatColors,
       frontLook: this.look.frontLook,
     });
+  }
+
+  /**
+   * The paced block counts for the fronts - none while a seek plays on
+   * towards its tick: the war jumps there rather than plays, so the fronts
+   * see no war until it arrives and then start over, with counts read
+   * afresh.
+   */
+  private pacedBlocks(simulation: Simulation): PacedBlockSource | null {
+    this.blockReads = this.seeking
+      ? null
+      : PacedBlockSource.over(this.blockReads, simulation);
+    return this.blockReads;
   }
 
   /**

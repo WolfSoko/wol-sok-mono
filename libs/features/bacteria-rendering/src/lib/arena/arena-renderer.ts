@@ -346,7 +346,7 @@ export class ArenaRenderer {
 const SICKLY: Rgb = [150, 190, 40];
 const FROZEN: Rgb = [205, 235, 255];
 
-/** One of the weapons' marks with the Canvas 2D API. */
+/** One mark - of a weapon's effect or a front - with the Canvas 2D API. */
 function drawMark(cx: CanvasRenderingContext2D, mark: Mark): void {
   const { x, y, radius, size, angle, color, alpha } = mark;
   if (alpha <= 0 || radius <= 0) {

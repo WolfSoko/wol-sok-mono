@@ -25,8 +25,9 @@ export interface ArenaSource {
   /**
    * The simulation's block counts, paced - for the fronts, and for the
    * minimap where there is one, so the counts are taken once for both.
+   * null where the fronts see no war now (a replay seeking).
    */
-  blockReads: PacedBlockSource;
+  blockReads: PacedBlockSource | null;
   walls: readonly Rect[];
   balance: GameBalance;
   /**

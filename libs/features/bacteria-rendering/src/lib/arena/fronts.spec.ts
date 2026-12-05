@@ -434,14 +434,14 @@ describe("FrontTracker on the war's clock", () => {
     expect(middleFront(tracker)?.winner).toBe(0);
   });
 
-  it('starts over where the war jumped a second or more ahead', () => {
+  it('starts over where the war jumped two seconds or more ahead', () => {
     const tracker = new FrontTracker();
     play(tracker, 1, [15, 15]);
     play(tracker, 0.5, [15, 15], [26, 4]);
     expect(middleFront(tracker)).toBeDefined();
 
-    // A seek a second ahead lands where A holds even more: no fight seen.
-    feed(tracker, sideBySide(28, 2), TICKS_PER_SEC);
+    // A jump two seconds ahead lands where A holds even more: no fight seen.
+    feed(tracker, sideBySide(28, 2), 2 * TICKS_PER_SEC);
     expect(fronts(tracker)).toEqual([]);
     play(tracker, 0.5, [28, 2]);
     expect(fronts(tracker)).toEqual([]);
