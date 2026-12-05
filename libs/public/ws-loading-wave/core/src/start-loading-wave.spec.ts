@@ -53,6 +53,20 @@ describe('startLoadingWave', () => {
     expect(rendererChanges).toEqual(['webgl', null]);
   });
 
+  it('tells when the fade-out has finished', async () => {
+    const { host, wave, advance } = setUp();
+    let settled = false;
+    void wave.settled().then(() => (settled = true));
+    wave.setLoading(false);
+    advance(FADE_MS / 2);
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    advance(FADE_MS);
+    await Promise.resolve();
+    expect(host.querySelector('canvas')).toBeNull();
+    expect(settled).toBe(true);
+  });
+
   it('keeps the resting dots with afterLoading keep', () => {
     const { host, wave, advance } = setUp({ afterLoading: 'keep' });
     wave.setLoading(false);
