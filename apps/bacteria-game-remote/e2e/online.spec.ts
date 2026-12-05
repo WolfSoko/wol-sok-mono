@@ -210,17 +210,27 @@ test('the host picks the arena for both, and the match plays on in it (#3361)', 
   await expect.poll(() => nextPreview.getAttribute('src')).not.toBe(ownPreview);
   await expect(nextPreview).toBeVisible();
   await expect.poll(() => border(guest.page)).not.toBe(own);
-  expect(await border(guest.page)).toBe(await border(host.page));
+  const hourglass = await border(guest.page);
+  expect(await border(host.page)).toBe(hourglass);
   await host.page.screenshot({ path: testInfo.outputPath('arena-host.png') });
   await guest.page.screenshot({ path: testInfo.outputPath('arena-guest.png') });
 
   // Another level starts over on its own arena, on both devices.
   const hostSelect = host.po.room.locator('feat-lazy-bac-game-arena-select');
+  // The guest's line is read only once it has the level, so it never
+  // passes on what it showed for the level before.
+  const guestNext = guest.po.room.locator('.next-title');
   await host.po.pickRoomLevel('Corridors');
+  await expect(guestNext).toHaveText(/Corridors/);
   await expect(hostArena).toHaveText('Arena: Each level its own');
   await expect(hostSelect).toContainText('Each level its own');
+  // Back on Petri Dish, picked before: still its own arena, not Hourglass.
   await host.po.pickRoomLevel('Petri Dish');
+  await expect(guestNext).toHaveText(/Petri Dish/);
+  await expect(hostSelect).toContainText('Each level its own');
   await expect(hostArena).toHaveText('Arena: Each level its own');
+  await expect.poll(() => border(guest.page)).not.toBe(hourglass);
+  expect(await border(guest.page)).toBe(await border(host.page));
   await hostSelect.locator('mat-select').click();
   await host.page.getByRole('option', { name: /Hourglass/ }).click();
   await expect(hostArena).toHaveText('Arena: Hourglass');

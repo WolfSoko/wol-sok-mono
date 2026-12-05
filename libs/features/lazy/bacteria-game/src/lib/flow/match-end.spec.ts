@@ -192,10 +192,6 @@ describe('MatchEnd', () => {
   });
 });
 
-/**
- * The end of a match turns the arena to dust first; its result shows only
- * once the dust settled, and the way on plays no second effect.
- */
 describe('MatchEnd: the arena picked (#3361)', () => {
   let choice: ArenaChoice;
 
@@ -233,6 +229,10 @@ describe('MatchEnd: the arena picked (#3361)', () => {
   });
 });
 
+/**
+ * The end of a match turns the arena to dust first; its result shows only
+ * once the dust settled, and the way on plays no second effect.
+ */
 describe('MatchEnd: the dust before the result', () => {
   let flow: PlayFlow;
   let store: GameStateStore;
