@@ -35,6 +35,8 @@ export class LearnedDigitsModelService {
   lossValues!: { batch: number; loss: number; set: string }[];
   accuracyValues!: { batch: number; accuracy: number; set: string }[];
   isTraining = signal(false);
+  /** Whether the network was trained; before that it only guesses. */
+  public readonly isTrained = signal(false);
   predictions!: number[];
   labels!: number[];
   testBatch!: { xs: Tensor2D; labels: Tensor2D };
@@ -152,6 +154,7 @@ export class LearnedDigitsModelService {
       await nextFrame();
     }
     this.isTraining.set(false);
+    this.isTrained.set(true);
   }
 
   predictDrawing(imageData: Float32Array): void {

@@ -77,11 +77,13 @@
       (updatePixels)="nextDrawnImage($event)"
     ></feat-lazy-tensor-app-draw-digit>
     <div class="mat-body-1">
-      {{
-        drawingPredictions()
-          ? "Prediction: " + drawingPredictions()![0]
-          : "Draw to predict image!"
-      }}
+      @if (!isTrained()) {
+        Train the network first, then draw a digit.
+      } @else if (drawingPredictions(); as predictions) {
+        Prediction: {{ predictions[0] }}
+      } @else {
+        Draw to predict image!
+      }
     </div>
   </mat-card-content>
   <mat-card-actions>
