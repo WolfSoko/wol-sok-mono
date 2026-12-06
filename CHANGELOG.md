@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.9](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.8...v74.216.9) (2026-12-06)
+
+### Performance
+
+* **feat-bacteria-rendering:** ⚡️ run the cell passes on the blocks that hold bacteria ([41f4a84](https://github.com/WolfSoko/wol-sok-mono/commit/41f4a84a953a254984b7ae2b6491bd1bc1da4887))
+
 ## [74.216.8](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.7...v74.216.8) (2026-12-06)
 
 ### Performance
