@@ -97,7 +97,7 @@ describe('toMnistImage', () => {
   });
 
   it('keeps a digit that touches the bottom right edge of the drawing', () => {
-    const image = toMnistImage(canvasWithInk(100, 258, 12, 22), CANVAS_SIZE);
+    const image = toMnistImage(canvasWithInk(268, 258, 12, 22), CANVAS_SIZE);
 
     expect(image.every((value) => Number.isFinite(value))).toBe(true);
     const stats = inkStats(image);
