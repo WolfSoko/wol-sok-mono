@@ -30,11 +30,14 @@ the title wraps inside the hero and the header sits clear of it.
   every phone), a smaller title (the hero's look changes), moving the chip
   in the template (the reading and tab order would change for every
   layout).
-- **Breakpoint `width <= 40rem`**, the one the chip already uses for its
-  icon-only phone look: the overlap ends between 600 and 768px, and 40rem
-  (640px) is clear of it with margin. Only where the height is above 30rem:
-  the landscape phone layout (`max-height: 30rem`) keeps its own rail of
-  stacked buttons beside the card.
+- **Breakpoint `width <= 48rem`**: above 40rem the chip shows its label
+  ("Sign in"), so the corner header is at its widest there; measured as a
+  guest, its box still meets the title's at 700px and clears it from about
+  740px (the review of PR #3401 found it; a first draft stopped at 40rem).
+  48rem (768px) clears that with margin, and the title wraps inside the
+  hero from there. Only where the height is above 30rem: the landscape
+  phone layout (`max-height: 30rem`) keeps its own rail of stacked buttons
+  beside the card.
 - **Wider viewports unchanged**: the header stays absolute in the corner.
 - The chip's comment "On a phone the icon alone, beside the title" becomes
   "above the title".
@@ -48,12 +51,13 @@ the title wraps inside the hero and the header sits clear of it.
 
 1. At 390x844 the boxes of the header (with the chip) and of the h1 title
    do not intersect, as a guest and signed in.
-2. At 320x640 and 600x960 the same holds.
+2. At 320x640, 600x960 and 700x1000 (guest, chip with its label) the same
+   holds.
 3. At 1280x800 and 1920x1080 the header sits in the top right corner over
    the layout as before (same position as on main).
 4. At 844x390 (landscape phone) the stacked rail is unchanged.
-5. An e2e spec in `apps/bacteria-game-remote/e2e/` checks 1 (guest) and 3
-   (header still in the title's row on a wide screen).
+5. An e2e spec in `apps/bacteria-game-remote/e2e/` checks 1 and 2 (guest)
+   and 3 (header still in the title's row on a wide screen).
 
 ## Open questions
 

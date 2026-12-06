@@ -32,14 +32,23 @@ async function openMenu(po: BacteriaGamePo): Promise<{
 }
 
 test.describe('main menu layout', () => {
-  test('should keep the header clear of the title on a portrait phone', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const { header, title } = await openMenu(new BacteriaGamePo(page));
+  // Portrait phones, and the widths up to 48rem where the chip shows its
+  // label and the corner header is at its widest.
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+    [600, 960],
+    [700, 1000],
+  ]) {
+    test(`should keep the header clear of the title at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const { header, title } = await openMenu(new BacteriaGamePo(page));
 
-    expect(intersect(header, title)).toBe(false);
-  });
+      expect(intersect(header, title)).toBe(false);
+    });
+  }
 
   test('should keep the header in the title’s row on a wide screen', async ({
     page,
@@ -49,6 +58,7 @@ test.describe('main menu layout', () => {
 
     // In the top right corner, beside the title rather than above it.
     expect(header.y).toBeLessThan(title.y + title.height);
+    expect(header.y + header.height).toBeGreaterThan(title.y);
     expect(header.x).toBeGreaterThan(title.x + title.width);
   });
 });
