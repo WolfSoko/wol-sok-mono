@@ -358,6 +358,35 @@ sits behind a flag; step 8 switches it on.
     runs on every tick a wall shoves bacteria, which is every tick of a
     level whose walls drift.
 
+12. Run the active area on the ticks a wall shoves bacteria too
+    (2026-12-06), bit for bit (every golden unchanged). Step 10 ran the
+    whole arena on those ticks, out of caution, not for a reason of the
+    proof: an escape step is a claim step like a move, so an empty cell
+    with no bacterium around is a fixed point of it too, it moves a
+    bacterium one cell, and `recentReach` has counted a tick's escape
+    steps since the area was first written. So a shove is reach like any
+    other, and the area of such a tick holds every cell a bacterium may
+    reach in it. On a level whose walls drift every tick ran the whole
+    arena, escape steps and all; now it runs the area, grown by the shove.
+
+    The self-test's one shove falls into the first ticks, which run the
+    whole arena anyway, so it plays as before and
+    `GPU_SELF_TEST_VERSION` stays. The cross-check gained the scenario
+    `shoved`: room to spare and a bar that slides through a colony a
+    cell every tick, 61 of its 86 shoving ticks on the area. An area
+    with no reach on the ticks a wall shoves fails it (from tick 9) and
+    no other scenario; with a bar that slides every third tick the areas
+    of the ticks between hid that. A shove left out of the reach still
+    passes, as an area one tick short does in step 10: the proof keeps
+    the reach right.
+
+    Measured as in step 11, against step 11's passes, with a bar that
+    slides every tick: 1280 x 720 takes 16.6 ms a tick where it took
+    30.9, 960 x 540 19.4 where it took 24.0, 640 x 360 6.1 where it took
+    6.5 - four colonies an eighth of the arena's height in radius, whose
+    grown boxes cover most of a small grid. The same state hash in every
+    run.
+
 The spike's code (integer movement shaders, the TypeScript reference, the
 cross-check across SwiftShader, llvmpipe and Firefox) is not part of this
 ADR. Steps 1–2 bring it into the repository, from `gl/spike/` on the spike

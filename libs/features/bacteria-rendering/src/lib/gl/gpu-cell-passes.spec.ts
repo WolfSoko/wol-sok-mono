@@ -1,4 +1,5 @@
-import { gameBalance } from '@wolsok/feat-shared-bacteria-engine';
+import { CellBounds, gameBalance } from '@wolsok/feat-shared-bacteria-engine';
+import { GridTick } from '@wolsok/feat-shared-bacteria-engine/gpu';
 import { GpuCellPasses } from './gpu-cell-passes';
 import { diagnose } from './gl-diagnostics';
 import { GpuIntRules } from './gpu-rules';
@@ -75,6 +76,53 @@ describe('GpuCellPasses', () => {
     expect(drawsOf({ ...FIRST_TICK, mostSteps: 0, escapeSteps: 2 })).toBe(
       still + 2 * 2
     );
+  });
+
+  /** A report of one colony inside `bounds`, and one without bacteria. */
+  function reportOf(bounds: CellBounds): NonNullable<GridTick['report']> {
+    const colony = { totalEnergy: 0, center: null, captured: 0, lost: 0 };
+    return {
+      colonies: [
+        { ...colony, count: 1, bounds, onHill: 0 },
+        { ...colony, count: 0, bounds: null, onHill: 0 },
+      ],
+      eaters: [],
+      blockCounts: [],
+      poisoned: 0,
+    };
+  }
+
+  it('runs the ticks a wall shoves bacteria on the active area too', () => {
+    const { fake, cellPasses } = passes();
+    cellPasses.allocate(arena);
+    const corner = reportOf({ minX: 0, minY: 0, maxX: 7, maxY: 7 });
+    // A wall moves every tick; the report in hand is the tick's before.
+    const shoved = (step: number): GridTick => ({
+      ...FIRST_TICK,
+      step,
+      mostSteps: 0,
+      escapeSteps: 1,
+      report: step > 1 ? corner : null,
+      reportStep: step - 1,
+    });
+    // The first ticks run the whole arena, and the next ones still cover it.
+    const WHOLE_ARENA_TICKS = 6;
+    for (let step = 1; step <= WHOLE_ARENA_TICKS; step++) {
+      cellPasses.runTick(shoved(step), sink);
+    }
+    expect(fake.callsOf('scissor')).toBe(0);
+    const drawsBefore = fake.callsOf('drawArrays');
+
+    cellPasses.runTick(shoved(WHOLE_ARENA_TICKS + 1), sink);
+
+    // Two ticks of reach - a child, a cell to spare and the shove each -
+    // around the colony: the escape step, the crush, the combat, the
+    // feeding and the division, each scissored to it.
+    const reach = 2 * (2 + 1);
+    const scissored = fake.callsOf('scissor', 0, 0, 8 + reach, 8 + reach);
+    expect(scissored).toBe(2 + 3 + 2);
+    expect(fake.callsOf('scissor')).toBe(scissored);
+    expect(fake.callsOf('drawArrays') - drawsBefore).toBeGreaterThan(scissored);
   });
 
   it('never asks for GL errors while nobody diagnoses its context', () => {

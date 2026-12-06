@@ -498,13 +498,15 @@ play each other.
   and `SELF_TEST_GOLDEN`, bumping `GPU_SELF_TEST_VERSION`, so devices test
   again.
 - `GpuCellPasses` runs its cell passes on the active area
-  (`updateArea`) in deterministic matches too (ADR 0015, step 10): it
+  (`updateArea`) in deterministic matches too (ADR 0015, step 10), and
+  on the ticks a moving wall shoves bacteria (step 12): it
   must hold every cell a bacterium can reach since the report the area
   comes from, that report's own tick included, and the cells of the last
   `AREA_HISTORY` ticks. A change to how far a bacterium gets in a tick (a
   new pass that moves one, a longer escape) grows `recentReach` with it;
-  the self-test and the cross-check's `roomy` scenario play on the area
-  and catch one far too small, not one a tick short.
+  the self-test and the cross-check's `roomy` and `shoved` scenarios play
+  on the area (`shoved` with a wall that moves every tick) and catch one
+  far too small, not one a tick short.
 - Two rulesets (`Ruleset`, `state/simulation/simulation.ts`): `cpu`
   (`BacteriaSimulation`) and `gpu-int` (the integer passes: `gpuSimulation`
   with `deterministic`, or `intSimulation`). A simulation names what

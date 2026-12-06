@@ -1,6 +1,6 @@
 import { ColonySpawn } from '../bacteria-simulation';
 import { ActiveEffect, WeaponId } from '../evolution';
-import { TICK_SEC } from '../fixed-tick';
+import { TICK_SEC, TICKS_PER_SEC } from '../fixed-tick';
 import { GameBalance, gameBalance } from '../game-balance';
 import { ENERGY_SCALE } from '../grid-format';
 import { DynamicWall, GameMap, Rect } from '../../levels/maps';
@@ -75,12 +75,40 @@ function zone(
   return { kind, x, y, width: w, height: h };
 }
 
+/** The test map's sliding bar. */
+interface SlidingBar {
+  /** Where it starts, on a grid of `w` x `h` cells. */
+  start(w: number, h: number): { x: number; y: number };
+  cellsPerSec: number;
+}
+
 /**
- * A walled arena with all five zones, a bar that slides one cell every
- * twentieth of a second for `slidingSec` and then stands still, and a gate
- * that shuts after half a second.
+ * Left of the colonies, in the gap between the upper and the lower ones, a
+ * cell every third tick.
  */
-function testMap(slidingSec = Infinity): GameMap {
+const BESIDE_THE_COLONIES: SlidingBar = {
+  start: (_w, h) => ({ x: 4, y: Math.floor(h / 2) - 4 }),
+  cellsPerSec: 20,
+};
+
+/**
+ * From the left edge of the first colony of a {@link skirmish} with the
+ * default radius, level with its middle, a cell every tick - as the walls
+ * of a level that drift: every tick shoves bacteria.
+ */
+const THROUGH_THE_FIRST_COLONY: SlidingBar = {
+  start: (w, h) => ({
+    x: Math.floor(w * 0.25) - Math.floor(Math.min(w, h) / 8),
+    y: Math.floor(h * 0.3) - 4,
+  }),
+  cellsPerSec: TICKS_PER_SEC,
+};
+
+/**
+ * A walled arena with all five zones, a bar that slides for `slidingSec`
+ * and then stands still, and a gate that shuts after half a second.
+ */
+function testMap(slidingSec = Infinity, bar = BESIDE_THE_COLONIES): GameMap {
   const middle = (w: number) => Math.floor(w / 2);
   return {
     id: 'deterministic-test',
@@ -125,11 +153,12 @@ function testMap(slidingSec = Infinity): GameMap {
       ),
     ],
     createDynamicWalls: (w, h, timeSec): DynamicWall[] => {
-      const slide = Math.floor(Math.min(timeSec, slidingSec) * 20);
+      const slide = Math.floor(Math.min(timeSec, slidingSec) * bar.cellsPerSec);
+      const start = bar.start(w, h);
       return [
         {
-          x: 4 + (slide % Math.floor(w / 3)),
-          y: Math.floor(h / 2) - 4,
+          x: start.x + (slide % Math.floor(w / 3)),
+          y: start.y,
           width: 2,
           height: 8,
           solid: true,
@@ -245,8 +274,8 @@ export function skirmish(
  * The scenario the game plays on a device's GPU before it trusts it with a
  * deterministic match: small, so it takes a few milliseconds of GPU time,
  * and long enough for the first reports to come back into the divide
- * budget and the pellets. Its bar slides once, early, a shove that runs
- * the whole arena; then it stands still, and the small colonies leave
+ * budget and the pellets. Its bar slides once, in the first ticks, which
+ * run the whole arena; then it stands still, and the small colonies leave
  * room enough for the cell passes to run on the active area (see
  * `GpuCellPasses.updateArea`) for the last eight ticks.
  */
@@ -261,9 +290,11 @@ export const SELF_TEST_SCENARIO: SimScenario = skirmish(
 
 /**
  * What CI plays on SwiftShader: the self-test, a longer match, one with
- * so little room that the divide budget caps every colony, and a longer
- * one with room to spare whose bar never slides - every shove runs the
- * whole arena - so the cell passes run on the active area most of it.
+ * so little room that the divide budget caps every colony, and two longer
+ * ones with room to spare, so the cell passes run on the active area most
+ * of them: one whose bar never slides, and one whose bar slides through a
+ * colony every tick, so each tick's area has to hold the bacteria it
+ * shoves.
  */
 export const SIM_SCENARIOS: readonly SimScenario[] = [
   SELF_TEST_SCENARIO,
@@ -276,6 +307,9 @@ export const SIM_SCENARIOS: readonly SimScenario[] = [
     },
   }),
   skirmish('roomy', 240, 136, 90, 0x5a7ce, { map: testMap(0) }),
+  skirmish('shoved', 240, 136, 90, 0x5407ed, {
+    map: testMap(Infinity, THROUGH_THE_FIRST_COLONY),
+  }),
 ];
 
 /** The pellets' random numbers of a scenario - the same for every run. */

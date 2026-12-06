@@ -619,10 +619,11 @@ export class GpuCellPasses implements CellPasses {
    * Works out where this tick's cell passes run: around the colonies as the
    * report saw them, grown by how far a bacterium gets in the ticks since -
    * a step per move, one more for a child, one to spare, and as far as a
-   * wall shoves it in a tick it escapes one. The whole arena
-   * runs while no report is in hand, for the first ticks, whose state
-   * textures still hold the last match, while a wall shoves bacteria out of
-   * the way, and when the report is further behind than the reach kept.
+   * wall shoves it in a tick it escapes one: an escape step moves a
+   * bacterium one cell, as a move does, so a shove is reach like any other.
+   * The whole arena runs while no report is in hand, for the first ticks,
+   * whose state textures still hold the last match, and when the report is
+   * further behind than the reach kept.
    *
    * Outside the area every state texture is empty and stays so through the
    * tick: the area holds every cell a bacterium may reach by the end of it,
@@ -645,7 +646,7 @@ export class GpuCellPasses implements CellPasses {
     const whole = [{ x: 0, y: 0, width: this.width, height: this.height }];
     const report = tick.report;
     const margin =
-      report == null || tick.escapeSteps > 0 || tick.step <= AREA_HISTORY
+      report == null || tick.step <= AREA_HISTORY
         ? null
         : reachSinceReport(reach, tick.step - tick.reportStep);
     const own =
