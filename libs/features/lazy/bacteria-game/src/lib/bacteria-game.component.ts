@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -76,6 +77,7 @@ import { StageInput } from './stage/stage-input';
 import { TouchPadsComponent } from './stage/touch-pads.component';
 import { GameStateService } from './state/game-state.service';
 import { GameStateStore } from './state/game.states';
+import { placeSplash } from './splash';
 import { PlayerService } from './state/player.service';
 import { WinnerComponent } from './winner-info/winner.component';
 
@@ -129,6 +131,7 @@ import { WinnerComponent } from './winner-info/winner.component';
   host: { '[attr.lang]': 'language()' },
 })
 export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
+  private readonly document = inject(DOCUMENT);
   private readonly store = inject(GameStateStore);
   private readonly gameStateService = inject(GameStateService);
   private readonly playerService = inject(PlayerService);
@@ -325,6 +328,10 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   @HostListener('document:fullscreenchange')
   @HostListener('document:webkitfullscreenchange')
   protected onFullscreenChange(): void {
+    // The browser's top layer hides all but the element on the screen: the
+    // site's loading screen goes along, so the menu never shows before the
+    // profile is known (#3330).
+    placeSplash(this.document);
     if (!this.stageFullscreen.followBrowser()) {
       return;
     }
