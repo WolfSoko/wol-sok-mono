@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.6](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.5...v74.216.6) (2026-12-06)
+
+### Performance
+
+* **feat-shared-bacteria-engine:** ⚡️ play a tick on the bacteria alone ([943c61c](https://github.com/WolfSoko/wol-sok-mono/commit/943c61c23d70f7f2a1a24766827471b549c400f0))
+
 ## [74.216.5](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.4...v74.216.5) (2026-12-06)
 
 ### Bug Fixes
