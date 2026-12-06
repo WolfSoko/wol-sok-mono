@@ -89,15 +89,20 @@ export class LearnedDigitsComponent implements OnInit {
 
   async train() {
     this.headlineAnimationService.stopAnimation();
-    await this.deepNet.train();
-    this.accuracyValues.set(
-      this.deepNet.accuracyValues || [{ batch: 0, accuracy: 0.0, set: 'train' }]
-    );
-    this.lossValues.set(
-      this.deepNet.lossValues || [{ batch: 0, loss: 1.0, set: 'train' }]
-    );
-    this.predict();
-    this.headlineAnimationService.startAnimation();
+    try {
+      await this.deepNet.train();
+      this.accuracyValues.set(
+        this.deepNet.accuracyValues || [
+          { batch: 0, accuracy: 0.0, set: 'train' },
+        ]
+      );
+      this.lossValues.set(
+        this.deepNet.lossValues || [{ batch: 0, loss: 1.0, set: 'train' }]
+      );
+      this.predict();
+    } finally {
+      this.headlineAnimationService.startAnimation();
+    }
   }
 
   predict() {
@@ -108,14 +113,25 @@ export class LearnedDigitsComponent implements OnInit {
   }
 
   public nextDrawnImage($event: Float32Array) {
-    // An untrained network answers nearly every drawing with the same digit.
-    if (!this.isTrained()) {
+    if (!this.canPredictDrawing()) {
       return;
     }
     this.nextDrawnImageSubject$.next($event);
   }
 
+  /**
+   * An untrained network answers nearly every drawing with the same digit,
+   * and one in training changes under the prediction.
+   */
+  private canPredictDrawing(): boolean {
+    return this.isTrained() && !this.isTraining();
+  }
+
   private testDrawnDigit($event: Float32Array) {
+    // A training may have started while the drawing waited for its debounce.
+    if (!this.canPredictDrawing()) {
+      return;
+    }
     this.deepNet.predictDrawing($event);
     this.drawingPredictions.set(this.deepNet.customPredictions);
 
