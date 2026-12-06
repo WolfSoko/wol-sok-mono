@@ -5,6 +5,17 @@ import { Box, BacteriaGamePo } from './pos/bacteria-game.po';
 // share the top of the screen (#3332): on a portrait phone the title spans
 // the whole width, so the header must not sit over it.
 
+/**
+ * Portrait phones, and the widths up to 48rem where the chip shows its
+ * label and the corner header is at its widest.
+ */
+const NARROW_VIEWPORTS = [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 600, height: 960 },
+  { width: 700, height: 1000 },
+];
+
 /** Whether two boxes share any area. */
 function intersect(a: Box, b: Box): boolean {
   return (
@@ -15,46 +26,45 @@ function intersect(a: Box, b: Box): boolean {
   );
 }
 
-async function openMenu(po: BacteriaGamePo): Promise<{
-  header: Box;
-  title: Box;
-}> {
+/** The main menu of a guest, whose chip offers the sign-in. */
+async function openMenu(po: BacteriaGamePo): Promise<void> {
   await po.goto();
   await po.whenProfileKnown();
-  // Every new browser context is a guest: the chip offers the sign-in.
   await expect(po.signInChip).toBeVisible();
-  const header = await po.menuHeader.boundingBox();
-  const title = await po.menuTitle.boundingBox();
-  if (!header || !title) {
-    throw new Error('The main menu shows no header or no title.');
-  }
-  return { header, title };
 }
 
 test.describe('main menu layout', () => {
-  // Portrait phones, and the widths up to 48rem where the chip shows its
-  // label and the corner header is at its widest.
-  for (const [width, height] of [
-    [320, 640],
-    [390, 844],
-    [600, 960],
-    [700, 1000],
-  ]) {
-    test(`should keep the header clear of the title at ${width}x${height}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height });
-      const { header, title } = await openMenu(new BacteriaGamePo(page));
+  test('should keep the header clear of the title on narrow screens', async ({
+    page,
+  }) => {
+    const po = new BacteriaGamePo(page);
+    await page.setViewportSize(NARROW_VIEWPORTS[0]);
+    await openMenu(po);
 
-      expect(intersect(header, title)).toBe(false);
-    });
-  }
+    // Measuring only: one load, resized through the widths.
+    for (const viewport of NARROW_VIEWPORTS) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        await page.setViewportSize(viewport);
+        await expect
+          .poll(async () =>
+            intersect(
+              await po.boxOf(po.menuHeader),
+              await po.boxOf(po.menuTitle)
+            )
+          )
+          .toBe(false);
+      });
+    }
+  });
 
   test('should keep the header in the title’s row on a wide screen', async ({
     page,
   }) => {
+    const po = new BacteriaGamePo(page);
     await page.setViewportSize({ width: 1280, height: 800 });
-    const { header, title } = await openMenu(new BacteriaGamePo(page));
+    await openMenu(po);
+    const header = await po.boxOf(po.menuHeader);
+    const title = await po.boxOf(po.menuTitle);
 
     // In the top right corner, beside the title rather than above it.
     expect(header.y).toBeLessThan(title.y + title.height);
