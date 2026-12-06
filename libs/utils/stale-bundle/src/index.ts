@@ -1,9 +1,9 @@
 export {
   isStaleBundleError,
-  RELOAD_GUARD_MS,
+  openAnew,
   reloadOnStaleBundle,
 } from './lib/reload-on-stale-bundle';
 export type {
   FailedLoad,
-  StaleBundleReloadDeps,
+  ReloadingLocation,
 } from './lib/reload-on-stale-bundle';

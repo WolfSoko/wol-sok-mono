@@ -81,7 +81,7 @@ audit is from the code):
    accessor beside `deviceStorage()`.
 3. **The loop guard is tested and fits the game's start.** One reload per
    guard time; a second stale-bundle failure inside it is a real error and
-   stays one. The shell keeps 10 s (`RELOAD_GUARD_MS`); the game passes
+   stays one. The shell keeps the default 10 s; the game passes
    60 s (`STALE_RELOAD_GUARD_MS`, six times `START_UPDATE_WAIT_MS`), since
    its start alone may wait 10 s for the service worker and a shorter guard
    could expire before a chunk that is really missing fails again. No

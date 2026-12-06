@@ -1,10 +1,8 @@
 import {
-  DOCUMENT,
   EnvironmentProviders,
   ErrorHandler,
   inject,
   Injectable,
-  InjectionToken,
   Injector,
   makeEnvironmentProviders,
 } from '@angular/core';
@@ -20,7 +18,7 @@ import {
   reloadOnStaleBundle,
 } from '@wolsok/utils-stale-bundle';
 import { first } from 'rxjs';
-import { playerFree, START_UPDATE_WAIT_MS } from './pwa-updates';
+import { playerFree, RELOAD_PAGE, START_UPDATE_WAIT_MS } from './pwa-updates';
 
 /**
  * How long after a reload another stale chunk stays an error: longer than
@@ -29,22 +27,6 @@ import { playerFree, START_UPDATE_WAIT_MS } from './pwa-updates';
  * reload the page again and again.
  */
 export const STALE_RELOAD_GUARD_MS = 6 * START_UPDATE_WAIT_MS;
-
-/**
- * Loads a URL anew in this page, which loads the release served there. The
- * page's own URL is reloaded: assigned, a URL with a hash would only jump.
- */
-export const RELOAD_AT = new InjectionToken<(url: string) => void>(
-  'RELOAD_AT',
-  {
-    providedIn: 'root',
-    factory: () => {
-      const location = inject(DOCUMENT).location;
-      return (url) =>
-        url === location.href ? location.reload() : location.assign(url);
-    },
-  }
-);
 
 /**
  * Brings a page of an older release onto the new one when a chunk it
@@ -57,19 +39,31 @@ export const RELOAD_AT = new InjectionToken<(url: string) => void>(
 @Injectable({ providedIn: 'root' })
 export class StaleBundleRecovery {
   private readonly free = playerFree();
-  private readonly reloadAt = inject(RELOAD_AT);
+  private readonly reloadPage = inject(RELOAD_PAGE);
+  /** The load a reload waits for the player to be free for, if any. */
+  private waiting: FailedLoad | undefined;
 
-  /** Reloads at the load's URL, if a release removed what it loaded. */
+  /**
+   * Reloads at the load's URL, if a release removed what it loaded. Loads
+   * that fail while one waits wait with it: the last one's URL wins.
+   */
   public recover(failed: FailedLoad): void {
     if (!isStaleBundleError(failed.error)) {
       return;
     }
-    this.free.pipe(first(Boolean)).subscribe(() =>
-      reloadOnStaleBundle(failed, {
-        reload: this.reloadAt,
+    const alreadyWaiting = this.waiting !== undefined;
+    this.waiting = failed;
+    if (alreadyWaiting) {
+      return;
+    }
+    this.free.pipe(first(Boolean)).subscribe(() => {
+      const load = this.waiting as FailedLoad;
+      this.waiting = undefined;
+      reloadOnStaleBundle(load, {
+        reload: this.reloadPage,
         guardMs: STALE_RELOAD_GUARD_MS,
-      })
-    );
+      });
+    });
   }
 }
 
@@ -81,16 +75,14 @@ export class StaleBundleRecovery {
 @Injectable()
 class GameErrorHandler extends ReportingErrorHandler {
   private readonly injector = inject(Injector);
-  private readonly location = inject(DOCUMENT).location;
 
   public override handleError(error: unknown): void {
     super.handleError(error);
     // The recovery is made on the first stale chunk only: the handler is
     // made before the app starts, and any other error must not build it.
     if (isStaleBundleError(error)) {
-      this.injector
-        .get(StaleBundleRecovery)
-        .recover({ error, url: this.location.href });
+      // No URL: the page reloads where it is.
+      this.injector.get(StaleBundleRecovery).recover({ error });
     }
   }
 }

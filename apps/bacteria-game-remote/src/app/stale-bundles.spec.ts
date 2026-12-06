@@ -1,11 +1,11 @@
-import { DOCUMENT, ErrorHandler, signal } from '@angular/core';
+import { ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, Routes } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { PlayInProgress } from '@wolsok/feat-lazy-bac-game';
+import { RELOAD_PAGE } from './pwa-updates';
 import {
   provideGameErrorHandler,
-  RELOAD_AT,
   withStaleBundleRecovery,
 } from './stale-bundles';
 
@@ -26,7 +26,7 @@ describe('provideGameErrorHandler', () => {
         provideRouter(routes, withStaleBundleRecovery()),
         // No service worker: the start's check has nothing to wait for.
         { provide: SwUpdate, useValue: { isEnabled: false } },
-        { provide: RELOAD_AT, useValue: reloadAt },
+        { provide: RELOAD_PAGE, useValue: reloadAt },
       ],
     });
     return TestBed.inject(Router);
@@ -59,6 +59,7 @@ describe('provideGameErrorHandler', () => {
   describe('a lazy route whose chunk is gone', () => {
     const routes: Routes = [
       { path: 'privacy', loadComponent: () => Promise.reject(GONE) },
+      { path: 'impressum', loadComponent: () => Promise.reject(GONE) },
       {
         path: 'broken',
         loadComponent: () => Promise.reject(new Error('boom')),
@@ -90,6 +91,19 @@ describe('provideGameErrorHandler', () => {
       expect(reloadAt).toHaveBeenCalledWith('/privacy');
     });
 
+    it('reloads once after a match, at the last route that failed in it', async () => {
+      const router = setUp(routes);
+      const match = holdMatch();
+
+      await router.navigateByUrl('/privacy').catch(() => undefined);
+      await router.navigateByUrl('/impressum').catch(() => undefined);
+      match.end();
+      await settle();
+
+      expect(reloadAt).toHaveBeenCalledTimes(1);
+      expect(reloadAt).toHaveBeenCalledWith('/impressum');
+    });
+
     it('leaves a route that fails otherwise alone', async () => {
       const router = setUp(routes);
 
@@ -107,7 +121,8 @@ describe('provideGameErrorHandler', () => {
       TestBed.inject(ErrorHandler).handleError(new Error('NG0750'));
       await settle();
 
-      expect(reloadAt).toHaveBeenCalledWith(location.href);
+      // No URL: the page reloads where it is.
+      expect(reloadAt).toHaveBeenCalledWith(undefined);
       expect(logged).toHaveBeenCalled();
     });
 
@@ -120,37 +135,5 @@ describe('provideGameErrorHandler', () => {
       expect(reloadAt).not.toHaveBeenCalled();
       expect(logged).toHaveBeenCalled();
     });
-  });
-});
-
-describe('RELOAD_AT', () => {
-  function reloadAtWith(href: string): {
-    reloadAt: (url: string) => void;
-    reload: jest.Mock;
-    assign: jest.Mock;
-  } {
-    const reload = jest.fn();
-    const assign = jest.fn();
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: DOCUMENT, useValue: { location: { href, reload, assign } } },
-      ],
-    });
-    return { reloadAt: TestBed.inject(RELOAD_AT), reload, assign };
-  }
-
-  it('opens another URL', () => {
-    const { reloadAt, reload, assign } = reloadAtWith('https://x/');
-    reloadAt('/privacy');
-    expect(assign).toHaveBeenCalledWith('/privacy');
-    expect(reload).not.toHaveBeenCalled();
-  });
-
-  it('reloads the page’s own URL, which with a hash would only jump', () => {
-    const page = 'https://x/#friend=abc';
-    const { reloadAt, reload, assign } = reloadAtWith(page);
-    reloadAt(page);
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect(assign).not.toHaveBeenCalled();
   });
 });

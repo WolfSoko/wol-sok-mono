@@ -32,15 +32,21 @@ const DEFER_LOADING_FAILED = /^NG0750\b/;
 export interface FailedLoad {
   /** What the load threw. */
   error: unknown;
-  /** The URL to reload at, which then loads the new release's file. */
-  url: string;
+  /**
+   * The URL to reload at, which then loads the new release's file; the
+   * page's own URL where there is none.
+   */
+  url?: string;
 }
+
+/** The part of the browser's `location` a reload takes. */
+export type ReloadingLocation = Pick<Location, 'href' | 'assign' | 'reload'>;
 
 /** What the reload depends on - the browser's own unless a spec says. */
 export interface StaleBundleReloadDeps {
   /** Keeps the guard against a reload loop: the tab's `sessionStorage`. */
   storage: KeyValueStorage | undefined;
-  reload: (url: string) => void;
+  reload: (url?: string) => void;
   /** How long after a reload another failure stays an error. */
   guardMs: number;
   now: number;
@@ -59,6 +65,18 @@ export function isStaleBundleError(error: unknown): boolean {
 }
 
 /**
+ * Loads `url` anew in the page, or the page itself without one. The page's
+ * own URL is reloaded, since assigning a URL with a hash only jumps to it.
+ */
+export function openAnew(location: ReloadingLocation, url?: string): void {
+  if (url === undefined || url === location.href) {
+    location.reload();
+  } else {
+    location.assign(url);
+  }
+}
+
+/**
  * A load that failed on a bundle that is gone reloads the page at its URL
  * once, which fetches the new release's file names. A second failure soon
  * after is a real error and stays one; so does any failure while offline,
@@ -70,7 +88,7 @@ export function reloadOnStaleBundle(
 ): void {
   const {
     storage = tabStorage(),
-    reload = (target: string) => location.assign(target),
+    reload = (target?: string) => openAnew(location, target),
     guardMs = RELOAD_GUARD_MS,
     now = Date.now(),
     // Only a browser that says so is offline; a runtime without the flag is not.

@@ -16,7 +16,7 @@
 3. **The game reloads on a stale chunk once the player is free.**
    `apps/bacteria-game-remote/src/app/stale-bundles.ts`:
    `StaleBundleRecovery` (waits for `playerFree()` of `pwa-updates.ts`,
-   reloads through a `RELOAD_AT` token), `withStaleBundleRecovery()` (router
+   reloads through `RELOAD_PAGE`, which now takes a URL), `withStaleBundleRecovery()` (router
    feature) and `provideGameErrorHandler()` (logs, reports, recovers from a
    `@defer` failure); `app.config.ts` takes both, in place of
    `provideErrorReports`. Test first in `stale-bundles.spec.ts`: reloads at

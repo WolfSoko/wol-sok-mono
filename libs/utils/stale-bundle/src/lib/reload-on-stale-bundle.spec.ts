@@ -2,8 +2,36 @@ import { KeyValueStorage } from '@wolsok/utils-browser-storage';
 import {
   FailedLoad,
   isStaleBundleError,
+  openAnew,
+  ReloadingLocation,
   reloadOnStaleBundle,
 } from './reload-on-stale-bundle';
+
+describe('openAnew', () => {
+  function at(href: string): ReloadingLocation & {
+    reload: jest.Mock;
+    assign: jest.Mock;
+  } {
+    return { href, reload: jest.fn(), assign: jest.fn() };
+  }
+
+  it('opens another URL', () => {
+    const location = at('https://x/');
+    openAnew(location, '/privacy');
+    expect(location.assign).toHaveBeenCalledWith('/privacy');
+    expect(location.reload).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 'https://x/#friend=abc'])(
+    'reloads the page itself for %s, which a hash would only jump to',
+    (url) => {
+      const location = at('https://x/#friend=abc');
+      openAnew(location, url);
+      expect(location.reload).toHaveBeenCalledTimes(1);
+      expect(location.assign).not.toHaveBeenCalled();
+    }
+  );
+});
 
 describe('isStaleBundleError', () => {
   it.each([
@@ -48,19 +76,27 @@ describe('reloadOnStaleBundle', () => {
     };
   }
 
-  it('reloads at the target once, and not again right after', () => {
-    const storage = memory();
-    const reload = jest.fn();
+  it.each([
+    // The default guard, then one an app passes.
+    { guardMs: undefined, inGuard: 9_999, after: 10_000 },
+    { guardMs: 60_000, inGuard: 59_999, after: 60_000 },
+  ])(
+    'reloads at the target once, and not again within $after ms',
+    ({ guardMs, inGuard, after }) => {
+      const storage = memory();
+      const reload = jest.fn();
+      const attempt = (now: number): void =>
+        reloadOnStaleBundle(failed(stale), { storage, reload, guardMs, now });
 
-    reloadOnStaleBundle(failed(stale), { storage, reload, now: 100_000 });
-    reloadOnStaleBundle(failed(stale), { storage, reload, now: 105_000 });
+      attempt(0);
+      attempt(inGuard);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(reload).toHaveBeenCalledWith('/fourierAnalysis');
 
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect(reload).toHaveBeenCalledWith('/fourierAnalysis');
-
-    reloadOnStaleBundle(failed(stale), { storage, reload, now: 120_000 });
-    expect(reload).toHaveBeenCalledTimes(2);
-  });
+      attempt(after);
+      expect(reload).toHaveBeenCalledTimes(2);
+    }
+  );
 
   it('does not reload offline, or without a guard it can keep', () => {
     const reload = jest.fn();
@@ -89,29 +125,6 @@ describe('reloadOnStaleBundle', () => {
     reloadOnStaleBundle(failed(stale), { storage: full, reload });
 
     expect(reload).not.toHaveBeenCalled();
-  });
-
-  it('keeps the guard for the time it is given', () => {
-    const storage = memory();
-    const reload = jest.fn();
-    const guardMs = 60_000;
-
-    reloadOnStaleBundle(failed(stale), { storage, reload, guardMs, now: 0 });
-    reloadOnStaleBundle(failed(stale), {
-      storage,
-      reload,
-      guardMs,
-      now: 59_999,
-    });
-    expect(reload).toHaveBeenCalledTimes(1);
-
-    reloadOnStaleBundle(failed(stale), {
-      storage,
-      reload,
-      guardMs,
-      now: 60_000,
-    });
-    expect(reload).toHaveBeenCalledTimes(2);
   });
 
   it('leaves other errors alone', () => {
