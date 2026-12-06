@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.8](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.7...v74.216.8) (2026-12-06)
+
+### Performance
+
+* **feat-bacteria-rendering:** ⚡️ run the active area while a wall shoves bacteria ([c635594](https://github.com/WolfSoko/wol-sok-mono/commit/c635594d13b45dcb1c13c340f86824322d71ba9d))
+* **feat-bacteria-rendering:** ⚡️ work a bacterium's intent out once a step ([1690143](https://github.com/WolfSoko/wol-sok-mono/commit/1690143a49500edb07afd5ec60139e280eba23b1))
+
 ## [74.216.7](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.6...v74.216.7) (2026-12-06)
 
 ### Bug Fixes
