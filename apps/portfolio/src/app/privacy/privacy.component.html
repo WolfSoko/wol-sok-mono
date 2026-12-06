@@ -1,9 +1,11 @@
 <article lang="de">
   <h1>Datenschutzerklärung</h1>
-  <p>Stand: 1. November 2026</p>
+  <p>Stand: 6. Dezember 2026</p>
   <p>
-    Diese Erklärung gilt für die Seite wolsok.de. Die verlinkten Apps und
-    Experimente laufen auf eigenen Domains und haben eigene Erklärungen.
+    Diese Erklärung gilt für die Seite wolsok.de und für die beiden Experimente,
+    die auf eigenen Adressen laufen: fourier-analysis.wolsok.de und
+    shader-examples.wolsok.de (Abschnitt 5). Meine übrigen Apps haben eigene
+    Erklärungen.
   </p>
 
   <h2>1. Verantwortlicher</h2>
@@ -52,7 +54,57 @@
     dort gilt deren Datenschutzerklärung.
   </p>
 
-  <h2>5. Deine Rechte</h2>
+  <section data-testid="privacy-experiments-de">
+    <h2>5. Die Experimente auf eigenen Adressen</h2>
+    <p>
+      Die Fourier-Analyse (fourier-analysis.wolsok.de) und die Shader-Beispiele
+      (shader-examples.wolsok.de) liegen wie diese Seite bei Amazon Web Services
+      und werden über Amazon CloudFront ausgeliefert; für die Auslieferung gilt
+      Abschnitt 2. Schriften und Symbole liefern beide Seiten selbst aus; sie
+      laden nichts von Google Fonts. Dieselben Experimente sind auch in
+      angularexamples.wolsok.de eingebunden; dort gilt die
+      <a href="https://angularexamples.wolsok.de/privacy"
+        >Datenschutzerklärung von Angular Examples</a
+      >.
+    </p>
+    <p>
+      <strong>Fourier-Analyse.</strong> Die Seite kann auf deinen Wunsch dein
+      Mikrofon aufnehmen; dein Browser fragt dich vorher. Die Aufnahme
+      verarbeitet nur dein Browser, sie verlässt dein Gerät nicht. Beim Start
+      legt die Seite im lokalen Speicher deines Browsers eine leere Übersetzung
+      der Fehlermeldungen von p5 ab (unter deiner Browsersprache und der Version
+      von p5), damit die Bibliothek, mit der die Seite zeichnet, ihre
+      Übersetzungen nicht nachlädt. Dieser Eintrag ist unbedingt erforderlich (§
+      25 Abs. 2 Nr. 2 TDDDG) und verlässt dein Gerät nicht. Blockiert dein
+      Browser den lokalen Speicher, fragt p5 die Übersetzungen bei dieser Seite
+      und bei cdn.jsdelivr.net an; dabei erhält jsDelivr deine IP-Adresse.
+    </p>
+    <p>
+      <strong>Shader-Beispiele.</strong> Die Seite lädt die mitgelieferten
+      Shader aus der Datenbank Cloud Firestore von Firebase (Anbieter: Google
+      Ireland Limited, Anschrift wie in Abschnitt 3); Google verarbeitet dabei
+      deine IP-Adresse und Angaben zu deinem Browser, um sie auszuliefern.
+      Änderst du einen Shader, bleibt die Änderung in deinem Browser-Tab; die
+      Seite schreibt nichts in die Datenbank. Beim Öffnen startet außerdem
+      Firebase Authentication, um zu prüfen, ob du angemeldet bist; anmelden
+      kannst du dich auf dieser Seite nicht. In Safari und auf Mobilgeräten lädt
+      Firebase Authentication dabei einen unsichtbaren Rahmen von
+      angularexamples-b69f4.firebaseapp.com, einer Adresse von Google, die deine
+      IP-Adresse und Angaben zu deinem Browser erhält; Firebase legt dazu im
+      Speicher deines Browsers (IndexedDB) eine Datenbank für den Anmeldestatus
+      an, die leer bleibt, solange du nicht angemeldet bist, und dein Gerät
+      nicht verlässt (unbedingt erforderlich, § 25 Abs. 2 Nr. 2 TDDDG).
+      Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (das Experiment, das du
+      aufrufst). Google kann die Daten auch in den USA verarbeiten; Google LLC
+      ist unter dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO).
+      Mehr dazu in der
+      <a href="https://firebase.google.com/support/privacy"
+        >Datenschutzübersicht von Firebase</a
+      >.
+    </p>
+  </section>
+
+  <h2>6. Deine Rechte</h2>
   <p>
     Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der
     Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO) sowie
@@ -66,7 +118,20 @@
   <p>
     wolsok.de is hosted on Amazon Web Services and shows ads through Google
     AdSense, which may use cookies; personalised ads only with your consent,
-    asked for in the consent banner. No other tracking. Questions:
+    asked for in the consent banner. No other tracking.
+  </p>
+  <p data-testid="privacy-experiments-en">
+    The experiments on their own hosts, fourier-analysis.wolsok.de and
+    shader-examples.wolsok.de, are also hosted on Amazon Web Services and serve
+    their fonts themselves. The Fourier analysis records your microphone only
+    when you ask, and the recording stays on your device; it stores an empty
+    translation of p5's error messages in your browser, so p5 fetches none
+    (where your browser blocks this storage, p5 asks cdn.jsdelivr.net). The
+    shader examples read the bundled shaders from Firebase's Cloud Firestore and
+    write nothing; Firebase Authentication starts to check the sign-in state
+    (there is no sign-in on that site) and, in Safari and on mobile devices,
+    loads a hidden frame from Google. The German version above is the binding
+    one. Questions:
     <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>.
   </p>
   <p data-testid="privacy-email-en">

@@ -47,4 +47,13 @@ describe('ImpressumComponent', () => {
 
     expect(page.querySelector('a[href="/privacy"]')).not.toBeNull();
   });
+
+  it('covers the experiment sites that link here, in German and English (#3355)', async () => {
+    const page = await render();
+
+    for (const article of Array.from(page.querySelectorAll('article'))) {
+      expect(text(article)).toContain('fourier-analysis.wolsok.de');
+      expect(text(article)).toContain('shader-examples.wolsok.de');
+    }
+  });
 });
