@@ -4,6 +4,7 @@ import {
   hideSplash,
   LOGO_PAGE_CLASS,
   LOGO_PAGE_HOLD_MS,
+  placeSplash,
   showLogoPage,
   SPLASH_FADE_MS,
   SPLASH_HIDDEN_CLASS,
@@ -80,6 +81,84 @@ describe('the loading screen', () => {
 
       expect(splash.classList).toContain(SPLASH_HIDDEN_CLASS);
       expect(document.getElementById(SPLASH_ID)).toBe(splash);
+    });
+  });
+
+  describe('placeSplash', () => {
+    let stage: HTMLElement;
+
+    beforeEach(() => {
+      stage = document.createElement('div');
+      document.body.append(stage);
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'fullscreenElement');
+      stage.remove();
+    });
+
+    function showOnScreen(element: Element | null): void {
+      Object.defineProperty(document, 'fullscreenElement', {
+        value: element,
+        configurable: true,
+      });
+    }
+
+    it('moves it into the element the browser shows on the screen, still shown', () => {
+      showOnScreen(stage);
+
+      placeSplash(document);
+
+      expect(splash.parentElement).toBe(stage);
+      expect(shown()).toBe(true);
+    });
+
+    it('lays it out after a move, so a fade that follows runs', () => {
+      showOnScreen(stage);
+      const layout = jest.spyOn(splash, 'getBoundingClientRect');
+
+      placeSplash(document);
+
+      expect(layout).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves it alone where it is already', () => {
+      showOnScreen(stage);
+      placeSplash(document);
+      const layout = jest.spyOn(splash, 'getBoundingClientRect');
+
+      placeSplash(document);
+
+      expect(splash.parentElement).toBe(stage);
+      expect(layout).not.toHaveBeenCalled();
+    });
+
+    it('stays in the page while nothing is on the screen', () => {
+      const layout = jest.spyOn(splash, 'getBoundingClientRect');
+
+      placeSplash(document);
+
+      expect(splash.parentElement).toBe(document.body);
+      expect(layout).not.toHaveBeenCalled();
+    });
+
+    it('goes back into the page once the browser lets go of the screen', () => {
+      showOnScreen(stage);
+      placeSplash(document);
+      showOnScreen(null);
+
+      placeSplash(document);
+
+      expect(splash.parentElement).toBe(document.body);
+      expect(shown()).toBe(true);
+    });
+
+    it('does nothing on a page without a loading screen', () => {
+      splash.remove();
+      showOnScreen(stage);
+
+      expect(() => placeSplash(document)).not.toThrow();
+      expect(stage.childElementCount).toBe(0);
     });
   });
 
