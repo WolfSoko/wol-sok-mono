@@ -45,15 +45,19 @@ export class StaleBundleRecovery {
 
   /**
    * Reloads at the load's URL, if a release removed what it loaded. Loads
-   * that fail while one waits wait with it: the last one's URL wins.
+   * that fail while one waits wait with it: the last one with a URL wins.
    */
   public recover(failed: FailedLoad): void {
     if (!isStaleBundleError(failed.error)) {
       return;
     }
-    const alreadyWaiting = this.waiting !== undefined;
-    this.waiting = failed;
-    if (alreadyWaiting) {
+    const waiting = this.waiting;
+    // A failed link reaches the router's handler with its URL, then this
+    // handler without one: the URL stays.
+    if (waiting === undefined || failed.url !== undefined) {
+      this.waiting = failed;
+    }
+    if (waiting !== undefined) {
       return;
     }
     this.free.pipe(first(Boolean)).subscribe(() => {

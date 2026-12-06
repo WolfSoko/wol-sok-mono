@@ -104,6 +104,20 @@ describe('provideGameErrorHandler', () => {
       expect(reloadAt).toHaveBeenCalledWith('/impressum');
     });
 
+    it('keeps the route when the same failure reaches the error handler too, as a link’s does', async () => {
+      const router = setUp(routes);
+      const match = holdMatch();
+
+      await router
+        .navigateByUrl('/privacy')
+        .catch((error) => TestBed.inject(ErrorHandler).handleError(error));
+      match.end();
+      await settle();
+
+      expect(reloadAt).toHaveBeenCalledTimes(1);
+      expect(reloadAt).toHaveBeenCalledWith('/privacy');
+    });
+
     it('leaves a route that fails otherwise alone', async () => {
       const router = setUp(routes);
 

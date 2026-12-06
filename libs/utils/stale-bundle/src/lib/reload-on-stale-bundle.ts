@@ -66,10 +66,11 @@ export function isStaleBundleError(error: unknown): boolean {
 
 /**
  * Loads `url` anew in the page, or the page itself without one. The page's
- * own URL is reloaded, since assigning a URL with a hash only jumps to it.
+ * own URL, relative (a router's) or absolute, is reloaded, since assigning
+ * a URL with a hash only jumps to it.
  */
 export function openAnew(location: ReloadingLocation, url?: string): void {
-  if (url === undefined || url === location.href) {
+  if (url === undefined || new URL(url, location.href).href === location.href) {
     location.reload();
   } else {
     location.assign(url);

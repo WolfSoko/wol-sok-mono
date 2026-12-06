@@ -22,7 +22,7 @@ describe('openAnew', () => {
     expect(location.reload).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, 'https://x/#friend=abc'])(
+  it.each([undefined, 'https://x/#friend=abc', '/#friend=abc'])(
     'reloads the page itself for %s, which a hash would only jump to',
     (url) => {
       const location = at('https://x/#friend=abc');
