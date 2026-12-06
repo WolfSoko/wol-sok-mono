@@ -10,6 +10,7 @@ import {
   tidy,
   train,
 } from '@tensorflow/tfjs';
+import { AccuracyValue, LossValue } from './draw-predictions/training-labels';
 import { MnistDataService } from './mnist-data.service';
 
 const LEARNING_RATE = 0.15;
@@ -32,8 +33,8 @@ export class LearnedDigitsModelService {
   private model: Sequential;
   private readonly optimizer: SGDOptimizer;
 
-  lossValues!: { batch: number; loss: number; set: string }[];
-  accuracyValues!: { batch: number; accuracy: number; set: string }[];
+  lossValues: LossValue[] = [];
+  accuracyValues: AccuracyValue[] = [];
   isTraining = signal(false);
   /** Whether the network was trained; before that it only guesses. */
   public readonly isTrained = signal(false);
@@ -99,11 +100,19 @@ export class LearnedDigitsModelService {
     });
   }
 
-  async train() {
+  async train(): Promise<void> {
     this.isTraining.set(true);
     this.lossValues = [];
     this.accuracyValues = [];
+    try {
+      await this.trainBatches();
+      this.isTrained.set(true);
+    } finally {
+      this.isTraining.set(false);
+    }
+  }
 
+  private async trainBatches(): Promise<void> {
     for (let i = 0; i < TRAIN_BATCHES; i++) {
       const batch = this.mnistData.nextTrainBatch(BATCH_SIZE);
 
@@ -153,8 +162,6 @@ export class LearnedDigitsModelService {
 
       await nextFrame();
     }
-    this.isTraining.set(false);
-    this.isTrained.set(true);
   }
 
   predictDrawing(imageData: Float32Array): void {

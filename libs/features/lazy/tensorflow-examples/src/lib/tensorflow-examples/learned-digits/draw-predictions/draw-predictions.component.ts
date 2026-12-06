@@ -7,11 +7,18 @@ import {
   OnChanges,
   output,
   Renderer2,
+  signal,
   SimpleChanges,
   viewChild,
 } from '@angular/core';
 import { Tensor1D, Tensor2D } from '@tensorflow/tfjs';
 import embed from 'vega-embed';
+import {
+  AccuracyValue,
+  lastAccuracyLabel,
+  lastLossLabel,
+  LossValue,
+} from './training-labels';
 
 @Component({
   imports: [],
@@ -28,14 +35,14 @@ export class DrawPredictionsComponent implements OnChanges {
     viewChild.required<ElementRef<HTMLElement>>('accuracyCanvas');
   images = viewChild.required<ElementRef<HTMLElement>>('images');
 
-  lossLabel!: string;
-  accuracyLabel!: string;
+  public readonly lossLabel = signal<string | null>(null);
+  public readonly accuracyLabel = signal<string | null>(null);
 
   @Input() batch!: { xs: Tensor2D };
   @Input() predictions!: number[];
   @Input() labels!: number[];
-  @Input() lossValues!: { batch: number; loss: number; set: string }[];
-  @Input() accuracyValues!: { batch: number; accuracy: number; set: string }[];
+  @Input() lossValues!: LossValue[];
+  @Input() accuracyValues!: AccuracyValue[];
 
   imageClicked = output<number>();
 
@@ -117,8 +124,7 @@ export class DrawPredictionsComponent implements OnChanges {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async plotLosses(lossValues: string | any[]): Promise<void> {
+  async plotLosses(lossValues: LossValue[]): Promise<void> {
     await embed(
       this.lossCanvas().nativeElement,
       {
@@ -136,13 +142,10 @@ export class DrawPredictionsComponent implements OnChanges {
       },
       { width: 360 }
     );
-    this.lossLabel =
-      'last loss: ' + lossValues[lossValues.length - 1].loss.toFixed(2);
+    this.lossLabel.set(lastLossLabel(lossValues));
   }
 
-  async plotAccuracies(
-    accuracyValues: { batch: number; accuracy: number; set: string }[]
-  ): Promise<void> {
+  async plotAccuracies(accuracyValues: AccuracyValue[]): Promise<void> {
     await embed(
       this.accuracyCanvas().nativeElement,
       {
@@ -157,9 +160,7 @@ export class DrawPredictionsComponent implements OnChanges {
       },
       { width: 360 }
     );
-    this.accuracyLabel = `last accuracy: ${(
-      accuracyValues[accuracyValues.length - 1].accuracy * 100
-    ).toFixed(2)}%`;
+    this.accuracyLabel.set(lastAccuracyLabel(accuracyValues));
   }
 
   private imageClick(index: number) {

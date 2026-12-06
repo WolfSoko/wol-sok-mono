@@ -77,7 +77,9 @@
       (updatePixels)="nextDrawnImage($event)"
     ></feat-lazy-tensor-app-draw-digit>
     <div class="mat-body-1">
-      @if (!isTrained()) {
+      @if (isTraining()) {
+        Training the network… draw a digit once it is done.
+      } @else if (!isTrained()) {
         Train the network first, then draw a digit.
       } @else if (drawingPredictions(); as predictions) {
         Prediction: {{ predictions[0] }}

@@ -16,14 +16,14 @@
   <div class="images" #images></div>
   <div class="accuracy-result">
     <div #accuracyCanvas></div>
-    @if (accuracyLabel) {
-      <div>{{ "Last accuracy: " + accuracyLabel }}</div>
+    @if (accuracyLabel(); as label) {
+      <div>{{ label }}</div>
     }
   </div>
   <div class="loss-result">
     <div #lossCanvas></div>
-    @if (lossLabel) {
-      <div>{{ "Last loss: " + lossLabel }}</div>
+    @if (lossLabel(); as label) {
+      <div>{{ label }}</div>
     }
   </div>
 </div>

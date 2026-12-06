@@ -22,6 +22,7 @@ import { AskForNumberDialogData } from './ask-for-number-dialog/ask-for-number-d
 import { AskForNumberDialogComponent } from './ask-for-number-dialog/ask-for-number-dialog.component';
 import { DrawDigitComponent } from './draw-digit/draw-digit.component';
 import { DrawPredictionsComponent } from './draw-predictions/draw-predictions.component';
+import { AccuracyValue, LossValue } from './draw-predictions/training-labels';
 import { LearnedDigitsModelService } from './learned-digits-model.service';
 import { MnistDataService } from './mnist-data.service';
 import { HeadlineAnimationService } from '@wolsok/headline-animation';
@@ -44,12 +45,8 @@ import { HeadlineAnimationService } from '@wolsok/headline-animation';
 export class LearnedDigitsComponent implements OnInit {
   isLoading = signal(true);
   errorLoadingData = signal(false);
-  accuracyValues = signal<
-    { batch: number; accuracy: number; set: string }[] | null
-  >(null);
-  lossValues = signal<{ batch: number; loss: number; set: string }[] | null>(
-    null
-  );
+  accuracyValues = signal<AccuracyValue[] | null>(null);
+  lossValues = signal<LossValue[] | null>(null);
   predictions = signal<number[] | null>(null);
   batch = signal<{ xs: Tensor2D; labels: Tensor2D } | null>(null);
   labels = signal<number[] | null>(null);
@@ -62,7 +59,7 @@ export class LearnedDigitsComponent implements OnInit {
   private data = inject(MnistDataService);
   private deepNet = inject(LearnedDigitsModelService);
   private dialog = inject(MatDialog);
-  isTraining = this.deepNet.isTraining.asReadonly();
+  public readonly isTraining = this.deepNet.isTraining.asReadonly();
   public readonly isTrained = this.deepNet.isTrained.asReadonly();
 
   ngOnInit(): void {
@@ -89,15 +86,14 @@ export class LearnedDigitsComponent implements OnInit {
 
   async train() {
     this.headlineAnimationService.stopAnimation();
-    await this.deepNet.train();
-    this.accuracyValues.set(
-      this.deepNet.accuracyValues || [{ batch: 0, accuracy: 0.0, set: 'train' }]
-    );
-    this.lossValues.set(
-      this.deepNet.lossValues || [{ batch: 0, loss: 1.0, set: 'train' }]
-    );
-    this.predict();
-    this.headlineAnimationService.startAnimation();
+    try {
+      await this.deepNet.train();
+      this.accuracyValues.set(this.deepNet.accuracyValues);
+      this.lossValues.set(this.deepNet.lossValues);
+      this.predict();
+    } finally {
+      this.headlineAnimationService.startAnimation();
+    }
   }
 
   predict() {
@@ -108,14 +104,25 @@ export class LearnedDigitsComponent implements OnInit {
   }
 
   public nextDrawnImage($event: Float32Array) {
-    // An untrained network answers nearly every drawing with the same digit.
-    if (!this.isTrained()) {
+    if (!this.canPredictDrawing()) {
       return;
     }
     this.nextDrawnImageSubject$.next($event);
   }
 
+  /**
+   * An untrained network answers nearly every drawing with the same digit,
+   * and one in training changes under the prediction.
+   */
+  private canPredictDrawing(): boolean {
+    return this.isTrained() && !this.isTraining();
+  }
+
   private testDrawnDigit($event: Float32Array) {
+    // A training may have started while the drawing waited for its debounce.
+    if (!this.canPredictDrawing()) {
+      return;
+    }
     this.deepNet.predictDrawing($event);
     this.drawingPredictions.set(this.deepNet.customPredictions);
 

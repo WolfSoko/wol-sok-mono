@@ -5,17 +5,25 @@
     <mat-label>What did you draw?</mat-label>
     <input
       min="0"
-      max="0"
+      max="9"
+      step="1"
+      pattern="[0-9]"
       id="numberDrawn"
       matInput
       type="number"
       [(ngModel)]="data.drawn"
+      #drawnModel="ngModel"
     />
+    <mat-error>Enter a digit from 0 to 9.</mat-error>
   </mat-form-field>
 </div>
 <div mat-dialog-actions>
   <button mat-button (click)="onNoClick()">Don't know</button>
-  <button mat-button [disabled]="data.drawn === null" [mat-dialog-close]="data">
+  <button
+    mat-button
+    [disabled]="data.drawn === null || drawnModel.invalid"
+    [mat-dialog-close]="data"
+  >
     Ok
   </button>
 </div>
