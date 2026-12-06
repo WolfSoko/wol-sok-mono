@@ -230,7 +230,7 @@ Spec: "Decisions (step 4)" and "Acceptance (step 4)". Branch
 - Comments: `bacteria-game.component.scss`, `winner-info/winner.component.scss`,
   `apps/bacteria-wars-functions/src/site/layout.ts`,
   `apps/bacteria-game-remote/src/delete-account.html`.
-- The spec is green; `grep -rn "kit/screen\|menu/kit/_screen"` over `apps/`,
+- The spec is green; `grep -rn "kit/_screen\|kit/screen'"` over `apps/`,
   `libs/`, `tools/` and the `CLAUDE.md` files is empty.
 
 ### 4. Docs
@@ -243,7 +243,9 @@ Spec: "Decisions (step 4)" and "Acceptance (step 4)". Branch
 - `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
   feat-lazy-bacteria-game`; the test count is `main`'s plus the new spec's.
 - `npx nx build bacteria-game-remote`; compare with `tmp/dist-base` as in
-  step 1 (same multiset of `.js` sizes, CSS byte-identical).
+  step 1, as spec Decision 26 says: CSS and every inlined component
+  CSS identical (map names masked), the same scripts and source files per
+  chunk; sizes may differ only by module order and minified names.
 - `npx oxfmt` on the touched files, `npx nx affected -t lint,lint-templates`.
 - Commit: `refactor(feat-lazy-bacteria-game): guard the menu's folder
   boundaries and move the screen tokens to the lib's root` (spec, plan,

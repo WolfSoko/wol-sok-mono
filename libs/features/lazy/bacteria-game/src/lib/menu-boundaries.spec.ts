@@ -13,10 +13,12 @@ import * as ts from 'typescript';
  * group; the rest of the lib takes `menu/kit/` and the entries below.
  *
  * TypeScript imports come from the compiler's own scanner; the rest is
- * read by pattern, after dropping whole-line `//` comments: `jest.mock`,
+ * read by pattern, after dropping whole-line `//` comments: `jest.mock`
+ * (and `doMock`, `requireActual`, `requireMock`),
  * quoted `templateUrl`/`styleUrl(s)` and Sass `@use`/`@forward`/`@import`
  * (each URL of an `@import` list). A `/* … *\/` comment holding one of
- * those still counts, which can only add a breach, never hide one.
+ * those still counts as a reach: it can add a breach or keep a stale
+ * importer of `ENTRIES` alive, but never hide a breach.
  */
 
 const SRC = join(__dirname, '..');
@@ -36,13 +38,16 @@ const MENU_FREE_FOLDERS: readonly string[] = [
 
 const SHELL = 'lib/bacteria-game.component.ts';
 
+/** Files of the screen groups (relative to `menu/`) with the files that may import them (relative to `src/`). */
+type Entries = Readonly<Record<string, readonly string[]>>;
+
 /**
  * The files of the screen groups that production code outside `menu/`
  * may import (relative to `menu/`, without extension), each with the
  * files allowed to (relative to `src/`). A new outside import of a screen
  * group is a new row here.
  */
-const ENTRIES: Readonly<Record<string, readonly string[]>> = {
+const ENTRIES: Entries = {
   // The screens the shell mounts.
   'main/main-menu.component': [SHELL],
   'new-game/new-game.component': [SHELL],
@@ -75,7 +80,8 @@ interface Reach {
 
 const SASS_LOAD = /@(?:use|forward|import)\s+((?:['"][^'"]+['"]\s*,?\s*)+)/g;
 const LINE_COMMENT = /^\s*\/\/.*$/gm;
-const JEST_MOCK = /\bjest\.mock\(\s*['"]([^'"]+)['"]/g;
+const JEST_MOCK =
+  /\bjest\.(?:mock|doMock|requireActual|requireMock)\(\s*['"]([^'"]+)['"]/g;
 const RESOURCE_URL = /\b(?:templateUrl|styleUrl)\s*:\s*['"]([^'"]+)['"]/g;
 const STYLE_URLS = /\bstyleUrls\s*:\s*\[([^\]]*)\]/g;
 const QUOTED = /['"]([^'"]+)['"]/g;
@@ -171,10 +177,7 @@ function isTestCode(from: string): boolean {
 }
 
 /** Why a reach breaks the direction, or null when it keeps it. */
-function breachOf(
-  reach: Reach,
-  entries: Readonly<Record<string, readonly string[]>>
-): string | null {
+function breachOf(reach: Reach, entries: Entries): string | null {
   const target = reach.to.split('/')[0];
   const source = menuGroupOf(reach.from);
   const libFolder = libFolderOf(reach.from);
@@ -199,7 +202,7 @@ function breachOf(
 
 function breaches(
   reaches: readonly Reach[],
-  entries: Readonly<Record<string, readonly string[]>> = ENTRIES
+  entries: Entries = ENTRIES
 ): string[] {
   return reaches.flatMap((reach) => {
     const why = breachOf(reach, entries);
@@ -214,7 +217,7 @@ function breaches(
 /** Importers the entries list that no longer import their entry. */
 function staleImporters(
   reaches: readonly Reach[],
-  entries: Readonly<Record<string, readonly string[]>> = ENTRIES
+  entries: Entries = ENTRIES
 ): string[] {
   return Object.entries(entries).flatMap(([entry, importers]) =>
     importers
@@ -236,11 +239,11 @@ describe("the menu's folders", () => {
   const reaches = files.flatMap(reachesOfFile);
 
   it('keep no file at the top of menu/', () => {
-    const files = readdirSync(MENU, { withFileTypes: true })
+    const topLevelFiles = readdirSync(MENU, { withFileTypes: true })
       .filter((entry) => !entry.isDirectory())
       .map((entry) => entry.name);
 
-    expect(files).toEqual([]);
+    expect(topLevelFiles).toEqual([]);
   });
 
   it('are reached only in the direction they keep', () => {
@@ -379,11 +382,12 @@ describe('the specifier resolver', () => {
           "export { B } from '../menu/main/b';",
           "const c = () => import('../menu/help/c');",
           "jest.mock('../menu/colony/d');",
+          "jest.requireActual('../menu/settings/g');",
           "// import { E } from '../menu/friends/e';",
           "import { F } from '@wolsok/feat-shared-bacteria-engine';",
         ].join('\n')
       )
-    ).toEqual(['kit/a', 'main/b', 'help/c', 'colony/d']);
+    ).toEqual(['kit/a', 'main/b', 'help/c', 'colony/d', 'settings/g']);
   });
 
   it("reads a component's template and style URLs", () => {

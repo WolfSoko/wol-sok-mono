@@ -280,12 +280,16 @@ end-to-end session starts the next step from this spec.
       the eight group overrides would repeat the texts pattern (#3342), and
       `.oxlintrc.json` is an input of every project's `lint`, while the
       spec is an input of this lib's `test` only.
-      It runs in Jest's `node` environment and finds TypeScript imports with
-      `ts.preProcessFile` (static, side-effect and dynamic imports and
-      `export … from`, without comments); `jest.mock`, `templateUrl`,
-      `styleUrl(s)` and Sass `@use`/`@forward`/`@import` (in `.scss` files and
-      inline `styles`) by pattern. Sass has no load paths in this build, so a
-      Sass URL resolves against its file, as Sass does.
+
+    It runs in Jest's `node` environment and finds TypeScript imports with
+    `ts.preProcessFile` (static, side-effect and dynamic imports and
+    `export … from`, without comments); `jest.mock` (and `doMock`,
+    `requireActual`, `requireMock`), `templateUrl`, `styleUrl(s)` and Sass
+    `@use`/`@forward`/`@import` (in `.scss` files and inline `styles`,
+    every URL of an `@import` list) by pattern, after dropping whole-line
+    `//` comments. Sass has no load paths in this build, so a Sass URL
+    resolves against its file, as Sass does.
+
 21. **What the spec checks.** A file under `menu/` belongs to the folder
     of its first segment: `kit` or one of the eight screen groups of
     Decision 12 (`new-game/online/` belongs to `new-game`, `main/bacterium/`
@@ -302,7 +306,9 @@ end-to-end session starts the next step from this spec.
        stylesheets too, after Decision 23).
     6. Every importer Decision 22 lists still imports its entry, so the
        list cannot outlive the code.
-       Each failure names the file, the specifier and the rule.
+
+    Each failure names the file, the specifier and the rule.
+
 22. **Outside `menu/`, the screen groups are reached through named
     entries.** The spec holds the table; each entry names the production
     files that may import it:
