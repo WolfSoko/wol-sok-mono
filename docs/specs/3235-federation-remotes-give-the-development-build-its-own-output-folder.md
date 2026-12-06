@@ -7,7 +7,8 @@ its own, `dist/apps/<remote>-dev`, as the shell's does since PR #3233
 (#3202). A local `nx run angular-examples:serve-all` then no longer empties
 the remotes' production output, and a production build (or a cache restore)
 next to a running remote dev server no longer swaps its dev shared bundles
-for production ones.
+for production ones (the cache restore of the federation `build`, see
+Decisions, stays a follow-up).
 
 A check keeps it so for every federated app, today's and the next.
 
@@ -46,22 +47,24 @@ remotes' e2e) and the deploys read.
   same shape as the shell's. The federation `build:development` and `serve`
   both reach it through `esbuild:development` (`serve` through
   `serve-original:development`), so no other target needs a path.
-- **`outputs` list both folders** on `esbuild` and on the federation `build`
-  of each remote, as the shell does, so Nx caches and restores the
-  development build into its own folder and never into the production one.
+- **`outputs` per folder.** The remotes' `esbuild` names
+  `{options.outputPath.base}`, which Nx resolves per configuration, so a
+  cached production `esbuild` never restores into the dev folder or the
+  other way round. The federation `build` has no `outputPath` of its own
+  (the builder's string `outputPath` would change the folder layout), so it
+  lists both folders literally, as the shell does; a cache hit of it
+  restores both. That is no worse than before, when both shared one folder,
+  and is raised to the manager as a follow-up covering the shell too.
 - **A workspace check, `tools/ci/federation-dev-output.test.mjs`** (run by
-  `npx nx test tools`): for every project with a Native Federation `build`
-  target (`@angular-architects/native-federation:build`, `dev` unset):
-  - the Angular build target behind its `development` configuration writes
-    a different `outputPath.base` than the one behind `production`;
-  - the `outputs` of that Angular target and of the federation target name
-    both folders (literal `{workspaceRoot}/<base>`, or
-    `{options.outputPath.base}` on the Angular target).
-    It reads the targets from the `project.json` files, as the other
-    `tools/ci` tests do. It covers the shell too, which nothing checked so
-    far. A change to a remote's `project.json` makes only that remote
-    affected, not `tools`; the check still runs on every change to `tools`
-    and on the full runs, like the other `tools/ci` project checks.
+  `npx nx test tools` and, since a remote's `project.json` change makes only
+  that remote affected, by an uncached step "Federated apps keep their dev
+  output apart" in `ci-cd.yml` on every run, which the test keeps): it
+  follows every configuration of every Native Federation target, the dev
+  server `serve` included (through `serve-original`'s `buildTarget`), to the
+  folder it writes (a federation `outputPath` wins, as in the builder), and
+  fails where a `dev` run writes a folder a production run writes, or a
+  build's federation and Angular targets miss its folder in `outputs`.
+  It covers the shell too, which nothing checked so far.
 - **`CLAUDE.md`** (Native Federation) says that every federated app's
   development configuration writes `dist/apps/<app>-dev` and names the check,
   in place of the shell-only sentence.
@@ -80,7 +83,7 @@ remotes' e2e) and the deploys read.
    `dist/apps/fourier-analysis-remote` keeps the production files.
 4. `tools/ci/federation-dev-output.test.mjs` passes on the branch and fails
    when a remote's `development` `outputPath` is removed again.
-5. `npx nx affected -t lint,test,build` green; CI green.
+5. `npx nx affected -t lint,lint-templates,test,typecheck-specs,build` green; CI green.
 
 ## Open questions
 

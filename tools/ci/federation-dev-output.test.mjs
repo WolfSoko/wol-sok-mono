@@ -4,109 +4,163 @@
 // output folder on start and writes its import map and `-dev.js` shared
 // bundles there. Sharing `dist/apps/<app>` with the production build lets a
 // dev server empty what `serve-static`, Lighthouse and the deploys read, and
-// a production build or cache restore swap the dev server's bundles
-// (`ngDevMode is not defined`). So the Angular build behind each federation
-// build's `development` configuration writes another folder than the one
-// behind `production`, and the `outputs` of both targets name both folders,
-// so Nx restores each build into its own.
+// a production build swap the dev server's bundles (`ngDevMode is not
+// defined`). So every federation run with `dev: true` (the dev server, a
+// development build) ends in another folder than every run without it, and
+// each federation build and the Angular build behind it name the folder they
+// write in their `outputs`, so Nx caches and restores it.
+//
+// A change to an app's `project.json` makes only that app affected, never
+// `tools`, so `ci-cd.yml` runs this check on every run, outside Nx.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { readProjects } from './workspace-projects.mjs';
+import { assertRunsOnEveryCiRun, readProjects } from './workspace-projects.mjs';
 
-const FEDERATION_BUILD = '@angular-architects/native-federation:build';
-const CONFIGURATIONS = ['production', 'development'];
+const FEDERATION = '@angular-architects/native-federation:build';
+const DEV_SERVER = '@angular/build:dev-server';
+const APPLICATION = '@angular/build:application';
 const OPTIONS_OUTPUT = '{options.outputPath.base}';
 
-/** The federation build targets (not the dev servers) of every project. */
-function federationBuilds(projects) {
-  return projects.flatMap(({ path, json }) =>
-    Object.entries(json.targets ?? {})
-      .filter(
-        ([, target]) =>
-          target.executor === FEDERATION_BUILD && !target.options?.dev
-      )
-      .map(([name, target]) => ({ path, project: json, name, target }))
-  );
+const GUARD_STEP_NAME = '- name: Federated apps keep their dev output apart';
+const GUARD_COMMAND =
+  'run: node --test tools/ci/federation-dev-output.test.mjs';
+
+/** A target's options merged with one configuration (default if unnamed). */
+function mergedOptions(target, configuration) {
+  const name = configuration ?? target.defaultConfiguration;
+  return { ...target.options, ...target.configurations?.[name] };
 }
 
-/** `project:target:configuration` split into its parts. */
-function parseTargetString(targetString) {
-  const [project, target, configuration] = targetString.split(':');
-  return { project, target, configuration };
-}
-
-/** The `outputPath` base a target writes in a configuration. */
-function outputBase(target, configuration) {
-  const outputPath =
-    target.configurations?.[configuration]?.outputPath ??
-    target.options?.outputPath;
+/** The `outputPath` base of an `outputPath` option, string or object. */
+function baseOf(outputPath) {
   return typeof outputPath === 'string' ? outputPath : outputPath?.base;
 }
 
-/** Whether `outputs` name the folder `base`, literally or through options. */
-function namesOutput(outputs, base, { allowOptions }) {
+/**
+ * Follows a run of `targetName:configuration` through federation and dev
+ * server targets to the Angular build it ends in: the folder it writes (a
+ * federation `outputPath` wins over the Angular one, as in the builder) and
+ * whether a dev server serves it.
+ */
+function resolveRun(project, targetName, configuration, seen = new Set()) {
+  const id = `${targetName}:${configuration ?? ''}`;
+  assert.ok(!seen.has(id), `${project.name}: target cycle at ${id}`);
+  seen.add(id);
+  const target = project.targets?.[targetName];
+  assert.ok(target, `${project.name}: no target ${targetName}`);
+  const options = mergedOptions(target, configuration);
+  const follow = (targetString) => {
+    assert.ok(targetString, `${project.name}:${id} names no target`);
+    const [ref, refTarget, refConfiguration] = targetString.split(':');
+    assert.equal(ref, project.name, `${project.name}:${id} builds ${ref}`);
+    return resolveRun(project, refTarget, refConfiguration, seen);
+  };
+  switch (target.executor) {
+    case FEDERATION: {
+      const run = follow(options.target);
+      const folder = baseOf(options.outputPath) ?? run.folder;
+      return { ...run, folder };
+    }
+    case DEV_SERVER:
+      return { ...follow(options.buildTarget), devServer: true };
+    case APPLICATION:
+      return {
+        folder: baseOf(options.outputPath),
+        buildTarget: targetName,
+        devServer: false,
+      };
+    default:
+      assert.fail(`${project.name}:${id} uses ${target.executor}`);
+  }
+}
+
+/** Every federation run of a project: one per configuration, or the bare one. */
+function federationRuns(project) {
+  return Object.entries(project.targets ?? {})
+    .filter(([, target]) => target.executor === FEDERATION)
+    .flatMap(([name, target]) => {
+      const configurations = Object.keys(target.configurations ?? {});
+      return (configurations.length > 0 ? configurations : [undefined]).map(
+        (configuration) => ({
+          name,
+          configuration,
+          dev: mergedOptions(target, configuration).dev === true,
+        })
+      );
+    });
+}
+
+/** Whether `outputs` name the folder, literally or through the option. */
+function namesFolder(outputs, folder, { allowOptions }) {
   return (outputs ?? []).some(
     (output) =>
-      output === `{workspaceRoot}/${base}` ||
+      output === `{workspaceRoot}/${folder}` ||
       (allowOptions && output === OPTIONS_OUTPUT)
   );
 }
 
-void describe('federated apps keep their development output apart', () => {
-  const projects = readProjects();
-  const builds = federationBuilds(projects);
+function label({ name, configuration }) {
+  return configuration ? `${name}:${configuration}` : name;
+}
 
-  void it('finds the federation builds', () => {
-    assert.ok(builds.length > 0, 'no Native Federation build target found');
+const federatedProjects = readProjects()
+  .map(({ json }) => json)
+  .filter((project) => federationRuns(project).length > 0);
+
+void describe('federated apps keep their development output apart', () => {
+  void it('finds the federated apps', () => {
+    assert.ok(federatedProjects.length > 0, 'no Native Federation target');
   });
 
-  for (const { path, project, name, target } of builds) {
-    void describe(`${project.name}:${name}`, () => {
-      const angularBuilds = CONFIGURATIONS.map((configuration) => {
-        const targetString = target.configurations?.[configuration]?.target;
+  for (const project of federatedProjects) {
+    void describe(project.name, () => {
+      const runs = () =>
+        federationRuns(project).map((run) => ({
+          ...run,
+          ...resolveRun(project, run.name, run.configuration),
+        }));
+
+      void it('runs dev servers and dev builds outside the production folders', () => {
+        const all = runs();
+        const production = all.filter((run) => !run.dev);
         assert.ok(
-          targetString,
-          `${path}: ${name} has no ${configuration} target`
+          production.length > 0,
+          `${project.name}: no production build`
         );
-        const ref = parseTargetString(targetString);
-        assert.equal(
-          ref.project,
-          project.name,
-          `${path}: ${name} builds another project`
-        );
-        const angularTarget = project.targets[ref.target];
-        assert.ok(angularTarget, `${path}: no target ${ref.target}`);
-        return {
-          configuration,
-          targetName: ref.target,
-          angularTarget,
-          base: outputBase(angularTarget, ref.configuration),
-        };
+        for (const dev of all.filter((run) => run.dev)) {
+          assert.ok(dev.folder, `${project.name}:${label(dev)} has no folder`);
+          for (const prod of production) {
+            assert.notEqual(
+              dev.folder,
+              prod.folder,
+              `${project.name}:${label(dev)} writes ${label(prod)}'s folder ${prod.folder}`
+            );
+          }
+        }
       });
 
-      void it('writes development and production into different folders', () => {
-        const [production, development] = angularBuilds;
-        assert.ok(production.base, `${path}: no production outputPath`);
-        assert.ok(development.base, `${path}: no development outputPath`);
-        assert.notEqual(
-          development.base,
-          production.base,
-          `${path}: the development build writes the production folder ${production.base}`
-        );
-      });
-
-      void it('names both folders in its outputs and its Angular build’s', () => {
-        for (const { targetName, angularTarget, base } of angularBuilds) {
+      void it('names the folder each build writes in its outputs', () => {
+        for (const run of runs().filter(({ devServer }) => !devServer)) {
+          const federation = project.targets[run.name];
+          const angular = project.targets[run.buildTarget];
           assert.ok(
-            namesOutput(target.outputs, base, { allowOptions: false }),
-            `${path}: ${name}.outputs misses {workspaceRoot}/${base}`
+            namesFolder(federation.outputs, run.folder, {
+              allowOptions: false,
+            }),
+            `${project.name}:${run.name}.outputs misses {workspaceRoot}/${run.folder}`
           );
           assert.ok(
-            namesOutput(angularTarget.outputs, base, { allowOptions: true }),
-            `${path}: ${targetName}.outputs misses {workspaceRoot}/${base}`
+            namesFolder(angular.outputs, run.folder, { allowOptions: true }),
+            `${project.name}:${run.buildTarget}.outputs misses ${run.folder}`
           );
         }
       });
     });
   }
+});
+
+void describe('the CI workflow', () => {
+  void it('runs this guard on every run, outside the affected tasks', () => {
+    assertRunsOnEveryCiRun(GUARD_STEP_NAME, GUARD_COMMAND);
+  });
 });
