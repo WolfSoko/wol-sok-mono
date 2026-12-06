@@ -11,6 +11,12 @@ import * as ts from 'typescript';
  * in `menu/` is checked against the direction the folders keep. Screens
  * take `menu/kit/` and the lib's domain folders, never another screen
  * group; the rest of the lib takes `menu/kit/` and the entries below.
+ *
+ * TypeScript imports come from the compiler's own scanner; the rest is
+ * read by pattern, after dropping whole-line `//` comments: `jest.mock`,
+ * quoted `templateUrl`/`styleUrl(s)` and Sass `@use`/`@forward`/`@import`
+ * (each URL of an `@import` list). A `/* … *\/` comment holding one of
+ * those still counts, which can only add a breach, never hide one.
  */
 
 const SRC = join(__dirname, '..');
@@ -67,7 +73,8 @@ interface Reach {
   to: string;
 }
 
-const SASS_LOAD = /@(?:use|forward|import)\s+['"]([^'"]+)['"]/g;
+const SASS_LOAD = /@(?:use|forward|import)\s+((?:['"][^'"]+['"]\s*,?\s*)+)/g;
+const LINE_COMMENT = /^\s*\/\/.*$/gm;
 const JEST_MOCK = /\bjest\.mock\(\s*['"]([^'"]+)['"]/g;
 const RESOURCE_URL = /\b(?:templateUrl|styleUrl)\s*:\s*['"]([^'"]+)['"]/g;
 const STYLE_URLS = /\bstyleUrls\s*:\s*\[([^\]]*)\]/g;
@@ -91,21 +98,26 @@ function relativeTarget(file: string, specifier: string): string | null {
   return specifier.startsWith('.') ? resolve(dirname(file), specifier) : null;
 }
 
-/** The specifiers of a file with the absolute paths they resolve to (null: a package). */
-function targetsOf(
-  file: string,
-  text: string
-): { specifier: string; target: string | null }[] {
-  const sass = captures(text, SASS_LOAD).map((specifier) => ({
-    specifier,
-    target: sassTarget(file, specifier),
-  }));
+/** A specifier with the absolute path it resolves to (null: a package). */
+interface Target {
+  specifier: string;
+  target: string | null;
+}
+
+function targetsOf(file: string, source: string): Target[] {
+  const text = source.replace(LINE_COMMENT, '');
+  const sass = captures(text, SASS_LOAD)
+    .flatMap((list) => captures(list, QUOTED))
+    .map((specifier) => ({
+      specifier,
+      target: sassTarget(file, specifier),
+    }));
   if (file.endsWith('.scss')) {
     return sass;
   }
   const scripts = [
     ...ts
-      .preProcessFile(text, true, true)
+      .preProcessFile(source, true, true)
       .importedFiles.map((imported) => imported.fileName),
     ...captures(text, JEST_MOCK),
     ...captures(text, RESOURCE_URL),
@@ -117,7 +129,7 @@ function targetsOf(
   return [...scripts, ...sass];
 }
 
-function reachesOf(file: string, text = readFileSync(file, 'utf8')): Reach[] {
+function reachesOf(file: string, text: string): Reach[] {
   const from = posix(relative(SRC, file));
   return targetsOf(file, text).flatMap(({ specifier, target }) => {
     const to = target === null ? null : posix(relative(MENU, target));
@@ -127,11 +139,17 @@ function reachesOf(file: string, text = readFileSync(file, 'utf8')): Reach[] {
   });
 }
 
+/** The lib's scripts and stylesheets, without this spec, whose samples are no imports. */
 function sourceFiles(): string[] {
   return (readdirSync(SRC, { recursive: true }) as string[])
     .filter((path) => /\.(ts|scss)$/.test(path))
     .sort()
-    .map((path) => join(SRC, path));
+    .map((path) => join(SRC, path))
+    .filter((file) => file !== __filename);
+}
+
+function reachesOfFile(file: string): Reach[] {
+  return reachesOf(file, readFileSync(file, 'utf8'));
 }
 
 function menuGroupOf(from: string): string | null {
@@ -214,7 +232,8 @@ function staleImporters(
 }
 
 describe("the menu's folders", () => {
-  const reaches = sourceFiles().flatMap((file) => reachesOf(file));
+  const files = sourceFiles();
+  const reaches = files.flatMap(reachesOfFile);
 
   it('keep no file at the top of menu/', () => {
     const files = readdirSync(MENU, { withFileTypes: true })
@@ -234,6 +253,9 @@ describe("the menu's folders", () => {
 
   it('are found by the resolver', () => {
     // Without this a broken resolver would find no reach and pass the rules.
+    expect(files).toContain(
+      join(__dirname, 'weapon-pad/weapon-pad.component.scss')
+    );
     expect(reaches).toContainEqual({
       from: SHELL,
       specifier: './menu/profile/profile-gate',
@@ -331,6 +353,15 @@ describe('the specifier resolver', () => {
         "@use 'sass:math';\n@use '../menu/kit/look' as look;\n@forward '../screen';"
       )
     ).toEqual(['kit/look']);
+  });
+
+  it('reads every URL of an @import list, and no commented-out load', () => {
+    expect(
+      tos(
+        'hud/hud.scss',
+        "@import 'a', '../menu/main/b';\n  // @use '../menu/help/c';"
+      )
+    ).toEqual(['main/b']);
   });
 
   it('reads Sass loads in inline styles', () => {

@@ -718,8 +718,9 @@ play each other.
   `weapon-pad/` take nothing from `menu/`. That spec resolves every
   relative specifier (TS imports, `jest.mock`, `templateUrl`/`styleUrl`,
   Sass `@use` in stylesheets and inline styles) and fails a breach; a new
-  outside import of a screen group is a new row there. Specs and
-  `src/testing/` outside `menu/` may reach what they test or fake.
+  outside import of a screen group is a new row there. Specs,
+  `src/testing/`, `src/testing.ts` and `src/test-setup.ts` may reach what
+  they test or fake.
 - The game's look, the tokens every screen, the stage, the HUD and the
   in-match widgets `@use`, is the lib-level `_screen.scss` (namespace
   `screen.`), not part of `menu/`.

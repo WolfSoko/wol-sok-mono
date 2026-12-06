@@ -336,9 +336,9 @@ end-to-end session starts the next step from this spec.
     and the in-match widgets. Comments naming `menu/kit/_screen.scss`
     follow (`bacteria-game.component.scss`, `winner.component.scss`, the
     functions' `site/layout.ts`, the remote's `delete-account.html`).
-24. **Test code outside `menu/` is exempt from rule 4.** A spec or a fake
-    in `src/testing/` reaches the file it tests or stands in for
-    (`bacteria-game.component.spec.ts` takes the shell's screens and the
+24. **Test code outside `menu/` is exempt from rule 4.** A spec, a fake
+    in `src/testing/`, `src/testing.ts` or `src/test-setup.ts` reaches
+    the file it tests or stands in for (`bacteria-game.component.spec.ts` takes the shell's screens and the
     gate, `src/testing/fake-preview-renderer.ts` the level preview's
     service); none of it ships. Inside `menu/` specs count (rule 2), as in
     step 3's acceptance.
