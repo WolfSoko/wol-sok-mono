@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.0...v74.216.1) (2026-12-06)
+
+### Bug Fixes
+
+* **feat-lazy-tf-examples:** recognise hand-drawn digits again ([#3402](https://github.com/WolfSoko/wol-sok-mono/issues/3402)) ([9e916b6](https://github.com/WolfSoko/wol-sok-mono/commit/9e916b6c24af50b3c152c4d559096895d803f789)), closes [#3395](https://github.com/WolfSoko/wol-sok-mono/issues/3395)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** guard the menu's folder boundaries and move the screen tokens to the lib's root ([#3400](https://github.com/WolfSoko/wol-sok-mono/issues/3400)) ([c031d7a](https://github.com/WolfSoko/wol-sok-mono/commit/c031d7a554fe71a55a4fe817d692ee148a38e3c7)), references [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301) [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301)
+
 ## [74.216.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.215.0...v74.216.0) (2026-12-06)
 
 ### Features
