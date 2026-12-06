@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.2...v74.216.3) (2026-12-06)
+
+### Bug Fixes
+
+* **fourier-analysis-remote:** give the federation remotes development build its own folder ([#3399](https://github.com/WolfSoko/wol-sok-mono/issues/3399)) ([0478c75](https://github.com/WolfSoko/wol-sok-mono/commit/0478c75c65b799612b2544451c21e3e14dee7a65)), references [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235)
+
 ## [74.216.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.1...v74.216.2) (2026-12-06)
 
 ### Bug Fixes
