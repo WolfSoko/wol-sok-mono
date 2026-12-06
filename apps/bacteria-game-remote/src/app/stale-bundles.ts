@@ -13,23 +13,35 @@ import {
   RouterFeatures,
   withNavigationErrorHandler,
 } from '@angular/router';
-import { reportError } from '@wolsok/shared-error-reports';
+import { ReportingErrorHandler } from '@wolsok/shared-error-reports';
 import {
   FailedLoad,
   isStaleBundleError,
   reloadOnStaleBundle,
 } from '@wolsok/utils-stale-bundle';
 import { first } from 'rxjs';
-import { playerFree } from './pwa-updates';
+import { playerFree, START_UPDATE_WAIT_MS } from './pwa-updates';
 
-/** Opens a URL in this page, which loads the release served there. */
+/**
+ * How long after a reload another stale chunk stays an error: longer than
+ * the start, whose look for a new release alone may take
+ * {@link START_UPDATE_WAIT_MS}, so a chunk that is really missing does not
+ * reload the page again and again.
+ */
+export const STALE_RELOAD_GUARD_MS = 6 * START_UPDATE_WAIT_MS;
+
+/**
+ * Loads a URL anew in this page, which loads the release served there. The
+ * page's own URL is reloaded: assigned, a URL with a hash would only jump.
+ */
 export const RELOAD_AT = new InjectionToken<(url: string) => void>(
   'RELOAD_AT',
   {
     providedIn: 'root',
     factory: () => {
       const location = inject(DOCUMENT).location;
-      return (url) => location.assign(url);
+      return (url) =>
+        url === location.href ? location.reload() : location.assign(url);
     },
   }
 );
@@ -52,29 +64,34 @@ export class StaleBundleRecovery {
     if (!isStaleBundleError(failed.error)) {
       return;
     }
-    this.free
-      .pipe(first(Boolean))
-      .subscribe(() => reloadOnStaleBundle(failed, { reload: this.reloadAt }));
+    this.free.pipe(first(Boolean)).subscribe(() =>
+      reloadOnStaleBundle(failed, {
+        reload: this.reloadAt,
+        guardMs: STALE_RELOAD_GUARD_MS,
+      })
+    );
   }
 }
 
 /**
- * Angular's handler, which logs the error, a report of it (where the app
- * started error reports) and the recovery from a `@defer` block whose
- * chunk is gone, which reaches only this handler.
+ * Angular's handler with its report (where `main.ts` started the reports),
+ * and the recovery from a `@defer` block whose chunk is gone, whose error
+ * reaches only this handler.
  */
 @Injectable()
-class GameErrorHandler extends ErrorHandler {
-  // Taken on the first error: the handler is made before the app starts.
+class GameErrorHandler extends ReportingErrorHandler {
   private readonly injector = inject(Injector);
   private readonly location = inject(DOCUMENT).location;
 
   public override handleError(error: unknown): void {
     super.handleError(error);
-    reportError(error);
-    this.injector
-      .get(StaleBundleRecovery)
-      .recover({ error, url: this.location.href });
+    // The recovery is made on the first stale chunk only: the handler is
+    // made before the app starts, and any other error must not build it.
+    if (isStaleBundleError(error)) {
+      this.injector
+        .get(StaleBundleRecovery)
+        .recover({ error, url: this.location.href });
+    }
   }
 }
 

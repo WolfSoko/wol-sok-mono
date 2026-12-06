@@ -1,4 +1,4 @@
-import { ErrorHandler, signal } from '@angular/core';
+import { DOCUMENT, ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, Routes } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
@@ -120,5 +120,37 @@ describe('provideGameErrorHandler', () => {
       expect(reloadAt).not.toHaveBeenCalled();
       expect(logged).toHaveBeenCalled();
     });
+  });
+});
+
+describe('RELOAD_AT', () => {
+  function reloadAtWith(href: string): {
+    reloadAt: (url: string) => void;
+    reload: jest.Mock;
+    assign: jest.Mock;
+  } {
+    const reload = jest.fn();
+    const assign = jest.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: DOCUMENT, useValue: { location: { href, reload, assign } } },
+      ],
+    });
+    return { reloadAt: TestBed.inject(RELOAD_AT), reload, assign };
+  }
+
+  it('opens another URL', () => {
+    const { reloadAt, reload, assign } = reloadAtWith('https://x/');
+    reloadAt('/privacy');
+    expect(assign).toHaveBeenCalledWith('/privacy');
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('reloads the page’s own URL, which with a hash would only jump', () => {
+    const page = 'https://x/#friend=abc';
+    const { reloadAt, reload, assign } = reloadAtWith(page);
+    reloadAt(page);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
   });
 });

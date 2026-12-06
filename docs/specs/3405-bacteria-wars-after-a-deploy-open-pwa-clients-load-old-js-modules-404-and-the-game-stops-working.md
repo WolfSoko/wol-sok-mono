@@ -79,12 +79,17 @@ audit is from the code):
    `sessionStorage`, now through `readStored`/`writeStored` of
    `@wolsok/utils-browser-storage` (rule 11), which gets a `tabStorage()`
    accessor beside `deviceStorage()`.
-3. **The loop guard stays as it is and is tested.** One reload per 10 s
-   (`RELOAD_GUARD_MS`); a second stale-bundle failure inside it is a real
-   error and stays one. No reload while offline (it would only lose the
-   page) or where the guard cannot be written. Bounded: at most one reload
-   per failed navigation every 10 s, and the start check of #3340 reloads
-   at most once per start.
+3. **The loop guard is tested and fits the game's start.** One reload per
+   guard time; a second stale-bundle failure inside it is a real error and
+   stays one. The shell keeps 10 s (`RELOAD_GUARD_MS`); the game passes
+   60 s (`STALE_RELOAD_GUARD_MS`, six times `START_UPDATE_WAIT_MS`), since
+   its start alone may wait 10 s for the service worker and a shorter guard
+   could expire before a chunk that is really missing fails again. No
+   reload while offline (it would only lose the page) or where the guard
+   cannot be written. A `NG0750` of a chunk that throws on evaluation (a
+   bug, not a deploy) also reloads once; the guard keeps that to one per
+   minute. The page's own URL is reloaded with `location.reload()`, since
+   assigning a URL with a hash only jumps.
 4. **No reload during play.** While a match (paused included) or a replay
    runs (`PlayInProgress`), the reload waits until the player is out of it,
    as the `unrecoverable` reload of #3340 does; it then reloads at the URL

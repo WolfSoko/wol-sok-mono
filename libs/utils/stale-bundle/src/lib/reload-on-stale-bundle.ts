@@ -5,7 +5,10 @@ import {
   writeStored,
 } from '@wolsok/utils-browser-storage';
 
-/** How long a reload counts as recent: a second failure in it is real. */
+/**
+ * How long a reload counts as recent by default: a second failure in it
+ * is real. An app whose start takes longer passes a longer `guardMs`.
+ */
 export const RELOAD_GUARD_MS = 10_000;
 const RELOAD_KEY = 'reloaded-for-stale-bundle';
 
@@ -38,6 +41,8 @@ export interface StaleBundleReloadDeps {
   /** Keeps the guard against a reload loop: the tab's `sessionStorage`. */
   storage: KeyValueStorage | undefined;
   reload: (url: string) => void;
+  /** How long after a reload another failure stays an error. */
+  guardMs: number;
   now: number;
   online: boolean;
 }
@@ -66,6 +71,7 @@ export function reloadOnStaleBundle(
   const {
     storage = tabStorage(),
     reload = (target: string) => location.assign(target),
+    guardMs = RELOAD_GUARD_MS,
     now = Date.now(),
     // Only a browser that says so is offline; a runtime without the flag is not.
     online = typeof navigator === 'undefined' || navigator.onLine !== false,
@@ -75,7 +81,7 @@ export function reloadOnStaleBundle(
     return;
   }
   const last = Number(readStored(RELOAD_KEY, storage) ?? 0);
-  if (now - last < RELOAD_GUARD_MS) {
+  if (now - last < guardMs) {
     return;
   }
   // Without the guard a reload could repeat on every page load.

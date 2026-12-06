@@ -64,6 +64,15 @@ describe('reloadOnStaleBundle', () => {
 
   it('does not reload offline, or without a guard it can keep', () => {
     const reload = jest.fn();
+    const blocked: KeyValueStorage = {
+      getItem: () => {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+      setItem: () => {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+      removeItem: () => undefined,
+    };
     const full: KeyValueStorage = {
       ...memory(),
       setItem: () => {
@@ -76,10 +85,33 @@ describe('reloadOnStaleBundle', () => {
       reload,
       online: false,
     });
-    reloadOnStaleBundle(failed(stale), { storage: undefined, reload });
+    reloadOnStaleBundle(failed(stale), { storage: blocked, reload });
     reloadOnStaleBundle(failed(stale), { storage: full, reload });
 
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('keeps the guard for the time it is given', () => {
+    const storage = memory();
+    const reload = jest.fn();
+    const guardMs = 60_000;
+
+    reloadOnStaleBundle(failed(stale), { storage, reload, guardMs, now: 0 });
+    reloadOnStaleBundle(failed(stale), {
+      storage,
+      reload,
+      guardMs,
+      now: 59_999,
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    reloadOnStaleBundle(failed(stale), {
+      storage,
+      reload,
+      guardMs,
+      now: 60_000,
+    });
+    expect(reload).toHaveBeenCalledTimes(2);
   });
 
   it('leaves other errors alone', () => {
