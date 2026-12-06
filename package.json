@@ -265,8 +265,8 @@
     "protobufjs": true,
     "re2": true,
     "unrs-resolver@1.12.2": true,
-    "lmdb@3.5.6": true,
-    "@swc/core@1.16.18": true,
-    "nx@23.3.1": true
+    "nx@23.3.3": true,
+    "@swc/core@1.16.22": true,
+    "lmdb@3.5.9": true
   }
 }
