@@ -70,6 +70,7 @@ import { SocialService } from './social/social.service';
 import { STAGE_PROVIDERS } from './stage-providers';
 import { levelMusic, type Soundtrack } from '@wolsok/feat-bacteria-sound';
 import { GameSoundService } from './sound/game-sound.service';
+import { placeSplash } from './splash';
 import { ArenaStage } from './stage/arena-stage';
 import { StageFrame } from './stage/stage-frame';
 import { StageFullscreen } from './stage/stage-fullscreen';
@@ -77,7 +78,6 @@ import { StageInput } from './stage/stage-input';
 import { TouchPadsComponent } from './stage/touch-pads.component';
 import { GameStateService } from './state/game-state.service';
 import { GameStateStore } from './state/game.states';
-import { placeSplash } from './splash';
 import { PlayerService } from './state/player.service';
 import { WinnerComponent } from './winner-info/winner.component';
 

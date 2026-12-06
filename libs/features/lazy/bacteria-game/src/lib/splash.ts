@@ -47,9 +47,9 @@ export function hideSplash(doc: Document): void {
 }
 
 /**
- * Puts the loading screen where it can be seen: into the element the
- * browser shows on the whole screen - the stage on a touch device, which
- * sits in the browser's top layer, where nothing outside it is seen - and
+ * Puts the loading screen where it can be seen: into whatever element the
+ * browser shows on the whole screen - the stage on a touch device - which
+ * sits in the browser's top layer, where nothing outside it is seen, and
  * back into the page's body once none is. Its styles go by its id, so they
  * follow it. After a move it is laid out at once, or a fade that follows
  * would not run. Does nothing where it is already, or without one.
