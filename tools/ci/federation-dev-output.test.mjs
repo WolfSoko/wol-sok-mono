@@ -58,7 +58,9 @@ function resolveRun(project, targetName, configuration, seen = new Set()) {
   switch (target.executor) {
     case FEDERATION: {
       const run = follow(options.target);
-      const folder = baseOf(options.outputPath) ?? run.folder;
+      // The builder's own fallback when no target sets an outputPath.
+      const folder =
+        baseOf(options.outputPath) ?? run.folder ?? `dist/${project.name}`;
       return { ...run, folder };
     }
     case DEV_SERVER:
@@ -66,6 +68,7 @@ function resolveRun(project, targetName, configuration, seen = new Set()) {
     case APPLICATION:
       return {
         folder: baseOf(options.outputPath),
+        angularFolder: baseOf(options.outputPath),
         buildTarget: targetName,
         devServer: false,
       };
@@ -88,6 +91,11 @@ function federationRuns(project) {
         })
       );
     });
+}
+
+/** Whether one folder is the other or lies inside it: clearing one clears both. */
+function overlaps(a, b) {
+  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
 }
 
 /** Whether `outputs` name the folder, literally or through the option. */
@@ -130,10 +138,9 @@ void describe('federated apps keep their development output apart', () => {
         for (const dev of all.filter((run) => run.dev)) {
           assert.ok(dev.folder, `${project.name}:${label(dev)} has no folder`);
           for (const prod of production) {
-            assert.notEqual(
-              dev.folder,
-              prod.folder,
-              `${project.name}:${label(dev)} writes ${label(prod)}'s folder ${prod.folder}`
+            assert.ok(
+              !overlaps(dev.folder, prod.folder),
+              `${project.name}:${label(dev)} writes ${dev.folder}, overlapping ${label(prod)}'s folder ${prod.folder}`
             );
           }
         }
@@ -150,8 +157,10 @@ void describe('federated apps keep their development output apart', () => {
             `${project.name}:${run.name}.outputs misses {workspaceRoot}/${run.folder}`
           );
           assert.ok(
-            namesFolder(angular.outputs, run.folder, { allowOptions: true }),
-            `${project.name}:${run.buildTarget}.outputs misses ${run.folder}`
+            namesFolder(angular.outputs, run.angularFolder, {
+              allowOptions: true,
+            }),
+            `${project.name}:${run.buildTarget}.outputs misses ${run.angularFolder}`
           );
         }
       });

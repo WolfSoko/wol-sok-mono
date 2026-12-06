@@ -62,7 +62,8 @@ remotes' e2e) and the deploys read.
   follows every configuration of every Native Federation target, the dev
   server `serve` included (through `serve-original`'s `buildTarget`), to the
   folder it writes (a federation `outputPath` wins, as in the builder), and
-  fails where a `dev` run writes a folder a production run writes, or a
+  fails where a `dev` run writes a folder a production run writes (or one
+  inside the other, since clearing one clears both), or a
   build's federation and Angular targets miss its folder in `outputs`.
   It covers the shell too, which nothing checked so far.
 - **`CLAUDE.md`** (Native Federation) says that every federated app's
@@ -73,8 +74,11 @@ remotes' e2e) and the deploys read.
 
 1. `fourier-analysis-remote:esbuild:development` and
    `shader-examples-remote:esbuild:development` write
-   `dist/apps/<remote>-dev`; `npx nx show project <remote> --json` resolves
-   `outputs` of `esbuild` and `build` to both folders.
+   `dist/apps/<remote>-dev`; their `esbuild` `outputs` name
+   `{options.outputPath.base}`, which the task runner resolves per
+   configuration (production: `dist/apps/<remote>`, development:
+   `dist/apps/<remote>-dev`), and their federation `build` lists both
+   folders.
 2. A production build of each remote still writes `dist/apps/<remote>`
    (deploy, `serve-static` and the shell's e2e unchanged).
 3. Locally: with `npx nx serve fourier-analysis-remote` running, a
