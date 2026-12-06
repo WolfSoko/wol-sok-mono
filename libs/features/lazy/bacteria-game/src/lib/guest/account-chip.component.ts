@@ -84,7 +84,9 @@ import { SignIn } from './sign-in.service';
       --mat-button-outlined-label-text-color: var(--bw-text);
     }
 
-    /* On a phone the icon alone, beside the title. */
+    /* On a phone the icon alone, above the title. Wider, the label makes
+       the main menu's header wide enough to need its own row up to 48rem
+       (main-menu.component.scss, #3332): change both together. */
     @media (max-width: 40rem) {
       .sign-in {
         min-width: 0;
