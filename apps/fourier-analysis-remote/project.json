@@ -12,10 +12,7 @@
     "esbuild": {
       "dependsOn": ["^build"],
       "executor": "@angular/build:application",
-      "outputs": [
-        "{workspaceRoot}/dist/apps/fourier-analysis-remote",
-        "{workspaceRoot}/dist/apps/fourier-analysis-remote-dev"
-      ],
+      "outputs": ["{options.outputPath.base}"],
       "options": {
         "outputPath": {
           "base": "dist/apps/fourier-analysis-remote",

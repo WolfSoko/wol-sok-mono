@@ -12,10 +12,7 @@
     "esbuild": {
       "executor": "@angular/build:application",
       "dependsOn": ["^build"],
-      "outputs": [
-        "{workspaceRoot}/dist/apps/shader-examples-remote",
-        "{workspaceRoot}/dist/apps/shader-examples-remote-dev"
-      ],
+      "outputs": ["{options.outputPath.base}"],
       "options": {
         "outputPath": {
           "base": "dist/apps/shader-examples-remote",
