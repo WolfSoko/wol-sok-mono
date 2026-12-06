@@ -1,86 +1,391 @@
-import { activeRects, reachSinceReport } from './active-area';
+import { Rect } from '@wolsok/feat-shared-bacteria-engine';
+import {
+  ActiveArea,
+  AREA_HISTORY,
+  AreaTick,
+  reachSinceReport,
+} from './active-area';
 
-const WIDTH = 640;
-const HEIGHT = 360;
+const BLOCK = 8;
 
-function box(minX: number, minY: number, maxX: number, maxY: number) {
-  return { minX, minY, maxX, maxY };
+type Report = NonNullable<AreaTick['report']>;
+
+/** An arena with its report blocks. */
+function arenaOf(width: number, height: number) {
+  const blocks = {
+    blocksX: Math.ceil(width / BLOCK),
+    blocksY: Math.ceil(height / BLOCK),
+    cellSize: BLOCK,
+  };
+  return { width, height, blocks, area: new ActiveArea(width, height, blocks) };
 }
 
-describe('activeRects', () => {
-  it('grows each colony box by the margin', () => {
-    expect(activeRects([box(100, 100, 119, 109)], 8, WIDTH, HEIGHT)).toEqual([
-      { x: 92, y: 92, width: 36, height: 26 },
-    ]);
-  });
+type Arena = ReturnType<typeof arenaOf>;
 
-  it('keeps the grown box on the arena', () => {
-    expect(activeRects([box(0, 2, 9, 9)], 8, WIDTH, HEIGHT)).toEqual([
-      { x: 0, y: 0, width: 18, height: 18 },
-    ]);
-    expect(activeRects([box(630, 350, 639, 359)], 8, WIDTH, HEIGHT)).toEqual([
-      { x: 622, y: 342, width: 18, height: 18 },
-    ]);
-  });
+/** A report with a bacterium in each of these blocks, as `[bx, by]`. */
+function reportOf(
+  arena: Arena,
+  ...colonies: (readonly [number, number])[][]
+): Report {
+  const { blocksX, blocksY } = arena.blocks;
+  return {
+    colonies: [],
+    eaters: [],
+    poisoned: 0,
+    blockCounts: colonies.map((held) => {
+      const counts = new Uint32Array(blocksX * blocksY);
+      for (const [bx, by] of held) {
+        counts[by * blocksX + bx] = 1;
+      }
+      return counts;
+    }),
+  };
+}
 
-  it('leaves out colonies that are gone', () => {
-    expect(
-      activeRects([null, box(10, 10, 19, 19), null], 0, WIDTH, HEIGHT)
-    ).toHaveLength(1);
-    expect(activeRects([null], 0, WIDTH, HEIGHT)).toEqual([]);
-  });
+/** A tick whose report is the tick's before: two ticks of reach. */
+function tickOf(step: number, report: Report | null, steps = 1): AreaTick {
+  return {
+    step,
+    mostSteps: steps,
+    escapeSteps: 0,
+    report,
+    reportStep: step - 1,
+  };
+}
 
-  it('keeps boxes apart that do not touch', () => {
-    const rects = activeRects(
-      [box(10, 10, 19, 19), box(300, 200, 309, 209)],
-      4,
-      WIDTH,
-      HEIGHT
+/** Two ticks of a step, a child and a cell to spare. */
+const REACH = 2 * (1 + 2);
+
+/** The ticks a match runs the whole arena for, whatever it holds. */
+const WHOLE_TICKS = 2 * AREA_HISTORY;
+
+/** Plays the first ticks with that report, and returns the next step. */
+function pastTheStart(arena: Arena, report: Report): number {
+  for (let step = 1; step <= WHOLE_TICKS; step++) {
+    expect(arena.area.next(tickOf(step, report))).toBeNull();
+  }
+  return WHOLE_TICKS + 1;
+}
+
+/** The cells of an arena that a rect covers, and the cells the rects draw. */
+function coverage(arena: Arena, rects: readonly Rect[]) {
+  const cells = new Uint8Array(arena.width * arena.height);
+  let drawn = 0;
+  for (const rect of rects) {
+    if (
+      rect.x < 0 ||
+      rect.y < 0 ||
+      rect.x + rect.width > arena.width ||
+      rect.y + rect.height > arena.height
+    ) {
+      throw new Error(`A rect leaves the arena: ${JSON.stringify(rect)}`);
+    }
+    drawn += rect.width * rect.height;
+    for (let y = rect.y; y < rect.y + rect.height; y++) {
+      cells.fill(
+        1,
+        y * arena.width + rect.x,
+        y * arena.width + rect.x + rect.width
+      );
+    }
+  }
+  return { cells, drawn };
+}
+
+/** The cells within `reach` of one of these blocks, as `[bx, by]`. */
+function reached(
+  arena: Arena,
+  held: readonly (readonly [number, number])[],
+  reach: number
+): Uint8Array {
+  const cells = new Uint8Array(arena.width * arena.height);
+  for (const [bx, by] of held) {
+    const toY = Math.min(arena.height, (by + 1) * BLOCK + reach);
+    for (let y = Math.max(0, by * BLOCK - reach); y < toY; y++) {
+      cells.fill(
+        1,
+        y * arena.width + Math.max(0, bx * BLOCK - reach),
+        y * arena.width + Math.min(arena.width, (bx + 1) * BLOCK + reach)
+      );
+    }
+  }
+  return cells;
+}
+
+/** A fixed scatter of blocks, in clumps and alone. */
+function scatter(arena: Arena, blocks: number, seed: number) {
+  const { blocksX, blocksY } = arena.blocks;
+  const held: (readonly [number, number])[] = [];
+  let state = seed;
+  for (let index = 0; index < blocks; index++) {
+    state = (Math.imul(state, 1103515245) + 12345) >>> 0;
+    held.push([(state >>> 8) % blocksX, (state >>> 20) % blocksY]);
+  }
+  return held;
+}
+
+/** Throws at the first cell of `needed` the rects leave out. */
+function expectCovered(
+  arena: Arena,
+  rects: readonly Rect[],
+  needed: Uint8Array
+): void {
+  const { cells } = coverage(arena, rects);
+  const missing = needed.findIndex((cell, at) => cell === 1 && cells[at] === 0);
+  if (missing >= 0) {
+    throw new Error(
+      `Cell ${missing % arena.width}, ${Math.floor(missing / arena.width)} is left out`
     );
+  }
+}
 
-    expect(rects).toHaveLength(2);
+describe('ActiveArea', () => {
+  it('is half a report block fine on a small grid, a block on a big one', () => {
+    expect(arenaOf(320, 180).area.grain).toBe(BLOCK / 2);
+    expect(arenaOf(640, 360).area.grain).toBe(BLOCK / 2);
+    expect(arenaOf(1280, 720).area.grain).toBe(BLOCK);
   });
 
-  it('merges boxes in a row, also through a box merged later', () => {
-    // a and c are far apart, b bridges them.
-    const rects = activeRects(
-      [box(10, 10, 19, 19), box(60, 10, 69, 19), box(20, 10, 59, 19)],
-      0,
-      WIDTH,
-      HEIGHT
-    );
+  it('runs the whole arena while no report is in hand', () => {
+    const arena = arenaOf(320, 180);
 
-    expect(rects).toEqual([{ x: 10, y: 10, width: 60, height: 10 }]);
+    for (let step = 1; step <= 12; step++) {
+      expect(arena.area.next(tickOf(step, null))).toBeNull();
+    }
   });
 
-  it('runs over the whole arena once the boxes cover most of it', () => {
-    expect(
-      activeRects(
-        [box(0, 0, 400, 359), box(380, 0, 600, 359)],
-        0,
-        WIDTH,
-        HEIGHT
-      )
-    ).toEqual([{ x: 0, y: 0, width: WIDTH, height: HEIGHT }]);
+  it('runs the whole arena for the first ticks, and until it has run them', () => {
+    const arena = arenaOf(320, 180);
+    const report = reportOf(arena, [[10, 10]]);
+
+    const next = pastTheStart(arena, report);
+
+    expect(arena.area.next(tickOf(next, report))).not.toBeNull();
   });
 
-  it('keeps two boxes that only overlap at a corner apart', () => {
-    // The box around both would be nearly twice the two.
-    expect(
-      activeRects([box(0, 0, 99, 99), box(90, 90, 189, 189)], 0, WIDTH, HEIGHT)
-    ).toHaveLength(2);
-  });
+  it('covers a block holding bacteria, grown by the reach since its report', () => {
+    const arena = arenaOf(320, 180);
+    const report = reportOf(arena, [[10, 10]]);
+    const next = pastTheStart(arena, report);
 
-  it('keeps the rects it is given as they are, merged with the boxes', () => {
-    const rects = activeRects([box(10, 10, 19, 19)], 2, WIDTH, HEIGHT, [
-      { x: 20, y: 8, width: 10, height: 14 },
-      { x: 300, y: 300, width: 5, height: 5 },
+    // The reach of 6 cells, rounded up to the lattice of 4.
+    expect(arena.area.next(tickOf(next, report))).toEqual([
+      { x: 80 - 8, y: 80 - 8, width: BLOCK + 16, height: BLOCK + 16 },
     ]);
+  });
+
+  it('rounds the reach up to whole blocks on a big grid', () => {
+    const arena = arenaOf(1280, 720);
+    const report = reportOf(arena, [[10, 10]]);
+    const next = pastTheStart(arena, report);
+
+    // The reach of 6 cells, rounded up to a block of 8.
+    expect(arena.area.next(tickOf(next, report))).toEqual([
+      { x: 80 - 8, y: 80 - 8, width: BLOCK + 16, height: BLOCK + 16 },
+    ]);
+  });
+
+  it('counts as far as a wall shoves a bacterium in the reach', () => {
+    const arena = arenaOf(320, 180);
+    const report = reportOf(arena, [[10, 10]]);
+    const next = pastTheStart(arena, report);
+
+    // This tick's shove of 5 cells: 11 in all, 12 on the lattice.
+    expect(
+      arena.area.next({ ...tickOf(next, report), escapeSteps: 5 })
+    ).toEqual([
+      { x: 80 - 12, y: 80 - 12, width: BLOCK + 24, height: BLOCK + 24 },
+    ]);
+  });
+
+  it('keeps the area on the arena', () => {
+    const arena = arenaOf(100, 60);
+    const { blocksX, blocksY } = arena.blocks;
+    const report = reportOf(arena, [
+      [0, 0],
+      [blocksX - 1, blocksY - 1],
+    ]);
+    const next = pastTheStart(arena, report);
+
+    // The last block is half off the arena: 100 and 60 are no multiples.
+    expect(arena.area.next(tickOf(next, report))).toEqual([
+      { x: 0, y: 0, width: 16, height: 16 },
+      { x: 88, y: 48, width: 12, height: 12 },
+    ]);
+  });
+
+  it('covers every block of every colony, and what lies between only where they reach', () => {
+    const arena = arenaOf(320, 180);
+    // A line across the arena, and a second colony far from it.
+    const line = Array.from({ length: 30 }, (_, i) => [2 + i, 3] as const);
+    const report = reportOf(arena, line, [[20, 18]]);
+    const next = pastTheStart(arena, report);
+
+    const rects = arena.area.next(tickOf(next, report));
 
     expect(rects).toEqual([
-      { x: 8, y: 8, width: 22, height: 14 },
-      { x: 300, y: 300, width: 5, height: 5 },
+      { x: 8, y: 16, width: 30 * BLOCK + 16, height: BLOCK + 16 },
+      { x: 152, y: 136, width: BLOCK + 16, height: BLOCK + 16 },
     ]);
+  });
+
+  it.each([
+    ['a small grid', 316, 180],
+    ['a big grid', 1280, 720],
+  ])(
+    'leaves out no cell within reach of a block with bacteria on %s',
+    (_, width, height) => {
+      const arena = arenaOf(width, height);
+      const grain = arena.area.grain;
+      const held = scatter(arena, 14, 0x5eed);
+      const report = reportOf(arena, held.slice(0, 7), held.slice(7));
+      const next = pastTheStart(arena, report);
+
+      const rects = arena.area.next(tickOf(next, report));
+
+      expect(rects).not.toBeNull();
+      const onLattice = Math.ceil(REACH / grain) * grain;
+      expectCovered(arena, rects ?? [], reached(arena, held, onLattice));
+    }
+  );
+
+  it('leaves out no cell of the last ticks either, as the colonies move', () => {
+    const arena = arenaOf(640, 360);
+    const onLattice = Math.ceil(REACH / arena.area.grain) * arena.area.grain;
+    let step = pastTheStart(arena, reportOf(arena, scatter(arena, 6, 1)));
+    const lastTicks: Uint8Array[] = [];
+
+    for (let seed = 2; seed < 40; seed++) {
+      const held = scatter(arena, 6, seed);
+      lastTicks.unshift(reached(arena, held, onLattice));
+      lastTicks.length = Math.min(lastTicks.length, AREA_HISTORY + 1);
+
+      const rects = arena.area.next(tickOf(step++, reportOf(arena, held)));
+
+      // The first ticks after the start still cover the whole arena.
+      for (const needed of rects == null ? [] : lastTicks) {
+        expectCovered(arena, rects ?? [], needed);
+      }
+    }
+  });
+
+  it('puts a blob into one box', () => {
+    const arena = arenaOf(640, 360);
+    const { blocksX, blocksY } = arena.blocks;
+    const disc: (readonly [number, number])[] = [];
+    for (let by = 0; by < blocksY; by++) {
+      for (let bx = 0; bx < blocksX; bx++) {
+        if ((bx - 30) ** 2 + (by - 20) ** 2 <= 8 ** 2) {
+          disc.push([bx, by]);
+        }
+      }
+    }
+    const report = reportOf(arena, disc);
+    const next = pastTheStart(arena, report);
+
+    // 17 blocks across, and the reach of 6 cells on the lattice of 4.
+    expect(arena.area.next(tickOf(next, report))).toEqual([
+      { x: 22 * BLOCK - 8, y: 12 * BLOCK - 8, width: 152, height: 152 },
+    ]);
+  });
+
+  it('covers a colony stretched across the arena by a few rects, not by the box around it', () => {
+    const arena = arenaOf(1280, 720);
+    // A diagonal line, corner to corner.
+    const line = Array.from({ length: 80 }, (_, i) => [2 * i, i] as const);
+    const report = reportOf(arena, line);
+    const next = pastTheStart(arena, report);
+
+    const rects = arena.area.next(tickOf(next, report)) ?? [];
+
+    expectCovered(arena, rects, reached(arena, line, BLOCK));
+    const { drawn } = coverage(arena, rects);
+    expect(rects.length).toBeGreaterThan(1);
+    expect(rects.length).toBeLessThanOrEqual(12);
+    // The box around the line is nearly the whole arena.
+    expect(drawn).toBeLessThan(0.2 * arena.width * arena.height);
+  });
+
+  it('draws a dozen rects at most, however scattered the colonies are', () => {
+    const arena = arenaOf(1280, 720);
+    // Fifteen blocks, each too far from the next to share a rect cheaply.
+    const apart: (readonly [number, number])[] = [];
+    for (const by of [5, 35, 65]) {
+      for (const bx of [10, 42, 74, 106, 138]) {
+        apart.push([bx, by]);
+      }
+    }
+    const report = reportOf(arena, apart);
+    const next = pastTheStart(arena, report);
+
+    const rects = arena.area.next(tickOf(next, report)) ?? [];
+
+    expect(rects).toHaveLength(12);
+    expectCovered(arena, rects, reached(arena, apart, BLOCK));
+  });
+
+  it('joins rects that cost more apart than the cells between them', () => {
+    const arena = arenaOf(1280, 720);
+    // Two blocks with two blocks between them.
+    const report = reportOf(arena, [[20, 20]], [[23, 20]]);
+    const next = pastTheStart(arena, report);
+
+    expect(arena.area.next(tickOf(next, report))).toEqual([
+      { x: 19 * BLOCK, y: 19 * BLOCK, width: 6 * BLOCK, height: 3 * BLOCK },
+    ]);
+  });
+
+  it('keeps covering a spot for a few ticks after the colonies left it', () => {
+    const arena = arenaOf(320, 180);
+    const here = reportOf(arena, [[4, 4]]);
+    const there = reportOf(arena, [[30, 15]]);
+    let step = pastTheStart(arena, here);
+    const left = { x: 24, y: 24, width: 24, height: 24 };
+    const arrived = { x: 232, y: 112, width: 24, height: 24 };
+    expect(arena.area.next(tickOf(step++, here))).toEqual([left]);
+
+    for (let tick = 0; tick < AREA_HISTORY; tick++) {
+      expect(arena.area.next(tickOf(step++, there))).toEqual([left, arrived]);
+    }
+
+    expect(arena.area.next(tickOf(step, there))).toEqual([arrived]);
+  });
+
+  it('runs the whole arena once the area covers most of it', () => {
+    const arena = arenaOf(320, 180);
+    const { blocksX, blocksY } = arena.blocks;
+    const everyOther: (readonly [number, number])[] = [];
+    for (let by = 0; by < blocksY; by += 2) {
+      for (let bx = 0; bx < blocksX; bx += 2) {
+        everyOther.push([bx, by]);
+      }
+    }
+    const report = reportOf(arena, everyOther);
+    const next = pastTheStart(arena, report);
+
+    expect(arena.area.next(tickOf(next, report))).toBeNull();
+  });
+
+  it('runs the whole arena when the report is further behind than the reach kept', () => {
+    const arena = arenaOf(320, 180);
+    const report = reportOf(arena, [[10, 10]]);
+    const next = pastTheStart(arena, report);
+
+    expect(
+      arena.area.next({ ...tickOf(next, report), reportStep: 0 })
+    ).toBeNull();
+  });
+
+  it('starts a new match on the whole arena', () => {
+    const arena = arenaOf(320, 180);
+    const report = reportOf(arena, [[10, 10]]);
+    const next = pastTheStart(arena, report);
+    expect(arena.area.next(tickOf(next, report))).not.toBeNull();
+
+    arena.area.restart();
+
+    // The masks of the last match are not this one's.
+    pastTheStart(arena, report);
   });
 });
 

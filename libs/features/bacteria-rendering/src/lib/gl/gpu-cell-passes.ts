@@ -19,7 +19,7 @@ import {
   readbacksToTake,
   ReportSink,
 } from '@wolsok/feat-shared-bacteria-engine/gpu';
-import { activeRects, reachSinceReport } from './active-area';
+import { ActiveArea } from './active-area';
 import { checkGl } from './gl-diagnostics';
 import {
   bindTexture,
@@ -38,16 +38,6 @@ import {
   SetUniforms,
 } from './gpu-rules';
 import { HUNT_COLONIES } from './simulation-shaders';
-
-/**
- * Ticks the cell passes keep covering a spot after the colonies left it -
- * or after the last of a colony died there - so every state texture is
- * written empty there before the passes stop at it. One tick writes all
- * three; the others are to spare.
- */
-const AREA_HISTORY = 3;
-/** Ticks of reach kept - a report further behind runs the whole arena. */
-const REACH_HISTORY = READBACK_SLOTS + 3;
 
 /**
  * How fast the glow of a fight, a meal and a push fades: the share of it
@@ -165,15 +155,13 @@ export class GpuCellPasses implements CellPasses {
   private renderedGeneration: readonly number[] = [];
   /** True once this match has rendered a report that can be read back. */
   private reportRendered = false;
+  /** Where each tick's cell passes run, null before an arena is set up. */
+  private activeArea: ActiveArea | null = null;
   /**
-   * Where this tick's cell passes run - see {@link activeRects}; null for
+   * The rects this tick's cell passes run on - see `updateArea`; null for
    * the whole arena.
    */
   private area: Rect[] | null = null;
-  /** The colonies' own rects of the last ticks, newest first. */
-  private readonly recentAreas: Rect[][] = [];
-  /** How far a bacterium got in each of the last ticks, newest first. */
-  private readonly recentReach: number[] = [];
   /** The frame's length - for the glow's fading. */
   private frameDeltaSec = 0;
 
@@ -243,14 +231,14 @@ export class GpuCellPasses implements CellPasses {
     this.width = arena.width;
     this.height = arena.height;
     this.layout = arena.layout;
+    this.activeArea = new ActiveArea(arena.width, arena.height, arena.layout);
     this.release();
     this.resources = this.setup();
   }
 
   public startMatch(): void {
     this.reportRendered = false;
-    this.recentAreas.length = 0;
-    this.recentReach.length = 0;
+    this.activeArea?.restart();
     this.uploadedEffects = -1;
   }
 
@@ -590,7 +578,8 @@ export class GpuCellPasses implements CellPasses {
 
   /**
    * A pass that reads the current state, into a target - over all of it, or
-   * only over the rects of `area`.
+   * only over the rects of `area`. A cell two rects share is drawn twice and
+   * comes out the same: no pass reads the texture it writes.
    */
   private pass(
     resources: Resources,
@@ -616,14 +605,7 @@ export class GpuCellPasses implements CellPasses {
   }
 
   /**
-   * Works out where this tick's cell passes run: around the colonies as the
-   * report saw them, grown by how far a bacterium gets in the ticks since -
-   * a step per move, one more for a child, one to spare, and as far as a
-   * wall shoves it in a tick it escapes one: an escape step moves a
-   * bacterium one cell, as a move does, so a shove is reach like any other.
-   * The whole arena runs while no report is in hand, for the first ticks,
-   * whose state textures still hold the last match, and when the report is
-   * further behind than the reach kept.
+   * Works out where this tick's cell passes run - see {@link ActiveArea}.
    *
    * Outside the area every state texture is empty and stays so through the
    * tick: the area holds every cell a bacterium may reach by the end of it,
@@ -640,39 +622,7 @@ export class GpuCellPasses implements CellPasses {
    * bacterium, so the ticks a spot is kept clear it of what a step left.
    */
   private updateArea(tick: GridTick): void {
-    const reach = this.recentReach;
-    reach.unshift(tick.mostSteps + 2 + tick.escapeSteps);
-    reach.length = Math.min(reach.length, REACH_HISTORY);
-    const whole = [{ x: 0, y: 0, width: this.width, height: this.height }];
-    const report = tick.report;
-    const margin =
-      report == null || tick.step <= AREA_HISTORY
-        ? null
-        : reachSinceReport(reach, tick.step - tick.reportStep);
-    const own =
-      report == null || margin === null
-        ? whole
-        : activeRects(
-            report.colonies.map((colony) => colony.bounds),
-            margin,
-            this.width,
-            this.height
-          );
-    const area = activeRects(
-      [],
-      0,
-      this.width,
-      this.height,
-      [own, ...this.recentAreas].flat()
-    );
-    this.recentAreas.unshift(own);
-    this.recentAreas.length = Math.min(this.recentAreas.length, AREA_HISTORY);
-    this.area =
-      area.length === 1 &&
-      area[0].width === this.width &&
-      area[0].height === this.height
-        ? null
-        : area;
+    this.area = this.activeArea?.next(tick) ?? null;
   }
 
   /** Lets the glow of the last frames fade and lights what happened now. */

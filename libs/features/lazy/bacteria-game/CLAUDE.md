@@ -498,15 +498,20 @@ play each other.
   and `SELF_TEST_GOLDEN`, bumping `GPU_SELF_TEST_VERSION`, so devices test
   again.
 - `GpuCellPasses` runs its cell passes on the active area
-  (`updateArea`) in deterministic matches too (ADR 0015, step 10), and
-  on the ticks a moving wall shoves bacteria (step 12): it
-  must hold every cell a bacterium can reach since the report the area
-  comes from, that report's own tick included, and the cells of the last
-  `AREA_HISTORY` ticks. A change to how far a bacterium gets in a tick (a
-  new pass that moves one, a longer escape) grows `recentReach` with it;
-  the self-test and the cross-check's `roomy` and `shoved` scenarios play
-  on the area (`shoved` with a wall that moves every tick) and catch one
-  far too small, not one a tick short.
+  (`ActiveArea`, `gl/active-area.ts` of the rendering lib) in deterministic
+  matches too (ADR 0015, step 10), and on the ticks a moving wall shoves
+  bacteria (step 12): it must hold every cell a bacterium can reach since
+  the report the area comes from, that report's own tick included, and the
+  cells of the last `AREA_HISTORY` ticks. It is built from the report's
+  blocks that hold a bacterium (`blockCounts`), not the colonies' boxes
+  (step 13), and covered by a few rects, each a scissored draw a pass: a
+  rect may take in cells the area lacks, never leave one of it out
+  (`active-area.spec.ts` checks every cell), and a rect costs `RECT_COST`
+  cells, so a small grid still gets a box or two. A change to how far a
+  bacterium gets in a tick (a new pass that moves one, a longer escape)
+  grows `recentReach` with it; the self-test and the cross-check's `roomy`
+  and `shoved` scenarios play on the area (`shoved` with a wall that moves
+  every tick) and catch one far too small, not one a tick short.
 - Two rulesets (`Ruleset`, `state/simulation/simulation.ts`): `cpu`
   (`BacteriaSimulation`) and `gpu-int` (the integer passes: `gpuSimulation`
   with `deterministic`, or `intSimulation`). A simulation names what

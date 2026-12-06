@@ -1,4 +1,4 @@
-import { CellBounds, gameBalance } from '@wolsok/feat-shared-bacteria-engine';
+import { gameBalance } from '@wolsok/feat-shared-bacteria-engine';
 import { GridTick } from '@wolsok/feat-shared-bacteria-engine/gpu';
 import { GpuCellPasses } from './gpu-cell-passes';
 import { diagnose } from './gl-diagnostics';
@@ -78,16 +78,15 @@ describe('GpuCellPasses', () => {
     );
   });
 
-  /** A report of one colony inside `bounds`, and one without bacteria. */
-  function reportOf(bounds: CellBounds): NonNullable<GridTick['report']> {
-    const colony = { totalEnergy: 0, center: null, captured: 0, lost: 0 };
+  /** A report of a colony in the arena's first block, and one without bacteria. */
+  function cornerReport(): NonNullable<GridTick['report']> {
+    const blocks = arena.layout.blocksX * arena.layout.blocksY;
+    const inFirstBlock = new Uint32Array(blocks);
+    inFirstBlock[0] = 1;
     return {
-      colonies: [
-        { ...colony, count: 1, bounds, onHill: 0 },
-        { ...colony, count: 0, bounds: null, onHill: 0 },
-      ],
+      colonies: [],
       eaters: [],
-      blockCounts: [],
+      blockCounts: [inFirstBlock, new Uint32Array(blocks)],
       poisoned: 0,
     };
   }
@@ -95,7 +94,7 @@ describe('GpuCellPasses', () => {
   it('runs the ticks a wall shoves bacteria on the active area too', () => {
     const { fake, cellPasses } = passes();
     cellPasses.allocate(arena);
-    const corner = reportOf({ minX: 0, minY: 0, maxX: 7, maxY: 7 });
+    const corner = cornerReport();
     // A wall moves every tick; the report in hand is the tick's before.
     const shoved = (step: number): GridTick => ({
       ...FIRST_TICK,
@@ -116,10 +115,13 @@ describe('GpuCellPasses', () => {
     cellPasses.runTick(shoved(WHOLE_ARENA_TICKS + 1), sink);
 
     // Two ticks of reach - a child, a cell to spare and the shove each -
-    // around the colony: the escape step, the crush, the combat, the
-    // feeding and the division, each scissored to it.
+    // around the block, rounded up to the area's lattice of half a block:
+    // the escape step, the crush, the combat, the feeding and the
+    // division, each scissored to it.
     const reach = 2 * (2 + 1);
-    const scissored = fake.callsOf('scissor', 0, 0, 8 + reach, 8 + reach);
+    const onLattice = Math.ceil(reach / 4) * 4;
+    const side = Math.min(arena.height, 8 + onLattice);
+    const scissored = fake.callsOf('scissor', 0, 0, 8 + onLattice, side);
     expect(scissored).toBe(2 + 3 + 2);
     expect(fake.callsOf('scissor')).toBe(scissored);
     expect(fake.callsOf('drawArrays') - drawsBefore).toBeGreaterThan(scissored);

@@ -387,6 +387,62 @@ sits behind a flag; step 8 switches it on.
     grown boxes cover most of a small grid. The same state hash in every
     run.
 
+13. Build the active area from the report's blocks, not the colonies'
+    boxes (2026-12-06), bit for bit (every golden unchanged). A colony
+    that reaches across the arena in a line, or left a few bacteria
+    behind, had a box around all of it, and two such colonies the whole
+    arena between them. The report already says which of its 8-cell
+    blocks hold a bacterium (`blockCounts`), so the area (`ActiveArea`,
+    `gl/active-area.ts`) is now those blocks grown by the same reach,
+    on a lattice of half a block (a whole one on a grid more than 640
+    cells wide), the reach rounded up to it, together with the lattice
+    cells of the last `AREA_HISTORY` ticks. Step 10's proof asks for
+    nothing more: the area still holds every cell a bacterium may have
+    reached, since each is within the reach of the block it was counted
+    in.
+
+    The passes draw the area as rects, a scissored draw each, as before.
+    A rect costs every pass a scissor and a draw, so the lattice cells
+    are covered by few of them: a cover starts as a run of cells in a
+    row and grows down the rows around the runs below it while that
+    wastes fewer cells than a rect costs (`RECT_COST`, 4096 cells), and
+    covers that are cheaper as one are merged, down to a dozen at most.
+    A rect may so take in cells the area lacks, which changes nothing
+    (empty over empty), and may overlap another, which changes nothing
+    either (no pass reads the texture it writes); it never leaves a cell
+    of the area out, which `active-area.spec.ts` checks cell by cell. A
+    small grid ends up with a box or two as before, a big one with the
+    shape of its colonies.
+
+    The area as one mesh of exact rects, a single draw a pass, was built
+    first and measured slower than the boxes: on an Intel integrated GPU
+    the same rects took about a fifth longer as triangles than as
+    scissored quads. The scissor stays, and with it the way the passes
+    are drawn, so `GPU_SELF_TEST_VERSION` stays too.
+
+    The cross-check's scenarios are small arenas, whose area is one rect;
+    blocks grown by no reach fail `self-test`, `roomy` and `shoved` (the
+    last two from tick 6), a cover that keeps its width as it grows down
+    or a merge that drops a cover fail the spec and the cross-check, and
+    an area without the last ticks fails the spec.
+
+    In lab matches on the CPU simulation, the share of the arena the
+    cell passes run on, boxes then blocks: Petri Dish 46 % and 46 %,
+    Corridors 53 and 48, Expanse 40 and 35, Bloodstream 43 and 38,
+    Leviathan 38 and 31, Root Network 38 and 35 on the normal grid, with
+    two rects more at most (1.2 to 3.8 a tick where there were 1.0 to
+    2.8); on the ultra grid (1280 x 720) Bloodstream 41 and 33,
+    Leviathan 38 and 25, with six rects.
+
+    Measured as in step 11, against step 12's passes, while another
+    program held half the GPU, so by the median of the runs: four small
+    colonies that stretch towards each other on 1280 x 720 take 9.2 ms a
+    tick where they took 9.8 (16 runs each, the quartiles 9.1 to 9.6
+    against 9.5 to 10.5); 960 x 540 takes 8.6 where it took 8.9, and
+    640 x 360, a wall that drifts and colonies an eighth of the arena's
+    height in radius show no difference beyond the runs' spread. The
+    same state hash in every run.
+
 The spike's code (integer movement shaders, the TypeScript reference, the
 cross-check across SwiftShader, llvmpipe and Firefox) is not part of this
 ADR. Steps 1–2 bring it into the repository, from `gl/spike/` on the spike
