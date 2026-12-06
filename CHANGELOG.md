@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.1...v74.216.2) (2026-12-06)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** keep the loading screen over the fullscreen stage before the intro ([#3398](https://github.com/WolfSoko/wol-sok-mono/issues/3398)) ([c32c5fa](https://github.com/WolfSoko/wol-sok-mono/commit/c32c5fa2e953a151ceff5a95573fb58ea5f05cab)), closes [#3330](https://github.com/WolfSoko/wol-sok-mono/issues/3330)
+
 ## [74.216.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.0...v74.216.1) (2026-12-06)
 
 ### Bug Fixes
