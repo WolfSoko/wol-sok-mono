@@ -1,5 +1,7 @@
-// The look the menu screens share - a dark lab dish, gold for progress, the
-// player's colony colour for the way forward. The colours and fonts are
+// The game's look, shared by the menu screens, the stage, the HUD and the
+// in-match widgets - a dark lab dish, gold for progress, the player's colony
+// colour for the way forward. It sits at the lib's root, not in `menu/kit/`,
+// since folders outside `menu/` take it too (#3301). The colours and fonts are
 // custom properties `tokens` declares on the stage panel; the player's and
 // the opponent's colours (--bw-player, --bw-on-player, --bw-opponent) the
 // game binds there itself.

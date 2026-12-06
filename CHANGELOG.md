@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.215.0...v74.216.0) (2026-12-06)
+
+### Features
+
+* **portfolio:** link wolsok.de's legal pages from the experiment sites ([#3396](https://github.com/WolfSoko/wol-sok-mono/issues/3396)) ([cf7206d](https://github.com/WolfSoko/wol-sok-mono/commit/cf7206df6dcbd215159240b69e3be6b4caf99670)), references [#3355](https://github.com/WolfSoko/wol-sok-mono/issues/3355)
+
 ## [74.215.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.214.0...v74.215.0) (2026-12-05)
 
 ### Features
