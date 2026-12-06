@@ -47,6 +47,11 @@ export function toMnistImage(gray: Float32Array, size: number): Float32Array {
   return centreByMass(scaleToDigitBox(gray, size, bounds));
 }
 
+/** Whether an image holds any ink. */
+export function hasInk(image: Float32Array): boolean {
+  return image.some((value) => value > 0);
+}
+
 function inkBounds(gray: Float32Array, size: number): InkBounds | null {
   let left = size;
   let right = -1;
@@ -112,7 +117,9 @@ function sourceShares(
     const from = target * sourcePerTarget;
     const to = from + sourcePerTarget;
     const shares: SourceShare[] = [];
-    for (let source = Math.floor(from); source < Math.ceil(to); source++) {
+    // Float rounding can push `to` a hair past `length`; never read beyond it.
+    const end = Math.min(Math.ceil(to), length);
+    for (let source = Math.floor(from); source < end; source++) {
       const weight = Math.min(to, source + 1) - Math.max(from, source);
       if (weight > 0) {
         shares.push({ source: start + source, weight });

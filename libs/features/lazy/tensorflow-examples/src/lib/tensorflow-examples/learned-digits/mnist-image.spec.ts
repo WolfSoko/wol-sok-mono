@@ -1,4 +1,4 @@
-import { MNIST_PIXELS, MNIST_SIZE, toMnistImage } from './mnist-image';
+import { hasInk, MNIST_PIXELS, MNIST_SIZE, toMnistImage } from './mnist-image';
 
 const CANVAS_SIZE = 280;
 
@@ -64,7 +64,7 @@ describe('toMnistImage', () => {
     );
 
     expect(image).toHaveLength(MNIST_PIXELS);
-    expect(image.every((value) => value === 0)).toBe(true);
+    expect(hasInk(image)).toBe(false);
   });
 
   it('scales the longer side of the digit to 20 pixels, keeping its aspect ratio', () => {
@@ -93,6 +93,15 @@ describe('toMnistImage', () => {
     expect(stats.height).toBe(20);
     expect(stats.width).toBeLessThanOrEqual(2);
     expect(Math.abs(stats.centreX - IMAGE_CENTRE)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(stats.centreY - IMAGE_CENTRE)).toBeLessThanOrEqual(0.5);
+  });
+
+  it('keeps a digit that touches the bottom right edge of the drawing', () => {
+    const image = toMnistImage(canvasWithInk(100, 258, 12, 22), CANVAS_SIZE);
+
+    expect(image.every((value) => Number.isFinite(value))).toBe(true);
+    const stats = inkStats(image);
+    expect(stats.height).toBe(20);
     expect(Math.abs(stats.centreY - IMAGE_CENTRE)).toBeLessThanOrEqual(0.5);
   });
 

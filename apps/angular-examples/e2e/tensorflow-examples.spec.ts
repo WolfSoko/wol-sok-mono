@@ -53,6 +53,7 @@ test.describe('tensorflow examples', () => {
     await expect(hint).toBeVisible({ timeout: APP_START_TIMEOUT_MS });
 
     const canvas = page.locator('feat-lazy-tensor-app-draw-digit canvas');
+    await canvas.scrollIntoViewIfNeeded();
     const box = await canvas.boundingBox();
     if (!box) {
       throw new Error('The drawing canvas has no size.');

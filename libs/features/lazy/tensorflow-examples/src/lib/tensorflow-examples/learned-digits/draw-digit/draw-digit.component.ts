@@ -7,10 +7,12 @@ import {
   viewChild,
 } from '@angular/core';
 import P5 from 'p5';
-import { toMnistImage } from '../mnist-image';
+import { hasInk, toMnistImage } from '../mnist-image';
 
 /** Values per pixel in p5's pixel array (RGBA). */
 const RGBA_CHANNELS = 4;
+/** The largest value of a colour channel. */
+const CHANNEL_MAX = 255;
 
 class Path {
   constructor(
@@ -67,7 +69,7 @@ export class DrawDigitComponent implements AfterViewChecked {
   private readInk(rgba: ArrayLike<number>): Float32Array {
     const ink = new Float32Array(this.size * this.size);
     for (let pixel = 0; pixel < ink.length; pixel++) {
-      ink[pixel] = rgba[pixel * RGBA_CHANNELS] / 255;
+      ink[pixel] = rgba[pixel * RGBA_CHANNELS] / CHANNEL_MAX;
     }
     return ink;
   }
@@ -125,7 +127,10 @@ export class DrawDigitComponent implements AfterViewChecked {
           this.path.push(new End(p.mouseX, p.mouseY));
           p.loadPixels();
           const nextImage = toMnistImage(this.readInk(p.pixels), this.size);
-          this.updatePixels.emit(nextImage);
+          // A click without a stroke leaves nothing to recognise.
+          if (hasInk(nextImage)) {
+            this.updatePixels.emit(nextImage);
+          }
         }
       };
 
