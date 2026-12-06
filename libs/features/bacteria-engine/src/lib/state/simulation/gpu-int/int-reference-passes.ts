@@ -19,15 +19,10 @@ import {
   fillIntCombatUniforms,
   fillIntFrameUniforms,
 } from './int-frame-uniforms';
-import { IntGrid, IntPassScratch } from './int-reference';
+import { IntGrid } from './int-reference';
 import { DETERMINISTIC_REPORT_LAG, readbacksToTake } from './int-readback';
-import { intReport } from './int-report';
-import {
-  intReferenceTick,
-  IntStateBuffers,
-  IntTickInputs,
-  IntTickTrace,
-} from './int-tick';
+import { IntSparseTick } from './int-sparse-tick';
+import { IntTickInputs } from './int-tick';
 import { IntMatchUniforms, intMatchUniforms } from './int-uniforms';
 
 /** A report of a tick, waiting to be taken `DETERMINISTIC_REPORT_LAG` later. */
@@ -40,12 +35,12 @@ interface PendingReport {
 }
 
 /**
- * The cell passes of ADR 0015's deterministic war on the CPU: their
- * TypeScript reference (`intReferenceTick`, `intReport`) in place of the
- * GPU. It lands on the very states the integer GPU passes do, tick for
- * tick - so a device whose GPU fails the self-test, or has no WebGL2, still
- * plays a deterministic match with everybody else, and the server can play
- * one again.
+ * The cell passes of ADR 0015's deterministic war on the CPU, in place of
+ * the GPU: `IntSparseTick`, which plays the TypeScript reference
+ * (`intReferenceTick`, `intReport`) on the bacteria alone. It lands on the
+ * very states the integer GPU passes do, tick for tick - so a device whose
+ * GPU fails the self-test, or has no WebGL2, still plays a deterministic
+ * match with everybody else, and the server can play one again.
  *
  * It hands the reports over as the GPU passes do in a deterministic match:
  * the one of tick `t` at the start of tick `t + DETERMINISTIC_REPORT_LAG`.
@@ -61,8 +56,7 @@ export class IntReferencePasses implements CellPasses {
   private state: Uint16Array = new Uint16Array(0);
   private mask: Uint8Array = new Uint8Array(0);
   private hasHill = false;
-  private scratch = new IntPassScratch(0, 0);
-  private buffers = new IntStateBuffers(0);
+  private sparse = new IntSparseTick(0, 0);
   /** The reports' buffers - see `takeReportBuffer`. */
   private reportBuffers: Uint32Array[] = [];
   /** What the painter gets - see `collectBacterias`. */
@@ -73,7 +67,6 @@ export class IntReferencePasses implements CellPasses {
   private drawnTick = -1;
   private readonly match: IntMatchUniforms;
   private readonly intUniforms = createIntFrameUniforms();
-  private readonly trace: IntTickTrace = { combat: null };
   private frame: GridFrame | null = null;
   private previousReport: Uint32Array | null = null;
   private readonly pendingReports: PendingReport[] = [];
@@ -99,8 +92,7 @@ export class IntReferencePasses implements CellPasses {
     const { width, height, layout } = arena;
     this.arena = arena;
     this.state = new Uint16Array(width * height * 4);
-    this.scratch = new IntPassScratch(width, height);
-    this.buffers = new IntStateBuffers(this.state.length);
+    this.sparse = new IntSparseTick(width, height);
     const reportLength = layout.width * layout.height * 4;
     // The reports in flight, the last one and the one being written.
     this.reportBuffers = Array.from(
@@ -118,10 +110,14 @@ export class IntReferencePasses implements CellPasses {
   public loadMask(mask: Uint8Array, hasHill: boolean): void {
     this.mask = mask;
     this.hasHill = hasHill;
+    // The same array with other walls in it, as a rule.
+    this.sparse.forget();
   }
 
+  /** The ticks change `state` in place: it is the passes' from here on. */
   public loadState(state: Uint16Array): void {
     this.state = state;
+    this.sparse.forget();
   }
 
   public uploadFrame(frame: GridFrame): void {
@@ -151,18 +147,10 @@ export class IntReferencePasses implements CellPasses {
     }
     const { width, height, layout } = this.arena;
     const grid: IntGrid = { width, height, state: this.state, mask: this.mask };
-    this.state = intReferenceTick(
-      grid,
-      this.tickInputs(tick, frame),
-      this.scratch,
-      this.trace,
-      this.buffers
-    );
+    this.sparse.run(grid, this.tickInputs(tick, frame));
     this.ticks++;
-    const events = this.trace.combat ?? this.state;
-    const report = intReport(
-      { ...grid, state: this.state },
-      events,
+    const report = this.sparse.report(
+      grid,
       layout,
       {
         pellets: frame.uniforms.pellets,

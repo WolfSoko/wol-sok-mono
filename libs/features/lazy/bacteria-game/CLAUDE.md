@@ -479,8 +479,11 @@ play each other.
   uniforms and what a report means. Change it there, once. It runs over the
   `CellPasses` port (`state/simulation/grid/cell-passes.ts`), whose adapters only run
   the cell passes and render the report: `IntReferencePasses` (the
-  TypeScript reference, `intReferenceTick` and `intReport`; built by the
-  engine's `intSimulation`) and the game's `GpuCellPasses`
+  integer passes on the CPU, built by the engine's `intSimulation`: it
+  plays `IntSparseTick`, which visits only the cells holding a bacterium
+  and lands on the states and reports of the TypeScript reference,
+  `intReferenceTick` and `intReport`, as `int-sparse-tick.spec.ts` checks)
+  and the game's `GpuCellPasses`
   (`gl/gpu-cell-passes.ts`) with `GpuIntRules` or `GpuFloatRules`
   (`gl/gpu-rules.ts`; built by `gpuSimulation`, `gl/gpu-simulation.ts`).
   What tells the integer GPU passes from the float ones lives in the rules

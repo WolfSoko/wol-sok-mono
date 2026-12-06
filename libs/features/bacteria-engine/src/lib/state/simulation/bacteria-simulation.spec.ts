@@ -186,6 +186,63 @@ describe('BacteriaSimulation', () => {
 
       expect(defender.energy).toBe(gameBalance.maxEnergy);
     });
+
+    // The enemies near a bacterium are looked up per coarse cell of the
+    // density field: a neighbour is as near in the next one.
+    const block = gameBalance.influenceCellSize;
+    const corners = [
+      { corner: 'first', x: 2 * block, y: 2 * block },
+      { corner: 'last', x: 3 * block - 1, y: 3 * block - 1 },
+    ];
+    const sides = ring(0, 0).map(({ x: dx, y: dy }) => ({ dx, dy }));
+    it.each(corners.flatMap((at) => sides.map((side) => ({ ...at, ...side }))))(
+      'drains the $corner bacterium of a coarse cell from ($dx, $dy)',
+      ({ x, y, dx, dy }) => {
+        const { simulation, colonies, players } = setup(
+          [[bacterium(x, y, 0.5)], [bacterium(x + dx, y + dy)]],
+          { balance: { divideChancePerSec: 0 } }
+        );
+
+        simulation.step(players, 0.05);
+
+        const [defender] = bacteriaOf(colonies[0]);
+        expect(defender.energy).toBeLessThan(0.5);
+      }
+    );
+
+    it('feeds the killers around a kill once, not again a step later', () => {
+      const step = 0.1;
+      const regained = gameBalance.energyRegenPerSec * step;
+      const killers = ring(20, 20).map((bac) => ({ ...bac, energy: 0.3 }));
+      const { simulation, colonies, players } = setup(
+        [[bacterium(20, 20, 0.05)], killers],
+        {
+          balance: { divideChancePerSec: 0, consumeChance: 1 },
+          targets: [
+            { x: 20, y: 20 },
+            { x: 20, y: 20 },
+          ],
+        }
+      );
+      const energies = () => bacteriaOf(colonies[1]).map((bac) => bac.energy);
+      const total = () => energies().reduce((sum, energy) => sum + energy, 0);
+
+      simulation.step(players, step);
+      expect(colonies[1].captured).toBe(1);
+      const afterKill = total();
+      simulation.step(players, step);
+      const fed = energies();
+      simulation.step(players, step);
+
+      // The food of the kill came on top of what they regained...
+      expect(fed.reduce((sum, energy) => sum + energy, 0)).toBeGreaterThan(
+        afterKill + killers.length * regained + gameBalance.feedEnergyPerCapture
+      );
+      // ...and a step later nothing of it is left on any cell.
+      energies().forEach((energy, i) =>
+        expect(energy).toBeCloseTo(fed[i] + regained, 5)
+      );
+    });
   });
 
   describe('division', () => {
@@ -528,6 +585,49 @@ describe('BacteriaSimulation', () => {
       );
 
       expect(simulation.summaries().map((c) => c.pellets)).toEqual([1, 0]);
+    });
+
+    it('hands out nothing where a pellet was once it is eaten up', () => {
+      const simulation = new BacteriaSimulation(
+        balance({
+          nutrientCount: 1,
+          divideChancePerSec: 0,
+          nutrientDrainPerSec: 1000,
+        }),
+        () => 0
+      );
+      simulation.resize(WIDTH, HEIGHT);
+      simulation.init([
+        { playerId: 0, color: [255, 0, 0, 255], x: 0, y: 0, radius: 0 },
+      ]);
+      const [nutrient] = simulation.getNutrients();
+      const reach = gameBalance.nutrientRadius;
+      const inReach = ({ x, y }: Bacteria) =>
+        Math.abs(x - nutrient.x) <= reach && Math.abs(y - nutrient.y) <= reach;
+      // Every cell in the pellet's reach taken: the ones inside cannot leave.
+      const eaters: Bacteria[] = [];
+      for (let dy = -reach; dy <= reach; dy++) {
+        for (let dx = -reach; dx <= reach; dx++) {
+          eaters.push(bacterium(nutrient.x + dx, nutrient.y + dy));
+        }
+      }
+      const colony = (simulation.getColonies() as Colony[])[0];
+      setBacteria(colony, eaters);
+      const players = [createPlayer({ id: 0, x: nutrient.x, y: nutrient.y })];
+
+      simulation.step(players, 0.5);
+      expect(simulation.getNutrients()[0].amount).toBe(0);
+      expect(bacteriaOf(colony).map(({ energy }) => energy)).toEqual(
+        eaters.map(() => gameBalance.superChargedMaxEnergy)
+      );
+      simulation.step(players, 0.1);
+
+      // Those still where the pellet was run down what they took of it.
+      const stayed = bacteriaOf(colony).filter(inReach);
+      expect(stayed.length).toBeGreaterThan(0);
+      for (const { energy } of stayed) {
+        expect(energy).toBeLessThan(gameBalance.superChargedMaxEnergy);
+      }
     });
 
     it('spawns nutrients in pairs that mirror each other', () => {

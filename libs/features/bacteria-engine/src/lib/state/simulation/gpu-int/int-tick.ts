@@ -38,45 +38,22 @@ export interface IntTickTrace {
 }
 
 /**
- * The state buffers a tick writes into, reused from tick to tick - see
- * {@link intReferenceTick}. A state it returned, and the record after
- * combat (`IntTickTrace.combat`), stay as they are until the next tick
- * with the same buffers runs.
- */
-export class IntStateBuffers {
-  private readonly a: Uint16Array;
-  private readonly b: Uint16Array;
-  public readonly combat: Uint16Array;
-
-  public constructor(length: number) {
-    this.a = new Uint16Array(length);
-    this.b = new Uint16Array(length);
-    this.combat = new Uint16Array(length);
-  }
-
-  /** A buffer to write the pass after `source` into - never `source`. */
-  public after(source: Uint16Array): Uint16Array {
-    return source === this.a ? this.b : this.a;
-  }
-}
-
-/**
  * One tick of the deterministic GPU simulation in TypeScript, in the order
  * `GridWar.step` runs its passes: the hunt, escaping a wall, crushing,
  * combat, feeding, division and the steps of moving. Returns the new state.
  * A `trace` gets the state after combat.
  *
- * Without `buffers` the passes write new arrays (the claim steps change
- * the one feeding wrote, in place) and the grid's state is left alone; with them the passes take turns in the same few, so a match
- * allocates no state per tick - and a grid state that is one of them is
- * overwritten.
+ * This is the reference: every pass as its shader does it, over the whole
+ * arena, into new arrays (the claim steps change the one feeding wrote, in
+ * place), the grid's state left alone. It is what the GPU is checked
+ * against; a match on the CPU plays `IntSparseTick`, which lands on the
+ * same states from the bacteria alone.
  */
 export function intReferenceTick(
   grid: IntGrid,
   inputs: IntTickInputs,
   scratch: IntPassScratch = new IntPassScratch(grid.width, grid.height),
-  trace?: IntTickTrace,
-  buffers?: IntStateBuffers
+  trace?: IntTickTrace
 ): Uint16Array {
   const { pass } = inputs;
   const blocksX = Math.ceil(grid.width / pass.cellSize);
@@ -88,35 +65,27 @@ export function intReferenceTick(
     shared.state = state;
     return shared;
   };
-  const next = (source: Uint16Array) =>
-    buffers?.after(source) ?? new Uint16Array(source.length);
   let state = grid.state;
   if (inputs.escapeSteps > 0) {
     // The steps run in place, so on a copy: the grid's state stays as it is.
-    const escaping = next(state);
-    escaping.set(state);
-    state = escaping;
+    state = state.slice();
     beginIntClaimSteps(at(state), scratch);
     for (let step = 0; step < inputs.escapeSteps; step++) {
       intClaimStep(at(state), pass, hunt, INT_KIND.escape, step, scratch);
     }
   }
-  state = intCrush(at(state), next(state));
-  state = intCombat(
-    at(state),
-    {
-      ...inputs.combat,
-      seed: pass.seed,
-      match: inputs.match,
-      effects: pass.effects,
-    },
-    buffers?.combat ?? new Uint16Array(state.length)
-  );
+  state = intCrush(at(state));
+  state = intCombat(at(state), {
+    ...inputs.combat,
+    seed: pass.seed,
+    match: inputs.match,
+    effects: pass.effects,
+  });
   if (trace != null) {
     trace.combat = state;
   }
   // Feeding writes a state of its own, which the steps then change in place.
-  state = intFeed(at(state), inputs.match.feed, next(state));
+  state = intFeed(at(state), inputs.match.feed);
   beginIntClaimSteps(at(state), scratch);
   intClaimStep(at(state), pass, hunt, INT_KIND.divide, 0, scratch);
   for (let step = 0; step < inputs.moveSteps; step++) {
