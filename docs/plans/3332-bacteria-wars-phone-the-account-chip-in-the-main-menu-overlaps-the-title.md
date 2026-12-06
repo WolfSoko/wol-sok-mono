@@ -9,7 +9,7 @@ Spec: `docs/specs/3332-bacteria-wars-phone-the-account-chip-in-the-main-menu-ove
    wide look unchanged). Run it against the emulators: red at 390.
    Commit with step 2.
 2. **Header in its own row on a narrow portrait menu.**
-   `libs/features/lazy/bacteria-game/src/lib/menu/main-menu.component.scss`:
+   `libs/features/lazy/bacteria-game/src/lib/menu/main/main-menu.component.scss`:
    `@media (width <= 40rem) and (height > 30rem) { .top { position: static;
    align-self: flex-end; } }` with a comment why; update the chip's comment
    in `guest/account-chip.component.ts`. e2e green; screenshots before and
