@@ -92,6 +92,12 @@ jobs:
       - name: Root scripts are linted
         run: node --test tools/ci/root-lint.test.mjs
 
+      # Outside Nx too: a change to an app's project.json makes only that app
+      # affected, so tools:test would miss a development build writing the
+      # production folder again (#3235).
+      - name: Federated apps keep their dev output apart
+        run: node --test tools/ci/federation-dev-output.test.mjs
+
       # Outside Nx too: a change to the vendored graphify skill, its hooks or
       # docs makes only the root project affected, so tools:test would miss a
       # copy that drifted from speed-dev's (#3322).
