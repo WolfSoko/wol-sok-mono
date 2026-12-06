@@ -3,6 +3,7 @@ export {
   deviceStorage,
   readStored,
   readStoredJson,
+  tabStorage,
   writeStored,
   writeStoredJson,
 } from './lib/stored';

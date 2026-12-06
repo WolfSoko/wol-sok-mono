@@ -249,7 +249,7 @@
       "files": [
         "apps/bacteria-game-remote/src/main.ts",
         "apps/bacteria-game-remote/src/release.ts",
-        "apps/bacteria-game-remote/src/app/{app.config,app.routes,app.component,pwa-updates}.ts",
+        "apps/bacteria-game-remote/src/app/{app.config,app.routes,app.component,pwa-updates,stale-bundles}.ts",
         "apps/bacteria-game-remote/src/app/analytics/*.ts",
         "apps/bacteria-game-remote/src/environments/*.ts"
       ],

@@ -91,9 +91,12 @@ export function reportError(error: unknown): void {
   void sdk?.then((Sentry) => Sentry.captureException(error));
 }
 
-/** Angular's handler, which logs the error, and a report of it. */
+/**
+ * Angular's handler, which logs the error, and a report of it. An app that
+ * also acts on errors extends it.
+ */
 @Injectable()
-class ReportingErrorHandler extends ErrorHandler {
+export class ReportingErrorHandler extends ErrorHandler {
   public override handleError(error: unknown): void {
     super.handleError(error);
     reportError(error);

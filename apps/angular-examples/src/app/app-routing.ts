@@ -9,7 +9,7 @@ import {
   withRouterConfig,
 } from '@angular/router';
 import { GAME_SITE_REDIRECT_ROUTE } from './core/game-site-redirect';
-import { reloadOnStaleBundle } from './core/reload-on-stale-bundle';
+import { reloadOnStaleBundle } from '@wolsok/utils-stale-bundle';
 import { InfoComponent } from './feature/lazy/info/info.component';
 import { LEGAL_ROUTES } from './legal/legal.routes';
 import { loadRemoteModule } from '@angular-architects/native-federation';

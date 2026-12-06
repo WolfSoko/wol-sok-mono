@@ -20,10 +20,25 @@ export type StoreOutcome = 'stored' | 'full' | 'refused';
  * mere access).
  */
 export function deviceStorage(): Storage | undefined {
+  return windowStorage('localStorage');
+}
+
+/**
+ * The browser's `sessionStorage`, kept for this tab only, `undefined`
+ * where there is no window or the browser withholds it, as for
+ * {@link deviceStorage}.
+ */
+export function tabStorage(): Storage | undefined {
+  return windowStorage('sessionStorage');
+}
+
+function windowStorage(
+  name: 'localStorage' | 'sessionStorage'
+): Storage | undefined {
   try {
     return typeof window === 'undefined'
       ? undefined
-      : (window.localStorage ?? undefined);
+      : (window[name] ?? undefined);
   } catch {
     return undefined;
   }

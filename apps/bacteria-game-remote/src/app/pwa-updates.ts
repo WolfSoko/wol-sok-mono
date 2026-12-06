@@ -13,6 +13,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate } from '@angular/service-worker';
 import { I18nService, PlayInProgress } from '@wolsok/feat-lazy-bac-game/start';
+import { openAnew } from '@wolsok/utils-stale-bundle';
 import {
   distinctUntilChanged,
   EMPTY,
@@ -41,14 +42,20 @@ const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
  */
 export const START_UPDATE_WAIT_MS = 10_000;
 
-/** Reloads the page, so the service worker serves the latest version. */
-export const RELOAD_PAGE = new InjectionToken<() => void>('RELOAD_PAGE', {
-  providedIn: 'root',
-  factory: () => {
-    const document = inject(DOCUMENT);
-    return () => document.location.reload();
-  },
-});
+/**
+ * Reloads the page, or loads `url` anew in it, so the service worker
+ * serves the latest version.
+ */
+export const RELOAD_PAGE = new InjectionToken<(url?: string) => void>(
+  'RELOAD_PAGE',
+  {
+    providedIn: 'root',
+    factory: () => {
+      const location = inject(DOCUMENT).location;
+      return (url) => openAnew(location, url);
+    },
+  }
+);
 
 /**
  * Tells whether a service worker serves this page. Only then can a start
@@ -202,14 +209,14 @@ function followReleases(): void {
       ),
       takeUntilDestroyed(destroyRef)
     )
-    .subscribe(reloadPage);
+    .subscribe(() => reloadPage());
 
   swUpdate.unrecoverable
     .pipe(
       switchMap(() => free.pipe(first(Boolean))),
       takeUntilDestroyed(destroyRef)
     )
-    .subscribe(reloadPage);
+    .subscribe(() => reloadPage());
 
   inject(ApplicationRef)
     .isStable.pipe(
@@ -228,7 +235,7 @@ function followReleases(): void {
  * Whether no match or replay runs, from the moment the game started (never
  * while the start reloads), as it is now on every change.
  */
-function playerFree(): Observable<boolean> {
+export function playerFree(): Observable<boolean> {
   const active = inject(PlayInProgress).active;
   // Each change is read anew from the signal: the observable's own value
   // may lag behind it until its effect ran.

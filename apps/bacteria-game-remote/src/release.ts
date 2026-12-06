@@ -5,7 +5,7 @@ import type { Environment } from './environments/environment.type';
 /**
  * The error reports' options with the release the release workflow
  * creates (the tag `v<version.json>` it builds from). Only the start
- * (`main.ts`, `app.config.ts`) imports it, never the environment: the
+ * (`main.ts`) imports it, never the environment: the
  * version changes with every release, and every chunk that imports it, or
  * imports a chunk that does, gets a new name the service worker downloads
  * again (#3342).

@@ -1,0 +1,26 @@
+{
+  "name": "utils-stale-bundle",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/utils/stale-bundle/src",
+  "projectType": "library",
+  "tags": ["utils"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/utils/stale-bundle",
+        "main": "libs/utils/stale-bundle/src/index.ts",
+        "tsConfig": "libs/utils/stale-bundle/tsconfig.lib.json",
+        "assets": ["libs/utils/stale-bundle/*.md"]
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "libs/utils/stale-bundle/jest.config.ts"
+      }
+    }
+  }
+}
