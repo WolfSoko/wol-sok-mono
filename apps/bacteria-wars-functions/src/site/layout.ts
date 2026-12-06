@@ -49,7 +49,7 @@ const FONT_FACES = SITE_FONTS.map(
     `@font-face{font-family:'${family}';font-style:normal;font-weight:${weight};font-display:swap;src:url(/fonts/${file}) format('woff2')}`
 ).join('\n');
 
-// The tokens are the menus' (`menu/kit/_screen.scss` in the game lib).
+// The tokens are the menus' (`src/lib/_screen.scss` in the game lib).
 const STYLE = `${FONT_FACES}
 :root{--ground:${THEME_COLOR};--surface:#121821;--raised:#19212c;--line:#263142;--line-strong:#3a4659;--text:#e8eef5;--soft:#b7c3d0;--muted:#9aa8b8;--gold:#e9b949;--orange:#ff7a2e;--on-orange:#1a0d05;--display:'Bricolage Grotesque',system-ui,sans-serif;--body:'Atkinson Hyperlegible',system-ui,sans-serif;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}

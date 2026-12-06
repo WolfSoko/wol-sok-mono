@@ -1,4 +1,4 @@
-@use 'menu/kit/screen';
+@use 'screen';
 
 :host {
   display: block;
@@ -203,7 +203,7 @@
 }
 
 // The menu screens fill the stage, opaque, over a drifting swarm. They set
-// the look every screen shares (menu/kit/_screen.scss): the colours of a dark
+// the look every screen shares (_screen.scss): the colours of a dark
 // lab dish, gold for progress and the player's colony colour - bound in the
 // template - for the way forward.
 .stage-panel.screens {
