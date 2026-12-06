@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.3...v74.216.4) (2026-12-06)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** keep the main menu header clear of the title on a phone ([#3401](https://github.com/WolfSoko/wol-sok-mono/issues/3401)) ([85c5e6d](https://github.com/WolfSoko/wol-sok-mono/commit/85c5e6d926b244dabf0f4dda77cceca915fa502b)), references [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332)
+
 ## [74.216.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.2...v74.216.3) (2026-12-06)
 
 ### Bug Fixes
