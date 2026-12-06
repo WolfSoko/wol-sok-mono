@@ -43,7 +43,6 @@ import { HeadlineAnimationService } from '@wolsok/headline-animation';
 })
 export class LearnedDigitsComponent implements OnInit {
   isLoading = signal(true);
-  hasBeenTrained = signal(false);
   errorLoadingData = signal(false);
   accuracyValues = signal<
     { batch: number; accuracy: number; set: string }[] | null
@@ -64,6 +63,7 @@ export class LearnedDigitsComponent implements OnInit {
   private deepNet = inject(LearnedDigitsModelService);
   private dialog = inject(MatDialog);
   isTraining = this.deepNet.isTraining.asReadonly();
+  public readonly isTrained = this.deepNet.isTrained.asReadonly();
 
   ngOnInit(): void {
     setTimeout(async () => {
@@ -96,7 +96,6 @@ export class LearnedDigitsComponent implements OnInit {
     this.lossValues.set(
       this.deepNet.lossValues || [{ batch: 0, loss: 1.0, set: 'train' }]
     );
-    this.hasBeenTrained.set(true);
     this.predict();
     this.headlineAnimationService.startAnimation();
   }
@@ -108,7 +107,11 @@ export class LearnedDigitsComponent implements OnInit {
     this.labels.set(this.deepNet.labels);
   }
 
-  nextDrawnImage($event: Float32Array) {
+  public nextDrawnImage($event: Float32Array) {
+    // An untrained network answers nearly every drawing with the same digit.
+    if (!this.isTrained()) {
+      return;
+    }
     this.nextDrawnImageSubject$.next($event);
   }
 

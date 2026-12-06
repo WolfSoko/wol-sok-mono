@@ -7,6 +7,12 @@ import {
   viewChild,
 } from '@angular/core';
 import P5 from 'p5';
+import { hasInk, toMnistImage } from '../mnist-image';
+
+/** Values per pixel in p5's pixel array (RGBA). */
+const RGBA_CHANNELS = 4;
+/** The largest value of a colour channel. */
+const CHANNEL_MAX = 255;
 
 class Path {
   constructor(
@@ -54,6 +60,18 @@ export class DrawDigitComponent implements AfterViewChecked {
 
   reset() {
     this.path = [];
+  }
+
+  /**
+   * Reads the ink as intensities from 0 to 1: the stroke is white on black,
+   * so the red channel holds it.
+   */
+  private readInk(rgba: ArrayLike<number>): Float32Array {
+    const ink = new Float32Array(this.size * this.size);
+    for (let pixel = 0; pixel < ink.length; pixel++) {
+      ink[pixel] = rgba[pixel * RGBA_CHANNELS] / CHANNEL_MAX;
+    }
+    return ink;
   }
 
   private initSketch() {
@@ -107,22 +125,12 @@ export class DrawDigitComponent implements AfterViewChecked {
         if (shapedStarted) {
           shapedStarted = false;
           this.path.push(new End(p.mouseX, p.mouseY));
-          // scale the image down to 28 * 28;
-          p.copy(0, 0, this.size, this.size, 0, 0, 28, 28);
-          // read pixels into array and overwrite area with black
           p.loadPixels();
-          const nextImage = new Float32Array(28 * 28);
-          for (let col = 0; col < 28; col++) {
-            for (let row = 0; row < 28; row++) {
-              const index = col * 4 + row * this.size * 4;
-              nextImage[col + row * 28] = p.pixels[index] / 255;
-              p.pixels[index] = 0;
-              p.pixels[index + 1] = 0;
-              p.pixels[index + 2] = 0;
-            }
+          const nextImage = toMnistImage(this.readInk(p.pixels), this.size);
+          // A click without a stroke leaves nothing to recognise.
+          if (hasInk(nextImage)) {
+            this.updatePixels.emit(nextImage);
           }
-          p.updatePixels();
-          this.updatePixels.emit(nextImage);
         }
       };
 
