@@ -28,29 +28,49 @@ names answer 404 from the moment the release is live.
   reload, a browser without service workers, site data cleared) asks the
   network for every chunk, and after a deploy gets 404.
 
-In both cases the failing request is a lazy route of the router
-(`/privacy`, `/impressum`, `/watch/:id`, `/admin`; the game route `''` loads
-at start, from the same release as `index.html`). The browser rejects the
-`import()` with `TypeError: Failed to fetch dynamically imported module`
-(Chrome), `error loading dynamically imported module` (Firefox) or
-`Importing a module script failed.` (Safari); the router reports a
-`NavigationError`, the navigation stays where it was, and nothing tells the
-player. The game's other dynamic imports (`firebase/app` for the
-statistics, `firebase/remote-config`, the Sentry SDK) run at start or fail
-open, so they break nothing.
+What loads after start (audited for the approval's condition 1; Sentry
+holds no stale-module event of `bacteria-wars` in the last 90 days, so the
+audit is from the code):
+
+- **Lazy routes** of the router (`/privacy`, `/impressum`, `/watch/:id`,
+  `/admin` and the admin's own child routes; the game route `''` loads at
+  start, from the same release as `index.html`). The browser rejects the
+  `import()` with `TypeError: Failed to fetch dynamically imported module`
+  (Chrome), `error loading dynamically imported module` (Firefox) or
+  `Importing a module script failed.` (Safari); the router reports a
+  `NavigationError`, the navigation stays where it was, and nothing tells
+  the player.
+- **`@defer` blocks** of the game lib, each loading a chunk when it first
+  renders: the profile and the achievements screens
+  (`bacteria-game.component.html`), the bacterium menu of the main menu
+  and the help's film list. The profile and achievements screens and the
+  help open long after start, so after a deploy their chunk is gone: none
+  has an `@error` block, so the screen stays empty, and Angular hands
+  `RuntimeError` `NG0750` (DEFER_LOADING_FAILED) to the `ErrorHandler`; a
+  production build drops the browser's reason from it. This is the "app
+  stops working" of the report: a screen of the game that shows nothing.
+- **SDKs imported on demand** fail open and break nothing: the statistics'
+  `firebase/analytics` and `firebase/app` (`@wolsok/shared-analytics`
+  catches and drops the events), `firebase/remote-config` (the game lib's
+  `firebase-connection.ts` catches and goes on without it) and the Sentry
+  SDK (imported at start by `main.ts`). No web worker; the films
+  (`/videos/**`) and fonts have stable names and fail open.
 
 ## Decisions
 
-1. **Recover from a failed lazy route with a guarded reload (option 1).**
-   The game's router gets a navigation error handler: a `NavigationError`
-   whose error is a stale-bundle error reloads the page at the navigation's
-   target URL, which loads the new release's `index.html` and chunk names
-   (through the worker's start check of #3340 where a worker serves the
-   page). Reason: it covers both paths above with one rule, and the shell
-   (`angular-examples`) already does exactly this for its remotes
-   (`core/reload-on-stale-bundle.ts`).
+1. **Recover from a failed lazy route or `@defer` chunk with a guarded
+   reload (option 1).** The game's router gets a navigation error handler
+   (`withStaleBundleRecovery()`), and the game's `ErrorHandler`
+   (`provideGameErrorHandler()`, which also reports to Sentry through
+   `reportError` in place of `provideErrorReports`) sees the `@defer`
+   failure. A stale-bundle error reloads the page at the navigation's
+   target, or where the page is for a `@defer` block, which loads the new
+   release's `index.html` and chunk names (through the worker's start check
+   of #3340 where a worker serves the page). Reason: it covers both paths
+   above with one rule, and the shell (`angular-examples`) already does
+   exactly this for its remotes (`core/reload-on-stale-bundle.ts`).
 2. **Share the shell's helper rather than copy it.** `isStaleBundleError`
-   and `reloadOnStaleBundle` move from
+   (which also knows `NG0750`) and `reloadOnStaleBundle` move from
    `apps/angular-examples/src/app/core/reload-on-stale-bundle.ts` into a new
    utils lib `@wolsok/utils-stale-bundle` (`libs/utils/stale-bundle`, tag
    `utils`, no Angular: it takes `{ error, url }`, which a router
@@ -88,8 +108,9 @@ open, so they break nothing.
 
 ## Acceptance
 
-1. A tab on the old build whose navigation to a lazy route fails on a
-   missing chunk reloads at that route once and shows it from the new build.
+1. A tab on the old build whose navigation to a lazy route, or whose
+   `@defer` block, fails on a missing chunk reloads there once and shows it
+   from the new build.
 2. A reopened installed PWA or TWA starts on the new build: covered by
    #3340's start check; the worker's `unrecoverable` and this handler cover
    a reopened client whose old cache is gone.

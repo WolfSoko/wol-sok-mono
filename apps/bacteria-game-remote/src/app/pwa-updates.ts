@@ -228,7 +228,7 @@ function followReleases(): void {
  * Whether no match or replay runs, from the moment the game started (never
  * while the start reloads), as it is now on every change.
  */
-function playerFree(): Observable<boolean> {
+export function playerFree(): Observable<boolean> {
   const active = inject(PlayInProgress).active;
   // Each change is read anew from the signal: the observable's own value
   // may lag behind it until its effect ran.

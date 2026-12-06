@@ -14,14 +14,15 @@
    `app-routing.ts` imports the lib; its old files go.
    Commit: `refactor(utils-stale-bundle): share the stale bundle reload of the shell`.
 3. **The game reloads on a stale chunk once the player is free.**
-   `apps/bacteria-game-remote/src/app/pwa-updates.ts` exports
-   `reloadOnStaleBundleWhenFree` (navigation error handler, waits for
-   `playerFree()`, reloads through a `RELOAD_AT` token);
-   `app.config.ts` adds `withNavigationErrorHandler(...)`. Test first in
-   `pwa-updates.spec.ts`: reloads at the target when free; waits while a
-   match runs; ignores other errors; second failure in the guard window
-   does not reload.
-   Commit: `fix(bacteria-game-remote): reload into the new release when a lazy route's chunk is gone`.
+   `apps/bacteria-game-remote/src/app/stale-bundles.ts`:
+   `StaleBundleRecovery` (waits for `playerFree()` of `pwa-updates.ts`,
+   reloads through a `RELOAD_AT` token), `withStaleBundleRecovery()` (router
+   feature) and `provideGameErrorHandler()` (logs, reports, recovers from a
+   `@defer` failure); `app.config.ts` takes both, in place of
+   `provideErrorReports`. Test first in `stale-bundles.spec.ts`: reloads at
+   the target once; waits while a match runs; ignores other errors; a
+   `NG0750` reloads where the page is.
+   Commit: `fix(bacteria-game-remote): reload into the new release when a late chunk is gone`.
 4. **Docs.** `CLAUDE.md` Native Federation bullet on the shell's reload
    names the lib, the game's line mentions the handler.
    In the commit of step 3.
