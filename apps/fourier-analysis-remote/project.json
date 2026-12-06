@@ -12,7 +12,10 @@
     "esbuild": {
       "dependsOn": ["^build"],
       "executor": "@angular/build:application",
-      "outputs": ["{workspaceRoot}/dist/apps/fourier-analysis-remote"],
+      "outputs": [
+        "{workspaceRoot}/dist/apps/fourier-analysis-remote",
+        "{workspaceRoot}/dist/apps/fourier-analysis-remote-dev"
+      ],
       "options": {
         "outputPath": {
           "base": "dist/apps/fourier-analysis-remote",
@@ -75,6 +78,10 @@
           "outputHashing": "all"
         },
         "development": {
+          "outputPath": {
+            "base": "dist/apps/fourier-analysis-remote-dev",
+            "browser": ""
+          },
           "optimization": false,
           "extractLicenses": false,
           "sourceMap": true
@@ -84,7 +91,10 @@
     },
     "build": {
       "executor": "@angular-architects/native-federation:build",
-      "outputs": ["{workspaceRoot}/dist/apps/fourier-analysis-remote"],
+      "outputs": [
+        "{workspaceRoot}/dist/apps/fourier-analysis-remote",
+        "{workspaceRoot}/dist/apps/fourier-analysis-remote-dev"
+      ],
       "dependsOn": ["^build"],
       "options": {},
       "configurations": {
