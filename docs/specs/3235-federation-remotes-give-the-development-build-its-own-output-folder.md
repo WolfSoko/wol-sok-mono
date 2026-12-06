@@ -61,7 +61,8 @@ remotes' e2e) and the deploys read.
   output apart" in `ci-cd.yml` on every run, which the test keeps): it
   follows every configuration of every Native Federation target, the dev
   server `serve` included (through `serve-original`'s `buildTarget`), to the
-  folder it writes (a federation `outputPath` wins, as in the builder), and
+  folder its Angular build writes (a federation target may set no `outputPath`
+  of its own, since its string form changes the layout), and
   fails where a `dev` run writes a folder a production run writes (or one
   inside the other, since clearing one clears both), or a
   build's federation and Angular targets miss its folder in `outputs`.

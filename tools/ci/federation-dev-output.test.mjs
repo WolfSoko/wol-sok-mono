@@ -38,14 +38,13 @@ function baseOf(outputPath) {
 
 /**
  * Follows a run of `targetName:configuration` through federation and dev
- * server targets to the Angular build it ends in: the folder it writes (a
- * federation `outputPath` wins over the Angular one, as in the builder) and
- * whether a dev server serves it.
+ * server targets to the Angular build it ends in: the folder it writes, that
+ * target's name and whether a dev server serves it. A federation target sets
+ * no `outputPath` of its own (its string form would move the build into a
+ * `browser/` subfolder), so the Angular build's folder is the run's.
  */
-function resolveRun(project, targetName, configuration, seen = new Set()) {
+function resolveRun(project, targetName, configuration) {
   const id = `${targetName}:${configuration ?? ''}`;
-  assert.ok(!seen.has(id), `${project.name}: target cycle at ${id}`);
-  seen.add(id);
   const target = project.targets?.[targetName];
   assert.ok(target, `${project.name}: no target ${targetName}`);
   const options = mergedOptions(target, configuration);
@@ -53,23 +52,22 @@ function resolveRun(project, targetName, configuration, seen = new Set()) {
     assert.ok(targetString, `${project.name}:${id} names no target`);
     const [ref, refTarget, refConfiguration] = targetString.split(':');
     assert.equal(ref, project.name, `${project.name}:${id} builds ${ref}`);
-    return resolveRun(project, refTarget, refConfiguration, seen);
+    return resolveRun(project, refTarget, refConfiguration);
   };
   switch (target.executor) {
-    case FEDERATION: {
-      const run = follow(options.target);
-      // The builder's own fallback when no target sets an outputPath.
-      const folder =
-        baseOf(options.outputPath) ?? run.folder ?? `dist/${project.name}`;
-      return { ...run, folder };
-    }
+    case FEDERATION:
+      assert.equal(
+        options.outputPath,
+        undefined,
+        `${project.name}:${id} sets an outputPath: set it on the Angular build`
+      );
+      return follow(options.target);
     case DEV_SERVER:
       return { ...follow(options.buildTarget), devServer: true };
     case APPLICATION:
       return {
         folder: baseOf(options.outputPath),
-        angularFolder: baseOf(options.outputPath),
-        buildTarget: targetName,
+        angularTarget: targetName,
         devServer: false,
       };
     default:
@@ -98,12 +96,20 @@ function overlaps(a, b) {
   return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
 }
 
-/** Whether `outputs` name the folder, literally or through the option. */
-function namesFolder(outputs, folder, { allowOptions }) {
+/** `outputs` entry of a literal folder. */
+function literalOutput(folder) {
+  return `{workspaceRoot}/${folder}`;
+}
+
+/** Whether a federation target's `outputs` name the folder. */
+function federationNamesFolder(outputs, folder) {
+  return (outputs ?? []).includes(literalOutput(folder));
+}
+
+/** Whether an Angular build's `outputs` name the folder, or its option. */
+function angularNamesFolder(outputs, folder) {
   return (outputs ?? []).some(
-    (output) =>
-      output === `{workspaceRoot}/${folder}` ||
-      (allowOptions && output === OPTIONS_OUTPUT)
+    (output) => output === literalOutput(folder) || output === OPTIONS_OUTPUT
   );
 }
 
@@ -122,6 +128,8 @@ void describe('federated apps keep their development output apart', () => {
 
   for (const project of federatedProjects) {
     void describe(project.name, () => {
+      // Resolved inside each test, so a malformed project.json fails a named
+      // test of its project rather than the whole file.
       const runs = () =>
         federationRuns(project).map((run) => ({
           ...run,
@@ -148,19 +156,15 @@ void describe('federated apps keep their development output apart', () => {
 
       void it('names the folder each build writes in its outputs', () => {
         for (const run of runs().filter(({ devServer }) => !devServer)) {
-          const federation = project.targets[run.name];
-          const angular = project.targets[run.buildTarget];
+          const { outputs } = project.targets[run.name];
           assert.ok(
-            namesFolder(federation.outputs, run.folder, {
-              allowOptions: false,
-            }),
-            `${project.name}:${run.name}.outputs misses {workspaceRoot}/${run.folder}`
+            federationNamesFolder(outputs, run.folder),
+            `${project.name}:${run.name}.outputs misses ${literalOutput(run.folder)}`
           );
+          const angular = project.targets[run.angularTarget];
           assert.ok(
-            namesFolder(angular.outputs, run.angularFolder, {
-              allowOptions: true,
-            }),
-            `${project.name}:${run.buildTarget}.outputs misses ${run.angularFolder}`
+            angularNamesFolder(angular.outputs, run.folder),
+            `${project.name}:${run.angularTarget}.outputs misses ${run.folder}`
           );
         }
       });
