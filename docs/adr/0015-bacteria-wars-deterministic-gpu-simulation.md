@@ -327,6 +327,37 @@ sits behind a flag; step 8 switches it on.
     spare reach per tick and the report's 8-cell blocks hide an area one
     tick short, so the proof above, not the check, keeps the reach right.
 
+11. Work a bacterium's intent out once a step (2026-12-06), bit for bit
+    (every golden unchanged). A step of escaping, dividing or moving was a
+    claim and an apply pass, and both worked out what a bacterium wants:
+    the claim pass for all eight neighbours of every free cell, the apply
+    pass once more for each bacterium, so the unit vector, the hunt and
+    the draws of `moveIntent` ran nine times where once would do. A step
+    is now an intent pass, which writes every bacterium's intent (1 to 8,
+    0 for none) into an R8UI texture, and an apply pass that settles the
+    claims from it and writes the state: a free cell settles its own
+    claim, a bacterium that of the cell it wants, which every intent's
+    `freeAt` keeps free. The claims texture is gone, and the float passes
+    run the same way.
+
+    The apply pass asks for the intents up to two cells from a bacterium,
+    so step 10's proof has to hold for the intents too, and does: every
+    tick has a step (the division), and a step writes no intent over a
+    cell without a bacterium, so the ticks of `AREA_HISTORY` clear what a
+    step left before the area lets go of a spot.
+
+    Measured on an Intel integrated GPU (ANGLE on Direct3D 11), the old
+    and the new passes by turns in one page, a skirmish of four colonies
+    through `gpuSimulation`: 640 x 360 takes 5.8 ms a tick where it took
+    9.8, 1280 x 720 16.0 where it took 26.4 while a wall slides, and 9.4
+    where it took 15.1 while none does, with the same state hash after 60
+    to 200 ticks. SwiftShader plays the self-test in a third of the time.
+    What a tick costs there now is memory, not arithmetic: a pass over
+    1280 x 720 state texels takes about 0.7 ms whatever it computes. The
+    next gain is fewer cells, not cheaper shaders: the whole arena still
+    runs on every tick a wall shoves bacteria, which is every tick of a
+    level whose walls drift.
+
 The spike's code (integer movement shaders, the TypeScript reference, the
 cross-check across SwiftShader, llvmpipe and Firefox) is not part of this
 ADR. Steps 1–2 bring it into the repository, from `gl/spike/` on the spike

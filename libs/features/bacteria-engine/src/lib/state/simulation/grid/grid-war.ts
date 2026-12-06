@@ -53,9 +53,9 @@ import type {
 } from './cell-passes';
 
 /**
- * The most cells a colony travels in one frame - each one is a claim and an
- * apply pass. Enough for a boosted colony at 30 frames a second; on a device
- * slower than that the colonies slow down instead of every frame taking
+ * The most cells a colony travels in one frame - each one is an intent and
+ * an apply pass. Enough for a boosted colony at 30 frames a second; on a
+ * device slower than that the colonies slow down instead of every frame taking
  * longer than the last.
  */
 export const MAX_MOVE_STEPS = 12;

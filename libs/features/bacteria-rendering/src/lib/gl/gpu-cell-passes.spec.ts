@@ -60,6 +60,23 @@ describe('GpuCellPasses', () => {
   };
   const sink = { take: jest.fn() };
 
+  /** The passes a tick draws, on a new arena. */
+  function drawsOf(tick: typeof FIRST_TICK): number {
+    const { fake, cellPasses } = passes();
+    cellPasses.allocate(arena);
+    cellPasses.runTick(tick, sink);
+    return fake.callsOf('drawArrays');
+  }
+
+  it('draws two passes for each step: the intents, and the state they leave', () => {
+    const still = drawsOf({ ...FIRST_TICK, mostSteps: 0 });
+
+    expect(drawsOf({ ...FIRST_TICK, mostSteps: 3 })).toBe(still + 3 * 2);
+    expect(drawsOf({ ...FIRST_TICK, mostSteps: 0, escapeSteps: 2 })).toBe(
+      still + 2 * 2
+    );
+  });
+
   it('never asks for GL errors while nobody diagnoses its context', () => {
     const { fake, cellPasses } = passes();
     cellPasses.allocate(arena);

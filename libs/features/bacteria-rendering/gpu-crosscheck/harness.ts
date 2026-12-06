@@ -18,10 +18,10 @@ import {
 } from '../src/lib/gl/gl-utils';
 import {
   INT_APPLY_FRAGMENT,
-  INT_CLAIM_FRAGMENT,
   INT_COMBAT_FRAGMENT,
   INT_FEED_FRAGMENT,
   INT_HUNT_FRAGMENT,
+  INT_INTENT_FRAGMENT,
 } from '../src/lib/gl/int-simulation-shaders';
 import {
   CRUSH_FRAGMENT,
@@ -42,7 +42,7 @@ import { CrosscheckScenario, playScenario, SCENARIOS } from './scenarios';
 const UNIT = {
   state: 0,
   mask: 1,
-  claims: 2,
+  intents: 2,
   influence: 2,
   hunt: 3,
   huntMore: 4,
@@ -62,7 +62,6 @@ const INTENTS = [
   'uHuntMore',
   'uDivideThreshold',
   'uDivideChance[0]',
-  'uParentShare',
 ];
 /** The combat's match uniforms that are ints - the chance is a uint. */
 const COMBAT_INTS = {
@@ -94,7 +93,7 @@ class IntPasses {
   private readonly blocksX: number;
   private readonly blocksY: number;
   private readonly programs: Record<
-    'influence' | 'hunt' | 'claim' | 'apply' | 'crush' | 'combat' | 'feed',
+    'influence' | 'hunt' | 'intent' | 'apply' | 'crush' | 'combat' | 'feed',
     Program
   >;
   private readonly states: Target[];
@@ -102,7 +101,7 @@ class IntPasses {
   private readonly influence: Target;
   private readonly hunt: Target;
   private readonly huntMore: Target;
-  private readonly claims: Target;
+  private readonly intents: Target;
   private readonly noEffects = createIntEffectUniforms();
   private current = 0;
   private seed = 0;
@@ -122,8 +121,13 @@ class IntPasses {
     this.programs = {
       influence: program(INFLUENCE_FRAGMENT, []),
       hunt: program(INT_HUNT_FRAGMENT, ['uInfluence', 'uPair']),
-      claim: program(INT_CLAIM_FRAGMENT, INTENTS),
-      apply: program(INT_APPLY_FRAGMENT, [...INTENTS, 'uClaims']),
+      intent: program(INT_INTENT_FRAGMENT, INTENTS),
+      apply: program(INT_APPLY_FRAGMENT, [
+        'uIntents',
+        'uKind',
+        'uStep',
+        'uParentShare',
+      ]),
       crush: program(CRUSH_FRAGMENT, []),
       combat: program(INT_COMBAT_FRAGMENT, [
         ...EFFECTS,
@@ -145,7 +149,7 @@ class IntPasses {
     this.influence = createTarget(gl, gl.RGBA16UI, this.blocksX, this.blocksY);
     this.hunt = createTarget(gl, gl.RGBA16I, this.blocksX, this.blocksY);
     this.huntMore = createTarget(gl, gl.RGBA16I, this.blocksX, this.blocksY);
-    this.claims = createTarget(gl, gl.R8UI, width, height);
+    this.intents = createTarget(gl, gl.R8UI, width, height);
     gl.bindVertexArray(sharedQuad(gl).vao);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.bindTexture(gl.TEXTURE_2D, this.states[0].texture);
@@ -167,16 +171,14 @@ class IntPasses {
       gl.uniform2i(uniforms['uSize'], width, height);
       gl.uniform1i(uniforms['uCellSize'], cellSize);
     }
-    const { hunt, claim, apply } = this.programs;
+    const { hunt, intent, apply } = this.programs;
     gl.useProgram(hunt.program);
     gl.uniform1i(hunt.uniforms['uInfluence'], UNIT.influence);
-    for (const { program, uniforms } of [claim, apply]) {
-      gl.useProgram(program);
-      gl.uniform1i(uniforms['uHunt'], UNIT.hunt);
-      gl.uniform1i(uniforms['uHuntMore'], UNIT.huntMore);
-    }
+    gl.useProgram(intent.program);
+    gl.uniform1i(intent.uniforms['uHunt'], UNIT.hunt);
+    gl.uniform1i(intent.uniforms['uHuntMore'], UNIT.huntMore);
     gl.useProgram(apply.program);
-    gl.uniform1i(apply.uniforms['uClaims'], UNIT.claims);
+    gl.uniform1i(apply.uniforms['uIntents'], UNIT.intents);
   }
 
   public run(): number[] {
@@ -233,22 +235,22 @@ class IntPasses {
     this.bind(UNIT.huntMore, this.huntMore.texture);
 
     const effects = pass.effects ?? this.noEffects;
-    for (const { program, uniforms } of [p.claim, p.apply, p.combat]) {
+    for (const { program, uniforms } of [p.intent, p.combat]) {
       gl.useProgram(program);
       gl.uniform4iv(uniforms['uEffects[0]'], effects.circles);
       gl.uniform2iv(uniforms['uEffectKinds[0]'], effects.kinds);
       gl.uniform1i(uniforms['uEffectCount'], effects.count);
     }
-    for (const { program, uniforms } of [p.claim, p.apply]) {
-      gl.useProgram(program);
-      gl.uniform1iv(uniforms['uSteps[0]'], Int32Array.from(pass.steps));
-      gl.uniform2iv(uniforms['uTarget[0]'], pass.targets);
-      gl.uniform1iv(uniforms['uAggression[0]'], pass.aggression);
-      gl.uniform1uiv(uniforms['uDivideChance[0]'], pass.divideChance);
-      gl.uniform1i(uniforms['uJitter'], pass.jitter);
-      gl.uniform1ui(uniforms['uDivideThreshold'], pass.divideThreshold);
-      gl.uniform1i(uniforms['uParentShare'], pass.parentShare);
-    }
+    const intent = p.intent.uniforms;
+    gl.useProgram(p.intent.program);
+    gl.uniform1iv(intent['uSteps[0]'], Int32Array.from(pass.steps));
+    gl.uniform2iv(intent['uTarget[0]'], pass.targets);
+    gl.uniform1iv(intent['uAggression[0]'], pass.aggression);
+    gl.uniform1uiv(intent['uDivideChance[0]'], pass.divideChance);
+    gl.uniform1i(intent['uJitter'], pass.jitter);
+    gl.uniform1ui(intent['uDivideThreshold'], pass.divideThreshold);
+    gl.useProgram(p.apply.program);
+    gl.uniform1i(p.apply.uniforms['uParentShare'], pass.parentShare);
     gl.useProgram(p.combat.program);
     const u = p.combat.uniforms;
     for (const [name, key] of Object.entries(COMBAT_INTS)) {
@@ -264,27 +266,28 @@ class IntPasses {
     gl.uniform1ui(p.feed.uniforms['uFeed'], match.feed);
 
     for (let step = 0; step < inputs.escapeSteps; step++) {
-      this.claimAndApply(INT_KIND.escape, step);
+      this.claimStep(INT_KIND.escape, step);
     }
     this.statePass(p.crush);
     this.statePass(p.combat);
     this.statePass(p.feed);
-    this.claimAndApply(INT_KIND.divide, 0);
+    this.claimStep(INT_KIND.divide, 0);
     for (let step = 0; step < inputs.moveSteps; step++) {
-      this.claimAndApply(INT_KIND.move, step);
+      this.claimStep(INT_KIND.move, step);
     }
   }
 
-  private claimAndApply(kind: number, step: number): void {
+  /** A step's intents, and the state they leave. */
+  private claimStep(kind: number, step: number): void {
     const gl = this.gl;
-    const { claim, apply } = this.programs;
-    for (const { program, uniforms } of [claim, apply]) {
+    const { intent, apply } = this.programs;
+    for (const { program, uniforms } of [intent, apply]) {
       gl.useProgram(program);
       gl.uniform1i(uniforms['uKind'], kind);
       gl.uniform1i(uniforms['uStep'], step);
     }
-    this.draw(claim, this.claims, this.width, this.height);
-    this.bind(UNIT.claims, this.claims.texture);
+    this.draw(intent, this.intents, this.width, this.height);
+    this.bind(UNIT.intents, this.intents.texture);
     this.statePass(apply);
   }
 

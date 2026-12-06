@@ -62,7 +62,7 @@ const EFFECT_FADE_PER_SEC = { fight: 2.5, eat: 2.5, move: 6 };
 const UNIT = {
   state: 0,
   mask: 1,
-  claims: 2,
+  intents: 2,
   events: 2,
   influence: 2,
   hunt: 3,
@@ -91,7 +91,8 @@ interface Resources {
    * after it go back and forth between the other two.
    */
   states: [Target, Target, Target];
-  claims: Target;
+  /** What every bacterium wants to do in the step that is running. */
+  intents: Target;
   mask: WebGLTexture;
   influence: Target;
   hunt: Target;
@@ -125,8 +126,8 @@ interface Resources {
  * 2. escape steps for the bacteria a moved wall covers, then crushing the
  *    ones still trapped
  * 3. combat, nutrients and captures; then the food the kills leave behind
- * 4. division, as a claim and an apply pass
- * 5. movement, a claim and an apply pass per step - as many steps as the
+ * 4. division, as an intent and an apply pass - see `claimStep`
+ * 5. movement, an intent and an apply pass per step - as many steps as the
  *    fastest colony travels cells this frame
  * 6. a small report: bacteria and energy per coarse cell, eaters per pellet
  *    and running totals of captures and losses
@@ -321,7 +322,7 @@ export class GpuCellPasses implements CellPasses {
     // none from the last frame.
     const { effectCount, pelletCount } = frame;
     if (effectCount > 0 || this.uploadedEffects !== 0) {
-      for (const program of [programs.claim, programs.apply, programs.combat]) {
+      for (const program of [programs.intent, programs.combat]) {
         gl.useProgram(program.program);
         this.rules.uploadEffects(gl, program.uniforms, frame);
         gl.uniform1i(program.uniforms['uEffectCount'], effectCount);
@@ -377,7 +378,7 @@ export class GpuCellPasses implements CellPasses {
     // 2. Out of the way of a wall that moved - one cell per step, as far
     // as a wall may shove a bacterium - or crushed.
     for (let step = 0; step < tick.escapeSteps; step++) {
-      this.claimAndApply(resources, INT_KIND.escape, step);
+      this.claimStep(resources, INT_KIND.escape, step);
     }
     this.statePass(resources, programs.crush);
 
@@ -387,9 +388,9 @@ export class GpuCellPasses implements CellPasses {
     this.statePass(resources, programs.feed);
 
     // 4. Division, 5. movement.
-    this.claimAndApply(resources, INT_KIND.divide, 0);
+    this.claimStep(resources, INT_KIND.divide, 0);
     for (let step = 0; step < tick.mostSteps; step++) {
-      this.claimAndApply(resources, INT_KIND.move, step);
+      this.claimStep(resources, INT_KIND.move, step);
     }
     this.renderEffects(resources, tick);
 
@@ -513,8 +514,8 @@ export class GpuCellPasses implements CellPasses {
       uHunt: UNIT.hunt,
       uHuntMore: UNIT.huntMore,
     };
-    set(programs.claim, {}, samplers);
-    set(programs.apply, {}, { ...samplers, uClaims: UNIT.claims });
+    set(programs.intent, {}, samplers);
+    set(programs.apply, {}, { uIntents: UNIT.intents });
     set(programs.combat, {}, { uPelletRadius: b.nutrientRadius });
     set(programs.feed, {});
     this.rules.setMatchUniforms(programs, set);
@@ -545,21 +546,22 @@ export class GpuCellPasses implements CellPasses {
     );
   }
 
-  /** One claim and apply pair - a step of moving, escaping or dividing. */
-  private claimAndApply(
-    resources: Resources,
-    kind: number,
-    step: number
-  ): void {
+  /**
+   * A step of moving, escaping or dividing, in two passes: what every
+   * bacterium wants, and the state that leaves once each free cell let one
+   * of them in. The intents are worked out once, for the apply pass to
+   * read: a free cell asks for those of its eight neighbours.
+   */
+  private claimStep(resources: Resources, kind: number, step: number): void {
     const gl = this.gl;
-    const { claim, apply } = resources.programs;
-    for (const program of [claim, apply]) {
+    const { intent, apply } = resources.programs;
+    for (const program of [intent, apply]) {
       gl.useProgram(program.program);
       gl.uniform1i(program.uniforms['uKind'], kind);
       gl.uniform1i(program.uniforms['uStep'], step);
     }
-    this.pass(resources, claim, resources.claims, this.area);
-    bindTexture(gl, UNIT.claims, resources.claims.texture, null);
+    this.pass(resources, intent, resources.intents, this.area);
+    bindTexture(gl, UNIT.intents, resources.intents.texture, null);
     this.statePass(resources, apply);
   }
 
@@ -630,6 +632,11 @@ export class GpuCellPasses implements CellPasses {
    * and play as the TypeScript reference, which runs the whole arena. A big
    * map, whose colonies hold a small share of it, runs a fraction of the
    * cells.
+   *
+   * The intents hold none out there either, where the apply pass asks for
+   * those around a cell on the area's edge: every tick has a step - the
+   * division - and each step writes no intent over a cell without a
+   * bacterium, so the ticks a spot is kept clear it of what a step left.
    */
   private updateArea(tick: GridTick): void {
     const reach = this.recentReach;
@@ -873,7 +880,7 @@ export class GpuCellPasses implements CellPasses {
       programs,
       quad,
       states: [state(), state(), state()],
-      claims: createTarget(gl, gl.R8UI, this.width, this.height, gl.NEAREST),
+      intents: createTarget(gl, gl.R8UI, this.width, this.height, gl.NEAREST),
       mask: createTexture(gl, gl.R8UI, this.width, this.height, gl.NEAREST),
       influence: createTarget(
         gl,
@@ -939,7 +946,7 @@ function createReadback(
 function renderTargets(resources: Resources): Target[] {
   return [
     ...resources.states,
-    resources.claims,
+    resources.intents,
     resources.influence,
     resources.hunt,
     resources.huntMore,

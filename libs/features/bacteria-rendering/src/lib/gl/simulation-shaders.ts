@@ -14,11 +14,14 @@
  * 0 is the wall, the bits above it the zone under the cell (`ZONE_CODE`).
  *
  * A GPU cannot move bacteria one after the other the way the CPU does - two
- * of them would land in the same cell. So movement and division are a claim
- * and an apply pass: every free cell picks one of the neighbours that want
- * to move into it, by a random priority, and the neighbour moves only if it
- * was picked. Both passes work out what a bacterium wants from the same
- * state with the same seeded random numbers, so they always agree.
+ * of them would land in the same cell. So movement and division are claims:
+ * every free cell picks one of the neighbours that want to move into it, by
+ * a random priority, and the neighbour moves only if it was picked. A step
+ * is two passes. The intent pass works out what every bacterium wants, once,
+ * into a texture of its own; the apply pass settles the claims from it -
+ * for a free cell its own, for a bacterium that of the cell it wants, both
+ * from the same intents and seeded random numbers, so they always agree -
+ * and writes the state they leave.
  */
 
 import { MIN_CELL_DENSITY } from '../arena/colony-energy';
@@ -284,14 +287,43 @@ void main() {
   outValue = ivec4(round(vec4(a, b) * 32767.0));
 }`;
 
+/** A step's own salt for a draw - the claim's priority and the intents'. */
+const STEP_SALT = `
+uniform int uStep;        // which movement step of the frame
+
+uint stepSalt(uint salt) {
+  return salt + uint(uStep) * 97u;
+}
+`;
+
+/**
+ * The end of an intent pass: every cell's intent of the step into a texel -
+ * the neighbour a bacterium wants to move, or put a child, into, 1 to 8,
+ * or 0 for none. After a pass's `intentOf`.
+ */
+export const INTENT_OUTPUT = `
+out uvec4 outIntent;
+void main() {
+  outIntent = uvec4(uint(intentOf(ivec2(gl_FragCoord.xy)) + 1), 0u, 0u, 0u);
+}`;
+
+/** The intents of the step, as the intent pass left them. */
+export const INTENT_READ = `
+uniform usampler2D uIntents;
+
+/** Which neighbour the bacterium of a cell wants to go for, -1 for none. */
+int intentAt(ivec2 cell) {
+  return inside(cell) ? int(texelFetch(uIntents, cell, 0).r) - 1 : -1;
+}
+`;
+
 /**
  * What a bacterium wants to do: move one cell (movement and escaping a
- * wall), or put a child into a free cell (division). Shared by the claim
- * and the apply pass, so both always agree.
+ * wall), or put a child into a free cell (division). Worked out once per
+ * step, by the intent pass, for the apply pass to read.
  */
-const INTENTS = `${WEAPONS}
+const INTENTS = `${WEAPONS}${STEP_SALT}
 uniform int uKind;        // 0 move, 1 escape a wall, 2 divide
-uniform int uStep;        // which movement step of the frame
 uniform int uSteps[${MAX_GPU_COLONIES}];    // movement steps per colony this frame
 uniform vec2 uTarget[${MAX_GPU_COLONIES}];  // each colony's crosshair
 uniform float uAggression[${MAX_GPU_COLONIES}];
@@ -302,17 +334,12 @@ uniform isampler2D uHuntMore; // the hunt of the third and fourth colony
 uniform float uDivideThreshold;
 uniform float uDivideChance[${MAX_GPU_COLONIES}]; // per bacterium, on plain ground
 uniform float uDivideBudget[${MAX_GPU_COLONIES}]; // the most it may be anywhere - see divideBudget
-uniform float uParentShare;
 
 const float PI = 3.14159265;
 const ivec2 OCTANT[8] = ivec2[8](
   ivec2(1, 0), ivec2(1, 1), ivec2(0, 1), ivec2(-1, 1),
   ivec2(-1, 0), ivec2(-1, -1), ivec2(0, -1), ivec2(1, -1)
 );
-
-uint stepSalt(uint salt) {
-  return salt + uint(uStep) * 97u;
-}
 
 /** Which neighbour a bacterium moves into this step, -1 to stay. */
 int moveIntent(ivec2 cell) {
@@ -419,23 +446,33 @@ int intentOf(ivec2 cell) {
 `;
 
 /**
- * Every free cell picks one of the neighbours that want to move - or put a
- * child - into it, the one with the highest random priority. Stores which
- * neighbour it picked, 1 to 8, or 0.
+ * Every bacterium's intent of the step - see {@link INTENT_OUTPUT}. Its own
+ * pass, so each intent is worked out once: the apply pass asks for the
+ * intents of all eight neighbours of every free cell, and for each
+ * bacterium's own.
  */
-export const CLAIM_FRAGMENT = `${COMMON}${INTENTS}
-out uvec4 outClaim;
-void main() {
-  ivec2 cell = ivec2(gl_FragCoord.xy);
-  if (!freeAt(cell)) {
-    outClaim = uvec4(0u);
-    return;
-  }
+export const INTENT_FRAGMENT = `${COMMON}${INTENTS}${INTENT_OUTPUT}`;
+
+/**
+ * Settles the step's claims and carries them out. Every free cell picks one
+ * of the neighbours that want to move - or put a child - into it, the one
+ * with the highest random priority. It takes the bacterium that moves in -
+ * or a child of its parent, with the child's share of the energy. A
+ * bacterium the cell it wants picked leaves its own - or keeps the parent's
+ * share. Everyone else stays as they are.
+ */
+export const APPLY_FRAGMENT = `${COMMON}${STEP_SALT}${INTENT_READ}
+uniform int uKind;        // 0 move, 1 escape a wall, 2 divide
+uniform float uParentShare;
+out uvec4 outState;
+
+/** Which of its neighbours a free cell lets in, -1 for none. */
+int claimOf(ivec2 cell) {
   int best = -1;
   float bestPriority = -1.0;
   for (int i = 0; i < 8; i++) {
     ivec2 from = cell - NEIGHBOURS[i];
-    if (intentOf(from) == i) {
+    if (intentAt(from) == i) {
       float priority = random(from, stepSalt(31u));
       if (priority > bestPriority) {
         best = i;
@@ -443,38 +480,33 @@ void main() {
       }
     }
   }
-  outClaim = uvec4(uint(best + 1), 0u, 0u, 0u);
-}`;
+  return best;
+}
 
-/**
- * Carries the claims out. A claimed cell takes the bacterium that moves in
- * - or a child of its parent, with the child's share of the energy. A
- * bacterium whose claim was picked leaves its cell - or keeps the parent's
- * share. Everyone else stays as they are.
- */
-export const APPLY_FRAGMENT = `${COMMON}${INTENTS}
-uniform usampler2D uClaims;
-out uvec4 outState;
 void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
   uvec4 state = texelFetch(uState, cell, 0);
-  uint claim = texelFetch(uClaims, cell, 0).r;
-  if (claim != 0u) {
-    ivec2 from = cell - NEIGHBOURS[int(claim) - 1];
-    uvec4 mover = texelFetch(uState, from, 0);
-    outState = uKind == 2
-      ? uvec4(mover.r, encodeEnergy(energyOf(mover) * (1.0 - uParentShare)), 0u, 0u)
-      : mover;
+  bool free = state.r == 0u && !wallAt(cell);
+  int intent = state.r != 0u ? intentAt(cell) : -1;
+  if (!free && intent < 0) {
+    outState = state;
     return;
   }
-  if (state.r != 0u) {
-    int intent = intentOf(cell);
-    if (intent >= 0 && texelFetch(uClaims, cell + NEIGHBOURS[intent], 0).r == uint(intent + 1)) {
-      if (uKind == 2) {
-        state.g = encodeEnergy(energyOf(state) * uParentShare);
-      } else {
-        state = uvec4(0u);
-      }
+  // One claim to settle either way: a free cell's own, or - an intent
+  // always points at a free cell - that of the cell its bacterium wants.
+  int claim = claimOf(free ? cell : cell + NEIGHBOURS[intent]);
+  if (free) {
+    if (claim >= 0) {
+      uvec4 mover = texelFetch(uState, cell - NEIGHBOURS[claim], 0);
+      state = uKind == 2
+        ? uvec4(mover.r, encodeEnergy(energyOf(mover) * (1.0 - uParentShare)), 0u, 0u)
+        : mover;
+    }
+  } else if (claim == intent) {
+    if (uKind == 2) {
+      state.g = encodeEnergy(energyOf(state) * uParentShare);
+    } else {
+      state = uvec4(0u);
     }
   }
   outState = state;

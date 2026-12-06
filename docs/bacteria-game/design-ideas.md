@@ -292,7 +292,7 @@ not a redesign:
   `colonyCapacity` already divides the arena between _n_ colonies;
   `MAX_GPU_COLONIES` goes from 2 to 4 and the colony palette grows by a grey.
 - **One-way membranes**: a wall that blocks movement in one direction. The
-  claim pass compares the move direction with the membrane's normal.
+  intent pass compares the move direction with the membrane's normal.
 - **Rotating walls and shrinking arenas**: `createDynamicWalls` already takes
   the match time; a bar that rotates around the centre or a border that closes
   in during the last minute are new map functions, no simulation change.
