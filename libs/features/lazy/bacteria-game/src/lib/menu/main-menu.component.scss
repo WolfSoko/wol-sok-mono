@@ -21,6 +21,17 @@
   gap: 0.25rem;
 }
 
+// A portrait phone (#3332): the title's size follows the width, so it spans
+// the whole first row, and the buttons in the corner would cover it. They
+// take a row of their own above it instead, still on the right. The phone
+// held across keeps its rail (below).
+@media (width <= 40rem) and (height > 30rem) {
+  .top {
+    position: static;
+    align-self: flex-end;
+  }
+}
+
 .layout {
   flex: 1 1 auto;
   display: flex;

@@ -84,7 +84,7 @@ import { SignIn } from './sign-in.service';
       --mat-button-outlined-label-text-color: var(--bw-text);
     }
 
-    /* On a phone the icon alone, beside the title. */
+    /* On a phone the icon alone, above the title. */
     @media (max-width: 40rem) {
       .sign-in {
         min-width: 0;
