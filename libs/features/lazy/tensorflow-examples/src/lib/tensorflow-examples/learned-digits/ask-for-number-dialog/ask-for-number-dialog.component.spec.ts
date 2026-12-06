@@ -50,7 +50,7 @@ describe('AskForNumberDialogComponent', () => {
     }
   );
 
-  it.each(['-1', '10'])('flags %s as out of range', async (entry) => {
+  it.each(['-1', '10', '4.5'])('flags %s as no digit', async (entry) => {
     const element = await dialogWithEntry(entry);
 
     expect(okButton(element).disabled).toBe(true);

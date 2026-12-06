@@ -68,7 +68,7 @@ describe('LearnedDigitsComponent', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('predicts no drawing while the network trains', async () => {
+  it('predicts no drawing while the network trains', () => {
     const { fixture, model, dialog } = setUp(true);
     fixture.detectChanges();
 

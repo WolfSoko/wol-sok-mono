@@ -10,6 +10,7 @@ import {
   tidy,
   train,
 } from '@tensorflow/tfjs';
+import { AccuracyValue, LossValue } from './draw-predictions/training-labels';
 import { MnistDataService } from './mnist-data.service';
 
 const LEARNING_RATE = 0.15;
@@ -32,8 +33,8 @@ export class LearnedDigitsModelService {
   private model: Sequential;
   private readonly optimizer: SGDOptimizer;
 
-  lossValues!: { batch: number; loss: number; set: string }[];
-  accuracyValues!: { batch: number; accuracy: number; set: string }[];
+  lossValues: LossValue[] = [];
+  accuracyValues: AccuracyValue[] = [];
   isTraining = signal(false);
   /** Whether the network was trained; before that it only guesses. */
   public readonly isTrained = signal(false);
