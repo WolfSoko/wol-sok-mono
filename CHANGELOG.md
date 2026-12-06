@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.5](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.4...v74.216.5) (2026-12-06)
+
+### Bug Fixes
+
+* **feat-lazy-tf-examples:** learned digits dialog takes 0 to 9, labels once, training state ([#3404](https://github.com/WolfSoko/wol-sok-mono/issues/3404)) ([7d1dbe6](https://github.com/WolfSoko/wol-sok-mono/commit/7d1dbe6e6502b7f8d00673cb03b8399d22491d5b)), closes [#3397](https://github.com/WolfSoko/wol-sok-mono/issues/3397)
+
 ## [74.216.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.3...v74.216.4) (2026-12-06)
 
 ### Bug Fixes
