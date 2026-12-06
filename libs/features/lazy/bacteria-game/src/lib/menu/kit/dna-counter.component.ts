@@ -26,7 +26,7 @@ import { DnaHelixComponent } from './dna-helix.component';
     </span>
   `,
   styles: `
-    @use 'screen';
+    @use '../../screen';
 
     :host {
       @include screen.panel;
