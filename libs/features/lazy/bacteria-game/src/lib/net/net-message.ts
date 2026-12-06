@@ -1,6 +1,7 @@
 import {
   BALANCE_VERSION,
   isInteger,
+  isLadderLevel,
   isLevelId,
   isMatchLevel,
   isObject,
@@ -25,7 +26,7 @@ export const NET_VERSION = `3/${BALANCE_VERSION}`;
  * feature - sent only to a peer that named it - instead of a new version
  * that would part the releases.
  */
-export const NET_FEATURES = ['room'] as const;
+export const NET_FEATURES = ['room', 'arena'] as const;
 
 /** One feature of {@link NET_FEATURES}. */
 export type NetFeature = (typeof NET_FEATURES)[number];
@@ -39,6 +40,17 @@ export type NetFeature = (typeof NET_FEATURES)[number];
 export interface GuestRoomState {
   wish: string | null;
   readyFor: string | null;
+}
+
+/**
+ * The arena the host picked for both seats (feature `arena`): the level it
+ * was picked for, and the level whose arena that level is drawn in - null
+ * for its own. It holds only while that level is set, so a pick never
+ * outlives its level.
+ */
+export interface RoomArena {
+  levelId: string;
+  arena: string | null;
 }
 
 /** What one seat puts in before one tick, on the engine's input grid. */
@@ -101,6 +113,8 @@ export type NetMessage =
   | ({ k: 'setup' } & OnlineSetup)
   /** The guest's wish and ready in the room - feature `room`. */
   | ({ k: 'room' } & GuestRoomState)
+  /** The arena the host picked for both - feature `arena`. */
+  | ({ k: 'arena' } & RoomArena)
   /**
    * The guest's own colours - its pick first - for the host to make the
    * match's pair from (see `onlineColors`).
@@ -156,6 +170,19 @@ export function parseNetMessage(data: unknown): NetMessage | null {
         wish: matchLevelOrNull(value['wish']),
         readyFor: matchLevelOrNull(value['readyFor']),
       };
+    case 'arena': {
+      // The arena only changes the look: an unknown one - a newer build's -
+      // reads as the level's own, but a word for no level is no word.
+      const { levelId, arena } = value;
+      return isMatchLevel(levelId)
+        ? {
+            k: 'arena',
+            levelId,
+            arena:
+              typeof arena === 'string' && isLadderLevel(arena) ? arena : null,
+          }
+        : null;
+    }
     case 'setup': {
       const setup = parseSetup(value);
       return setup === null ? null : { k: 'setup', ...setup };

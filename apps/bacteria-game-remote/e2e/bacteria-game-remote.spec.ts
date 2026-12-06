@@ -428,3 +428,35 @@ test('should show the legal notice on a page of its own, reached from the menu',
   await page.getByRole('link', { name: /Back to the game/ }).click();
   await expect(po.playArea).toBeVisible({ timeout: 15_000 });
 });
+
+test('should offer the arena on the briefing, not in the settings or the campaign (#3361)', async ({
+  page,
+}, testInfo) => {
+  const po = new BacteriaGamePo(page);
+  const arenaSelect = page.locator(
+    'feat-lazy-bac-game-new-game feat-lazy-bac-game-arena-select'
+  );
+  await po.goto();
+  await po.settingsCta.click();
+  await expect(
+    page.locator('button.tile[data-page="display"]')
+  ).not.toContainText(/\bArena\b/);
+  await po.openSettingsPage('display');
+  await expect(
+    page.locator('feat-lazy-bac-game-display-settings')
+  ).not.toContainText(/\bArena\b/);
+  await page.screenshot({ path: testInfo.outputPath('settings-display.png') });
+
+  await po.goto();
+  await po.setUp('Free play');
+  await expect(arenaSelect).toContainText('Each level its own');
+  // The briefing slides in: shoot it once it has arrived.
+  await expect(arenaSelect).toBeInViewport({ ratio: 1 });
+  await expect(po.startCta).toBeInViewport();
+  await page.screenshot({ path: testInfo.outputPath('briefing-free.png') });
+
+  await po.goto();
+  await po.setUp('Campaign');
+  await expect(po.startCta).toBeVisible();
+  await expect(arenaSelect).toHaveCount(0);
+});

@@ -1,7 +1,8 @@
 # Bacteria Game - design ideas
 
 Ideas for where the bacteria war (`libs/features/lazy/bacteria-game`, served as
-`bacteria-game-remote` and inside `angular-examples` under `/bacteriaGame`)
+`bacteria-game-remote` on bacteria-wars.wolsok.de; `angular-examples` only
+links it since #3368)
 could go next: what keeps people playing, how the levels could grow, medallions,
 a level generator, multiplayer, bigger maps and richer graphics.
 

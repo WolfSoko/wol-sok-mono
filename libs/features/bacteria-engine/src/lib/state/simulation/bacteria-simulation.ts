@@ -306,6 +306,11 @@ export class BacteriaSimulation implements Simulation {
   /** The summaries as of the last step, built when first asked for. */
   private colonySummaries: ColonySummary[] | null = null;
   private colonyBlocks: BlockCounts | null = null;
+  /**
+   * The ticks run since `init` - only to stamp the block counts with, never
+   * read by the war itself.
+   */
+  private ticks = 0;
   /** Match time, which drives the gates and the sliding walls. */
   private elapsedSec = 0;
   /** The part of a step each colony's flagella have made up - see `paceSteps`. */
@@ -433,7 +438,7 @@ export class BacteriaSimulation implements Simulation {
       }
       return blocks;
     });
-    return { blocksX, blocksY, cellSize, counts };
+    return { blocksX, blocksY, cellSize, counts, tick: this.ticks };
   }
 
   /** The bacterium of another colony closest to a point, null without one. */
@@ -487,6 +492,7 @@ export class BacteriaSimulation implements Simulation {
     });
     this.colonySummaries = null;
     this.colonyBlocks = null;
+    this.ticks = 0;
     this.elapsedSec = 0;
     this.arena.resetEvents();
     this.arena.weaponEffects.clear();
@@ -679,6 +685,7 @@ export class BacteriaSimulation implements Simulation {
       return;
     }
 
+    this.ticks++;
     this.elapsedSec += deltaTimeSec;
     this.advanceDynamicWalls();
     const effects = this.arena.weaponEffects.begin();

@@ -71,6 +71,13 @@ describe('level preview', () => {
       );
     });
 
+    it('paints the level in the arena of another level where asked to (#3361)', () => {
+      const scene = levelPreviewScene('heartbeat', 'hourglass');
+
+      expect(scene.theme).toBe(arenaTheme('hourglass'));
+      expect(scene.walls).toEqual(levelPreviewScene('heartbeat').walls);
+    });
+
     it('shows all of a big map, its neutral colonies grey', () => {
       const scene = levelPreviewScene('expanse');
       const neutrals = scene.colonies.filter((c) => c.role === 'neutral');

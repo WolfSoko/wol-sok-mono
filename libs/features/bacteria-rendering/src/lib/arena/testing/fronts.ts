@@ -1,5 +1,5 @@
 import type { BlockCounts } from '@wolsok/feat-shared-bacteria-engine';
-import type { BlockSource } from '../front-fx';
+import type { BlockSource } from '../paced-block-source';
 
 /** The arena the fronts' specs play on, in blocks, and a block's cells. */
 export const FRONT_ARENA = { blocksX: 5, blocksY: 3, cellSize: 8 } as const;
@@ -13,12 +13,14 @@ const HELD = 20;
 /**
  * Two colonies side by side: the first holds the columns left of the
  * middle, the second those right of it, and they share the middle column -
- * `first` and `second` bacteria in each of its blocks.
+ * `first` and `second` bacteria in each of its blocks - counted after
+ * `tick`.
  */
 export function sideBySide(
   first: number,
   second: number,
-  blocksX: number = FRONT_ARENA.blocksX
+  blocksX: number = FRONT_ARENA.blocksX,
+  tick = 0
 ): BlockCounts {
   const { blocksY, cellSize } = FRONT_ARENA;
   const counts = [
@@ -39,7 +41,7 @@ export function sideBySide(
       }
     }
   }
-  return { blocksX, blocksY, cellSize, counts };
+  return { blocksX, blocksY, cellSize, counts, tick };
 }
 
 /**

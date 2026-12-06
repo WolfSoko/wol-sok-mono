@@ -225,6 +225,56 @@
       }
     },
     {
+      "files": ["libs/features/lazy/bacteria-game/src/lib/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/i18n/texts/dictionaries",
+                  "**/i18n/texts/en/*",
+                  "**/i18n/texts/de/*"
+                ],
+                "allowTypeImports": true,
+                "message": "The game's texts reach I18nService only through provideGameTexts (@wolsok/feat-lazy-bac-game/texts, #3342): a value import puts them in this file's chunk, and every text change renames it and each chunk that imports it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/bacteria-game-remote/src/main.ts",
+        "apps/bacteria-game-remote/src/release.ts",
+        "apps/bacteria-game-remote/src/app/{app.config,app.routes,app.component,pwa-updates}.ts",
+        "apps/bacteria-game-remote/src/app/analytics/*.ts",
+        "apps/bacteria-game-remote/src/environments/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@wolsok/feat-lazy-bac-game",
+                "allowTypeImports": true,
+                "message": "The game's start takes the lib only through @wolsok/feat-lazy-bac-game/start (#3368): its index puts the game and Firebase into main.js, ahead of the first screen."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["libs/features/lazy/bacteria-game/src/lib/**/*.spec.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
       "files": [
         "libs/features/lazy/bacteria-game/src/watch.ts",
         "libs/features/lazy/bacteria-game/src/lib/replays/{watch-page.component,public-replays,replay-viewer.component,replay-scene,watch-gpu}.ts",
@@ -246,13 +296,22 @@
                   "**/storage/*",
                   "!**/storage/public-replays",
                   "**/net/*",
-                  "**/menu/*",
+                  "**/menu/**",
                   "**/bacteria-game.component",
                   "**/state/game-state.service",
                   "**/settings.service",
                   "**/evolution.service"
                 ],
                 "message": "The watch entry (watch.ts, ADR 0011) loads without the stage, the storage backends or Firebase: it reaches a public replay through loadPublicReplay only."
+              },
+              {
+                "group": [
+                  "**/i18n/texts/dictionaries",
+                  "**/i18n/texts/en/*",
+                  "**/i18n/texts/de/*"
+                ],
+                "allowTypeImports": true,
+                "message": "The game's texts reach I18nService only through provideGameTexts (@wolsok/feat-lazy-bac-game/texts, #3342): a value import puts them in this file's chunk, and every text change renames it and each chunk that imports it."
               }
             ]
           }

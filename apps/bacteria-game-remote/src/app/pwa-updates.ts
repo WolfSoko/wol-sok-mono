@@ -6,16 +6,14 @@ import {
   EnvironmentProviders,
   inject,
   InjectionToken,
-  Injector,
   makeEnvironmentProviders,
   provideAppInitializer,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate } from '@angular/service-worker';
-import { PlayInProgress } from '@wolsok/feat-lazy-bac-game';
+import { I18nService, PlayInProgress } from '@wolsok/feat-lazy-bac-game/start';
 import {
-  defer,
   distinctUntilChanged,
   EMPTY,
   filter,
@@ -248,25 +246,18 @@ function playerFree(): Observable<boolean> {
  */
 function reloadOffer(): Observable<unknown> {
   const snackBar = inject(MatSnackBar);
-  const injector = inject(Injector);
-  // In the game's language, which its settings choose. The game is loaded
-  // lazily, with its routes, so its texts come only now and never with the
-  // privacy page.
-  return defer(() => import('./remote-entry/entry.routes')).pipe(
-    switchMap(
-      ({ I18nService }) =>
-        new Observable<void>((taken) => {
-          const i18n = injector.get(I18nService);
-          const shown = snackBar.open(
-            i18n.t('stage.update.ready'),
-            i18n.t('stage.update.reload')
-          );
-          const action = shown.onAction().subscribe(() => taken.next());
-          return () => {
-            action.unsubscribe();
-            shown.dismiss();
-          };
-        })
-    )
-  );
+  // In the game's language, which its settings choose; the app config
+  // provides the texts (#3342).
+  const i18n = inject(I18nService);
+  return new Observable<void>((taken) => {
+    const shown = snackBar.open(
+      i18n.t('stage.update.ready'),
+      i18n.t('stage.update.reload')
+    );
+    const action = shown.onAction().subscribe(() => taken.next());
+    return () => {
+      action.unsubscribe();
+      shown.dismiss();
+    };
+  });
 }

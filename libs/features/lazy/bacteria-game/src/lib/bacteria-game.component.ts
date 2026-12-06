@@ -24,6 +24,7 @@ import {
   type GpuSelfTestResult,
 } from '@wolsok/feat-bacteria-rendering';
 import { StageBusyComponent } from './busy/stage-busy.component';
+import { ArenaChoice } from './arena-choice';
 import { CampaignService } from './campaign.service';
 import { EvolutionService } from './evolution.service';
 import { FeatureTogglesService } from './feature-toggles.service';
@@ -43,19 +44,19 @@ import { HudBarComponent } from './hud-bar.component';
 import { HudState } from './hud/hud-state';
 import { I18nService } from './i18n/i18n.service';
 import { TranslatePipe } from './i18n/translate.pipe';
-import { EvolutionComponent } from './menu/evolution.component';
-import { FriendsScreenComponent } from './menu/friends-screen.component';
-import { HelpComponent } from './menu/help.component';
-import { MainMenuComponent } from './menu/main-menu.component';
-import { MyColonyComponent } from './menu/my-colony.component';
-import { NewGameComponent } from './menu/new-game.component';
-import { AchievementsComponent } from './menu/achievements.component';
-import { ProfileComponent } from './menu/profile.component';
-import { ProfileGate } from './menu/profile-gate';
+import { EvolutionComponent } from './menu/colony/evolution.component';
+import { FriendsScreenComponent } from './menu/friends/friends-screen.component';
+import { HelpComponent } from './menu/help/help.component';
+import { MainMenuComponent } from './menu/main/main-menu.component';
+import { MyColonyComponent } from './menu/colony/my-colony.component';
+import { NewGameComponent } from './menu/new-game/new-game.component';
+import { AchievementsComponent } from './menu/achievements/achievements.component';
+import { ProfileComponent } from './menu/profile/profile.component';
+import { ProfileGate } from './menu/profile/profile-gate';
 import { PlayInProgress } from './play-in-progress';
-import { ProfileCurtainComponent } from './menu/profile-curtain.component';
-import { SettingsComponent } from './menu/settings.component';
-import { SwarmComponent } from './menu/swarm.component';
+import { ProfileCurtainComponent } from './menu/profile/profile-curtain.component';
+import { SettingsComponent } from './menu/settings/settings.component';
+import { SwarmComponent } from './menu/kit/swarm.component';
 import { LeaderboardsComponent } from './boards/leaderboards.component';
 import { ModerationNoticesComponent } from './moderation/moderation-notices.component';
 import { ModerationService } from './moderation/moderation.service';
@@ -124,7 +125,7 @@ import { WinnerComponent } from './winner-info/winner.component';
   providers: STAGE_PROVIDERS,
   styleUrls: ['./bacteria-game.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The game speaks its own language, whatever the shell around it speaks.
+  // The game speaks its own language, whatever the page says.
   host: { '[attr.lang]': 'language()' },
 })
 export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
@@ -141,6 +142,8 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   protected readonly progress = inject(ProgressService);
   protected readonly evolution = inject(EvolutionService);
   protected readonly campaign = inject(CampaignService);
+  /** The arena the next match is drawn in, picked on the briefing. */
+  protected readonly arenaChoice = inject(ArenaChoice);
   protected readonly social = inject(SocialService);
   /** The ban holding the player, and the owner's notices (ADR 0012). */
   protected readonly moderation = inject(ModerationService);

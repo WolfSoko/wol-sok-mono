@@ -22,8 +22,7 @@ function buyMeACoffeeLink(handle: string): { url: string; label: string } {
 
 /**
  * The privacy policy of the game, its web app and its Android app, in
- * German (binding) and English. Only on the game's own site: the shell
- * loads the game's routes, not this one.
+ * German (binding) and English.
  */
 @Component({
   selector: 'wolsok-privacy',

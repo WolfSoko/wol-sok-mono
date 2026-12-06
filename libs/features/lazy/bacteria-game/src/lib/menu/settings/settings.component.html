@@ -1,0 +1,67 @@
+<feat-lazy-bac-game-screen-header
+  [title]="title() | t"
+  [backLabel]="backLabel() ?? ('common.menu' | t)"
+  (back)="back.emit()"
+/>
+@switch (page()) {
+  @case ("display") {
+    <feat-lazy-bac-game-display-settings
+      [locked]="locked()"
+      [arenaSize]="arenaSize()"
+    />
+  }
+  @case ("sound") {
+    <feat-lazy-bac-game-sound-settings
+      [vibrationSupported]="vibrationSupported()"
+      (soundChange)="soundChange.emit($event)"
+      (effectsChange)="effectsChange.emit($event)"
+      (effectsVolumePreview)="effectsVolumePreview.emit()"
+      (vibrationChange)="vibrationChange.emit($event)"
+    />
+  }
+  @case ("controls") {
+    <div class="controls-page">
+      <feat-lazy-bac-game-controls-settings />
+    </div>
+  }
+  @case ("screen") {
+    <feat-lazy-bac-game-screen-settings
+      [nativeFullscreenSupported]="nativeFullscreenSupported()"
+      [nativeFullscreen]="nativeFullscreen()"
+      (nativeFullscreenChange)="nativeFullscreenChange.emit($event)"
+    />
+  }
+  @case ("matches") {
+    <feat-lazy-bac-game-matches-settings />
+  }
+  @case ("privacy") {
+    <feat-lazy-bac-game-privacy-settings />
+  }
+  @case ("language") {
+    <feat-lazy-bac-game-language-settings />
+  }
+  @case ("account") {
+    <feat-lazy-bac-game-account-settings />
+  }
+  @default {
+    <nav class="tiles" [attr.aria-label]="'settings.title' | t">
+      @for (tile of pages; track tile.id) {
+        <button
+          type="button"
+          class="tile"
+          [attr.data-page]="tile.id"
+          (click)="openPage.emit(tile.id)"
+        >
+          <mat-icon class="tile-icon" aria-hidden="true">{{
+            tile.icon
+          }}</mat-icon>
+          <span class="tile-text">
+            <span class="tile-title">{{ tile.title | t }}</span>
+            <span class="tile-summary">{{ tile.summary | t }}</span>
+          </span>
+          <mat-icon class="tile-go" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      }
+    </nav>
+  }
+}

@@ -70,18 +70,18 @@ import {
   pushForeground,
   pushMotes,
   pushWalls,
-  pushWeaponMarks,
+  pushMarks,
   SHAPE_STRIDE,
   ShapeBatch,
 } from './shape-batch';
 import {
   ColonyTint,
-  MarkLayer,
   TINT_MODES,
   tintApplies,
   TintMode,
   WeaponFx,
 } from '../weapon-fx';
+import { MarkLayer } from '../marks';
 
 /**
  * The texture unit the floor pass reads the last frame from - one no other
@@ -287,7 +287,8 @@ export class GlArenaPainter implements ArenaPainter {
   private readonly weapons: WeaponFx;
   /** Who is winning where the colonies fight. */
   private readonly fronts = new FrontFx();
-  private readonly weaponBatch = new ShapeBatch();
+  /** The marks of a layer, as instances. */
+  private readonly markBatch = new ShapeBatch();
   /** The ambience's mist and bubbles, over the finished frame. */
   private readonly ambienceBatch = new ShapeBatch();
   /** What the walls' layer was laid for - laid again when either changes. */
@@ -580,7 +581,7 @@ export class GlArenaPainter implements ArenaPainter {
     this.background.clear();
     pushDynamicWalls(this.background, theme, this.motes, frame.dynamicWalls);
     this.drawShapes(this.background);
-    this.drawWeaponLayer(this.weapons.ground, false);
+    this.drawMarkLayer(this.weapons.ground, false);
     checkGl(gl, 'ground');
 
     for (const colony of colonies) {
@@ -592,12 +593,12 @@ export class GlArenaPainter implements ArenaPainter {
       checkGl(gl, 'glow');
     }
     this.fronts.update(frame);
-    this.drawWeaponLayer(this.fronts.marks, false);
+    this.drawMarkLayer(this.fronts.marks, false);
     // The weapons over the colonies - the clouds, the ice and the membrane,
     // then their flashes, shockwaves and sparks as light. The crosshairs
     // stay on top of it all.
-    this.drawWeaponLayer(this.weapons.over, false);
-    this.drawWeaponLayer(this.weapons.light, true);
+    this.drawMarkLayer(this.weapons.over, false);
+    this.drawMarkLayer(this.weapons.light, true);
 
     this.foreground.clear();
     pushForeground(
@@ -1082,18 +1083,21 @@ export class GlArenaPainter implements ArenaPainter {
     this.useAlphaBlend();
   }
 
-  /** A layer of the weapons' marks - `light` adds it over the frame as light. */
-  private drawWeaponLayer(layer: MarkLayer, light: boolean): void {
+  /**
+   * A layer of marks - the weapons' or the fronts' - `light` adds it over
+   * the frame as light.
+   */
+  private drawMarkLayer(layer: MarkLayer, light: boolean): void {
     if (layer.count === 0) {
       return;
     }
     const gl = this.gl;
-    this.weaponBatch.clear();
-    pushWeaponMarks(this.weaponBatch, layer);
+    this.markBatch.clear();
+    pushMarks(this.markBatch, layer);
     if (light) {
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
     }
-    this.drawShapes(this.weaponBatch);
+    this.drawShapes(this.markBatch);
     if (light) {
       this.useAlphaBlend();
     }

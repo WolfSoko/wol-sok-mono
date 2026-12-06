@@ -4,9 +4,8 @@ import { GameAds } from '../support/ads/game-ads.service';
 
 /**
  * The player's say over the usage statistics, as the game's screens see
- * it. Only the game's own site measures (the remote's app config provides
- * the `ConsentPrompt`); inside the shell `available` is false and nothing
- * asks.
+ * it. Only the live site measures (the app config provides the
+ * `ConsentPrompt`); elsewhere `available` is false and nothing asks.
  */
 @Injectable({ providedIn: 'root' })
 export class StatsConsent {

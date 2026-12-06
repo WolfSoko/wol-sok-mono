@@ -4,7 +4,7 @@ import { ArenaRenderer } from './arena-renderer';
 import { arenaTheme } from './arena-theme';
 import { CanvasArenaPainter } from './canvas-arena-painter';
 import { aWar, sideBySide } from './testing/fronts';
-import { MarkLayer } from './weapon-fx';
+import { MarkLayer } from './marks';
 
 const WIDTH = 40;
 const HEIGHT = 24;
@@ -79,7 +79,7 @@ describe('CanvasArenaPainter', () => {
   it('draws the winning side at a moving front over the colonies', () => {
     const drawn: { kinds: string[]; light: boolean }[] = [];
     jest
-      .spyOn(ArenaRenderer.prototype, 'drawWeaponMarks')
+      .spyOn(ArenaRenderer.prototype, 'drawMarks')
       .mockImplementation((_, layer: MarkLayer, light) => {
         const kinds = Array.from(
           { length: layer.count },
@@ -93,7 +93,10 @@ describe('CanvasArenaPainter', () => {
     for (let tick = 0; tick < 60; tick++) {
       const orange = tick < 30 ? 15 : Math.min(28, 15 + (tick - 30));
       drawn.length = 0;
-      painter.paint(frame(sideBySide(orange, 30 - orange), tick / 30));
+      // A frame a thirtieth of a second on: two ticks of the war.
+      painter.paint(
+        frame(sideBySide(orange, 30 - orange, undefined, tick * 2), tick / 30)
+      );
     }
 
     // The ground marks, the fronts, the weapons over the colonies, their light.

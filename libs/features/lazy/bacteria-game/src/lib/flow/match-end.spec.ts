@@ -13,7 +13,8 @@ import {
 import { VICTORY_FANFARE_MS, VICTORY_LEVEL_ID } from '../films/victory-film';
 import { GameHapticsService } from '../haptics.service';
 import { HudState } from '../hud/hud-state';
-import { ProgressService } from '../progress.service';
+import { PROGRESS_STORAGE_KEY, ProgressService } from '../progress.service';
+import { ArenaChoice } from '../arena-choice';
 import { GameSettingsService } from '../settings.service';
 import { GameSoundService } from '../sound/game-sound.service';
 import { StageInput } from '../stage/stage-input';
@@ -188,6 +189,43 @@ describe('MatchEnd', () => {
 
       expect(start).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('MatchEnd: the arena picked (#3361)', () => {
+  let choice: ArenaChoice;
+
+  beforeEach(() => {
+    localStorage.clear();
+    // Gold on the third level opens its arena.
+    localStorage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({ medals: { [LEVELS[2].id]: { easy: 'gold' } } })
+    );
+    TestBed.configureTestingModule({ providers: STAGE_PROVIDERS });
+    TestBed.inject(MatchEnd);
+    jest.spyOn(TestBed.inject(ArenaStage), 'vaporize').mockReturnValue(EMPTY);
+    const flow = TestBed.inject(PlayFlow);
+    jest.spyOn(flow, 'startGame').mockImplementation(() => undefined);
+    flow.setPlayKind('free');
+    TestBed.inject(GameStateService).setLevel(LEVELS[0].id);
+    choice = TestBed.inject(ArenaChoice);
+    choice.pick(LEVELS[2].id);
+  });
+
+  it('keeps the pick for Again', () => {
+    TestBed.inject(MatchEnd).onMatchEnd('again');
+
+    expect(choice.picked()).toBe(LEVELS[2].id);
+    expect(choice.drawn()).toBe(LEVELS[2].id);
+  });
+
+  it('starts the next level over on its own arena', () => {
+    TestBed.inject(MatchEnd).onMatchEnd('next');
+
+    expect(TestBed.inject(GameStateStore).levelId()).toBe(LEVELS[1].id);
+    expect(choice.picked()).toBeNull();
+    expect(choice.drawn()).toBeNull();
   });
 });
 

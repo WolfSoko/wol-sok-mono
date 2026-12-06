@@ -59,7 +59,11 @@ const CDK_DEPLOY_INPUTS = ['production', '^production'];
 // They hold specs and test configs; `production` builds on the stack's own.
 const TEST_INCLUDING_INPUTS = ['default', '^default'];
 const ANDROID_APP = 'bacteria-wars-android';
-const TSX_SCRIPT = /(?:^|\s)(?:\.\/)?(tools\/\S+\.ts)(?:\s|$)/;
+const TSX_SCRIPT = /(?:^|\s)(?:\.\/)?(tools\/\S+\.ts)(?=\s|$)/g;
+// It reruns the deploy once (#3363): it changes how the deploy runs, not what
+// it ships, so it is no input of it (#3206), and its imports are not asked for.
+// `RETRIED` in tools/deploy/deploy-targets.spec.ts names the same script.
+const RETRY_HELPER = 'tools/deploy/retry-once.ts';
 // Every module specifier: `from '…'`, a bare `import '…'` and `import('…')`.
 const IMPORT = /(?:\bfrom\s+|\bimport\s*\(?\s*)'([^']+)'/g;
 const NODE_BUILTIN = /^node:/;
@@ -183,10 +187,16 @@ void describe('deploy inputs', () => {
     );
     assert.ok(android, `no ${ANDROID_APP} project found`);
     const deploy = android.json.targets.deploy;
-    const [script] = commandsOf(deploy)
-      .map((command) => command.match(TSX_SCRIPT)?.[1])
-      .filter(Boolean);
-    assert.ok(script, `${android.path} deploy runs no tools script`);
+    const scripts = commandsOf(deploy)
+      .flatMap((command) => [...command.matchAll(TSX_SCRIPT)])
+      .map(([, script]) => script)
+      .filter((script) => script !== RETRY_HELPER);
+    assert.equal(
+      scripts.length,
+      1,
+      `${android.path} deploy runs ${scripts.length} tools scripts besides the retry helper, not one: ${scripts.join(', ')}`
+    );
+    const [script] = scripts;
     const appRoot = `${posix.dirname(android.path)}/`;
     const inputs = stringInputs(deploy.inputs);
     const missing = filesReadBy(script)

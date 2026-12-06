@@ -20,6 +20,7 @@ export const SETTINGS_PAGES: readonly SettingsPageTile[] = [
   page('matches', 'movie'),
   page('privacy', 'shield'),
   page('language', 'translate'),
+  page('account', 'manage_accounts'),
 ];
 
 function page(id: SettingsPage, icon: string): SettingsPageTile {
@@ -31,12 +32,21 @@ function page(id: SettingsPage, icon: string): SettingsPageTile {
   };
 }
 
-/**
- * The pages the overview offers: Privacy only where the game measures,
- * since it holds nothing but the statistics' switch.
- */
-export function offeredPages(
-  statsAvailable: boolean
-): readonly SettingsPageTile[] {
-  return SETTINGS_PAGES.filter(({ id }) => id !== 'privacy' || statsAvailable);
+/** What decides whether a page is offered. */
+export interface OfferedPagesContext {
+  /** The game measures: Privacy holds nothing but the statistics' switch. */
+  readonly statsAvailable: boolean;
+  /** The player has a cloud account, which Account can delete. */
+  readonly cloud: boolean;
+}
+
+/** The pages the overview offers: Privacy and Account only where they hold something. */
+export function offeredPages({
+  statsAvailable,
+  cloud,
+}: OfferedPagesContext): readonly SettingsPageTile[] {
+  return SETTINGS_PAGES.filter(
+    ({ id }) =>
+      (id !== 'privacy' || statsAvailable) && (id !== 'account' || cloud)
+  );
 }

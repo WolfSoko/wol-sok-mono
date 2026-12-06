@@ -11,6 +11,7 @@ function blocks(...counts: number[][]): BlockCounts {
     blocksY: 1,
     cellSize: 2,
     counts: counts.map((colony) => Uint32Array.from(colony)),
+    tick: 0,
   };
 }
 

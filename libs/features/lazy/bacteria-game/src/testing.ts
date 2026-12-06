@@ -20,3 +20,5 @@ export {
   guestUser,
 } from './testing/fake-firebase-auth';
 export type { FakeUser } from './testing/fake-firebase-auth';
+export { GAME_TEXTS } from './lib/i18n/i18n.service';
+export { gameTextsForSpecs } from './testing/game-texts';

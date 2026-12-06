@@ -31,7 +31,7 @@ import {
   chooseSimulation,
   prefersReducedMotion,
 } from '@wolsok/feat-bacteria-rendering';
-import { CampaignService } from '../campaign.service';
+import { ArenaChoice } from '../arena-choice';
 import { FeatureTogglesService } from '../feature-toggles.service';
 import { fitInside, Size } from '../fullscreen';
 import { GpuSelfTestService } from '../gpu-choice/gpu-self-test.service';
@@ -119,7 +119,7 @@ export class ArenaStage {
   private readonly playerStore = inject(PlayerStore);
   private readonly settings = inject(GameSettingsService);
   private readonly sound = inject(GameSoundService);
-  private readonly campaign = inject(CampaignService);
+  private readonly arenaChoice = inject(ArenaChoice);
   private readonly gpuSelfTest = inject(GpuSelfTestService);
   private readonly simulationOverride = inject(SimulationOverrideService);
   private readonly featureToggles = inject(FeatureTogglesService).toggles;
@@ -183,7 +183,7 @@ export class ArenaStage {
   });
   /** How the selected level looks and sounds. */
   public readonly theme: Signal<ArenaTheme> = computed(() =>
-    arenaTheme(this.campaign.activeArena() ?? this.store.boardLevel().id)
+    arenaTheme(this.arenaChoice.drawn() ?? this.store.boardLevel().id)
   );
   /** The frame colour of the arena, as a CSS `rgb()` triple. */
   public readonly arenaBorder = computed(() => cssTriple(this.theme().border));

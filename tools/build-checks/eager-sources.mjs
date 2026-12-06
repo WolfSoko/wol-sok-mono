@@ -1,4 +1,4 @@
-// What a federation build loads at start, and which sources it holds.
+// What a build loads at start, and which sources it holds.
 //
 // `eagerScripts` starts at the local scripts `index.html` loads (and any
 // extra entry, say a remote's exposed `Routes-*.js`) and follows static
@@ -6,9 +6,11 @@
 // reads each script's source map, which names the inputs of the chunk - a
 // marker string would not survive minification.
 //
-// Used by the checks that keep lazy code out of the start:
+// Used by the checks that keep lazy code out of the start (the game's is a
+// plain build, the shell's a federation build):
 // tools/bacteria-game/check-lazy-admin.mjs and
-// tools/angular-examples/check-lazy-shaders.mjs.
+// tools/angular-examples/check-lazy-shaders.mjs; `indexScripts` and
+// `sharedBundles` also by unresolved-imports.mjs.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -100,7 +102,8 @@ export function leakedSources(dist, scripts, isForbidden) {
   return leaks;
 }
 
-function indexScripts(dist) {
+/** The local scripts `index.html` loads, as paths relative to `dist`. */
+export function indexScripts(dist) {
   const index = join(dist, 'index.html');
   if (!existsSync(index)) {
     throw new BuildCheckError(`No index.html in ${dist}`);

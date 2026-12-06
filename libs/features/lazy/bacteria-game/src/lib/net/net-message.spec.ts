@@ -146,6 +146,36 @@ describe('parseNetMessage', () => {
     ).toEqual({ k: 'room', wish: null, readyFor: null });
   });
 
+  it("reads the host's arena for a level, an unknown arena as its own", () => {
+    expect(
+      parseNetMessage(
+        send({ k: 'arena', levelId: 'petri-dish', arena: 'hourglass' })
+      )
+    ).toEqual({ k: 'arena', levelId: 'petri-dish', arena: 'hourglass' });
+    expect(
+      parseNetMessage(send({ k: 'arena', levelId: 'petri-dish', arena: null }))
+    ).toEqual({ k: 'arena', levelId: 'petri-dish', arena: null });
+    // A newer build's arena, or anything else: the level's own.
+    expect(
+      parseNetMessage(
+        send({ k: 'arena', levelId: 'petri-dish', arena: 'not-yet-built' })
+      )
+    ).toEqual({ k: 'arena', levelId: 'petri-dish', arena: null });
+    expect(
+      parseNetMessage(send({ k: 'arena', levelId: 'petri-dish', arena: 7 }))
+    ).toEqual({ k: 'arena', levelId: 'petri-dish', arena: null });
+    // Without a level that plays online, the word belongs to no level.
+    const bigMap = LEVELS.find((level) => !playableOnline(level));
+    expect(
+      parseNetMessage(
+        send({ k: 'arena', levelId: bigMap?.id, arena: 'hourglass' })
+      )
+    ).toBeNull();
+    expect(
+      parseNetMessage(send({ k: 'arena', arena: 'hourglass' }))
+    ).toBeNull();
+  });
+
   it('drops what is no message of this game', () => {
     expect(parseNetMessage('{')).toBeNull();
     expect(parseNetMessage(42)).toBeNull();

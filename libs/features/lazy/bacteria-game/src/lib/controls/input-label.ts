@@ -1,5 +1,5 @@
 import type { TranslationKey } from '../i18n/game-texts';
-import { controls } from '../i18n/texts/en/controls';
+import type { controls } from '../i18n/texts/en/controls';
 import {
   type ControlInput,
   DEFAULT_CONTROL_BINDINGS,
@@ -22,7 +22,31 @@ export type KeyboardLayout = ReadonlyMap<string, string>;
  * texts name (`controls.keys`), the mouse buttons among them.
  */
 type NamedInput = keyof typeof controls.keys;
-const NAMED_INPUTS: ReadonlySet<string> = new Set(Object.keys(controls.keys));
+/**
+ * The keys of `controls.keys`, named here rather than read from the texts:
+ * a value import would pull the texts into this file's chunk, which every
+ * text change then renamed (#3342). The record type fails to compile when
+ * a key is missing or unknown.
+ */
+const NAMED: Readonly<Record<NamedInput, true>> = {
+  Space: true,
+  Enter: true,
+  ShiftLeft: true,
+  ShiftRight: true,
+  ControlLeft: true,
+  ControlRight: true,
+  AltLeft: true,
+  AltRight: true,
+  MetaLeft: true,
+  MetaRight: true,
+  Backspace: true,
+  CapsLock: true,
+  Mouse1: true,
+  Mouse2: true,
+  Mouse3: true,
+  Mouse4: true,
+};
+const NAMED_INPUTS: ReadonlySet<string> = new Set(Object.keys(NAMED));
 
 const ARROWS: Readonly<Record<string, string>> = {
   ArrowUp: '↑',

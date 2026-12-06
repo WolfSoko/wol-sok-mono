@@ -37,9 +37,8 @@ one screen (and keyboard) with a second human.
 ## Touch layout
 
 The [`BacteriaGameComponent`](./src/lib/bacteria-game.component.ts) has one
-stage, which looks the same embedded in the page and fullscreen. Embedded, it
-fills the viewport below whatever is above it (the shell's toolbar, or nothing
-on the game's own site). Fullscreen - the button in the menu or the bar, or F -
+stage, which looks the same in the page and fullscreen. In the page it fills
+the viewport. Fullscreen - the button in the menu or the bar, or F -
 lays it over the whole viewport and asks the browser's Fullscreen API for the
 rest, where a browser offers it (iPhones do not). A touch device opens
 fullscreen and asks right away when a click brought the player here, otherwise
@@ -85,7 +84,7 @@ CSS animation, still for players who ask for less motion):
   Settings and How to play, and a card with the campaign so far: levels
   open, medallions per metal and _Continue the campaign_, which starts the
   furthest open level right away.
-- **My Colony** ([`my-colony.component.ts`](./src/lib/menu/my-colony.component.ts)) -
+- **My Colony** ([`my-colony.component.ts`](./src/lib/menu/colony/my-colony.component.ts)) -
   the player's colony as it will look in the dish, drawn by the game's own
   painter ([`look-preview.ts`](../../bacteria-rendering/src/lib/arena/look-preview.ts)), the skin
   it wears - a gallery of every look, each on a sample colony in the
@@ -99,7 +98,7 @@ CSS animation, still for players who ask for less motion):
   dress tells its skill - and a boss wears the eclipse, a look no skin
   offers ([`state/progress/colony-looks.ts`](../../bacteria-engine/src/lib/state/progress/colony-looks.ts)).
   More of the colony is to be shaped here in time.
-- **New game** ([`new-game.component.ts`](./src/lib/menu/new-game.component.ts)) -
+- **New game** ([`new-game.component.ts`](./src/lib/menu/new-game/new-game.component.ts)) -
   a Material stepper that goes through only the steps the mode picked needs
   ([`play-modes.ts`](./src/lib/flow/play-modes.ts)):
   - _Mode_: a card each for the **training** (missions done), the
@@ -108,7 +107,7 @@ CSS animation, still for players who ask for less motion):
     play** and **two players** (the rivalry).
   - _Level_ - for the training its missions (see [Training](#training));
     for the campaign, free play and two players the
-    [level map](./src/lib/menu/level-map.component.ts), the ladder in
+    [level map](./src/lib/menu/new-game/level-map.component.ts), the ladder in
     chapters (Petri, Laboratory, Body, Reactor -
     [`state/levels/chapters.ts`](../../bacteria-engine/src/lib/state/levels/chapters.ts)), a card per level in
     its arena's colours with its medallion per difficulty. The campaign keeps
@@ -161,7 +160,7 @@ these settings.
 ## Languages
 
 The game speaks English and German ([`i18n/`](./src/lib/i18n)), switched at
-runtime: one build serves both, as a remote inside the shell and as the PWA.
+runtime: one build of the PWA serves both.
 [`I18nService`](./src/lib/i18n/i18n.service.ts) follows the browser's
 preferred language (German if it starts with `de`, English otherwise) until
 the player picks one under Settings > Language; the choice is a setting of
@@ -220,8 +219,8 @@ only; development builds stay local). Its config sits in
 project needs, in the [Firebase console](https://console.firebase.google.com/project/bacteria-wars):
 
 1. **Authentication** with the providers **Anonymous** and **Google**, and the
-   domains the game runs on (`bacteria-wars.wolsok.de` and the shell's
-   `angularexamples.wolsok.de`)
+   domain the game runs on (`bacteria-wars.wolsok.de`; the shell's
+   `angularexamples.wolsok.de` can go since step 2 of #3368)
    under _Authentication > Settings > Authorized domains_.
 2. A **Firestore** database.
 

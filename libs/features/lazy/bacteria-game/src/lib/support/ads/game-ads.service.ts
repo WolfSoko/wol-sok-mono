@@ -29,7 +29,7 @@ function createAdNetwork(
  * (`AdNetwork`): the screens ask this and never a network itself. The
  * network's script brings its consent banner, so it loads with the app,
  * and the ad slots stay empty until the player has made a choice there.
- * Without a network, as inside the shell, the game loads nothing.
+ * Without a network the game loads nothing.
  */
 @Injectable({ providedIn: 'root' })
 export class GameAds {

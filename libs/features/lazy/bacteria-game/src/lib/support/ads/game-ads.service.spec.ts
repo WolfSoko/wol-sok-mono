@@ -66,7 +66,7 @@ describe('GameAds', () => {
     expect(host.children).toHaveLength(0);
   });
 
-  it('loads nothing without support options, as inside the shell', () => {
+  it('loads nothing without support options', () => {
     const gameAds = setUp(null);
 
     gameAds.start();

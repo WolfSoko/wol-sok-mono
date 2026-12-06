@@ -46,6 +46,12 @@ describe('PrivacyComponent', () => {
     );
   });
 
+  it('no longer speaks of the game embedded in another site (#3368)', async () => {
+    const text = (await open()).textContent ?? '';
+
+    expect(text).not.toMatch(/eingebettet|embedded|angularexamples/);
+  });
+
   it('names the forwarding of emails, in both languages', async () => {
     const { de, en } = texts(await open());
 
@@ -73,6 +79,17 @@ describe('PrivacyComponent', () => {
     expect(de).toContain(
       'verknüpfen deinen Play-Spiele-Spieler danach mit dem Google-Konto'
     );
+  });
+
+  it('says the app reports its crashes to Firebase Crashlytics, in both languages (#3382)', async () => {
+    const { de, en } = texts(await open());
+
+    expect(de).toContain('nutzt drei Dienste von Google');
+    expect(de).toContain('meldet ihre Abstürze an Firebase Crashlytics');
+    expect(en).toContain('uses three Google services');
+    expect(en).toContain('reports its crashes to Firebase Crashlytics');
+    expect(de).toContain('Absturz als Ereignis „app_exception“');
+    expect(en).toContain('counts the crash as an “app_exception” event');
   });
 
   it('says the game reports its achievements to Play Games, in both languages', async () => {
@@ -366,6 +383,23 @@ describe('PrivacyComponent', () => {
       en.click();
       expect(ads.openConsentSettings).toHaveBeenCalled();
     });
+  });
+
+  it('names both ways to delete the account: in the game and by email (#3386)', async () => {
+    const { de, en } = texts(await open());
+
+    expect(de).toContain('unter Einstellungen → Konto → Konto löschen');
+    expect(de).toContain('per E-Mail löschen');
+    expect(de).toContain('deinen Play-Spiele-Namen');
+    expect(de).toContain('Bildschirmfoto deines Profils im Spiel');
+    expect(de).toContain('dass die Anfrage vom Inhaber des Kontos kommt');
+    expect(de).toContain('bacteria-wars.wolsok.de/delete-account');
+    expect(en).toContain('under Settings → Account → Delete account');
+    expect(en).toContain('deleted by email');
+    expect(en).toContain('your Play Games name');
+    expect(en).toContain('a screenshot of your profile in the game');
+    expect(en).toContain("the request comes from the account's owner");
+    expect(en).toContain('bacteria-wars.wolsok.de/delete-account');
   });
 
   it('says what an account deletion erases, and that recorded matches stay anonymised', async () => {
