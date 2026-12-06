@@ -22,7 +22,7 @@
 
 // A portrait phone or small tablet (#3332): the title's size follows the
 // width, so it spans the first row, and the buttons in the corner (from
-// 40rem with the chip's label) would cover it up to about 45rem. They take
+// 40rem with the chip's label) would cover it up to about 46rem. They take
 // a row of their own above it instead, still on the right. The phone held
 // across keeps its rail (below).
 @media (width <= 48rem) and (height > 30rem) {

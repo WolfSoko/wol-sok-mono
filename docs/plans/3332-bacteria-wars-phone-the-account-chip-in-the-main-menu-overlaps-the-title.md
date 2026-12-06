@@ -3,11 +3,12 @@
 Spec: `docs/specs/3332-bacteria-wars-phone-the-account-chip-in-the-main-menu-overlaps-the-title.md`
 
 1. **Failing e2e spec.** `apps/bacteria-game-remote/e2e/main-menu-layout.spec.ts`:
-   at 390x844 wait for the guest's sign-in chip, expect the bounding boxes
-   of `header.top` and `h1.title` not to intersect; at 1280x800 expect the
-   header to sit in the title's vertical band, in the right corner (the
-   wide look unchanged). Run it against the emulators: red at 390.
-   Commit with step 2.
+   a guest's main menu, loaded once and resized through 320x640, 390x844,
+   600x960 and 700x1000 (one `test.step` each, `expect.poll` on the boxes
+   from the page object's `boxOf`): `header.top` and `h1.title` do not
+   intersect; at 1280x800 the header sits beside the title in the right
+   corner (the wide look unchanged). Run it against the emulators: red on
+   main. Commit with step 2.
 2. **Header in its own row on a narrow portrait menu.**
    `libs/features/lazy/bacteria-game/src/lib/menu/main/main-menu.component.scss`:
    `@media (width <= 48rem) and (height > 30rem) { .top { position: static;
