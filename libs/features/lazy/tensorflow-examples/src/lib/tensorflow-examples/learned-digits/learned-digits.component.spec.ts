@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { HeadlineAnimationService } from '@wolsok/headline-animation';
+import { EMPTY } from 'rxjs';
 import { LearnedDigitsModelService } from './learned-digits-model.service';
 import { LearnedDigitsComponent } from './learned-digits.component';
 import { MnistDataService } from './mnist-data.service';
@@ -47,7 +48,9 @@ function setUp(training: boolean) {
     customPredictions: [7],
     testCustomBatch: null,
   };
-  const dialog = { open: jest.fn() };
+  const dialog = {
+    open: jest.fn(() => ({ afterClosed: () => EMPTY })),
+  };
   TestBed.configureTestingModule({
     imports: [LearnedDigitsComponent],
     providers: [
@@ -89,6 +92,23 @@ describe('LearnedDigitsComponent', () => {
     jest.advanceTimersByTime(DRAWING_DEBOUNCE_MS);
 
     expect(model.predictDrawing).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('predicts a drawing made once the training is done', () => {
+    const { fixture, model } = setUp(true);
+    fixture.detectChanges();
+    const dropped = new Float32Array(784);
+    const drawn = new Float32Array(784).fill(1);
+
+    fixture.componentInstance.nextDrawnImage(dropped);
+    jest.advanceTimersByTime(DRAWING_DEBOUNCE_MS);
+    model.isTraining.set(false);
+    fixture.componentInstance.nextDrawnImage(drawn);
+    jest.advanceTimersByTime(DRAWING_DEBOUNCE_MS);
+
+    expect(model.predictDrawing).toHaveBeenCalledTimes(1);
+    expect(model.predictDrawing).toHaveBeenCalledWith(drawn);
     fixture.destroy();
   });
 
