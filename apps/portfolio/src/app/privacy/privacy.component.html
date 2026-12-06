@@ -92,12 +92,13 @@
       angularexamples-b69f4.firebaseapp.com, einer Adresse von Google, die deine
       IP-Adresse und Angaben zu deinem Browser erhält; Firebase legt dazu im
       Speicher deines Browsers (IndexedDB) eine Datenbank für den Anmeldestatus
-      an, die leer bleibt, solange du nicht angemeldet bist, und dein Gerät
-      nicht verlässt (unbedingt erforderlich, § 25 Abs. 2 Nr. 2 TDDDG).
-      Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (das Experiment, das du
-      aufrufst). Google kann die Daten auch in den USA verarbeiten; Google LLC
-      ist unter dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO).
-      Mehr dazu in der
+      an, die leer bleibt, solange du nicht angemeldet bist, und prüft mit einem
+      kurzen Testeintrag, den es sofort wieder löscht, ob der lokale Speicher
+      nutzbar ist; beides verlässt dein Gerät nicht (unbedingt erforderlich, §
+      25 Abs. 2 Nr. 2 TDDDG). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO
+      (das Experiment, das du aufrufst). Google kann die Daten auch in den USA
+      verarbeiten; Google LLC ist unter dem EU-US Data Privacy Framework
+      zertifiziert (Art. 45 DSGVO). Mehr dazu in der
       <a href="https://firebase.google.com/support/privacy"
         >Datenschutzübersicht von Firebase</a
       >.
@@ -129,9 +130,9 @@
     (where your browser blocks this storage, p5 asks cdn.jsdelivr.net). The
     shader examples read the bundled shaders from Firebase's Cloud Firestore and
     write nothing; Firebase Authentication starts to check the sign-in state
-    (there is no sign-in on that site) and, in Safari and on mobile devices,
-    loads a hidden frame from Google. The German version above is the binding
-    one. Questions:
+    (there is no sign-in on that site), keeping an empty sign-in store in your
+    browser's IndexedDB, and, in Safari and on mobile devices, loads a hidden
+    frame from Google. The German version above is the binding one. Questions:
     <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>.
   </p>
   <p data-testid="privacy-email-en">

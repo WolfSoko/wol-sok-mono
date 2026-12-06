@@ -13,7 +13,7 @@
     height: 0;
   }
 
-  router-outlet + * {
+  > :not(router-outlet, wolsok-legal-links) {
     grid-area: content;
   }
 

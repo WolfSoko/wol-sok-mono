@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { OWNER_LEGAL_PAGES } from '@wolsok/shared-legal';
 import { RemoteEntryComponent } from './entry.component';
 
 describe('RemoteEntryComponent', () => {
@@ -14,8 +15,8 @@ describe('RemoteEntryComponent', () => {
     ).map((link) => link.getAttribute('href'));
 
     expect(links).toEqual([
-      'https://wolsok.de/privacy',
-      'https://wolsok.de/impressum',
+      OWNER_LEGAL_PAGES.privacy,
+      OWNER_LEGAL_PAGES.impressum,
     ]);
   });
 });
