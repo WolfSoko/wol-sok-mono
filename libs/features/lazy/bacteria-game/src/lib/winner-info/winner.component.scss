@@ -1,7 +1,7 @@
-@use '../menu/kit/screen';
+@use '../screen';
 
 // The result of a match, in the menu screens' look where the stage panel
-// sets it (menu/kit/_screen.scss), with plain fallbacks in the page layout.
+// sets it (../_screen.scss), with plain fallbacks in the page layout.
 :host {
   display: flex;
   flex-direction: column;

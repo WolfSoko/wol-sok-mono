@@ -1,6 +1,6 @@
 // The look every page of the settings shares (#3360): one panel under the
 // header, its options in a column, no option row wider than the panel.
-@use '../kit/screen';
+@use '../../screen';
 
 :host {
   @include screen.section;
