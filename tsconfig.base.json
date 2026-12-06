@@ -142,6 +142,7 @@
       "@wolsok/utils-p5-translations": [
         "./libs/utils/p5-translations/src/index.ts"
       ],
+      "@wolsok/utils-stale-bundle": ["./libs/utils/stale-bundle/src/index.ts"],
       "@wolsok/utils-time": ["./libs/utils/time/src/index.ts"],
       "@wolsok/utils-version": ["./libs/utils/version/src/index.ts"],
       "@wolsok/ws-gl": ["./libs/shared/ws-gl/src/index.ts"],
