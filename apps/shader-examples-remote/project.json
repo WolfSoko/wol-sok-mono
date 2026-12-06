@@ -12,7 +12,7 @@
     "esbuild": {
       "executor": "@angular/build:application",
       "dependsOn": ["^build"],
-      "outputs": ["{workspaceRoot}/dist/apps/shader-examples-remote"],
+      "outputs": ["{options.outputPath.base}"],
       "options": {
         "outputPath": {
           "base": "dist/apps/shader-examples-remote",
@@ -62,6 +62,10 @@
           "outputHashing": "all"
         },
         "development": {
+          "outputPath": {
+            "base": "dist/apps/shader-examples-remote-dev",
+            "browser": ""
+          },
           "optimization": false,
           "extractLicenses": false,
           "sourceMap": true
@@ -71,7 +75,10 @@
     },
     "build": {
       "executor": "@angular-architects/native-federation:build",
-      "outputs": ["{workspaceRoot}/dist/apps/shader-examples-remote"],
+      "outputs": [
+        "{workspaceRoot}/dist/apps/shader-examples-remote",
+        "{workspaceRoot}/dist/apps/shader-examples-remote-dev"
+      ],
       "dependsOn": ["^build"],
       "options": {},
       "configurations": {
