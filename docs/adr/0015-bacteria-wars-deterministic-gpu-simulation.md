@@ -273,10 +273,27 @@ sits behind a flag; step 8 switches it on.
      once and check the neighbours of inner cells without bounds tests;
      combat and feeding loop over typed neighbour tables, and feeding skips
      empty cells;
-   - `IntSimulation` passes its states and reports through reused buffers
-     (`IntStateBuffers`, a ring of report buffers) and refills the
-     painter's bacteria objects once per tick instead of building new ones
-     every frame.
+   - `IntSimulation` passes its reports through a ring of reused buffers
+     and refills the painter's bacteria objects once per tick instead of
+     building new ones every frame.
+
+   A second round, bit for bit again (2026-12-06): an arena is 2-10 %
+   bacteria, and the reference walked every cell of it about eight times a
+   tick. A match on the CPU now plays `IntSparseTick`
+   (`gpu-int/int-sparse-tick.ts`), which keeps the list of the cells
+   holding a bacterium from pass to pass and from tick to tick and changes
+   the one state in place: the hunt's counts, crushing, combat
+   (`intCombatCells`), feeding (from the tick's records) and the report
+   (`intSparseReport`) visit the bacteria and the cells the tick before
+   left food or a record in, nothing else. Combat sums a bacterium's
+   neighbours only once one of them is an enemy, and finds the pellets in
+   reach by a bit mask per column and row; a claim step looks for a free
+   neighbour of an inner cell before it works out where the cell is.
+   `intReferenceTick` stays the port of the shaders, pass by pass over the
+   whole arena, that the GPU is checked against;
+   `int-sparse-tick.spec.ts` and `int-pinned.spec.ts` hold the two to the
+   same states and reports. The golden replay (320 x 180) plays 1.4 times
+   as fast, the bench's large map (640 x 360, the online grid) 2.1 times.
 
    `libs/features/lazy/bacteria-game/perf/int-simulation.bench.ts` prints the time per tick: in Node
    on a desktop 96 x 64 went from 3.5-4.7 ms to about 2 ms, 320 x 180 from

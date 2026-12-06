@@ -270,14 +270,22 @@ export class BacteriaSimulation implements Simulation {
   private hasZones = false;
   /** True on a map with a zone to hold, whose bacteria are counted. */
   private hasHill = false;
-  /** Energy snapshot of the frame start, read by the combat phase. */
+  /**
+   * Energy snapshot of the frame start, read by the combat phase - of the
+   * cells a bacterium stood on then, and stale everywhere else.
+   */
   private energy = new Float32Array(0);
   /** Energy handed out by nutrients this frame. */
   private nutrientBonus = new Float32Array(0);
+  /** The boxes of cells {@link nutrientBonus} holds any in, 4 per pellet. */
+  private bonusBoxes = new Int32Array(0);
+  private bonusBoxCount = 0;
   /** Each colony's bacteria within reach of the pellet being drained. */
   private eaters = new Int32Array(0);
   /** Energy left behind by a kill, consumed by whoever stands there next. */
   private feed = new Float32Array(0);
+  /** The cells {@link feed} holds any in - one twice when two kills fed it. */
+  private readonly fedCells: number[] = [];
 
   private influenceWidth = 0;
   private influenceHeight = 0;
@@ -289,10 +297,19 @@ export class BacteriaSimulation implements Simulation {
   private huntFieldX = new Float32Array(0);
   private huntFieldY = new Float32Array(0);
   /**
+   * 1 per coarse cell and colony with a bacterium of another colony in the
+   * cell or one of the eight around it: only there can a bacterium have an
+   * enemy for a neighbour - see `runCombat`.
+   */
+  private enemiesNear = new Uint8Array(0);
+  /**
    * The enemies per coarse cell of the colony whose hunt field is being
    * built, with a border of empty cells around the coarse grid.
    */
   private enemiesAround = new Float64Array(0);
+  /** The coarse cells with bacteria in or around them - see `crowdedCells`. */
+  private crowded = new Int32Array(0);
+  private crowdedCount = 0;
   /** The coarse column of each arena column, and the coarse row offset of each row. */
   private coarseColumn = new Int32Array(0);
   private coarseRow = new Int32Array(0);
@@ -519,7 +536,9 @@ export class BacteriaSimulation implements Simulation {
     this.zone = new Uint8Array(cells);
     this.energy = new Float32Array(cells);
     this.nutrientBonus = new Float32Array(cells);
+    this.bonusBoxCount = 0;
     this.feed = new Float32Array(cells);
+    this.fedCells.length = 0;
 
     this.stampWalls();
 
@@ -532,6 +551,7 @@ export class BacteriaSimulation implements Simulation {
     this.enemiesAround = new Float64Array(
       (this.influenceWidth + 2) * (this.influenceHeight + 2)
     );
+    this.crowded = new Int32Array(this.influenceWidth * this.influenceHeight);
     this.coarseColumn = Int32Array.from({ length: width }, (_, x) =>
       Math.floor(x / cellSize)
     );
@@ -822,8 +842,9 @@ export class BacteriaSimulation implements Simulation {
    */
   private leaveFood(x: number, y: number, winner: number): void {
     const { feedEnergyPerCapture } = this.balance;
-    const { width, height, owner, feed } = this;
+    const { width, height, owner, feed, fedCells } = this;
     feed[y * width + x] += feedEnergyPerCapture;
+    fedCells.push(y * width + x);
     for (let k = 0; k < NEIGHBOURS.length; k++) {
       const nx = x + NEIGHBOUR_X[k];
       const ny = y + NEIGHBOUR_Y[k];
@@ -833,6 +854,7 @@ export class BacteriaSimulation implements Simulation {
       const neighbourIndex = ny * width + nx;
       if (owner[neighbourIndex] === winner) {
         feed[neighbourIndex] += feedEnergyPerCapture;
+        fedCells.push(neighbourIndex);
       }
     }
   }
@@ -854,13 +876,13 @@ export class BacteriaSimulation implements Simulation {
    */
   private buildGrid(): void {
     this.owner.set(this.baseOwner);
-    this.energy.fill(0);
 
     const cells = this.influenceWidth * this.influenceHeight;
     if (this.influence.length !== cells * this.colonies.length) {
       this.influence = new Float32Array(cells * this.colonies.length);
       this.huntFieldX = new Float32Array(cells * this.colonies.length);
       this.huntFieldY = new Float32Array(cells * this.colonies.length);
+      this.enemiesNear = new Uint8Array(cells * this.colonies.length);
     } else {
       this.influence.fill(0);
     }
@@ -901,17 +923,25 @@ export class BacteriaSimulation implements Simulation {
 
   /**
    * Turns the coarse density field into one hunting direction per coarse cell,
-   * so the movement phase only has to look the answer up.
+   * so the movement phase only has to look the answer up - and into where a
+   * colony has enemies near at all, for the combat phase.
    */
   private buildHuntField(colonyCount: number): void {
     const columns = this.influenceWidth;
     const rows = this.influenceHeight;
     const cells = columns * rows;
-    const { influence, influenceTotal, huntFieldX, huntFieldY } = this;
+    const { influence, influenceTotal, huntFieldX, huntFieldY, enemiesNear } =
+      this;
     // The enemies of each coarse cell, inside a border of none - the
     // neighbours off the grid count for nothing.
     const stride = columns + 2;
     const enemies = this.enemiesAround;
+    // Where nobody is around there is nothing to hunt and nobody to fight,
+    // for any colony: most of an arena, and left at none.
+    huntFieldX.fill(0);
+    huntFieldY.fill(0);
+    enemiesNear.fill(0);
+    const crowded = this.crowdedCells();
     for (let colony = 0; colony < colonyCount; colony++) {
       const offset = colony * cells;
       for (let cy = 0; cy < rows; cy++) {
@@ -924,28 +954,84 @@ export class BacteriaSimulation implements Simulation {
       // The counts are whole numbers, so the sums come out exact in any
       // order - the same pull towards the enemies around as one neighbour
       // at a time.
-      for (let cy = 0; cy < rows; cy++) {
-        let above = cy * stride;
-        let here = above + stride;
-        let below = here + stride;
-        for (let cx = 0; cx < columns; cx++, above++, here++, below++) {
-          const dirX =
+      for (let i = 0; i < this.crowdedCount; i++) {
+        const index = crowded[i];
+        const cx = index % columns;
+        const above = ((index - cx) / columns) * stride + cx;
+        const here = above + stride;
+        const below = here + stride;
+        const dirX =
+          enemies[above + 2] +
+          enemies[here + 2] +
+          enemies[below + 2] -
+          (enemies[above] + enemies[here] + enemies[below]);
+        const dirY =
+          enemies[below] +
+          enemies[below + 1] +
+          enemies[below + 2] -
+          (enemies[above] + enemies[above + 1] + enemies[above + 2]);
+        const length = Math.sqrt(dirX * dirX + dirY * dirY);
+        const cell = offset + index;
+        huntFieldX[cell] = length > 0 ? dirX / length : 0;
+        huntFieldY[cell] = length > 0 ? dirY / length : 0;
+        // Counts, none below zero: any one of them makes the sum positive.
+        enemiesNear[cell] =
+          enemies[above] +
+            enemies[above + 1] +
             enemies[above + 2] +
+            enemies[here] +
+            enemies[here + 1] +
             enemies[here + 2] +
-            enemies[below + 2] -
-            (enemies[above] + enemies[here] + enemies[below]);
-          const dirY =
             enemies[below] +
             enemies[below + 1] +
-            enemies[below + 2] -
-            (enemies[above] + enemies[above + 1] + enemies[above + 2]);
-          const length = Math.sqrt(dirX * dirX + dirY * dirY);
-          const cell = offset + cy * columns + cx;
-          huntFieldX[cell] = length > 0 ? dirX / length : 0;
-          huntFieldY[cell] = length > 0 ? dirY / length : 0;
+            enemies[below + 2] >
+          0
+            ? 1
+            : 0;
+      }
+    }
+  }
+
+  /**
+   * The coarse cells with a bacterium of any colony in them or in one of
+   * the eight around - the first {@link crowdedCount} of the list.
+   */
+  private crowdedCells(): Int32Array {
+    const columns = this.influenceWidth;
+    const rows = this.influenceHeight;
+    const stride = columns + 2;
+    const { influenceTotal, crowded } = this;
+    // The border of the hunt field's scratch stays at none.
+    const totals = this.enemiesAround;
+    for (let cy = 0; cy < rows; cy++) {
+      for (let cx = 0; cx < columns; cx++) {
+        totals[(cy + 1) * stride + cx + 1] = influenceTotal[cy * columns + cx];
+      }
+    }
+    let count = 0;
+    for (let cy = 0; cy < rows; cy++) {
+      let above = cy * stride;
+      let here = above + stride;
+      let below = here + stride;
+      for (let cx = 0; cx < columns; cx++, above++, here++, below++) {
+        if (
+          totals[above] +
+            totals[above + 1] +
+            totals[above + 2] +
+            totals[here] +
+            totals[here + 1] +
+            totals[here + 2] +
+            totals[below] +
+            totals[below + 1] +
+            totals[below + 2] >
+          0
+        ) {
+          crowded[count++] = cy * columns + cx;
         }
       }
     }
+    this.crowdedCount = count;
+    return crowded;
   }
 
   /**
@@ -953,7 +1039,7 @@ export class BacteriaSimulation implements Simulation {
    * that have been emptied.
    */
   private updateNutrients(deltaTimeSec: number): void {
-    this.nutrientBonus.fill(0);
+    this.clearNutrientBonus();
     const { nutrientRadius, nutrientDrainPerSec } = this.balance;
     const gain = nutrientDrainPerSec * deltaTimeSec;
     const nutrients = this.arena.pellets.nutrients;
@@ -973,6 +1059,11 @@ export class BacteriaSimulation implements Simulation {
       const xMax = Math.min(nutrient.x + nutrientRadius, this.width - 1);
       const yMin = Math.max(nutrient.y - nutrientRadius, 0);
       const yMax = Math.min(nutrient.y + nutrientRadius, this.height - 1);
+      const box = 4 * this.bonusBoxCount++;
+      this.bonusBoxes[box] = xMin;
+      this.bonusBoxes[box + 1] = xMax;
+      this.bonusBoxes[box + 2] = yMin;
+      this.bonusBoxes[box + 3] = yMax;
 
       eaters.fill(0);
       for (let y = yMin; y <= yMax; y++) {
@@ -993,6 +1084,27 @@ export class BacteriaSimulation implements Simulation {
           this.colonies[eaten.by].pellets++;
         }
       }
+    }
+  }
+
+  /**
+   * Takes back what the pellets handed out last frame: only the boxes round
+   * them held any - a handful of cells of an arena.
+   */
+  private clearNutrientBonus(): void {
+    const { nutrientBonus, bonusBoxes, width } = this;
+    for (let box = 0; box < this.bonusBoxCount; box++) {
+      const xMin = bonusBoxes[box * 4];
+      const xMax = bonusBoxes[box * 4 + 1];
+      const yMax = bonusBoxes[box * 4 + 3];
+      for (let y = bonusBoxes[box * 4 + 2]; y <= yMax; y++) {
+        nutrientBonus.fill(0, y * width + xMin, y * width + xMax + 1);
+      }
+    }
+    this.bonusBoxCount = 0;
+    const pellets = this.arena.pellets.nutrients.length;
+    if (bonusBoxes.length < pellets * 4) {
+      this.bonusBoxes = new Int32Array(pellets * 4);
     }
   }
 
@@ -1028,6 +1140,8 @@ export class BacteriaSimulation implements Simulation {
       this;
     const energyAt = this.energy;
     const zone = this.hasZones ? this.zone : null;
+    const { coarseColumn, coarseRow, enemiesNear } = this;
+    const coarseCells = this.influenceWidth * this.influenceHeight;
 
     for (
       let colonyIndex = 0;
@@ -1042,6 +1156,7 @@ export class BacteriaSimulation implements Simulation {
       } = this.colonies[colonyIndex].cells;
       // 1 for a plain colony: the pressure times 1 is the pressure, exactly.
       const { toughness, toxins, cryo } = hits[colonyIndex];
+      const nearOffset = colonyIndex * coarseCells;
       for (let i = 0; i < length; i++) {
         const x = xs[i];
         const y = ys[i];
@@ -1053,9 +1168,16 @@ export class BacteriaSimulation implements Simulation {
         }
         let enemy = 0;
         let own = 0;
+        // Its neighbours count in a fight only: without an enemy among
+        // them there is no pressure, whatever its own colony holds. They
+        // lie in its coarse cell or the ones around it, which the density
+        // field of this tick counted - so deep inside a colony, where most
+        // bacteria are, none of them is looked at.
+        const fights =
+          enemiesNear[nearOffset + coarseRow[y] + coarseColumn[x]] === 1;
         // Away from the edges every neighbour is in the arena.
         const inner = x > 0 && y > 0 && x < width - 1 && y < height - 1;
-        for (let k = 0; k < NEIGHBOURS.length; k++) {
+        for (let k = 0; fights && k < NEIGHBOURS.length; k++) {
           let neighbourIndex: number;
           if (inner) {
             neighbourIndex = index + neighbourOffsets[k];
@@ -1152,7 +1274,13 @@ export class BacteriaSimulation implements Simulation {
    * leaves energy behind on the cell either way.
    */
   private applyCaptures(captures: Capture[]): void {
-    this.feed.fill(0);
+    // Combat ate the food of the last frame's kills: only their cells and
+    // the ones around them held any.
+    const { feed, fedCells } = this;
+    for (let i = 0; i < fedCells.length; i++) {
+      feed[fedCells[i]] = 0;
+    }
+    fedCells.length = 0;
     if (captures.length === 0) {
       return;
     }
@@ -1169,11 +1297,9 @@ export class BacteriaSimulation implements Simulation {
         // Digested completely: the cell frees up and the carrying capacity of
         // the arena drops, so both sides can grow into the gap again.
         this.owner[index] = EMPTY_CELL;
-        this.energy[index] = 0;
       } else {
         colony.cells.push(x, y, captureEnergy);
         this.owner[index] = capture.winner;
-        this.energy[index] = captureEnergy;
       }
 
       this.leaveFood(x, y, capture.winner);
@@ -1183,9 +1309,7 @@ export class BacteriaSimulation implements Simulation {
   /** Frees the cells of the bacteria that died without a captor. */
   private clearDeaths(deaths: readonly Death[]): void {
     for (const { x, y } of deaths) {
-      const index = y * this.width + x;
-      this.owner[index] = EMPTY_CELL;
-      this.energy[index] = 0;
+      this.owner[y * this.width + x] = EMPTY_CELL;
     }
   }
 
@@ -1255,7 +1379,6 @@ export class BacteriaSimulation implements Simulation {
         const childEnergy = energy * (1 - parentEnergyShare);
         cells.energy[i] = energy * parentEnergyShare;
         this.owner[cell] = colonyIndex;
-        this.energy[cell] = childEnergy;
         cells.push(
           cell % this.width,
           Math.floor(cell / this.width),
@@ -1303,6 +1426,29 @@ export class BacteriaSimulation implements Simulation {
       }
     }
     return -1;
+  }
+
+  /** True when the arena's edge, walls and bacteria do not fill all eight. */
+  private hasFreeNeighbour(x: number, y: number): boolean {
+    const { width, owner } = this;
+    if (x > 0 && y > 0 && x < width - 1 && y < this.height - 1) {
+      // Away from the edges the eight are read as they lie - what most
+      // bacteria, packed in, are asked and no more.
+      const index = y * width + x;
+      const up = index - width;
+      const down = index + width;
+      return (
+        owner[up - 1] === EMPTY_CELL ||
+        owner[up] === EMPTY_CELL ||
+        owner[up + 1] === EMPTY_CELL ||
+        owner[index - 1] === EMPTY_CELL ||
+        owner[index + 1] === EMPTY_CELL ||
+        owner[down - 1] === EMPTY_CELL ||
+        owner[down] === EMPTY_CELL ||
+        owner[down + 1] === EMPTY_CELL
+      );
+    }
+    return this.freeNeighbour(x, y, 0) >= 0;
   }
 
   /**
@@ -1353,7 +1499,7 @@ export class BacteriaSimulation implements Simulation {
       for (let i = 0; i < count; i++) {
         const x = xs[i];
         const y = ys[i];
-        if (this.freeNeighbour(x, y, 0) < 0) {
+        if (!this.hasFreeNeighbour(x, y)) {
           continue;
         }
         const zone = zones === null ? 0 : zones[y * width + x];
@@ -1498,7 +1644,7 @@ export class BacteriaSimulation implements Simulation {
     if (dx === 0 && dy === 0) {
       return false;
     }
-    const { width, owner, energy } = this;
+    const { width, owner } = this;
     const toX = clamp(x + dx, 0, width - 1);
     const toY = clamp(y + dy, 0, this.height - 1);
     if (toX === x && toY === y) {
@@ -1510,9 +1656,7 @@ export class BacteriaSimulation implements Simulation {
     }
     const from = y * width + x;
     owner[from] = EMPTY_CELL;
-    energy[from] = 0;
     owner[to] = colonyIndex;
-    energy[to] = cells.energy[i];
     cells.x[i] = toX;
     cells.y[i] = toY;
     return true;

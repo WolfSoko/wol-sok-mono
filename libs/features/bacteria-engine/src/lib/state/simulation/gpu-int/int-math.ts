@@ -30,6 +30,19 @@ export function unitQ14(vx: number, vy: number, out: Int32Array): Int32Array {
   if (!isSmallInt(vx) || !isSmallInt(vy)) {
     throw new RangeError(`unitQ14 takes integers below 2^30: ${vx}, ${vy}`);
   }
+  return unitQ14OfInts(vx, vy, out);
+}
+
+/**
+ * {@link unitQ14} without its check, for the passes' inner loops, whose
+ * components are integers below 2^30 by construction: differences of
+ * crosshairs and cells, and sums of bacteria counts.
+ */
+export function unitQ14OfInts(
+  vx: number,
+  vy: number,
+  out: Int32Array
+): Int32Array {
   if (vx === 0 && vy === 0) {
     out[0] = 0;
     out[1] = 0;
