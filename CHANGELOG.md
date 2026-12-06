@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.7](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.6...v74.216.7) (2026-12-06)
+
+### Bug Fixes
+
+* **bacteria-game-remote:** recover from chunks a deploy removed ([#3406](https://github.com/WolfSoko/wol-sok-mono/issues/3406)) ([66555e5](https://github.com/WolfSoko/wol-sok-mono/commit/66555e5a3c30fe9899760105b9083d8d80250509)), closes [#3405](https://github.com/WolfSoko/wol-sok-mono/issues/3405)
+
 ## [74.216.6](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.5...v74.216.6) (2026-12-06)
 
 ### Performance
