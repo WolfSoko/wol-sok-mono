@@ -31,4 +31,37 @@ describe('PrivacyComponent', () => {
       'forwards the message to our Gmail inbox'
     );
   });
+
+  it('covers the experiment sites that link here, in German and English (#3355)', async () => {
+    const page = await render();
+
+    for (const [testId, words] of [
+      [
+        'privacy-experiments-de',
+        [
+          'fourier-analysis.wolsok.de',
+          'shader-examples.wolsok.de',
+          'Firebase Authentication',
+          'Cloud Firestore',
+          'Mikrofon',
+          'p5',
+        ],
+      ],
+      [
+        'privacy-experiments-en',
+        [
+          'fourier-analysis.wolsok.de',
+          'shader-examples.wolsok.de',
+          'Firebase Authentication',
+          'Cloud Firestore',
+          'microphone',
+          'p5',
+        ],
+      ],
+    ] as const) {
+      for (const word of words) {
+        expect(text(page, testId)).toContain(word);
+      }
+    }
+  });
 });
