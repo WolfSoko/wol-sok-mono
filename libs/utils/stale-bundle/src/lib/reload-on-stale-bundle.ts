@@ -80,8 +80,8 @@ export function reloadOnStaleBundle(
   if (!online || !isStaleBundleError(error)) {
     return;
   }
-  const last = Number(readStored(RELOAD_KEY, storage) ?? 0);
-  if (now - last < guardMs) {
+  const last = readStored(RELOAD_KEY, storage);
+  if (last !== null && now - Number(last) < guardMs) {
     return;
   }
   // Without the guard a reload could repeat on every page load.
