@@ -133,12 +133,12 @@
       ],
       "dependsOn": ["build-federation"],
       "options": {
-        "command": "echo Development builds skip the lazy shaders check.",
+        "command": "echo Development builds skip the lazy shaders and import map checks.",
         "forwardAllArgs": false
       },
       "configurations": {
         "production": {
-          "command": "node tools/angular-examples/check-lazy-shaders.mjs dist/apps/angular-examples"
+          "command": "node tools/angular-examples/check-lazy-shaders.mjs dist/apps/angular-examples && node tools/build-checks/check-import-map.mjs dist/apps/angular-examples apps/angular-examples/src/assets/federation.manifest.prod.json"
         },
         "development": {}
       },
@@ -203,7 +203,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "nx run-many -t serve -p angular-examples fourier-analysis-remote bacteria-game-remote shader-examples-remote"
+          "nx run-many -t serve -p angular-examples fourier-analysis-remote shader-examples-remote"
         ]
       },
       "continuous": true

@@ -63,7 +63,7 @@ export class CanvasArenaPainter implements ArenaPainter {
     this.arena.drawWalls(cx, frame.walls);
     this.arena.drawDynamicWalls(cx, frame.dynamicWalls);
     this.weapons.update(frame);
-    this.arena.drawWeaponMarks(cx, this.weapons.ground, false);
+    this.arena.drawMarks(cx, this.weapons.ground, false);
 
     const layers = this.colonies.render(
       frame.colonies,
@@ -80,11 +80,11 @@ export class CanvasArenaPainter implements ArenaPainter {
     }
     cx.imageSmoothingEnabled = false;
     this.fronts.update(frame);
-    this.arena.drawWeaponMarks(cx, this.fronts.marks, false);
+    this.arena.drawMarks(cx, this.fronts.marks, false);
     // The weapons over the colonies, then their light - under the jam and
     // the crosshairs, which stay readable.
-    this.arena.drawWeaponMarks(cx, this.weapons.over, false);
-    this.arena.drawWeaponMarks(cx, this.weapons.light, true);
+    this.arena.drawMarks(cx, this.weapons.over, false);
+    this.arena.drawMarks(cx, this.weapons.light, true);
 
     drawJam(
       cx,

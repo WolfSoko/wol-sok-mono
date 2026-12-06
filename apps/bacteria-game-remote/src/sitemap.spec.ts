@@ -4,6 +4,9 @@ import { GAME_SITE_URL } from '@wolsok/feat-lazy-bac-game';
 import { appRoutes } from './app/app.routes';
 
 const sitemap = readFileSync(join(__dirname, 'sitemap.xml'), 'utf8');
+/** Pages Hosting serves as files, outside the SPA's routes. */
+const STATIC_PAGES = ['delete-account'];
+
 const listed = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)).map(
   (match) => match[1]
 );
@@ -11,7 +14,8 @@ const listed = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)).map(
 describe('sitemap of the game site', () => {
   it('lists the game and every page of its own', () => {
     // The game itself, then the legal pages: every route that renders a
-    // page, not a redirect, a fallback or one kept out of search engines.
+    // page, not a redirect, a fallback or one kept out of search engines -
+    // and the static pages beside the SPA.
     const pages = appRoutes
       .filter(
         (route) =>
@@ -21,7 +25,8 @@ describe('sitemap of the game site', () => {
           (route.component || route.loadComponent || route.loadChildren)
       )
       .map((route) => `${GAME_SITE_URL}/${route.path ?? ''}`);
-    expect(listed.sort()).toEqual(pages.sort());
+    const files = STATIC_PAGES.map((path) => `${GAME_SITE_URL}/${path}`);
+    expect(listed.sort()).toEqual([...pages, ...files].sort());
   });
 
   it('is what robots.txt points to', () => {

@@ -54,15 +54,16 @@ storage until then. Settings stay with the device either way.
     a verified email and a Google sign-in in the current token) only shows
     the main menu's way to `/admin` on the game's own site.
 - The project is named with `provideGameCloud(environment.gameCloud)` in the
-  providers of the remote's entry route, not in its app config: inside the
-  shell only the entry routes are loaded. The game's services sit in the root
+  providers of the app's game route (`game.routes.ts`), not in its app
+  config: the app's other pages load no game cloud (only the statistics,
+  with the player's saved consent, start Firebase Analytics on every page). The game's services sit in the root
   injector and would not see a provider on that route, so `GameStorage` and
   `GameAccount` ask the root `GameCloud`, which the route's initializer sets
   before the game starts. `gameCloud: null` keeps everything local.
 - Firebase comes through AngularFire (`@angular/fire`): `provideGameCloud`
-  provides the game's own named app (`bacteria-wars`), Auth and Firestore on
-  that route, where they stand in for the shell's, which belong to another
-  project. The backends call the Firebase SDK itself on the injected
+  provides the game's own named app (`bacteria-wars`; the name stays, since
+  the sign-in and the offline cache are stored under it), Auth and
+  Firestore on that route. The backends call the Firebase SDK itself on the injected
   instances, not AngularFire's wrapped functions: the app is zoneless, where
   the wrapping only adds pending tasks (a write held offline keeps the app
   from turning stable), and it wraps every function argument as a callback,
@@ -254,10 +255,9 @@ storage until then. Settings stay with the device either way.
   played and "My matches" show it alone on the screen (`:host.playing`,
   `screen.player`), the list or the header only while nothing plays.
   Specs draw with `recordingPainters` and play `recordedReplay` (`src/testing/`).
-- `/watch/{publicId}` (the remote's `app.routes.ts`, outside the entry
-  route with the cloud) loads `WatchPageComponent` from the narrow entry
-  `@wolsok/feat-lazy-bac-game/watch` (`src/watch.ts`), skipped by
-  federation like `admin-kit`. Keep that entry free of the stage, the
+- `/watch/{publicId}` (the app's `app.routes.ts`, outside the game's route
+  with the cloud) loads `WatchPageComponent` from the narrow entry
+  `@wolsok/feat-lazy-bac-game/watch` (`src/watch.ts`). Keep that entry free of the stage, the
   storage backends and Firebase: it reaches the public replay through
   `loadPublicReplay` (`storage/public-replays.ts`, plain `fetch` of
   `/replays/{id}/replay.json`, base64 `bytes`), nothing else. An oxlint
@@ -596,17 +596,50 @@ play each other.
   stays as it is.
   Who wins where is `FrontTracker` (`arena/fronts.ts`): each colony's share
   of a block's bacteria, averaged quickly and slowly, from the block counts
-  every simulation reports (`Simulation.blockCounts()`, read by `FrontFx`
-  at most ten times a second from `ArenaFrame.blockSource`, the simulation
-  `arenaContent` hands on, in the order of the colonies: the CPU simulation
-  counts its blocks per read in a new tick). The fronts start over for
-  another simulation (a new match, a replay starting over or seeking back)
-  and on `warJumped`, which `ReplayScene` sets while it seeks ahead; so a
-  caller hands on the simulation itself, never a wrapper made per frame.
+  every simulation reports (`Simulation.blockCounts()`, in the order of the
+  colonies), timed by the tick they carry, so a replay at 2x or 4x shows
+  the same fronts as at 1x. `FrontFx` reads them every frame from
+  `ArenaFrame.blockSource`: the `PacedBlockSource` `arenaContent` is handed
+  (`blockReads`), which reads the simulation at most ten times a second -
+  the CPU simulation counts its blocks per read in a new tick - and which
+  `StageFrame` shares with the minimap. Keep one per simulation
+  (`PacedBlockSource.over`), never one made per frame: the fronts start
+  over for another source (a new match, a replay starting over or seeking
+  back), and on a tick gap of two seconds or a tick going back.
+  `ReplayScene` hands no source while a seek plays on.
   It reads nothing else of the war and changes nothing, so the CPU, the GPU
   and replays show it alike. Both painters draw its marks over the colonies,
   under the weapons' effects; their number is capped by a front budget per
   screen resolution (`frontBudget`), the same with reduced motion.
+
+## The arena choice (#3361)
+
+- The arena a match is drawn in (only the stage's look and sound,
+  `ArenaStage.theme`) is picked on the New game briefing, in every mode but
+  the campaign, and online by the host in the room
+  (`menu/new-game/arena-select.component.ts`). It is no device setting: nothing is
+  stored, and a stored `arena` of an older release is ignored.
+- `ArenaChoice` (`arena-choice.ts`, root) holds the pick for the level set
+  (`store.online()?.levelId ?? store.levelId()`; another level starts over
+  on its own) and what the stage draws, `drawn`, from the pure
+  `drawnArena`: the level's own in a campaign match (against the computer
+  with `freePlay` off), the host's word at an online guest (earned there or
+  not), else the pick once earned (`activeArena`, gold on its level) where
+  it was made for the level played: a ghost race or a challenge on another
+  level draws that level's own. The daily level, endless runs and the
+  training leave the level set alone, so the pick holds for all their
+  matches. "Continue" (`PlayFlow.playFurthestLevel`) is a campaign match
+  even after free play: it sets the play kind to `campaign`.
+- Online the host sends its pick for the room's level as the feature
+  `arena` (`{ k: 'arena', levelId, arena }`, `OnlineMatchService.sendArena`)
+  once connected and on every change (only an arena it has earned, as it
+  draws it itself); the guest takes it for that level
+  only and shows it read-only. Never let the arena reach the simulation,
+  the replay or the lockstep: `game-state.service.spec.ts` keeps a recorded
+  match free of it.
+- The briefing's preview and colours, and the room's next level, show the
+  arena drawn (`levelPreviewScene(levelId, arenaId)`, previews cached per
+  level and arena).
 
 ## Usage statistics
 
@@ -645,6 +678,23 @@ play each other.
   game); a text the engine builds is one too. Keeping the texts here keeps
   a copy edit out of the engine's gates and the functions' deploy ([#3103](https://github.com/WolfSoko/wol-sok-mono/issues/3103)).
   No literal user-facing strings in templates or notices.
+- `I18nService` imports no texts: the remote hands them over with
+  `provideGameTexts(GAME_DICTIONARIES)` (from the entry
+  `@wolsok/feat-lazy-bac-game/texts`) in its app config. Imported by the service, the texts shared a
+  chunk with the engine, and a one-word change renamed 56 scripts (3.1 MB)
+  the PWA's service worker downloads again on every release; now it renames
+  the texts' chunk and the app config that provides them (#3342). So no
+  file under `src/lib/` imports a value from `i18n/texts/` (type imports are
+  fine; `.oxlintrc.json` fails it), and the specs get the texts from their
+  setup (`gameTextsForSpecs` of the `testing` entry, on the platform, which
+  `TestBed.resetTestingModule()` leaves in place).
+- The app's start (its `main.ts`, app config, routes, update offer and
+  statistics) takes the lib only through the entry
+  `@wolsok/feat-lazy-bac-game/start` (`src/start.ts`, #3368): the support
+  options, the texts' provider, the language, `PlayInProgress` and the named
+  Firebase app. Keep it free of the routes, the stage and the cloud's
+  backends, or the game and Firebase land in the app's `main.js`; an
+  `.oxlintrc.json` override fails an import of the lib's index there.
 - The state and the engine keep ids, not texts: level names, achievement
   texts, colour names and the like are looked up by their id in the
   components; the engine renders only the English strings its state
@@ -653,11 +703,11 @@ play each other.
 ## The bacterium menu (#3194)
 
 - The main menu shows its actions as the parts of a 3D bacterium
-  (`menu/bacterium-menu.component.*`; the toggle that held it back went in
+  (`menu/main/bacterium-menu.component.*`; the toggle that held it back went in
   [#3210](https://github.com/WolfSoko/wol-sok-mono/issues/3210), with the
   old play buttons and action tiles); Settings, Help, Support and Admin
   stay tiles below it. The parts and where they sit are
-  `menu/bacterium/bacterium-items.ts` (`bacteriumItems`, the main menu's
+  `menu/main/bacterium/bacterium-items.ts` (`bacteriumItems`, the main menu's
   one item list: label, icon, badge, when it shows and `ready`, while its
   DNA buys something, which makes part and lobe glow gold
   ([#3227](https://github.com/WolfSoko/wol-sok-mono/issues/3227));
@@ -697,9 +747,8 @@ play each other.
 - The files are the game site's own, `/videos/<file>.mp4` with a poster
   `<file>.jpg` (`apps/bacteria-game-remote/src/videos`), fetched when a
   film plays: no script bundles them and the service worker does not
-  cache them. `filmSources` is the one place that builds their URLs:
-  relative on the game's site, from `GAME_SITE_URL` inside the showcase
-  (`onGameSite()`). The remote's `src/films.spec.ts` holds the catalog
+  cache them. `filmSources` is the one place that builds their URLs,
+  relative to the game's site. The remote's `src/films.spec.ts` holds the catalog
   against that folder: every film's picture and poster is there, and no
   file besides. The catalog keeps no length: the player reads it off the
   picture.
@@ -760,8 +809,7 @@ play each other.
   moves to be looked at holds still under a film: the main menu's cell
   and the Evolution screen's preview take `covered` and draw a frame the
   moment the film leaves.
-- When each plays is a service of its own: `IntroFilm` (the game's own
-  site only, once per page visit, setting `introFilm`; the stage calls
+- When each plays is a service of its own: `IntroFilm` (once per page visit, setting `introFilm`; the stage calls
   `opening()` whenever the profile gate opens, which on a slow start
   happens twice: on the gate's timeout and when the cloud's player
   arrives. A call while an opening is under way gets that same opening,

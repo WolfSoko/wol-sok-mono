@@ -16,6 +16,12 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
+import { ChannelVideo, ListedVideo, ownVideosByTag } from './channel-videos';
+import {
+  readRecentUploads,
+  RECENT_UPLOADS_FILE,
+  recordUpload,
+} from './recent-uploads';
 
 const API = 'https://www.googleapis.com/youtube/v3';
 const UPLOAD_API = 'https://www.googleapis.com/upload/youtube/v3/videos';
@@ -39,15 +45,8 @@ export interface VideoMeta {
   privacy: 'private' | 'unlisted' | 'public';
 }
 
-/** A video on the channel. */
-export interface ChannelVideo {
-  id: string;
-  /** `private` for every upload of a project YouTube has not audited. */
-  privacy: string;
-}
-
-/** Upload states of a video that will never play. */
-const BROKEN = new Set(['failed', 'rejected', 'deleted']);
+/** The most ids one `videos.list` call and one playlist page take. */
+const VIDEOS_PER_LOOKUP = 50;
 
 /** True when the environment holds a refresh token to upload with. */
 export function youtubeConfigured(): boolean {
@@ -106,52 +105,70 @@ export class YoutubeChannel {
   }
 
   /**
-   * Every video on the channel that plays or will, by its tags; failed and
-   * rejected uploads are left out, so their files go up again. The uploads
-   * playlist lists a new video only after a few minutes: a run right after
-   * another may upload its new files a second time.
+   * Every video on the channel that plays or will, by its tags (see
+   * `channel-videos.ts`): those of the uploads playlist and the ones this
+   * machine uploaded last, which the playlist may not list yet (see
+   * `recent-uploads.ts`).
    */
   public async videosByTag(): Promise<Map<string, ChannelVideo>> {
-    const { items: channels = [] } = await this.call<{
-      items?: { contentDetails: { relatedPlaylists: { uploads: string } } }[];
-    }>(`${API}/channels?part=contentDetails&mine=true`);
-    const uploads = channels[0]?.contentDetails.relatedPlaylists.uploads;
-    const byTag = new Map<string, ChannelVideo>();
-    if (uploads == null) {
-      return byTag;
+    const channel = await this.ownChannel();
+    if (channel == null) {
+      return new Map();
     }
+    const ids = new Set([
+      ...(await this.playlistIds(channel.uploads)),
+      ...readRecentUploads(RECENT_UPLOADS_FILE),
+    ]);
+    return ownVideosByTag(await this.listedVideos([...ids]), channel.id);
+  }
+
+  /** The token's channel and its uploads playlist, if it has a channel. */
+  private async ownChannel(): Promise<{ id: string; uploads: string } | null> {
+    const { items: channels = [] } = await this.call<{
+      items?: {
+        id: string;
+        contentDetails: { relatedPlaylists: { uploads: string } };
+      }[];
+    }>(`${API}/channels?part=contentDetails&mine=true`);
+    const [channel] = channels;
+    return channel == null
+      ? null
+      : {
+          id: channel.id,
+          uploads: channel.contentDetails.relatedPlaylists.uploads,
+        };
+  }
+
+  /** The video ids of the uploads playlist. */
+  private async playlistIds(uploads: string): Promise<string[]> {
+    const ids: string[] = [];
     let pageToken = '';
     do {
       const page = await this.call<{
         items?: { contentDetails: { videoId: string } }[];
         nextPageToken?: string;
       }>(
-        `${API}/playlistItems?part=contentDetails&maxResults=50&playlistId=${uploads}&pageToken=${pageToken}`
+        `${API}/playlistItems?part=contentDetails&maxResults=${VIDEOS_PER_LOOKUP}&playlistId=${uploads}&pageToken=${pageToken}`
       );
-      const ids = (page.items ?? []).map((item) => item.contentDetails.videoId);
-      if (ids.length > 0) {
-        const { items: videos = [] } = await this.call<{
-          items?: {
-            id: string;
-            snippet: { tags?: string[] };
-            status: { privacyStatus: string; uploadStatus: string };
-          }[];
-        }>(`${API}/videos?part=snippet,status&id=${ids.join(',')}`);
-        for (const video of videos) {
-          if (BROKEN.has(video.status.uploadStatus)) {
-            continue;
-          }
-          for (const tag of video.snippet.tags ?? []) {
-            byTag.set(tag, {
-              id: video.id,
-              privacy: video.status.privacyStatus,
-            });
-          }
-        }
-      }
+      ids.push(
+        ...(page.items ?? []).map((item) => item.contentDetails.videoId)
+      );
       pageToken = page.nextPageToken ?? '';
     } while (pageToken);
-    return byTag;
+    return ids;
+  }
+
+  /** The videos of `ids`, `VIDEOS_PER_LOOKUP` a call; a deleted one is left out. */
+  private async listedVideos(ids: string[]): Promise<ListedVideo[]> {
+    const videos: ListedVideo[] = [];
+    for (let at = 0; at < ids.length; at += VIDEOS_PER_LOOKUP) {
+      const batch = ids.slice(at, at + VIDEOS_PER_LOOKUP);
+      const { items = [] } = await this.call<{ items?: ListedVideo[] }>(
+        `${API}/videos?part=snippet,status&id=${batch.join(',')}`
+      );
+      videos.push(...items);
+    }
+    return videos;
   }
 
   /** Uploads a file in one resumable session. */
@@ -203,6 +220,11 @@ export class YoutubeChannel {
     console.log(
       `Uploaded ${file} as https://youtu.be/${video.id} (${video.status.privacyStatus}).`
     );
+    if (!recordUpload(RECENT_UPLOADS_FILE, video.id)) {
+      console.log(
+        `::warning::Could not note ${video.id} in ${RECENT_UPLOADS_FILE}: a run within minutes may upload ${file} again.`
+      );
+    }
     return { id: video.id, privacy: video.status.privacyStatus };
   }
 }

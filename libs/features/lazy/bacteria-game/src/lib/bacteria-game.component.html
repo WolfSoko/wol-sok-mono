@@ -10,7 +10,6 @@
   #stageElement
   class="stage"
   [class.fullscreen]="stageFullscreen.fullscreen()"
-  [style.--stage-top.px]="stageFullscreen.stageTop()"
   [style.--arena-border]="arenaStage.arenaBorder()"
   [style.--arena-rim]="arenaStage.arenaRim()"
 >
@@ -184,6 +183,9 @@
                 [rankedOffers]="flow.rankedOffers()"
                 [declaring]="flow.declaring()"
                 (rankedChange)="settings.set('ranked', $event)"
+                [arena]="arenaChoice.picked()"
+                [arenaLocks]="progress.arenaLocks()"
+                (arenaChange)="arenaChoice.pick($event)"
                 (hostOnline)="onlineFlow.host()"
                 (joinOnline)="onlineFlow.join($event)"
                 (leaveOnline)="onlineFlow.leave()"
@@ -257,8 +259,6 @@
                 (effectsChange)="setEffects($event)"
                 (effectsVolumePreview)="sound.previewEffects()"
                 (vibrationChange)="setVibration($event)"
-                [arenaLocks]="progress.arenaLocks()"
-                [activeArena]="campaign.activeArena()"
                 (nativeFullscreenChange)="stageFullscreen.setNative($event)"
                 (back)="flow.back()"
               />

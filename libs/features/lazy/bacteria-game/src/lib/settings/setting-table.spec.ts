@@ -35,9 +35,8 @@ describe('SETTINGS', () => {
     expect(SETTINGS.recordingHintShown.default).toBe(false);
   });
 
-  it('follows the browser, the level and any matchmaking level by default', () => {
+  it('follows the browser and any matchmaking level by default', () => {
     expect(SETTINGS.language.default).toBeNull();
-    expect(SETTINGS.arena.default).toBeNull();
     expect(SETTINGS.matchLevel.default).toBeNull();
     expect(SETTINGS.freePlay.default).toBe(false);
   });
@@ -87,7 +86,6 @@ describe('SETTINGS', () => {
       .map(([key]) => key);
 
     expect(unreported.sort()).toEqual([
-      'arena',
       'bossFilmsSeen',
       'controls',
       'effectsVolume',

@@ -248,6 +248,7 @@ describe('BotSenses', () => {
         blocksY: 1,
         cellSize: 320,
         counts: [new Uint32Array([30, 7]), new Uint32Array([12, 9])],
+        tick: 0,
       };
 
       const view = look({

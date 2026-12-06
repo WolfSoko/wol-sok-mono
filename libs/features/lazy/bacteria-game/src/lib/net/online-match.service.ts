@@ -8,6 +8,7 @@ import { type OpenRoom, normalizeRoomCode } from '../storage/game-rooms';
 import { Lockstep } from './lockstep';
 import {
   type GuestRoomState,
+  type RoomArena,
   NET_FEATURES,
   NET_VERSION,
   type NetFeature,
@@ -79,6 +80,8 @@ export type OnlineEvent =
   | { type: 'setup'; setup: OnlineSetup }
   /** The guest's wish and ready in the room - for the host. */
   | { type: 'room'; room: GuestRoomState }
+  /** The arena the host picked for both - for the guest. */
+  | { type: 'arena'; arena: RoomArena }
   /** The host started a match - for the guest; see {@link takeStart}. */
   | { type: 'start'; start: OnlineStart }
   /** The connection is gone. */
@@ -305,6 +308,16 @@ export class OnlineMatchService {
   }
 
   /**
+   * The host tells the guest the arena it picked for both - only to a
+   * guest that understands it (feature `arena`).
+   */
+  public sendArena(arena: RoomArena): void {
+    if (this.lobby().role === 'host' && this.peerHas('arena')) {
+      this.send({ k: 'arena', ...arena });
+    }
+  }
+
+  /**
    * True while connected to a device that named `feature` in its hello -
    * what decides whether a feature's messages go out, and its controls show.
    */
@@ -457,6 +470,14 @@ export class OnlineMatchService {
           this.events.next({
             type: 'room',
             room: { wish: message.wish, readyFor: message.readyFor },
+          });
+        }
+        return;
+      case 'arena':
+        if (role === 'guest') {
+          this.events.next({
+            type: 'arena',
+            arena: { levelId: message.levelId, arena: message.arena },
           });
         }
         return;

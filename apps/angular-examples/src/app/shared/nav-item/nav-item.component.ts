@@ -11,7 +11,10 @@ import { RouterModule } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavItemComponent {
-  @Input() linkText?: string;
-  @Input() subTitle?: string;
-  @Input() path?: string;
+  @Input() public linkText?: string;
+  @Input() public subTitle?: string;
+  /** A route of the shell. */
+  @Input() public path?: string;
+  /** Another site instead of a route: opens in a new tab, and wins over `path`. */
+  @Input() public href?: string;
 }

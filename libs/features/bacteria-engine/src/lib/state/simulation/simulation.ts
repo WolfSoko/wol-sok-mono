@@ -86,7 +86,8 @@ export interface MatchColonies {
 
 /**
  * Where the colonies are, coarsely: the arena cut into blocks of cells, and
- * the bacteria of each colony in each block - for the minimap.
+ * the bacteria of each colony in each block - for the minimap and the
+ * fronts.
  */
 export interface BlockCounts {
   /** Blocks across and down. */
@@ -94,6 +95,12 @@ export interface BlockCounts {
   blocksY: number;
   /** Arena cells per block along each axis. */
   cellSize: number;
+  /**
+   * The tick the counts were taken after, counted since the match started:
+   * the clock a reader times the war by, whatever the replay speed. Only
+   * its gaps mean anything across simulations.
+   */
+  tick: number;
   /**
    * Per colony, in the order of the summaries: its bacteria per block, row
    * by row.

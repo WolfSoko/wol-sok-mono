@@ -3,18 +3,17 @@ export const settings = {
   title: 'Settings',
   /** One line under each page's name on the settings' overview. */
   overview: {
-    display: 'Arena, resolutions, vaporizing, the fronts',
+    display: 'Resolutions, vaporizing, the fronts',
     sound: 'Sound, music, effects, vibration',
     controls: "Both players' keys and mouse buttons",
     screen: 'Frame rate, simulation, fullscreen',
     matches: 'Recording and keeping matches',
     privacy: 'Usage statistics',
     language: "The game's language",
+    account: 'Deleting your account',
   },
   display: {
     title: 'Display',
-    arena: 'Arena',
-    ownArena: 'Each level its own',
     simResolution: 'Simulation resolution',
     simResolutions: {
       low: 'Low',
@@ -110,6 +109,30 @@ export const settings = {
     stats: 'Usage statistics',
     statsNote:
       'Counts with Google Analytics which modes, levels and screens get played, to make the game better. Nothing that names you, no ads. The privacy policy says what exactly.',
+  },
+  account: {
+    title: 'Account',
+    dangerZone: 'Danger zone',
+    deleteNote:
+      'Deleting your account removes it for good, with your progress, profile, friends and board entries. Your replays stay, without your name, until they expire. A new guest plays on, from the start.',
+    guestNote:
+      'A guest account also deletes itself after {days} days without a visit.',
+    delete: 'Delete account',
+    confirm: 'Delete your account for good? This cannot be undone.',
+    deleteForGood: 'Delete for good',
+    outcome: {
+      deleted:
+        'Your account is deleted. Its data is erased within the next minutes.',
+      cancelled: 'Nothing was deleted.',
+      wrongAccount:
+        'Nothing was deleted: pick the Google account you are signed in with.',
+      signInAgain:
+        'Your sign-in is too old to delete the account here. Sign in in the profile with a Google account that has never played here, and try once more - or have it deleted by email, as section 12 of the privacy policy says.',
+      signInAgainByEmail:
+        'Your sign-in is too old to delete the account here. Have it deleted by email instead, giving your name from the profile:',
+      deletionPage: 'How to delete your account',
+      failed: 'The account could not be deleted. Try again later.',
+    },
   },
   simulation: {
     choice: 'Simulation',

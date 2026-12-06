@@ -7,6 +7,7 @@ import {
   TICK_MS,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { arenaContent, SeatColors } from './arena-content';
+import { PacedBlockSource } from './paced-block-source';
 import { ArenaFrame, ArenaLayout, ArenaPainter } from './arena-painter';
 import { arenaTheme } from './arena-theme';
 import {
@@ -96,6 +97,7 @@ class AnimationFrames {
 function engineScene(engine: MatchEngine): ArenaScene & { ticks: number } {
   const { width, height } = PLAN;
   const seatColors = new SeatColors();
+  const blockReads = new PacedBlockSource(engine.simulation);
   const scene = {
     ticks: 0,
     content: (alpha: number) =>
@@ -104,6 +106,7 @@ function engineScene(engine: MatchEngine): ArenaScene & { ticks: number } {
         crosshairAt: (player) =>
           engine.crosshairAt(player, alpha, width, height),
         simulation: engine.simulation,
+        blockReads,
         walls: [],
         balance: engine.balance,
         looks: engine.players.map(() => NEUTRAL_LOOK),

@@ -73,6 +73,11 @@ export const newGame = {
     gene: '{name} {level}',
   },
   difficulty: 'Difficulty',
+  /** The arena the next match is drawn in (#3361). */
+  arena: 'Arena',
+  ownArena: 'Each level its own',
+  /** The arena the host picked, as the guest sees it. */
+  hostArena: 'Arena: {arena}',
   yourBest: 'Your best on {difficulty}',
   allMedals: 'Every medallion of this level is yours.',
   headStart: {

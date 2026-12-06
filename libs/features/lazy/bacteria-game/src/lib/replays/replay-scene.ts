@@ -1,5 +1,6 @@
 import {
   arenaContent,
+  PacedBlockSource,
   SeatColors,
   type GlArenaPainter,
   gpuSimulationsOf,
@@ -18,6 +19,7 @@ import {
   type Replay,
   replayRun,
   seatLooks,
+  type Simulation,
   type SimulationFactory,
 } from '@wolsok/feat-shared-bacteria-engine';
 
@@ -74,6 +76,11 @@ export interface ReplayLook {
  */
 export class ReplayScene implements ArenaScene {
   private run: MatchRun;
+  /**
+   * The block counts of the run's simulation, paced for the fronts - made
+   * anew with a new simulation and after a seek.
+   */
+  private blockReads: PacedBlockSource | null = null;
   /** The painter whose GPU the war runs on - null on the CPU. */
   private gpu: GpuIntPainter | null = null;
   /** A painter whose GPU failed to set up, not asked again. */
@@ -83,11 +90,6 @@ export class ReplayScene implements ArenaScene {
   private readonly computer: BacteriaLook;
   private readonly seatColors = new SeatColors();
   private disposed = false;
-  /**
-   * True from a seek until the next frame was drawn: the war jumped there,
-   * it did not play on, and the fronts start over.
-   */
-  private jumped = false;
 
   /**
    * Builds the scene - null for a replay that does not play back here.
@@ -160,7 +162,6 @@ export class ReplayScene implements ArenaScene {
    */
   public seek(tick: number): void {
     this.run.seek(tick);
-    this.jumped = true;
   }
 
   /**
@@ -217,12 +218,11 @@ export class ReplayScene implements ArenaScene {
   public content(alpha: number): ArenaContent {
     const { engine } = this.run;
     const { width, height } = this.replay.header;
-    const warJumped = this.jumped || this.seeking;
-    this.jumped = false;
     return arenaContent({
       players: engine.players,
       crosshairAt: (player) => engine.crosshairAt(player, alpha, width, height),
       simulation: engine.simulation,
+      blockReads: this.pacedBlocks(engine.simulation),
       walls: this.walls,
       // The level's balance at the replay's scale, as `planMatch` made it.
       balance: engine.balance,
@@ -231,8 +231,20 @@ export class ReplayScene implements ArenaScene {
       weaponFires: engine.takeFrameEvents().weapons,
       seatColors: this.seatColors,
       frontLook: this.look.frontLook,
-      warJumped,
     });
+  }
+
+  /**
+   * The paced block counts for the fronts - none while a seek plays on
+   * towards its tick: the war jumps there rather than plays, so the fronts
+   * see no war until it arrives and then start over, with counts read
+   * afresh.
+   */
+  private pacedBlocks(simulation: Simulation): PacedBlockSource | null {
+    this.blockReads = this.seeking
+      ? null
+      : PacedBlockSource.over(this.blockReads, simulation);
+    return this.blockReads;
   }
 
   /**

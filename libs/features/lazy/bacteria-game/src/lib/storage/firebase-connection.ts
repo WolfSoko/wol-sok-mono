@@ -86,8 +86,7 @@ const started: {
 
 /**
  * The game's Firebase app, Auth and Firestore through AngularFire, for the
- * providers of the route the game is loaded under. On that route they stand
- * in for the shell's, which belong to another project. The database keeps a
+ * providers of the route the game is loaded under. The database keeps a
  * copy in the browser, shared by its tabs, so the progress shows offline as
  * well. Idempotent: another route providing the project (the admin area)
  * gets the same app and instances, so both share one sign-in.

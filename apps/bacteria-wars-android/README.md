@@ -31,6 +31,12 @@ What the shell adds:
   build, so restrict it in the Cloud console rather than hide it. Download
   it again from the Firebase console (Project settings → Your apps) after
   adding a signing key there.
+- crash reports of the app's own code (Play Games, Play Billing, the
+  launcher) through Firebase Crashlytics (the `com.google.firebase.crashlytics`
+  Gradle plugin and `firebase-crashlytics` from the BoM, #3382), in the Firebase
+  console of `bacteria-wars`; the game inside Chrome reports to Sentry. It sets
+  no user id. Play's Data safety form must declare crash logs and diagnostics,
+  and the game's privacy policy (section 6) names it
 - Google Play Billing for tips, see below
 - the Play Games Services SDK (`play-services-games-v2`), started by
   `BacteriaWarsApplication`: on every launch it signs the player in to Play
@@ -150,7 +156,12 @@ every release, in its own `android` leg that compares against the last
 
 Promoting a build to production stays a step in the Play Console. A release
 whose bundle is on Play already skips the upload, so a failed deploy can run
-again (Actions → Deploy release → Run workflow, with the tag). Web changes do
+again. The target does that once by itself: it runs the script through
+`tools/deploy/retry-once.ts`, which repeats a failed run after 30 s, so a
+single transient error of Google's APIs (a `503` from Play, #3363) does not
+fail the release; the failed attempt shows as a warning in the run. When both
+attempts fail, run it again by hand (Actions → Deploy release → Run workflow,
+with the tag). Web changes do
 not ship the app: the app shows the live site, so only changes here need a
 new build.
 

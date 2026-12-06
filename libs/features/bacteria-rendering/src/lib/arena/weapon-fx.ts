@@ -9,6 +9,7 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine';
 import { Rgb, WEAPON_COLORS } from './arena-theme';
 import { hash, lerp, mix, smoothstep } from './canvas-math';
+import { type Color, copyColor, MarkLayer, sameRgb } from './marks';
 
 /**
  * The weapons in the arena: what each looks like as it is fired and while
@@ -20,122 +21,6 @@ import { hash, lerp, mix, smoothstep } from './canvas-math';
  * number generator of their own and the clock of the frames, never on the
  * engine's seeded one, so the war plays the same with or without them.
  */
-
-type Color = [number, number, number];
-
-/** Half the angle between a chevron mark's arms, in radians. */
-export const CHEVRON_SPREAD = 0.7;
-
-/** What a mark is drawn as. */
-export type MarkKind =
-  | 'glow'
-  | 'ellipse'
-  | 'ring'
-  | 'hex'
-  | 'field'
-  | 'chevron'
-  | 'surge';
-
-/**
- * One shape of a weapon's effect - or of a front, see `FrontFx` - in arena
- * cells.
- */
-export interface WeaponMark {
-  kind: MarkKind;
-  /** The centre - of a chevron, its tip. */
-  x: number;
-  y: number;
-  /**
-   * glow, ring, hex, field: the radius. ellipse: half its length, along
-   * `angle`. chevron: the length of each arm.
-   */
-  radius: number;
-  /**
-   * ellipse: half its width. ring and hex: the line width - 0 fills a hex.
-   * chevron: half the width of its arms.
-   */
-  size: number;
-  /** Radians the shape is turned by. */
-  angle: number;
-  color: Color;
-  /**
-   * ellipse and chevron: the colour at its tip. field: the second colour of
-   * its pattern.
-   */
-  color2: Color;
-  /** 0 to 1. */
-  alpha: number;
-  /** field: whose pattern it is. */
-  weapon: WeaponId;
-  /** field: how far it has spread or unfurled, 0 to 1. */
-  growth: number;
-  /** field: the clock its pattern churns with, in seconds. */
-  timeSec: number;
-}
-
-/**
- * The marks of one layer, reused from frame to frame: a frame with the
- * same number of marks allocates nothing.
- */
-export class MarkLayer {
-  private readonly marks: WeaponMark[] = [];
-  public count = 0;
-
-  public clear(): void {
-    this.count = 0;
-  }
-
-  public at(index: number): WeaponMark {
-    return this.marks[index];
-  }
-
-  /** A mark with its colours and nothing turned - the caller sets the rest. */
-  public add(
-    kind: MarkKind,
-    x: number,
-    y: number,
-    radius: number,
-    color: readonly number[],
-    alpha: number
-  ): WeaponMark {
-    let mark = this.marks[this.count];
-    if (mark === undefined) {
-      mark = {
-        kind,
-        x,
-        y,
-        radius,
-        size: 0,
-        angle: 0,
-        color: [0, 0, 0],
-        color2: [0, 0, 0],
-        alpha,
-        weapon: 'toxin-bomb',
-        growth: 1,
-        timeSec: 0,
-      };
-      this.marks.push(mark);
-    }
-    this.count++;
-    mark.kind = kind;
-    mark.x = x;
-    mark.y = y;
-    mark.radius = radius;
-    mark.size = 0;
-    mark.angle = 0;
-    copyColor(mark.color, color);
-    copyColor(mark.color2, color);
-    mark.alpha = clamp(alpha, 0, 1);
-    mark.growth = 1;
-    mark.timeSec = 0;
-    return mark;
-  }
-
-  /** The marks of a kind, for the specs. */
-  public ofKind(kind: MarkKind): WeaponMark[] {
-    return this.marks.slice(0, this.count).filter((mark) => mark.kind === kind);
-  }
-}
 
 /** How a weapon's effect shades the bacteria of a colony. */
 export type TintMode = 'toxin' | 'cryo' | 'shield' | 'bloom';
@@ -1336,18 +1221,6 @@ function removeWhere<T>(items: T[], gone: (item: T) => boolean): void {
     }
   }
   items.length = kept;
-}
-
-/** Copies a colour's red, green and blue into a mark's. */
-export function copyColor(into: Color, from: readonly number[]): void {
-  into[0] = from[0];
-  into[1] = from[1];
-  into[2] = from[2];
-}
-
-/** True when both colours have the same red, green and blue. */
-export function sameRgb(a: readonly number[], b: readonly number[]): boolean {
-  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 }
 
 function easeOut(t: number): number {

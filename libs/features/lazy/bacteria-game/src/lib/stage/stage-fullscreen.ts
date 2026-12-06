@@ -1,11 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import {
-  afterNextRender,
-  inject,
-  Injectable,
-  Injector,
-  signal,
-} from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import {
   exitFullscreen,
   fullscreenElementOf,
@@ -24,7 +18,6 @@ import {
 @Injectable()
 export class StageFullscreen {
   private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
   /** The stage element - none before {@link bind}, or without a template. */
   private stage: () => HTMLElement | undefined = () => undefined;
 
@@ -43,11 +36,6 @@ export class StageFullscreen {
   public readonly nativeFullscreen = signal(false);
   /** False where the browser has no Fullscreen API, as on iPhones. */
   public readonly nativeFullscreenSupported = signal(false);
-  /**
-   * How far below the top of the page the embedded stage starts, in CSS
-   * pixels: it fills the viewport from there - see {@link measureStageTop}.
-   */
-  public readonly stageTop = signal(0);
 
   /** Takes the stage element, read anew on every use. */
   public bind(stage: () => HTMLElement | undefined): void {
@@ -56,29 +44,14 @@ export class StageFullscreen {
 
   /**
    * Once the stage is rendered: finds out whether the browser can put it on
-   * the screen, measures where it starts, and asks for the screen if the
-   * navigation that opened the page left a gesture to spend.
+   * the screen, and asks for the screen if the navigation that opened the
+   * page left a gesture to spend.
    */
   public open(): void {
     this.nativeFullscreenSupported.set(
       isFullscreenSupported(this.document, this.stage())
     );
-    this.measureStageTop();
     this.requestNativeOnOpen();
-  }
-
-  /**
-   * Measures where the embedded stage starts on the page - below the shell's
-   * toolbar, or right at the top on the game's own site - so that it fills
-   * the rest of the viewport. Laid over the viewport it keeps the last value.
-   */
-  public measureStageTop(): void {
-    const stage = this.stage();
-    if (this.fullscreen() || stage == null) {
-      return;
-    }
-    const top = stage.getBoundingClientRect().top + window.scrollY;
-    this.stageTop.set(Math.max(0, Math.round(top)));
   }
 
   /** The fullscreen buttons: onto the whole viewport, or back into the page. */
@@ -104,7 +77,6 @@ export class StageFullscreen {
   public leave(): void {
     this.fullscreen.set(false);
     exitFullscreen(this.document);
-    afterNextRender(() => this.measureStageTop(), { injector: this.injector });
   }
 
   /** Puts the stage on the browser's whole screen, or takes it off again. */

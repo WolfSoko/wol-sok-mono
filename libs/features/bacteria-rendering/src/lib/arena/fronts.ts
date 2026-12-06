@@ -1,5 +1,9 @@
 import type { BlockCounts } from '@wolsok/feat-shared-bacteria-engine';
-import { clamp } from '@wolsok/feat-shared-bacteria-engine';
+import {
+  clamp,
+  TICK_SEC,
+  TICKS_PER_SEC,
+} from '@wolsok/feat-shared-bacteria-engine';
 import { smoothstep } from './canvas-math';
 
 /**
@@ -8,7 +12,10 @@ import { smoothstep } from './canvas-math';
  */
 export const MIN_PRESENT = 4;
 
-/** Seconds the quick and the slow average of a colony's share follow it in. */
+/**
+ * Seconds of match time the quick and the slow average of a colony's share
+ * follow it in - the same at every replay speed.
+ */
 const FAST_SEC = 0.25;
 const SLOW_SEC = 1.2;
 
@@ -21,9 +28,9 @@ const LEAD_MIN = 0.025;
 const LEAD_FULL = 0.16;
 
 /**
- * Time constants, in seconds, of a front showing, fading once its lead is
- * gone, fading for a flip (gone in about three of them) and turning its
- * chevron the way the fight goes.
+ * Time constants, in seconds on the display's clock, of a front showing,
+ * fading once its lead is gone, fading for a flip (gone in about three of
+ * them) and turning its chevron the way the fight goes.
  */
 const RISE_SEC = 0.15;
 const FADE_SEC = 0.45;
@@ -33,8 +40,13 @@ const TURN_SEC = 0.15;
 /** Below this a front is gone - and a flipped one may change sides. */
 export const SHOWN = 0.05;
 
-/** The longest a gap between two block counts is taken as, in seconds. */
-const MAX_GAP_SEC = 0.5;
+/**
+ * The tick gap between two block counts from which the war jumped rather
+ * than played on: the fronts start over. A replay at its fastest reads the
+ * counts about 24 ticks apart, so this leaves half a second of a stalled
+ * frame at 4x. A replay hands the fronts no counts at all while it seeks.
+ */
+const JUMP_TICKS = 2 * TICKS_PER_SEC;
 
 /**
  * How far apart, in blocks, the two colonies' centres in a neighbourhood
@@ -100,10 +112,8 @@ export class FrontTracker {
   private shownWinner = new Int8Array(0);
   private shown = new Float32Array(0);
   private shownAngle = new Float32Array(0);
-  /** The counts last read - the next differ once the war moved on. */
-  private lastCounts: readonly Uint32Array[] | null = null;
-  /** Seconds since the counts last changed. */
-  private sinceCounts = 0;
+  /** The tick of the counts last read, null before the first. */
+  private lastTick: number | null = null;
   /** Scratch: the centre {@link centreOf} found last. */
   private centreX = 0;
   private centreY = 0;
@@ -111,28 +121,33 @@ export class FrontTracker {
   private near = new Float64Array(0);
 
   /**
-   * Takes the frame's block counts, `deltaSec` after the last frame - null
-   * where the simulation has not reported yet.
+   * Takes the frame's block counts, `deltaSec` of the display's clock after
+   * the last frame - null where the simulation has not reported yet. Counts
+   * of a tick read already are no news; counts a jump away (see
+   * {@link JUMP_TICKS}) or of an earlier tick start the fronts over.
    */
   public update(blocks: BlockCounts | null, deltaSec: number): void {
-    this.sinceCounts += deltaSec;
-    if (blocks != null && blocks.counts !== this.lastCounts) {
+    if (blocks != null && blocks.tick !== this.lastTick) {
+      const gapTicks = blocks.tick - (this.lastTick ?? blocks.tick);
+      if (gapTicks < 0 || gapTicks >= JUMP_TICKS) {
+        this.reset();
+      }
       this.resize(blocks);
-      const gapSec = Math.min(MAX_GAP_SEC, this.sinceCounts);
-      this.lastCounts = blocks.counts;
-      this.sinceCounts = 0;
+      // A fresh start reads its counts as they stand: no time has passed.
+      const gapSec = this.lastTick == null ? 0 : gapTicks * TICK_SEC;
+      this.lastTick = blocks.tick;
       this.read(blocks, gapSec);
     }
-    this.ease(Math.min(MAX_GAP_SEC, deltaSec));
+    this.ease(deltaSec);
   }
 
-  /** Starts over, as after a seek in a replay: nothing shows, nothing is known. */
+  /** Starts over, as for another match: nothing shows, nothing is known. */
   public reset(): void {
     this.blocksX = 0;
     this.blocksY = 0;
     this.colonies = 0;
     this.shown = new Float32Array(0);
-    this.lastCounts = null;
+    this.lastTick = null;
   }
 
   /** Calls `visit` with every front that shows now. */
@@ -178,7 +193,7 @@ export class FrontTracker {
     this.near = new Float64Array(counts.length);
   }
 
-  /** Reads new counts, `gapSec` after the last ones. */
+  /** Reads new counts, `gapSec` of match time after the last ones. */
   private read(blocks: BlockCounts, gapSec: number): void {
     const fastStep = 1 - Math.exp(-gapSec / FAST_SEC);
     const slowStep = 1 - Math.exp(-gapSec / SLOW_SEC);

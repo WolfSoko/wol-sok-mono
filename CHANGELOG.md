@@ -2,6 +2,103 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.215.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.214.0...v74.215.0) (2026-12-05)
+
+### Features
+
+* **bacteria-game-remote:** delete the account in the game and on a static page for Play ([#3389](https://github.com/WolfSoko/wol-sok-mono/issues/3389)) ([6dc48cd](https://github.com/WolfSoko/wol-sok-mono/commit/6dc48cd958f9f7ee81f0e8b1135c1a0356976ac6)), references [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386) [#3386](https://github.com/WolfSoko/wol-sok-mono/issues/3386)
+
+## [74.214.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.3...v74.214.0) (2026-12-05)
+
+### Features
+
+* **feat-lazy-bacteria-game:** pick the arena on the new game briefing ([#3381](https://github.com/WolfSoko/wol-sok-mono/issues/3381)) ([45d76d0](https://github.com/WolfSoko/wol-sok-mono/commit/45d76d0a7d4f4b99736b7b71a2ca0120cd7b4384)), references [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361) [#3361](https://github.com/WolfSoko/wol-sok-mono/issues/3361)
+
+## [74.213.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.2...v74.213.3) (2026-12-05)
+
+### Refactorings
+
+* **bacteria-game-remote:** build the game as a plain Angular app, step 2 of [#3368](https://github.com/WolfSoko/wol-sok-mono/issues/3368) ([#3392](https://github.com/WolfSoko/wol-sok-mono/issues/3392)) ([f890095](https://github.com/WolfSoko/wol-sok-mono/commit/f890095934dac0fda3f3099cd9f9d65b8698fb4f))
+
+## [74.213.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.1...v74.213.2) (2026-12-05)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** group the menu's screens into one folder per screen group ([#3370](https://github.com/WolfSoko/wol-sok-mono/issues/3370)) ([30061b2](https://github.com/WolfSoko/wol-sok-mono/commit/30061b26438acafa3bf9c46076dd6be046107977)), references [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301)
+
+## [74.213.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.213.0...v74.213.1) (2026-12-05)
+
+### Bug Fixes
+
+* **angular-examples:** load the tensorflow examples again, vega-embed bundled ([#3390](https://github.com/WolfSoko/wol-sok-mono/issues/3390)) ([55363ee](https://github.com/WolfSoko/wol-sok-mono/commit/55363eebaa443306cc8488204a44bdb215db7793)), closes [#3387](https://github.com/WolfSoko/wol-sok-mono/issues/3387), references [#3387](https://github.com/WolfSoko/wol-sok-mono/issues/3387)
+
+## [74.213.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.212.0...v74.213.0) (2026-12-05)
+
+### Features
+
+* **bacteria-wars-android:** report app crashes to Crashlytics ([#3384](https://github.com/WolfSoko/wol-sok-mono/issues/3384)) ([c250aeb](https://github.com/WolfSoko/wol-sok-mono/commit/c250aebb60f52e61a1cdef3f141ab7384a50eb68)), closes [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382), references [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382) [#3382](https://github.com/WolfSoko/wol-sok-mono/issues/3382)
+
+### Performance
+
+* **bacteria-game-remote:** keep texts and the version out of shared chunks ([#3377](https://github.com/WolfSoko/wol-sok-mono/issues/3377)) ([0d043dd](https://github.com/WolfSoko/wol-sok-mono/commit/0d043dd17d4dbf19e30f1e44f579449d71642aab)), references [#3342](https://github.com/WolfSoko/wol-sok-mono/issues/3342)
+
+## [74.212.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.211.0...v74.212.0) (2026-12-05)
+
+### Features
+
+* **angular-examples:** stop hosting Bacteria Wars as a federation remote (step 1) ([#3369](https://github.com/WolfSoko/wol-sok-mono/issues/3369)) ([a1f392f](https://github.com/WolfSoko/wol-sok-mono/commit/a1f392f50b231ec226d007e03ebd9da38f71728e)), references [#3368](https://github.com/WolfSoko/wol-sok-mono/issues/3368) [#3368](https://github.com/WolfSoko/wol-sok-mono/issues/3368)
+
+### Bug Fixes
+
+* **bacteria-wars-android:** retry a failed deploy once ([#3375](https://github.com/WolfSoko/wol-sok-mono/issues/3375)) ([a296b3f](https://github.com/WolfSoko/wol-sok-mono/commit/a296b3f5f730ebe1ffe365df502f8782da96a800)), references [#3363](https://github.com/WolfSoko/wol-sok-mono/issues/3363) [#3363](https://github.com/WolfSoko/wol-sok-mono/issues/3363)
+
+### Chore
+
+* **release:** publish ([3dfc0cd](https://github.com/WolfSoko/wol-sok-mono/commit/3dfc0cde7f835d7dd70698cac4f8b4b794c44ac6))
+
+### Documentation
+
+* **ws-loading-wave:** settled() is a required handle member; off-screen 'hide' fade drops its canvas ([#3385](https://github.com/WolfSoko/wol-sok-mono/issues/3385)) ([2c33875](https://github.com/WolfSoko/wol-sok-mono/commit/2c338758346aaea18bba468e5c7d870b6fa8e0d4)), references [#3316](https://github.com/WolfSoko/wol-sok-mono/issues/3316)
+
+## [74.211.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.3...v74.211.0) (2026-12-05)
+
+### Features
+
+* **ws-loading-wave:** tell when the fade-out has finished ([#3372](https://github.com/WolfSoko/wol-sok-mono/issues/3372)) ([e4ebb03](https://github.com/WolfSoko/wol-sok-mono/commit/e4ebb03a9030b3f9b3b62be0687c90e90bcc694b)), closes [#3316](https://github.com/WolfSoko/wol-sok-mono/issues/3316)
+
+### Bug Fixes
+
+* **deps:** update dompurify to 3.5.1 ([#3373](https://github.com/WolfSoko/wol-sok-mono/issues/3373)) ([e4a0e51](https://github.com/WolfSoko/wol-sok-mono/commit/e4a0e51ddfacbc08b4a9f84a9b6eb3c03caf9c00)), references [#3364](https://github.com/WolfSoko/wol-sok-mono/issues/3364) [#3364](https://github.com/WolfSoko/wol-sok-mono/issues/3364)
+* **feat-bacteria-rendering:** time the fronts in ticks and share block-count reads ([#3379](https://github.com/WolfSoko/wol-sok-mono/issues/3379)) ([b6aa2df](https://github.com/WolfSoko/wol-sok-mono/commit/b6aa2df5d898e8046015e28d4b442e4dc0ae590c)), references [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357) [#3357](https://github.com/WolfSoko/wol-sok-mono/issues/3357)
+* **fourier-analysis-remote:** stop p5 translation downloads ([#3376](https://github.com/WolfSoko/wol-sok-mono/issues/3376)) ([094386e](https://github.com/WolfSoko/wol-sok-mono/commit/094386e31033559d0a0d83e2b2ae051076cd3cc5)), references [#3306](https://github.com/WolfSoko/wol-sok-mono/issues/3306) [#3306](https://github.com/WolfSoko/wol-sok-mono/issues/3306) [#3306](https://github.com/WolfSoko/wol-sok-mono/issues/3306)
+* **tools:** vendor the hardened graphify skill 0.9.123 from speed-dev ([#3374](https://github.com/WolfSoko/wol-sok-mono/issues/3374)) ([5b3d050](https://github.com/WolfSoko/wol-sok-mono/commit/5b3d050b940b89252341b7b5a2d0fb583e73a45f)), references [#3322](https://github.com/WolfSoko/wol-sok-mono/issues/3322) [#395](https://github.com/WolfSoko/wol-sok-mono/issues/395) [#3322](https://github.com/WolfSoko/wol-sok-mono/issues/3322)
+
+### Chore
+
+* **release:** publish ([798463e](https://github.com/WolfSoko/wol-sok-mono/commit/798463e207f6406d0ce5263f67184cd95eaa930a))
+
+## [74.210.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.2...v74.210.3) (2026-12-04)
+
+### Refactorings
+
+* **bacteria-wars-functions:** split main.ts into setup, runtime and per-domain trigger modules ([#3371](https://github.com/WolfSoko/wol-sok-mono/issues/3371)) ([6835000](https://github.com/WolfSoko/wol-sok-mono/commit/683500056da896d27423a73a366370299b7fbf46)), references [#3219](https://github.com/WolfSoko/wol-sok-mono/issues/3219) [#3219](https://github.com/WolfSoko/wol-sok-mono/issues/3219)
+
+## [74.210.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.1...v74.210.2) (2026-12-04)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** take the stage top from the host page in CSS ([#3367](https://github.com/WolfSoko/wol-sok-mono/issues/3367)) ([63188ba](https://github.com/WolfSoko/wol-sok-mono/commit/63188ba654bf25063995054aaa363a3c1093821b)), references [#3366](https://github.com/WolfSoko/wol-sok-mono/issues/3366) [#3366](https://github.com/WolfSoko/wol-sok-mono/issues/3366) [#3366](https://github.com/WolfSoko/wol-sok-mono/issues/3366)
+
+## [74.210.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.210.0...v74.210.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** clear critical npm audit findings (cross-spawn, websocket-driver) ([#3359](https://github.com/WolfSoko/wol-sok-mono/issues/3359)) ([2b7d692](https://github.com/WolfSoko/wol-sok-mono/commit/2b7d692f8633cf8e80075fa6419f0b01b8edd363)), references [#3358](https://github.com/WolfSoko/wol-sok-mono/issues/3358)
+
+### Chore
+
+* **release:** publish ([b46b10c](https://github.com/WolfSoko/wol-sok-mono/commit/b46b10ca70705f22f5174cb093f53c98459e7f32))
+
 ## [74.210.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.209.0...v74.210.0) (2026-12-02)
 
 ### Features

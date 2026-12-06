@@ -1,4 +1,3 @@
-import { releaseName } from '@wolsok/utils-version';
 import { Environment } from './environment.type';
 import { SUPPORT_DEFAULTS } from './game-support';
 
@@ -29,11 +28,10 @@ export const environment: Environment = {
   // ads: { network: 'adinplay', publisherId: '<AIP ID>', placementId: '<id>' }
   support: SUPPORT_DEFAULTS,
   // Error reports to the Sentry project `bacteria-wars` (owner's decision
-  // of 2026-10-26). A DSN is public by design. The release is the one the
-  // release workflow creates: the tag `v<version.json>` it builds from.
+  // of 2026-10-26). A DSN is public by design. The release is added at the
+  // start (`release.ts`), not here (#3342).
   sentry: {
     dsn: 'https://1624d373f20e21df253a680b693b99f9@o1384048.ingest.us.sentry.io/4512322908520448',
     environment: 'production',
-    release: releaseName('bacteria-wars'),
   },
 };

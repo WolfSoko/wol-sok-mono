@@ -8,8 +8,7 @@ import {
 /** Where and how {@link loadPublicReplay} fetches. */
 export interface PublicReplayOptions {
   /**
-   * The site the public replays are served from, "" for this one - the
-   * shell names `https://bacteria-wars.wolsok.de`.
+   * The site the public replays are served from, "" for this one.
    */
   base?: string;
   fetch?: typeof globalThis.fetch;

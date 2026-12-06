@@ -3,8 +3,10 @@
 Spec: `docs/specs/3301-arch-group-the-game-lib-s-flat-menu-folder-10-9k-loc-71-source-files-a-dozen-screens-into-one-folder-per-screen-with-a-shared-menu-kit.md`.
 Each step is one PR "Part of #3301" and gets its plan section when its
 session starts: step 1 (`menu/kit/`, merged in
-[#3302](https://github.com/WolfSoko/wol-sok-mono/pull/3302)) and step 2
-(helpers out of `menu/`) below; steps 3 and 4 follow.
+[#3302](https://github.com/WolfSoko/wol-sok-mono/pull/3302)), step 2
+(helpers out of `menu/`, merged in
+[#3312](https://github.com/WolfSoko/wol-sok-mono/pull/3312)) and step 3
+(one folder per screen group) below; step 4 follows.
 
 Paths below are relative to `libs/features/lazy/bacteria-game/src/lib/`.
 
@@ -129,5 +131,64 @@ Spec: "Decisions (step 2)" and "Acceptance (step 2)". Branch
   together).
 
 ### 6. PR
+
+- PR "Part of #3301" with the acceptance table and the build comparison.
+
+## Step 3: one folder per screen group
+
+Spec: "Decisions (step 3)" and "Acceptance (step 3)". Branch
+`3301-screen-folders` off `main`.
+
+### 1. Baseline
+
+- `npx nx build bacteria-game-remote` on `main`; copy
+  `dist/apps/bacteria-game-remote` to `tmp/dist-base`.
+- Count the tests of `feat-lazy-bacteria-game` on `main`. The tests of a
+  pure move are the existing specs: every moved spec must still run from
+  its new folder, and the count must not drop. No new spec: the guard of
+  the direction is step 4.
+
+### 2. Move
+
+- One throwaway script (in `tmp/`, not committed) holds the table of spec
+  Decision 12, `git mv`s every file, then resolves every relative specifier
+  of the lib's `.ts` and `.scss` files and of `src/testing/` against the old
+  tree (TS `import`/`export … from`, `import()`, `jest.mock`, SCSS `@use`,
+  `templateUrl`/`styleUrl`) and writes it again from the file's new place
+  (spec Decision 18).
+- `kit/dna-counter.component.ts`: the inline `@use 'kit/screen'` becomes
+  `@use 'screen'` (the script resolves inline styles too).
+- `ls menu/` shows only the nine folders.
+
+### 3. Docs and comments
+
+- The lib's `README.md` links `menu/colony/my-colony.component.ts`,
+  `menu/new-game/new-game.component.ts`,
+  `menu/new-game/level-map.component.ts`.
+- The lib's `CLAUDE.md`: `menu/main/bacterium-menu.component.*`,
+  `menu/main/bacterium/bacterium-items.ts`.
+- The root `CLAUDE.md`: `menu/new-game/mission-list.component.ts`.
+- `busy/bacteria-spinner.component.ts`: `menu/kit/swarm.component.ts`.
+- `.oxlintrc.json`: the watch entry's override bans `**/menu/**`, not
+  `**/menu/*` (spec Decision 19; a review finding of PR
+  [#3370](https://github.com/WolfSoko/wol-sok-mono/pull/3370)).
+- `grep` for `menu/<file>` of every moved file over `apps/`, `libs/`,
+  `tools/` and the `CLAUDE.md`/`README.md` files is empty (spec acceptance
+  3; older specs and plans keep their history).
+
+### 4. Check
+
+- A resolving check (same script) that no specifier in `menu/<group>/`
+  leads into another group (spec acceptance 2).
+- `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
+  feat-lazy-bacteria-game`; the test count equals `main`'s.
+- `npx nx build bacteria-game-remote`; compare with `tmp/dist-base` as in
+  step 1 (same multiset of `.js` sizes, same CSS, source-map source order
+  with the moved paths mapped back).
+- `npx nx format:write`, `npx nx affected -t lint,lint-templates`.
+- Commit: `refactor(feat-lazy-bacteria-game): group the menu's screens into
+  one folder per screen group` (spec, plan and the move together).
+
+### 5. PR
 
 - PR "Part of #3301" with the acceptance table and the build comparison.
