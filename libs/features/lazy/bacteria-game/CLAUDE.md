@@ -700,6 +700,30 @@ play each other.
   components; the engine renders only the English strings its state
   carries (`english()`), never another language.
 
+## The menu's folders (#3301)
+
+- `menu/` keeps no file at its top level: one folder per screen group
+  (`main/` with `bacterium/`, `new-game/` with `online/`, `colony/`,
+  `profile/`, `friends/`, `achievements/`, `help/`, `settings/`) and
+  `menu/kit/`, the widgets more than one group or a folder outside `menu/`
+  uses (`screen-header`, `dna-helix`, `dna-counter`, `achievement-icon`,
+  `achievement-count`, `swarm`). A new screen gets a folder of its own; a
+  widget a second group needs moves to the kit.
+- The direction: a screen group takes its own folder, `menu/kit/` and the
+  lib's domain folders, never another group; the kit takes no group; the
+  rest of the lib takes `menu/kit/` and the entries named in `ENTRIES` of
+  `src/lib/menu-boundaries.spec.ts` (the screens and the profile gate for
+  the shell, the online room for the winner card), each only from its
+  listed importers; `flow/`, `state/`, `net/`, `storage/` and
+  `weapon-pad/` take nothing from `menu/`. That spec resolves every
+  relative specifier (TS imports, `jest.mock`, `templateUrl`/`styleUrl`,
+  Sass `@use` in stylesheets and inline styles) and fails a breach; a new
+  outside import of a screen group is a new row there. Specs and
+  `src/testing/` outside `menu/` may reach what they test or fake.
+- The game's look, the tokens every screen, the stage, the HUD and the
+  in-match widgets `@use`, is the lib-level `_screen.scss` (namespace
+  `screen.`), not part of `menu/`.
+
 ## The bacterium menu (#3194)
 
 - The main menu shows its actions as the parts of a 3D bacterium

@@ -277,7 +277,7 @@ end-to-end session starts the next step from this spec.
       `templateUrl` and `styleUrl` would stay unchecked; the lib's specs
       have the rule switched off (an override in `.oxlintrc.json`).
     - An override replaces the rule's options of earlier ones, so each of
-      the nine group overrides would repeat the texts pattern (#3342), and
+      the eight group overrides would repeat the texts pattern (#3342), and
       `.oxlintrc.json` is an input of every project's `lint`, while the
       spec is an input of this lib's `test` only.
       It runs in Jest's `node` environment and finds TypeScript imports with
@@ -287,7 +287,7 @@ end-to-end session starts the next step from this spec.
       inline `styles`) by pattern. Sass has no load paths in this build, so a
       Sass URL resolves against its file, as Sass does.
 21. **What the spec checks.** A file under `menu/` belongs to the folder
-    of its first segment: `kit` or one of the nine screen groups of
+    of its first segment: `kit` or one of the eight screen groups of
     Decision 12 (`new-game/online/` belongs to `new-game`, `main/bacterium/`
     to `main`).
     1. `menu/` holds no file at its top level.
@@ -343,14 +343,27 @@ end-to-end session starts the next step from this spec.
     service); none of it ships. Inside `menu/` specs count (rule 2), as in
     step 3's acceptance.
 25. **The lib's `CLAUDE.md` gets a section on the menu's folders**: the
-    nine groups and the kit, the direction, the entries, and that
+    eight screen groups and the kit, the direction, the entries, and that
     `menu-boundaries.spec.ts` keeps them, so the next screen lands in a
     folder of its own and a new outside import updates the table.
-26. **Proof of "no bundle change"** as in Decision 6. The CSS is expected
-    to stay byte-identical, since the tokens' text and every rule body
-    stay; the scripts change only where a component's inline styles name
-    the tokens' URL (`dna-counter`, `achievement-count`, whose compiled
-    CSS stays the same).
+26. **Proof of "no bundle change"**, adapted from Decision 6 after the
+    build showed why sizes cannot hold here. The global CSS stays
+    byte-identical and so does every component's inlined CSS, since the
+    tokens' text and every rule body stay. But each inlined stylesheet
+    ends with the name of its source map, `<component>-<hash>.css.map`,
+    whose hash follows the map's content, and the map names
+    `_screen.scss` by its path: moving the partial renames the maps of
+    the 34 components that use it, which changes those modules' text, and
+    the bundler then orders a few modules of the large shared chunks
+    differently and gives some locals other minified names. A
+    comment-only edit of `menu/kit/_screen.scss` on `main` shifts the
+    same chunks the same way (945,077 to 947,067 bytes), so this is the
+    build's naming, not a code or structure change. The proof is
+    therefore: CSS byte-identical, every component's inlined CSS
+    identical with the map names masked, the same number of scripts with
+    the same source files per chunk, budgets green; sizes may differ only
+    where module order and minified names follow those map names.
+    Steps 1 to 3 reported equal sizes; a move of a stylesheet cannot promise them.
 
 ## Acceptance (step 4)
 
@@ -370,7 +383,10 @@ end-to-end session starts the next step from this spec.
    feat-lazy-bacteria-game` is green, with `main`'s tests plus the new
    spec's.
 5. `npx nx build bacteria-game-remote` is green within its budgets, with
-   the same script sizes and CSS as the build of `main` (Decision 26).
+   the same CSS, the same inlined component CSS (map names masked) and
+   the same scripts and source files per chunk as the build of `main`;
+   script sizes differ only by module order and minified names
+   (Decision 26).
 
 ## Acceptance (whole issue, from #3301)
 
