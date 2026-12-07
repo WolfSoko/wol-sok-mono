@@ -72,7 +72,7 @@ jobs:
       - run: npx nx-cloud start-workers
 
       - name: Format check
-        run: npx nx format:check
+        run: npx nx format:check --all
 
       - name: Sync check
         run: npx nx sync:check
