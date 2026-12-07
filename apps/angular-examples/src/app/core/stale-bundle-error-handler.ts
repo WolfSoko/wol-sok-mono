@@ -1,5 +1,9 @@
-import { EnvironmentProviders, ErrorHandler, Injectable } from '@angular/core';
-import { makeEnvironmentProviders } from '@angular/core';
+import {
+  EnvironmentProviders,
+  ErrorHandler,
+  Injectable,
+  makeEnvironmentProviders,
+} from '@angular/core';
 import { ReportingErrorHandler } from '@wolsok/shared-error-reports';
 import {
   isStaleBundleError,
