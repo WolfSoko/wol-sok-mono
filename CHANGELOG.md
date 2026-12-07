@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.10](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.9...v74.216.10) (2026-12-07)
+
+### Bug Fixes
+
+* **angular-examples:** reload when a [@defer](https://github.com/defer) chunk a release removed is gone ([#3419](https://github.com/WolfSoko/wol-sok-mono/issues/3419)) ([85ec86c](https://github.com/WolfSoko/wol-sok-mono/commit/85ec86c4926507eb9459bebef09919ae005f8c20)), closes [#3407](https://github.com/WolfSoko/wol-sok-mono/issues/3407)
+
 ## [74.216.9](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.8...v74.216.9) (2026-12-06)
 
 ### Performance
