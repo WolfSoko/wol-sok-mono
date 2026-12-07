@@ -172,6 +172,10 @@
           {
             "sourceTag": "api",
             "onlyDependOnLibsWithTags": ["api"]
+          },
+          {
+            "sourceTag": "published",
+            "onlyDependOnLibsWithTags": ["published"]
           }
         ]
       }

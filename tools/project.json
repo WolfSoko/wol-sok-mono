@@ -38,6 +38,7 @@
         "{workspaceRoot}/**/vitest.config.*",
         "{workspaceRoot}/**/*.json",
         "{workspaceRoot}/**/LICENSE",
+        "{workspaceRoot}/libs/public/**/*",
         "{workspaceRoot}/.claude/skills/graphify/**/*",
         "{workspaceRoot}/docs/graphify.md"
       ]

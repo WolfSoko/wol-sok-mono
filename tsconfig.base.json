@@ -97,12 +97,12 @@
       "@wolsok/headline-animation": [
         "./libs/shared/headline-animation/src/index.ts"
       ],
+      "@wolsok/infra-firebase-domain-cdk": [
+        "./libs/infra/firebase-domain-cdk/src/index.ts"
+      ],
       "@wolsok/nx-aws-cdk-v2": ["./libs/public/nx-aws-cdk-v2/src/index.ts"],
       "@wolsok/shared-analytics": ["./libs/shared/analytics/src/index.ts"],
       "@wolsok/shared-e2e-server": ["./libs/shared/e2e-server/src/index.ts"],
-      "@wolsok/shared-firebase-domain-cdk": [
-        "./libs/shared/firebase-domain-cdk/src/index.ts"
-      ],
       "@wolsok/shared-error-reports": [
         "./libs/shared/error-reports/src/index.ts"
       ],
