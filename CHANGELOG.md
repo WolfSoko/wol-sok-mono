@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.11](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.10...v74.216.11) (2026-12-07)
+
+### Refactorings
+
+* **tools:** keep published packages off unpublished libs, move the Firebase domain CDK lib to libs/infra ([#3420](https://github.com/WolfSoko/wol-sok-mono/issues/3420)) ([87c3433](https://github.com/WolfSoko/wol-sok-mono/commit/87c343368f54fc852e39d3326f4e0908d01cfbcb)), references [#3300](https://github.com/WolfSoko/wol-sok-mono/issues/3300) [#3300](https://github.com/WolfSoko/wol-sok-mono/issues/3300)
+
+### Chore
+
+* **release:** publish ([101c1c4](https://github.com/WolfSoko/wol-sok-mono/commit/101c1c4d36795683ce478018f141779b68e25e3f))
+
 ## [74.216.10](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.9...v74.216.10) (2026-12-07)
 
 ### Bug Fixes
