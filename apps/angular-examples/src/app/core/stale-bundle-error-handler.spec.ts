@@ -1,5 +1,6 @@
 import { ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ReportingErrorHandler } from '@wolsok/shared-error-reports';
 import { reloadOnStaleBundle } from '@wolsok/utils-stale-bundle';
 import { provideShellErrorHandler } from './stale-bundle-error-handler';
 
@@ -20,6 +21,10 @@ describe('the shell error handler', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
+  it('should keep reporting errors (where main.ts started the reports)', () => {
+    expect(handler).toBeInstanceOf(ReportingErrorHandler);
+  });
+
   it('should reload the page once for a @defer chunk a release removed', () => {
     // given
     const error = new Error('NG0750: Defer block failed to load');
@@ -29,6 +34,17 @@ describe('the shell error handler', () => {
 
     // then
     expect(reloadOnStaleBundle).toHaveBeenCalledTimes(1);
+    expect(reloadOnStaleBundle).toHaveBeenCalledWith({ error });
+  });
+
+  it('should reload for the bare NG0750 a production build throws', () => {
+    // given
+    const error = new Error('NG0750');
+
+    // when
+    handler.handleError(error);
+
+    // then
     expect(reloadOnStaleBundle).toHaveBeenCalledWith({ error });
   });
 
