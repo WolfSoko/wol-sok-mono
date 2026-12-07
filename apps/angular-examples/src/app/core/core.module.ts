@@ -10,9 +10,9 @@ import { AkitaNgRouterStoreModule } from '@datorama/akita-ng-router-store';
 import { AkitaNgDevtools } from '@datorama/akita-ngdevtools';
 import { AuthModule } from '@wolsok/feat-api-auth';
 import { provideDataAccess } from '@wolsok/shared-data-access';
-import { provideErrorReports } from '@wolsok/shared-error-reports';
 import { Angulartics2Module } from 'angulartics2';
 import { environment } from '../../environments/environment';
+import { provideShellErrorHandler } from './stale-bundle-error-handler';
 
 export const provideCore: () => Array<Provider | EnvironmentProviders> = () => [
   provideAnimations(),
@@ -27,6 +27,7 @@ export const provideCore: () => Array<Provider | EnvironmentProviders> = () => [
     Angulartics2Module.forRoot(),
     AuthModule.forRoot()
   ),
-  // Angular's errors to Sentry, from the production build only.
-  provideErrorReports(environment.sentry),
+  // Angular's errors to Sentry (production build only), and a reload for a
+  // `@defer` chunk a release removed.
+  provideShellErrorHandler(),
 ];
