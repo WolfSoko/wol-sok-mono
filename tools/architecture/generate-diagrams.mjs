@@ -55,6 +55,11 @@ const GROUPS = [
     label: 'libs/utils',
     match: (p) => p.root.startsWith('libs/utils/'),
   },
+  {
+    id: 'cdkLibs',
+    label: 'libs/infra (CDK)',
+    match: (p) => p.root.startsWith('libs/infra/'),
+  },
   { id: 'other', label: 'libs (other)', match: () => true },
 ];
 
