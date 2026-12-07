@@ -25,7 +25,7 @@ describe('the shell error handler', () => {
     expect(handler).toBeInstanceOf(ReportingErrorHandler);
   });
 
-  it('should reload the page once for a @defer chunk a release removed', () => {
+  it('should hand a @defer chunk a release removed to the guarded reload', () => {
     // given
     const error = new Error('NG0750: Defer block failed to load');
 

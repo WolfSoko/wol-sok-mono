@@ -23,13 +23,14 @@ jest.mock('@wolsok/feat-api-auth', () => {
 });
 
 describe('the shell outside production', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('starts no Sentry and only logs errors', async () => {
     TestBed.configureTestingModule({ providers: [provideCore()] });
 
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});
     TestBed.inject(ErrorHandler).handleError(new Error('in a component'));
     expect(log).toHaveBeenCalled();
-    log.mockRestore();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(Sentry.init).not.toHaveBeenCalled();
