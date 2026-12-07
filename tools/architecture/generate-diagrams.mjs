@@ -361,7 +361,11 @@ function describeViolation(v) {
 
 // libs/utils sits below libs/shared (`shared → utils`); the boundary rules can
 // only enforce that while each layer carries its own tag and not the other's.
+// libs/infra holds CDK code, which only `infra-shared` lets the CDK apps use.
 function layerTagProblem(p) {
+  if (p.group === 'cdkLibs' && !p.tags.includes('infra-shared')) {
+    return 'missing `infra-shared`';
+  }
   if (p.group === 'utils') {
     if (!p.tags.includes('utils')) return 'missing `utils`';
     if (p.tags.includes('shared')) return 'also tagged `shared`';
@@ -420,7 +424,7 @@ function findings(projects, cycles, { violations, exceptions }) {
     .filter((m) => m.problem);
   if (misplaced.length) {
     out.push(
-      `- **Layer tags too coarse:** ${misplaced.length} projects in \`libs/shared\`/\`libs/utils\` do not carry their layer's tag, so the boundary rules cannot tell a utility from a shared domain lib\n${list(misplaced.map((m) => `\`${m.p.name}\` (${m.problem})`))}`
+      `- **Layer tags too coarse:** ${misplaced.length} projects in \`libs/shared\`/\`libs/utils\`/\`libs/infra\` do not carry their layer's tag, so the boundary rules cannot tell a utility from a shared domain lib\n${list(misplaced.map((m) => `\`${m.p.name}\` (${m.problem})`))}`
     );
   }
 
