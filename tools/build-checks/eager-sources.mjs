@@ -10,9 +10,12 @@
 // plain build, the shell's a federation build):
 // tools/bacteria-game/check-lazy-admin.mjs and
 // tools/angular-examples/check-lazy-shaders.mjs; `indexScripts` and
-// `sharedBundles` also by unresolved-imports.mjs.
+// `sharedBundles` also by unresolved-imports.mjs; `mainScript`,
+// `relativeImports` and `assertDistFolder` by
+// tools/bacteria-game/check-stable-chunks.mjs (`assertDistFolder` also by
+// check-lazy-admin.mjs).
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** A dist folder the check cannot judge: the CLI exits with code 2. */
@@ -23,7 +26,7 @@ const EXTERNAL_URL = /^[a-z]+:\/\//i;
 const MAIN_SCRIPT = /^main-[\w-]+\.js$/;
 const RELATIVE_SCRIPT = /^\.\/[^"']+\.js$/;
 const STATIC_IMPORT =
-  /(?:^|[;}\s])(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?["']([^"']+)["']/g;
+  /(?:^|[;}\s/])(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?["']([^"']+)["']/g;
 const DYNAMIC_IMPORT = /import\(\s*["'](\.\/[^"']+\.js)["']\s*\)/g;
 
 /**
@@ -100,6 +103,32 @@ export function leakedSources(dist, scripts, isForbidden) {
     }
   }
   return leaks;
+}
+
+/** Throws a `BuildCheckError` unless `dist` is a folder. */
+export function assertDistFolder(dist) {
+  if (!existsSync(dist) || !statSync(dist).isDirectory()) {
+    throw new BuildCheckError(`No dist folder ${dist}`);
+  }
+}
+
+/**
+ * The local scripts `code` imports, re-exports or loads with `import()`,
+ * without the leading `./`: the static ones first, then the dynamic ones.
+ */
+export function relativeImports(code) {
+  const specifiers = [
+    ...[...code.matchAll(STATIC_IMPORT)].map((match) => match[1]),
+    ...[...code.matchAll(DYNAMIC_IMPORT)].map((match) => match[1]),
+  ];
+  return specifiers
+    .filter((specifier) => RELATIVE_SCRIPT.test(specifier))
+    .map(withoutDotSlash);
+}
+
+/** The `main-*.js` script `index.html` starts, relative to `dist`. */
+export function mainScript(dist) {
+  return indexScripts(dist).find((file) => MAIN_SCRIPT.test(file));
 }
 
 /** The local scripts `index.html` loads, as paths relative to `dist`. */
