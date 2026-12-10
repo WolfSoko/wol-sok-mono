@@ -1,6 +1,6 @@
 <article lang="de">
   <h1>Datenschutzerklärung</h1>
-  <p>Stand: 1. Dezember 2026</p>
+  <p>Stand: 10. Dezember 2026</p>
   <p>
     Diese Erklärung gilt für die Seite angularexamples.wolsok.de, eine Sammlung
     von Experimenten mit Angular, und für die Experimente, die sie von anderen
@@ -82,9 +82,8 @@
   <h2 id="de-sign-in">4. Anmeldung mit Google</h2>
   <p>
     Mit dem Anmeldeknopf oben rechts kannst du dich mit deinem Google-Konto
-    anmelden. Die Anmeldung ist dafür gedacht, geänderte Shader zu speichern;
-    derzeit speichert die Seite aber keine Shader in deinem Konto (Abschnitt 5).
-    Die Anmeldung läuft über Firebase Authentication (Anbieter: Google Ireland
+    anmelden. Die Seite speichert nichts in deinem Konto (Abschnitt 5). Die
+    Anmeldung läuft über Firebase Authentication (Anbieter: Google Ireland
     Limited, Anschrift wie in Abschnitt 2) in einem Fenster von Google. Google
     übermittelt dabei die Kennung deines Kontos, deinen Namen, deine
     E-Mail-Adresse und die Adresse deines Profilbilds; Firebase legt damit ein
@@ -121,9 +120,9 @@
     IP-Adresse und Angaben zu deinem Browser, um sie auszuliefern
     (Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO: das Experiment, das du
     aufrufst). Änderst du einen Shader, bleibt die Änderung in deinem
-    Browser-Tab; die Seite schreibt nichts in die Datenbank, auch nicht, wenn du
-    angemeldet bist. Für die Übermittlung in die USA gilt dasselbe wie in
-    Abschnitt 4.
+    Browser-Tab, bis du ihn schließt oder neu lädst; die Seite schreibt nichts
+    in die Datenbank, auch nicht, wenn du angemeldet bist. Für die Übermittlung
+    in die USA gilt dasselbe wie in Abschnitt 4.
   </p>
 
   <h2 id="de-analytics">
@@ -232,9 +231,9 @@
     devices it loads a hidden frame from Google right away. You can sign in with
     your Google account: Google passes your account id, name, email address and
     profile picture, which then loads from Google's server; the account stays
-    until you ask for its deletion by email. The site saves no shaders to it
-    today: the shader examples read the bundled shaders from Firebase's Cloud
-    Firestore, and your edits stay in the tab.
+    until you ask for its deletion by email. The site stores nothing in that
+    account: the shader examples read the bundled shaders from Firebase's Cloud
+    Firestore, and your edits stay in the tab until you close or reload it.
   </p>
   <p>
     On every visit the site loads Google Tag Manager, which loads Google
