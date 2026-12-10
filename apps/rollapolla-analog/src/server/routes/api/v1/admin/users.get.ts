@@ -1,6 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3';
-import { listGoogleUsers } from '../../../admin/admin-users';
-import { asAdmin } from '../../../admin/firebase-admin';
+import { listGoogleUsers } from '../../../../admin/admin-users';
+import { asAdmin } from '../../../../admin/firebase-admin';
 
 /** GET /api/v1/admin/users?pageToken=… : users who signed in with Google. */
 export default defineEventHandler((event) =>

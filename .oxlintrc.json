@@ -403,7 +403,9 @@
         "@nx/enforce-module-boundaries": [
           "error",
           {
-            "allow": ["^\\.\\./\\.\\./tools/vite/workspace-file\\.mts$"],
+            "allow": [
+              "^\\.\\./\\.\\./tools/vite/(workspace-file|firebase-ssr-nitro)\\.mts$"
+            ],
             "depConstraints": [
               {
                 "sourceTag": "*",
