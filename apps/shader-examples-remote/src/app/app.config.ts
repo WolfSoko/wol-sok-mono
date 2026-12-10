@@ -8,7 +8,6 @@ import {
   provideRouter,
   withEnabledBlockingInitialNavigation,
 } from '@angular/router';
-import { AuthModule } from '@wolsok/feat-api-auth';
 import { provideDataAccess } from '@wolsok/shared-data-access';
 import { Angulartics2Module } from 'angulartics2';
 import { environment } from '../environments/environment';
@@ -20,6 +19,6 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     provideRouter(appRoutes, withEnabledBlockingInitialNavigation()),
     provideDataAccess(environment.firebaseConfig),
-    importProvidersFrom(AuthModule.forRoot(), Angulartics2Module.forRoot()),
+    importProvidersFrom(Angulartics2Module.forRoot()),
   ],
 };

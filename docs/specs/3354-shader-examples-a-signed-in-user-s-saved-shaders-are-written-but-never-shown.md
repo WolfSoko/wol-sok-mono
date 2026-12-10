@@ -23,8 +23,9 @@ Yet the page shows an "Auto saving" spinner 2.5 s after every edit, and the shel
 2. `ShaderCodeService.update(shader, code)` updates the store only; the `permanent` flag and the async signature go.
 3. `ShaderExamplesService` keeps the 2.5 s debounce and `distinctUntilChanged` before it applies an edit (the shader recompiles once the typing pauses, not on every key), but drops the `savingShader` state; `ShaderExampleState.savingShader`, `ShaderExamplesUIQuery.savingShader` and the "Auto saving" spinner in `shader-examples.component.html` go.
 4. The unused `shaders-def.ts` (an interface nothing imports) goes.
-5. The shell's sign-in button (`login.component.html`) loses the tooltip's promise; its tooltip says "Login" (see Decided questions for the sign-in itself).
-6. The privacy policy (`apps/angular-examples/src/app/legal/privacy/privacy.component.html`): section 4 no longer says the sign-in is meant for saving shaders; section 5 and the English summary say the site stores no edited shaders (edits stay in the tab), as a fact, not "today". `privacy.component.spec.ts` checks it.
+5. `shader-examples-remote` no longer provides `AuthModule.forRoot()`: the standalone remote has no sign-in, and it provided Firebase Auth only for the lib's `AuthFacade`. Kept, it was dead and, once the lib stopped importing `@wolsok/feat-api-auth`, Native Federation's `ignoreUnusedDeps` stopped sharing it and bundled the auth stack into the remote's `bootstrap` chunk (6.5 → 76 kB, over the `allScript` budget). `angulartics2`, shared before only through that lib, is now bundled there (about 3 kB); the shell loads only the remote's exposed routes, so it gets no second copy.
+6. The shell's sign-in button (`login.component.html`) loses the tooltip's promise; its tooltip says "Login" (see Decided questions for the sign-in itself).
+7. The privacy policy (`apps/angular-examples/src/app/legal/privacy/privacy.component.html`): section 4 no longer says the sign-in is meant for saving shaders; section 5 and the English summary say the site stores no edited shaders (edits stay in the tab), as a fact, not "today". `privacy.component.spec.ts` checks it.
 
 ## Existing documents
 
@@ -40,7 +41,7 @@ The write path has been dead since at least 2022 (no caller passes `permanent`),
 ## Acceptance
 
 1. No source in `libs/features/lazy/shader-examples` writes to Firestore or names a uid: `ShaderCodeDataService` has no write method and does not inject `AuthFacade`.
-2. `ShaderCodeDataService.streamShaders` emits the default shaders and shares one subscription (unit spec with a fake `DatabaseService`).
+2. `ShaderCodeDataService.streamShaders` emits the default shaders and shares one subscription (unit spec with a fake `DatabaseService`). The issue's case "sign-in after the page loaded" no longer applies: the lib reads no sign-in state, and the spec checks that only `defaultShaders` is ever asked for, whenever the visitor signs in.
 3. An edit in the code editor reaches the shader store after the debounce, once per distinct code, and nothing else is called (unit spec of `ShaderExamplesService` with fake timers).
 4. The page shows no "Auto saving" indicator (no `savingShader` in state, query or template).
 5. The sign-in button's tooltip no longer mentions shaders.
