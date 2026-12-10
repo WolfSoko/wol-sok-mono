@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.217.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.12...v74.217.0) (2026-12-10)
+
+### Features
+
+* **rollapolla-analog:** migrate rollapolla-analog and pacetrainer to Analog 3, dropping marked ([#3425](https://github.com/WolfSoko/wol-sok-mono/issues/3425)) ([09e20f9](https://github.com/WolfSoko/wol-sok-mono/commit/09e20f99d19cfdc1812a2718b4073fce9029ee2e)), references [#3250](https://github.com/WolfSoko/wol-sok-mono/issues/3250) [#3250](https://github.com/WolfSoko/wol-sok-mono/issues/3250) [#3250](https://github.com/WolfSoko/wol-sok-mono/issues/3250) [#3250](https://github.com/WolfSoko/wol-sok-mono/issues/3250)
+
+### Bug Fixes
+
+* **feat-lazy-shader-examples:** remove the dead shader saving ([#3424](https://github.com/WolfSoko/wol-sok-mono/issues/3424)) ([e0142ff](https://github.com/WolfSoko/wol-sok-mono/commit/e0142ff1de07055f461949a2ba78a9312865e779)), references [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354)
+
+### Chore
+
+* **release:** publish ([b23cdc5](https://github.com/WolfSoko/wol-sok-mono/commit/b23cdc58f45f0b26e4917ca3f628f645e6328a14))
+
+### Performance
+
+* **bacteria-game-remote:** keep vendor chunks stable across releases ([#3428](https://github.com/WolfSoko/wol-sok-mono/issues/3428)) ([990d3ab](https://github.com/WolfSoko/wol-sok-mono/commit/990d3ab018f250f77065ad06607af035e4ce5e9f)), references [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393) [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393) [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393) [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393) [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393)
+
 ## [74.216.12](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.11...v74.216.12) (2026-12-10)
 
 ### Bug Fixes
