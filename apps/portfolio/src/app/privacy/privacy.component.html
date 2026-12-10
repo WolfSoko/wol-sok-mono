@@ -1,6 +1,6 @@
 <article lang="de">
   <h1>Datenschutzerklärung</h1>
-  <p>Stand: 6. Dezember 2026</p>
+  <p>Stand: 10. Dezember 2026</p>
   <p>
     Diese Erklärung gilt für die Seite wolsok.de und für die beiden Experimente,
     die auf eigenen Adressen laufen: fourier-analysis.wolsok.de und
@@ -84,21 +84,12 @@
       Shader aus der Datenbank Cloud Firestore von Firebase (Anbieter: Google
       Ireland Limited, Anschrift wie in Abschnitt 3); Google verarbeitet dabei
       deine IP-Adresse und Angaben zu deinem Browser, um sie auszuliefern.
-      Änderst du einen Shader, bleibt die Änderung in deinem Browser-Tab; die
-      Seite schreibt nichts in die Datenbank. Beim Öffnen startet außerdem
-      Firebase Authentication, um zu prüfen, ob du angemeldet bist; anmelden
-      kannst du dich auf dieser Seite nicht. In Safari und auf Mobilgeräten lädt
-      Firebase Authentication dabei einen unsichtbaren Rahmen von
-      angularexamples-b69f4.firebaseapp.com, einer Adresse von Google, die deine
-      IP-Adresse und Angaben zu deinem Browser erhält; Firebase legt dazu im
-      Speicher deines Browsers (IndexedDB) eine Datenbank für den Anmeldestatus
-      an, die leer bleibt, solange du nicht angemeldet bist, und prüft mit einem
-      kurzen Testeintrag, den es sofort wieder löscht, ob der lokale Speicher
-      nutzbar ist; beides verlässt dein Gerät nicht (unbedingt erforderlich, §
-      25 Abs. 2 Nr. 2 TDDDG). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO
-      (das Experiment, das du aufrufst). Google kann die Daten auch in den USA
-      verarbeiten; Google LLC ist unter dem EU-US Data Privacy Framework
-      zertifiziert (Art. 45 DSGVO). Mehr dazu in der
+      Änderst du einen Shader, bleibt die Änderung nur in deinem Browser-Tab und
+      ist spätestens weg, wenn du ihn schließt oder neu lädst; die Seite
+      schreibt nichts in die Datenbank und hat keine Anmeldung. Rechtsgrundlage
+      ist Art. 6 Abs. 1 lit. f DSGVO (das Experiment, das du aufrufst). Google
+      kann die Daten auch in den USA verarbeiten; Google LLC ist unter dem EU-US
+      Data Privacy Framework zertifiziert (Art. 45 DSGVO). Mehr dazu in der
       <a href="https://firebase.google.com/support/privacy"
         >Datenschutzübersicht von Firebase</a
       >.
@@ -129,10 +120,8 @@
     translation of p5's error messages in your browser, so p5 fetches none
     (where your browser blocks this storage, p5 asks cdn.jsdelivr.net). The
     shader examples read the bundled shaders from Firebase's Cloud Firestore and
-    write nothing; Firebase Authentication starts to check the sign-in state
-    (there is no sign-in on that site), keeping an empty sign-in store in your
-    browser's IndexedDB, and, in Safari and on mobile devices, loads a hidden
-    frame from Google. The German version above is the binding one. Questions:
+    write nothing; your edits stay only in the tab, and the site has no sign-in.
+    The German version above is the binding one. Questions:
     <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>.
   </p>
   <p data-testid="privacy-email-en">

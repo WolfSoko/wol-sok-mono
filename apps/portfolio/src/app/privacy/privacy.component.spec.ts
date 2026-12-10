@@ -41,8 +41,8 @@ describe('PrivacyComponent', () => {
         [
           'fourier-analysis.wolsok.de',
           'shader-examples.wolsok.de',
-          'Firebase Authentication',
           'Cloud Firestore',
+          'hat keine Anmeldung',
           'Mikrofon',
           'p5',
         ],
@@ -52,8 +52,8 @@ describe('PrivacyComponent', () => {
         [
           'fourier-analysis.wolsok.de',
           'shader-examples.wolsok.de',
-          'Firebase Authentication',
           'Cloud Firestore',
+          'the site has no sign-in',
           'microphone',
           'p5',
         ],
@@ -62,6 +62,9 @@ describe('PrivacyComponent', () => {
       for (const word of words) {
         expect(text(page, testId)).toContain(word);
       }
+      // The shader examples start no Firebase Authentication since #3354.
+      expect(text(page, testId)).not.toContain('Firebase Authentication');
+      expect(text(page, testId)).not.toContain('IndexedDB');
     }
   });
 });
