@@ -43,6 +43,7 @@ describe('PrivacyComponent', () => {
           'shader-examples.wolsok.de',
           'Cloud Firestore',
           'hat keine Anmeldung',
+          'einmal am Tag einen Eintrag mit dem Datum und der Version',
           'Mikrofon',
           'p5',
         ],
@@ -54,6 +55,7 @@ describe('PrivacyComponent', () => {
           'shader-examples.wolsok.de',
           'Cloud Firestore',
           'the site has no sign-in',
+          'a daily entry with the date and its library version',
           'microphone',
           'p5',
         ],
@@ -64,7 +66,7 @@ describe('PrivacyComponent', () => {
       }
       // The shader examples start no Firebase Authentication since #3354.
       expect(text(page, testId)).not.toContain('Firebase Authentication');
-      expect(text(page, testId)).not.toContain('IndexedDB');
+      expect(text(page, testId)).not.toMatch(/Anmeldestatus|sign-in state/);
     }
   });
 });

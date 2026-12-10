@@ -232,11 +232,10 @@
     devices it loads a hidden frame from Google right away. You can sign in with
     your Google account: Google passes your account id, name, email address and
     profile picture, which then loads from Google's server; the account stays
-    until you ask for its deletion by email. Apart from that account record the
-    site stores nothing for you: the shader examples read the bundled shaders
-    from Firebase's Cloud Firestore, nothing is written to the database, and
-    your edits stay only in the tab and are gone at the latest when you close or
-    reload it.
+    until you ask for its deletion by email. Nothing else is stored with your
+    account: the shader examples read the bundled shaders from Firebase's Cloud
+    Firestore, nothing is written to the database, and your edits stay only in
+    the tab and are gone at the latest when you close or reload it.
   </p>
   <p>
     On every visit the site loads Google Tag Manager, which loads Google

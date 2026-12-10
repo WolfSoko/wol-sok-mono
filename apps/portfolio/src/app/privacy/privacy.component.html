@@ -86,10 +86,15 @@
       deine IP-Adresse und Angaben zu deinem Browser, um sie auszuliefern.
       Änderst du einen Shader, bleibt die Änderung nur in deinem Browser-Tab und
       ist spätestens weg, wenn du ihn schließt oder neu lädst; die Seite
-      schreibt nichts in die Datenbank und hat keine Anmeldung. Rechtsgrundlage
-      ist Art. 6 Abs. 1 lit. f DSGVO (das Experiment, das du aufrufst). Google
-      kann die Daten auch in den USA verarbeiten; Google LLC ist unter dem EU-US
-      Data Privacy Framework zertifiziert (Art. 45 DSGVO). Mehr dazu in der
+      schreibt nichts in die Datenbank und hat keine Anmeldung. Firebase legt im
+      Speicher deines Browsers (IndexedDB) einmal am Tag einen Eintrag mit dem
+      Datum und der Version seiner Bibliothek an und prüft vorher mit einer
+      Testdatenbank, die es sofort wieder löscht, ob dieser Speicher nutzbar
+      ist; beides verlässt dein Gerät auf dieser Seite nicht (unbedingt
+      erforderlich, § 25 Abs. 2 Nr. 2 TDDDG). Rechtsgrundlage ist Art. 6 Abs. 1
+      lit. f DSGVO (das Experiment, das du aufrufst). Google kann die Daten auch
+      in den USA verarbeiten; Google LLC ist unter dem EU-US Data Privacy
+      Framework zertifiziert (Art. 45 DSGVO). Mehr dazu in der
       <a href="https://firebase.google.com/support/privacy"
         >Datenschutzübersicht von Firebase</a
       >.
@@ -121,7 +126,9 @@
     (where your browser blocks this storage, p5 asks cdn.jsdelivr.net). The
     shader examples read the bundled shaders from Firebase's Cloud Firestore and
     write nothing; your edits stay only in the tab, and the site has no sign-in.
-    The German version above is the binding one. Questions:
+    Firebase keeps a daily entry with the date and its library version in your
+    browser's IndexedDB, which does not leave your device there. The German
+    version above is the binding one. Questions:
     <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>.
   </p>
   <p data-testid="privacy-email-en">

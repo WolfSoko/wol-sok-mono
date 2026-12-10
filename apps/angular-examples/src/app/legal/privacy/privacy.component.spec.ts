@@ -167,13 +167,11 @@ describe('PrivacyComponent', () => {
     expect(english).not.toContain('shows no ads');
     expect(english).toContain('stays in your browser until you delete it');
     expect(english).toContain('no longer reads or sends it');
-    expect(english).toContain(
-      'Apart from that account record the site stores nothing for you'
-    );
+    expect(english).toContain('Nothing else is stored with your account');
     expect(english).toContain('nothing is written to the database');
     expect(english).toContain(
       'your edits stay only in the tab and are gone at the latest when you close or reload it'
     );
-    expect(english).not.toContain('saves no shaders to it today');
+    expect(english).not.toContain('today');
   });
 });

@@ -80,7 +80,7 @@ describe('ShaderExamplesService', () => {
     expect(shaderCodeService.update).toHaveBeenCalledTimes(1);
   });
 
-  it('touches only the shader store on an edit, no UI state such as "saving"', () => {
+  it('applies an edit without setting any UI state of its own (no "saving")', () => {
     const { service, uiStore, shaderCodeService } = setup();
     jest.runOnlyPendingTimers();
     const uiUpdate = jest.spyOn(uiStore, 'update');
