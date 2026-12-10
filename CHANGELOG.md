@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.217.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.0...v74.217.1) (2026-12-10)
+
+### Chore
+
+* **deps:** remove the unused mermaid dependency ([#3429](https://github.com/WolfSoko/wol-sok-mono/issues/3429)) ([85ea9d4](https://github.com/WolfSoko/wol-sok-mono/commit/85ea9d4898a8d205a85dafdd3c0d97ecb3ea3623)), references [#3378](https://github.com/WolfSoko/wol-sok-mono/issues/3378) [#3378](https://github.com/WolfSoko/wol-sok-mono/issues/3378) [#3378](https://github.com/WolfSoko/wol-sok-mono/issues/3378)
+
 ## [74.217.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.12...v74.217.0) (2026-12-10)
 
 ### Features
