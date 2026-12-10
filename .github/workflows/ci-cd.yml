@@ -72,7 +72,8 @@ jobs:
       - run: npx nx-cloud start-workers
 
       - name: Format check
-        run: npx nx format:check
+        # --all: a plain check sees only files changed between base and head, so drift already on main stays hidden.
+        run: npx nx format:check --all
 
       - name: Sync check
         run: npx nx sync:check

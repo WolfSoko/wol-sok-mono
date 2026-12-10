@@ -24,7 +24,7 @@ The networks looked at (2026-10):
   views a month; smaller ones may apply to its incubator.
 - **AdinPlay** (AdinPlay BV, the Netherlands): made for browser games, on
   the game's own domain. One tag (`api.adinplay.com/libs/aiptag/pub/<AIP
-ID>/tag.min.js`) brings its consent tool, which reports through events on
+  ID>/tag.min.js`) brings its consent tool, which reports through events on
   `document` (`aip_consent`, `aip_consentnotrequired`, …) and opens again
   with `aipAPItag.showCMPScreen()`. A display ad fills the element whose id
   is the placement's (`aipDisplayTag.display` / `destroy`). Interstitials
