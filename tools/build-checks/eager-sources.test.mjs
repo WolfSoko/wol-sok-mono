@@ -6,10 +6,12 @@ import {
   removeDistFixtures,
 } from './dist-fixture.mjs';
 import {
+  assertDistFolder,
   BuildCheckError,
   eagerScripts,
   importedScripts,
   leakedSources,
+  relativeImports,
 } from './eager-sources.mjs';
 
 afterEach(removeDistFixtures);
@@ -163,5 +165,42 @@ void describe('leakedSources', () => {
         'No source map for main-M.js - build with source maps.'
       )
     );
+  });
+});
+
+void describe('relativeImports', () => {
+  void it('names the local scripts a script imports, re-exports or loads with import(), without ./', () => {
+    const code =
+      'import{a as b}from"./chunk-A.js";import"./chunk-B.js";' +
+      'export*from"./chunk-C.js";const r=()=>import("./chunk-D.js");';
+
+    assert.deepEqual(relativeImports(code), [
+      'chunk-A.js',
+      'chunk-B.js',
+      'chunk-C.js',
+      'chunk-D.js',
+    ]);
+  });
+
+  void it('leaves out bare specifiers', () => {
+    assert.deepEqual(
+      relativeImports('import{a}from"@angular/core";import("firebase/app");'),
+      []
+    );
+  });
+});
+
+void describe('assertDistFolder', () => {
+  void it('accepts a folder', () => {
+    assert.doesNotThrow(() => assertDistFolder(emptyDistFixture()));
+  });
+
+  void it('refuses a file and a missing path', () => {
+    for (const path of [
+      'tools/build-checks/eager-sources.mjs',
+      'tmp/no-such-dist-folder',
+    ]) {
+      assert.throws(() => assertDistFolder(path), BuildCheckError);
+    }
   });
 });

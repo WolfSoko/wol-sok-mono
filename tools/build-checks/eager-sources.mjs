@@ -10,9 +10,10 @@
 // plain build, the shell's a federation build):
 // tools/bacteria-game/check-lazy-admin.mjs and
 // tools/angular-examples/check-lazy-shaders.mjs; `indexScripts` and
-// `sharedBundles` also by unresolved-imports.mjs.
+// `sharedBundles` also by unresolved-imports.mjs, `indexScripts` and
+// `relativeImports` by tools/bacteria-game/check-stable-chunks.mjs.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** A dist folder the check cannot judge: the CLI exits with code 2. */
@@ -100,6 +101,27 @@ export function leakedSources(dist, scripts, isForbidden) {
     }
   }
   return leaks;
+}
+
+/** Throws a `BuildCheckError` unless `dist` is a folder. */
+export function assertDistFolder(dist) {
+  if (!existsSync(dist) || !statSync(dist).isDirectory()) {
+    throw new BuildCheckError(`No dist folder ${dist}`);
+  }
+}
+
+/**
+ * The local scripts `code` imports, re-exports or loads with `import()`,
+ * without the leading `./`, in order.
+ */
+export function relativeImports(code) {
+  const specifiers = [
+    ...[...code.matchAll(STATIC_IMPORT)].map((match) => match[1]),
+    ...[...code.matchAll(DYNAMIC_IMPORT)].map((match) => match[1]),
+  ];
+  return specifiers
+    .filter((specifier) => RELATIVE_SCRIPT.test(specifier))
+    .map(withoutDotSlash);
 }
 
 /** The local scripts `index.html` loads, as paths relative to `dist`. */
