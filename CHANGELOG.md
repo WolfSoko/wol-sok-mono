@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.216.12](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.11...v74.216.12) (2026-12-10)
+
+### Bug Fixes
+
+* **angular-examples:** remove the dead red router-outlet rule ([#3426](https://github.com/WolfSoko/wol-sok-mono/issues/3426)) ([019e419](https://github.com/WolfSoko/wol-sok-mono/commit/019e41912104a1ed9bde5d2e510c7eba46bc657f)), closes [#3268](https://github.com/WolfSoko/wol-sok-mono/issues/3268)
+* **tools:** drop the lighthouse config $comment without a void operator ([#3414](https://github.com/WolfSoko/wol-sok-mono/issues/3414)) ([e945072](https://github.com/WolfSoko/wol-sok-mono/commit/e945072ae65f653cb6dbaf49ebab53ac274ddfa1)), references [#3255](https://github.com/WolfSoko/wol-sok-mono/issues/3255) [#3410](https://github.com/WolfSoko/wol-sok-mono/issues/3410)
+
+### Chore
+
+* **tools:** format main and check the whole workspace in CI ([#3412](https://github.com/WolfSoko/wol-sok-mono/issues/3412)) ([53ed9db](https://github.com/WolfSoko/wol-sok-mono/commit/53ed9db9316d277856cfa29f9e3deca397985903)), closes [#3408](https://github.com/WolfSoko/wol-sok-mono/issues/3408) [#3308](https://github.com/WolfSoko/wol-sok-mono/issues/3308)
+
 ## [74.216.11](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.10...v74.216.11) (2026-12-07)
 
 ### Refactorings
