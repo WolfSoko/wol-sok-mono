@@ -185,12 +185,12 @@
       "inputs": ["sharedGlobals", "production", "^production"],
       "dependsOn": ["esbuild"],
       "options": {
-        "command": "echo The admin check runs on production builds only.",
+        "command": "echo The build checks run on production builds only.",
         "forwardAllArgs": false
       },
       "configurations": {
         "production": {
-          "command": "node tools/bacteria-game/check-lazy-admin.mjs dist/apps/bacteria-game-remote"
+          "command": "node tools/bacteria-game/check-lazy-admin.mjs dist/apps/bacteria-game-remote && node tools/bacteria-game/check-stable-chunks.mjs dist/apps/bacteria-game-remote"
         },
         "development": {}
       },
