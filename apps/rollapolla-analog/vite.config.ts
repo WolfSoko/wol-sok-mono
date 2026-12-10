@@ -1,4 +1,6 @@
 import analog from '@analogjs/platform';
+import angular from '@analogjs/vite-plugin-angular';
+import { firebaseSsrNitro } from '../../tools/vite/firebase-ssr-nitro.mts';
 import { workspaceFile } from '../../tools/vite/workspace-file.mts';
 import { ConfigEnv, defineConfig, Plugin } from 'vite';
 
@@ -50,25 +52,9 @@ export default defineConfig(({ mode }: ConfigEnv): ViteUserConfig => {
       entries: ['src/**/*.ts', '!src/**/*.spec.ts'],
     },
     plugins: [
-      analog({
-        vite: {
-          inlineStylesExtension: 'scss',
-        },
-        nitro: {
-          routeRules: {
-            '/': { prerender: true },
-          },
-          preset: 'firebase',
-          firebase: {
-            nodeVersion: '22',
-            gen: 2,
-            httpsOptions: {
-              region: 'europe-central2',
-              maxInstances: 100,
-            },
-          },
-        },
-      }),
+      analog(),
+      angular({ inlineStylesExtension: 'scss' }),
+      firebaseSsrNitro(),
       ...(mode === 'development' ? [useDevelopEnvironment()] : []),
     ],
     test: {
