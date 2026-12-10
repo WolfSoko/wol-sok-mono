@@ -197,7 +197,10 @@
         "open": false
       },
       "continuous": true,
-      "dependsOn": ["generate-version"]
+      "dependsOn": [
+        "generate-version",
+        { "projects": ["fib-wasm"], "target": "build" }
+      ]
     },
     "serve-all": {
       "executor": "nx:run-commands",

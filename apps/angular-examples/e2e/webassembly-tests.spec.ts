@@ -29,11 +29,16 @@ test.describe('webassembly tests', () => {
     await expect(
       page.getByText('Calc Fibonacci with wasm compiled from Typescript!')
     ).toBeVisible({ timeout: APP_START_TIMEOUT_MS });
+    // A wasm module that failed to load leaves both buttons disabled: fail
+    // here, not after a click waited out the whole test timeout.
+    const calcFib = page.getByRole('button', { name: 'Calc fibonacci!' });
+    await expect(calcFib).toBeEnabled();
+    await expect(page.getByText('Error loading WASM module!')).toHaveCount(0);
 
     await page
       .getByRole('spinbutton', { name: 'n', exact: true })
       .fill(String(FIB_N));
-    await page.getByRole('button', { name: 'Calc fibonacci!' }).click();
+    await calcFib.click();
     await expect(
       page.getByText(`Result for ${FIB_N} is: ${FIB_OF_N}`)
     ).toBeVisible();
@@ -49,6 +54,5 @@ test.describe('webassembly tests', () => {
     expect(
       pageDiagnostics.filter((line) => MODULE_LOAD_FAILURE.test(line))
     ).toEqual([]);
-    await expect(page.getByText('Error loading WASM module!')).toHaveCount(0);
   });
 });
