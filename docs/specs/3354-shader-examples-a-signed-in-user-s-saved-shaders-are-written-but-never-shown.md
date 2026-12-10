@@ -26,6 +26,7 @@ Yet the page shows an "Auto saving" spinner 2.5 s after every edit, and the shel
 5. `shader-examples-remote` no longer provides `AuthModule.forRoot()`: the standalone remote has no sign-in, and it provided Firebase Auth only for the lib's `AuthFacade`. Kept, it was dead and, once the lib stopped importing `@wolsok/feat-api-auth`, Native Federation's `ignoreUnusedDeps` stopped sharing it and bundled the auth stack into the remote's `bootstrap` chunk (6.5 → 76 kB, over the `allScript` budget). `angulartics2`, shared before only through that lib, is now bundled there (about 3 kB); the shell loads only the remote's exposed routes, so it gets no second copy.
 6. The shell's sign-in button (`login.component.html`) loses the tooltip's promise; its tooltip says "Login" (see Decided questions for the sign-in itself).
 7. The privacy policy (`apps/angular-examples/src/app/legal/privacy/privacy.component.html`): section 4 no longer says the sign-in is meant for saving shaders; section 5 and the English summary say the site stores no edited shaders (edits stay in the tab), as a fact, not "today". `privacy.component.spec.ts` checks it.
+8. wolsok.de's privacy policy (`apps/portfolio/src/app/privacy/privacy.component.html`), which covers `shader-examples.wolsok.de`: the "Shader-Beispiele" paragraph and `privacy-experiments-en` drop Firebase Authentication with its hidden frame and IndexedDB store (the standalone remote starts no Auth after item 5), say the site has no sign-in, and bound how long an edit stays in the tab; new "Stand" date. Its `privacy.component.spec.ts` checks it.
 
 ## Existing documents
 
@@ -45,12 +46,12 @@ The write path has been dead since at least 2022 (no caller passes `permanent`),
 3. An edit in the code editor reaches the shader store after the debounce, once per distinct code, and nothing else is called (unit spec of `ShaderExamplesService` with fake timers).
 4. The page shows no "Auto saving" indicator (no `savingShader` in state, query or template).
 5. The sign-in button's tooltip no longer mentions shaders.
-6. The privacy policy's section 4 does not tie the sign-in to shaders, section 5 and the English summary say edited shaders stay in the tab and nothing is written to the database; `privacy.component.spec.ts` checks it.
-7. `feat-lazy-shader-examples` and `angular-examples` pass `test`, `lint`, `lint-templates` and `typecheck-specs`; `shader-examples-remote` and `angular-examples` build in production.
+6. wolsok.de's privacy policy names no Firebase Authentication for `shader-examples.wolsok.de` any more. The shell's privacy policy's section 4 does not tie the sign-in to shaders, section 5 and the English summary say edited shaders stay in the tab and nothing is written to the database; `privacy.component.spec.ts` checks it.
+7. `feat-lazy-shader-examples`, `angular-examples` and `portfolio` pass `test`, `lint`, `lint-templates` and `typecheck-specs`; `shader-examples-remote` and `angular-examples` build in production.
 
 ## Decided questions
 
-- **The sign-in has no purpose left** (request 2506). Saving shaders was its only stated use; after this change, signing in does nothing a visitor can see, yet Firebase Authentication starts on every visit (a hidden Google frame in Safari and on mobile) and the GA user id is sent once signed in. Decided: the sign-in stays in this PR, only its tooltip changes; its removal (`LoginComponent`, `AuthModule.forRoot()` in the shell and `shader-examples-remote`, the policy's section 4) went to the manager as a follow-up (request 2507).
+- **The sign-in has no purpose left** (request 2506). Saving shaders was its only stated use; after this change, signing in does nothing a visitor can see, yet Firebase Authentication starts on every visit (a hidden Google frame in Safari and on mobile) and the GA user id is sent once signed in. Decided: the sign-in stays in this PR, only its tooltip changes; its removal from the shell (`LoginComponent`, the shell's `AuthModule.forRoot()`, the policy's section 4) is #3422 (follow-up request 2507). `shader-examples-remote`'s `AuthModule.forRoot()` is removed in this PR (item 5), since the standalone remote has no sign-in.
 
 ## Open questions
 
