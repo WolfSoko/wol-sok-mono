@@ -77,6 +77,24 @@ no `marked` peers any more. Neither app renders markdown or imports
 8. **pacetrainer's unknown paths keep answering 200** with the app shell, as
    on 2.9.8 (it has no not-found page); only rollapolla answers 404.
 
+9. **API routes move under `src/server/routes/api/`** (found by the PR's
+   e2e, whose dev server answered 500). Analog 2 reached `routes/v1/**` under
+   `/api` through its API proxy fallback, which Analog 3 removed: on 3.1.0
+   the production server answered `/api/v1/hello` with 404, so rollapolla's
+   admin API (`/api/v1/admin/...`, ADR 0006) would have broken. Both apps'
+   `routes/v1` move to `routes/api/v1`, which serves the same URLs in
+   production and in the dev server (which forwards only `/api/**` to Nitro).
+   `/sitemap.xml` stays at `routes/sitemap.xml`.
+10. **Nitro ignores specs** (`ignore: ['**/*.spec.ts']` in
+    `firebaseSsrNitro`): Nitro scans `src/server/routes` and took
+    `sitemap.xml.spec.ts` for a route, which crashed the dev server
+    (`vi is not defined`) and shipped the spec as a server chunk.
+11. **rollapolla pre-bundles `@angular/platform-browser/animations` for the
+    dev server's SSR** (`ssr.optimizeDeps.include`): Analog 3 pre-bundles
+    `@angular/core` and `@angular/platform-browser` but not this subpath,
+    which `app.config.server.ts` imports, and the second copy failed every
+    page with NG0201. pacetrainer does not import it.
+
 ## Acceptance
 
 1. `npx nx run-many -t build -p rollapolla-analog pacetrainer` succeeds on
@@ -87,15 +105,18 @@ no `marked` peers any more. Neither app renders markdown or imports
 3. `npm --prefix dist/apps/<app>/analog/server install --omit dev
    --legacy-peer-deps=false` succeeds for both apps (the deploy's predeploy,
    run locally).
-4. Both servers answer: `/` (prerendered) with 200 and the app's title,
+4. The production servers answer `/api/v1/hello` with 200 (rollapolla's
+   admin endpoints refuse a request without a token, not 404), and the
+   dev server (`nx serve rollapolla-analog`) renders `/` with 200.
+5. Both servers answer: `/` (prerendered) with 200 and the app's title,
    rollapolla's `/sitemap.xml` with 200 and XML listing its URLs, an unknown
    rollapolla page with 404 (served with
    `tools/perf/serve-firebase-function.mjs`).
-5. `test`, `lint`, `lint-templates` and `typecheck-specs` of both apps, and
+6. `test`, `lint`, `lint-templates` and `typecheck-specs` of both apps, and
    the Vitest projects on `@analogjs/vitest-angular`
    (`shared-data-access`, `shared-analytics`), pass.
-6. The e2e targets of both apps pass in CI.
-7. The root `package.json` no longer lists `marked`, `marked-gfm-heading-id`,
+7. The e2e targets of both apps pass in CI.
+8. The root `package.json` no longer lists `marked`, `marked-gfm-heading-id`,
    `marked-highlight`, `marked-mangle`, `prismjs` or `@analogjs/content`.
 
 ## Open questions

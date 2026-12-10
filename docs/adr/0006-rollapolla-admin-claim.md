@@ -23,7 +23,7 @@ preset), and `firebase-admin` is a workspace dependency.
 `firestore.rules` checks `request.auth.token.admin == true` (no read). The
 browser reads the claim from the sign-in token (`AdminPort.isAdmin$`).
 
-**A small admin API on the SSR server** (`src/server/routes/v1/admin`,
+**A small admin API on the SSR server** (`src/server/routes/api/v1/admin`,
 logic in `src/server/admin`), served under `/api/v1/admin/`:
 
 - `GET users?pageToken=` lists the Google users of Firebase Auth.

@@ -35,6 +35,14 @@ export default defineConfig(({ mode }: ConfigEnv): ViteUserConfig => {
     },
     ssr: {
       noExternal: ['firebase/**', 'firebase-functions/**', 'firebase-admin/**'],
+      optimizeDeps: {
+        // Analog 3 pre-bundles @angular/core and @angular/platform-browser for
+        // the dev server's SSR, but not this subpath, which app.config.server
+        // imports. Left out, it loads a second @angular/platform-browser beside
+        // the pre-bundled one and every page fails with NG0201
+        // (DomRendererFactory2).
+        include: ['@angular/platform-browser/animations'],
+      },
     },
     optimizeDeps: {
       // Analog's auto-discover-deps plugin crawls every package with an fesm

@@ -13,6 +13,10 @@ import type { Plugin } from 'vite';
  */
 export function firebaseSsrNitro(): Plugin[] {
   return nitro({
+    // Nitro scans `src/server/routes` for handlers and would take a colocated
+    // spec (`sitemap.xml.spec.ts`) as a route too: its `vi.mock` then runs in
+    // the server, which crashes the dev server and ships a test as a chunk.
+    ignore: ['**/*.spec.ts'],
     routeRules: {
       '/': { prerender: true },
     },
