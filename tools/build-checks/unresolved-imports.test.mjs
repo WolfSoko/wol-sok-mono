@@ -5,7 +5,7 @@ import { afterEach, describe, it, mock } from 'node:test';
 import { distFixture, removeDistFixtures } from './dist-fixture.mjs';
 import { BuildCheckError } from './eager-sources.mjs';
 import { checkImportMap } from './check-import-map.mjs';
-import { unresolvedImports } from './unresolved-imports.mjs';
+import { missingExports, unresolvedImports } from './unresolved-imports.mjs';
 
 afterEach(() => {
   removeDistFixtures();
@@ -195,12 +195,114 @@ void describe('unresolvedImports', () => {
   });
 });
 
+void describe('missingExports', () => {
+  /** A build whose chunk imports `code`'s names from `pkg`, shared as `bundle`. */
+  function sharedDist(code, bundle) {
+    return federationDist(
+      'import("./chunk-LAZY.js");',
+      { 'chunk-LAZY.js': code, '_pkg-X.js': bundle },
+      { imports: { pkg: './_pkg-X.js' } }
+    );
+  }
+
+  void it('reports a named import the shared bundle does not export, with its importers', async () => {
+    // a CommonJS/UMD `main` bundled by Native Federation exports only default
+    const dist = sharedDist(
+      'import{instantiateStreaming as i,demangle}from"pkg";i(demangle);',
+      'var l={};export{l as default};'
+    );
+
+    assert.deepEqual(
+      await missingExports(dist),
+      new Map([
+        ['pkg { demangle }', ['chunk-LAZY.js']],
+        ['pkg { instantiateStreaming }', ['chunk-LAZY.js']],
+      ])
+    );
+  });
+
+  void it('passes names the bundle exports, a default import of a default and a namespace import', async () => {
+    const dist = sharedDist(
+      'import d,{a as b}from"pkg";import*as n from"pkg";d(b,n);',
+      'const a=1,l={};export{a,l as default};'
+    );
+
+    assert.deepEqual(await missingExports(dist), new Map());
+  });
+
+  void it('passes a bundle that re-exports everything of another module', async () => {
+    const dist = sharedDist(
+      'import{anything}from"pkg";anything();',
+      'export*from"@nf-internal/chunk-C";'
+    );
+
+    assert.deepEqual(await missingExports(dist), new Map());
+  });
+
+  void it('passes a dynamic import, which names nothing esbuild can check', async () => {
+    const dist = sharedDist(
+      'import("pkg").then(m=>m.missing);',
+      'export default 1;'
+    );
+
+    assert.deepEqual(await missingExports(dist), new Map());
+  });
+
+  void it('also checks the shared bundles importing each other', async () => {
+    const dist = federationDist(
+      'import"./chunk-S.js";',
+      {
+        'chunk-S.js': '',
+        '_pkg-X.js': 'export default 1;',
+        '_user-U.js': 'import{gone}from"pkg";gone();',
+      },
+      { imports: { pkg: './_pkg-X.js', user: './_user-U.js' } }
+    );
+
+    assert.deepEqual(
+      await missingExports(dist),
+      new Map([['pkg { gone }', ['_user-U.js']]])
+    );
+  });
+
+  void it('reports a name a chunk re-exports from a shared bundle that lacks it', async () => {
+    const dist = sharedDist('export{x}from"pkg";', 'export default 1;');
+
+    assert.deepEqual(
+      await missingExports(dist),
+      new Map([['pkg { x }', ['chunk-LAZY.js']]])
+    );
+  });
+
+  void it('refuses a script with a parse error beside a missing export', async () => {
+    const dist = sharedDist('import{x}from"pkg";x(;', 'export default 1;');
+
+    await assert.rejects(
+      missingExports(dist),
+      (error) =>
+        error instanceof BuildCheckError &&
+        error.message.startsWith('chunk-LAZY.js could not be read as a module')
+    );
+  });
+
+  void it('refuses a shared bundle esbuild cannot parse', async () => {
+    const dist = sharedDist('import{a}from"pkg";a();', 'export{');
+
+    await assert.rejects(
+      missingExports(dist),
+      (error) =>
+        error instanceof BuildCheckError &&
+        /could not be read as a module/.test(error.message)
+    );
+  });
+});
+
 void describe('checkImportMap', () => {
   void it('passes when every bare import resolves', async () => {
     const output = captureConsole();
     const dist = federationDist(
       'import{a}from"@angular/core";',
-      { '_angular_core-C.js': '' },
+      { '_angular_core-C.js': 'export const a=1;' },
       { imports: { '@angular/core': './_angular_core-C.js' } }
     );
 
@@ -221,6 +323,49 @@ void describe('checkImportMap', () => {
     const message = output.error.mock.calls[0].arguments[0];
     assert.match(message, /'vega-embed'/);
     assert.match(message, /polynomial-regression\.component-P\.js/);
+  });
+
+  void it('fails naming each missing export and its importers', async () => {
+    const output = captureConsole();
+    const dist = federationDist(
+      'import("./wasm-test.component-W.js");',
+      {
+        'wasm-test.component-W.js':
+          'import{instantiateStreaming}from"@assemblyscript/loader";',
+        '_assemblyscript_loader-L.js': 'var l={};export{l as default};',
+      },
+      {
+        imports: {
+          '@assemblyscript/loader': './_assemblyscript_loader-L.js',
+        },
+      }
+    );
+
+    assert.equal(await checkImportMap(dist), 1);
+    const message = output.error.mock.calls[0].arguments[0];
+    assert.match(message, /lack these imported names/);
+    assert.match(
+      message,
+      /'@assemblyscript\/loader \{ instantiateStreaming \}', imported by wasm-test\.component-W\.js/
+    );
+  });
+
+  void it('reports both gaps of one build', async () => {
+    const output = captureConsole();
+    const dist = federationDist(
+      'import("./chunk-A.js");',
+      {
+        'chunk-A.js': 'import e from"vega-embed";import{x}from"pkg";',
+        '_pkg-X.js': 'export default 1;',
+      },
+      { imports: { pkg: './_pkg-X.js' } }
+    );
+
+    assert.equal(await checkImportMap(dist), 1);
+    const messages = output.error.mock.calls.map((call) => call.arguments[0]);
+    assert.equal(messages.length, 2);
+    assert.match(messages[0], /'vega-embed'/);
+    assert.match(messages[1], /'pkg \{ x \}'/);
   });
 
   void it('reads the remotes from a manifest', async () => {

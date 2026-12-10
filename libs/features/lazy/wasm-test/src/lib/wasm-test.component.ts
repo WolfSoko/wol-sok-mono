@@ -84,14 +84,24 @@ export class WasmTestComponent implements OnInit, OnDestroy {
   }
 
   calcFib() {
+    this.takeFibN();
     this.wasmTestService.startFibCalc();
   }
 
   calcFibMem() {
+    this.takeFibN();
     this.wasmTestService.startFibMemCalc();
   }
 
   ngOnDestroy() {
     this.subscription?.unsubscribe();
+  }
+
+  /** Hands the n typed into the form to the calculation (#3346). */
+  private takeFibN(): void {
+    const fibN = this.fibOptionsForm.controls.fibN.value;
+    if (fibN !== null) {
+      this.wasmTestService.setFibN(fibN);
+    }
   }
 }
