@@ -91,7 +91,7 @@ describe('PrivacyComponent', () => {
     const database = section(page, 'de-database');
     expect(database).toContain('Cloud Firestore');
     expect(database).toContain(
-      'bleibt die Änderung in deinem Browser-Tab, bis du ihn schließt oder neu lädst'
+      'bleibt die Änderung nur in deinem Browser-Tab und ist spätestens weg, wenn du ihn schließt oder neu lädst'
     );
     expect(database).toContain('schreibt nichts in die Datenbank');
   });
@@ -172,7 +172,7 @@ describe('PrivacyComponent', () => {
     );
     expect(english).toContain('nothing is written to the database');
     expect(english).toContain(
-      'your edits stay in the tab until you close or reload it'
+      'your edits stay only in the tab and are gone at the latest when you close or reload it'
     );
     expect(english).not.toContain('saves no shaders to it today');
   });
