@@ -31,7 +31,7 @@ check below runs against that setup.
   (as a dependency, peer or optional dependency).
 - No source imports a package that only mermaid brings in (`d3`, `dayjs`,
   `katex`, `cytoscape`, `stylis`, `roughjs`, `chevrotain`, `khroma`, `elkjs`,
-  `es-toolkit`, `@iconify/*`, …), so nothing relies on them as phantom
+  `lodash-es`, `@iconify/*`, …), so nothing relies on them as phantom
   dependencies. Its nested `marked` 16 goes with it; `firebase-tools` keeps
   its own.
 

@@ -1,4 +1,4 @@
-# Plan #3378: remove the unused mermaid dependency
+# Plan [#3378](https://github.com/WolfSoko/wol-sok-mono/issues/3378): remove the unused mermaid dependency
 
 Spec: `docs/specs/3378-remove-the-unused-mermaid-dependency-only-consumer-of-dompurify.md`.
 
