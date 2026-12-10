@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.217.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.1...v74.217.2) (2026-12-10)
+
+### Bug Fixes
+
+* **angular-examples:** /webassemblyTests renders again, import map check catches missing exports ([#3430](https://github.com/WolfSoko/wol-sok-mono/issues/3430)) ([89c1732](https://github.com/WolfSoko/wol-sok-mono/commit/89c17324a7437bca38bffdee884be1c09d7c4612)), closes [#3346](https://github.com/WolfSoko/wol-sok-mono/issues/3346), references [#3346](https://github.com/WolfSoko/wol-sok-mono/issues/3346) [#3346](https://github.com/WolfSoko/wol-sok-mono/issues/3346)
+
 ## [74.217.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.0...v74.217.1) (2026-12-10)
 
 ### Chore
