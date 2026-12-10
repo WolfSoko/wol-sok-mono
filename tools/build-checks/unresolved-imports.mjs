@@ -161,7 +161,10 @@ async function moduleGraph(dist, entries, resolvable) {
  * it imports by a static import from a shared bundle of `resolvable` that
  * the bundle does not export. Only the shared bundles' own exports are read:
  * whatever they import stays external, so a bundle re-exporting `*` from
- * another module counts as exporting every name, as esbuild treats it.
+ * another module counts as exporting every name, as esbuild treats it. A
+ * bundle without ES module syntax (CommonJS) is not judged either: esbuild
+ * lets any name through its interop. Native Federation writes every shared
+ * bundle as an ES module, so that blind spot misses no case of #3346.
  */
 async function inspectScript(dist, script, resolvable) {
   const entry = resolve(dist, script);

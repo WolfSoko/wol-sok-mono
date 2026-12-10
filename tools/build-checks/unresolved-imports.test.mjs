@@ -265,6 +265,26 @@ void describe('missingExports', () => {
     );
   });
 
+  void it('reports a name a chunk re-exports from a shared bundle that lacks it', async () => {
+    const dist = sharedDist('export{x}from"pkg";', 'export default 1;');
+
+    assert.deepEqual(
+      await missingExports(dist),
+      new Map([['pkg { x }', ['chunk-LAZY.js']]])
+    );
+  });
+
+  void it('refuses a script with a parse error beside a missing export', async () => {
+    const dist = sharedDist('import{x}from"pkg";x(;', 'export default 1;');
+
+    await assert.rejects(
+      missingExports(dist),
+      (error) =>
+        error instanceof BuildCheckError &&
+        error.message.startsWith('chunk-LAZY.js could not be read as a module')
+    );
+  });
+
   void it('refuses a shared bundle esbuild cannot parse', async () => {
     const dist = sharedDist('import{a}from"pkg";a();', 'export{');
 

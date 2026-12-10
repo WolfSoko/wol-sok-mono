@@ -35,7 +35,7 @@ export class WasmTestService {
   }
 
   /** The n the next calculation takes. */
-  setFibN(fibN: number): void {
+  public setFibN(fibN: number): void {
     this.wasmTestStore.update({ fibOptions: { fibN } });
   }
 
