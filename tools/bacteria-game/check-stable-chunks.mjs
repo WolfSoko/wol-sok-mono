@@ -18,11 +18,9 @@ import { pathToFileURL } from 'node:url';
 import {
   assertDistFolder,
   BuildCheckError,
-  indexScripts,
+  mainScript,
   relativeImports,
 } from '../build-checks/eager-sources.mjs';
-
-const MAIN_SCRIPT = /^main-[\w-]+\.js$/;
 
 /** Runs the check on `dist`; returns the exit code. */
 export function checkStableChunks(dist) {
@@ -39,26 +37,29 @@ export function checkStableChunks(dist) {
 
 function reportImportersOfMain(dist) {
   assertDistFolder(dist);
-  const main = indexScripts(dist).find((file) => MAIN_SCRIPT.test(file));
-  const scripts = readdirSync(dist).filter((file) => file.endsWith('.js'));
-  const importers = scripts.filter((file) =>
+  const main = mainScript(dist);
+  const others = readdirSync(dist).filter(
+    (file) => file.endsWith('.js') && file !== main
+  );
+  const importers = others.filter((file) =>
     relativeImports(readFileSync(join(dist, file), 'utf8')).includes(main)
   );
   if (importers.length > 0) {
     console.error(
       `${importers.length} scripts import ${main}, so every release renames them all ` +
-        '(is NG_BUILD_OPTIMIZE_CHUNKS=false in apps/bacteria-game-remote/.env still read?):\n  ' +
+        '(is NG_BUILD_OPTIMIZE_CHUNKS=false in apps/bacteria-game-remote/.env still read, ' +
+        'and not overridden by the shell?):\n  ' +
         importers.join('\n  ')
     );
     return 1;
   }
   console.log(
-    `Chunks stay stable: none of ${scripts.length} scripts imports ${main}.`
+    `Chunks stay stable: none of the ${others.length} other scripts imports ${main}.`
   );
   return 0;
 }
 
-function main(dist) {
+function cli(dist) {
   if (dist === undefined) {
     console.error(
       'Usage: check-stable-chunks.mjs <dist folder with index.html>'
@@ -69,5 +70,5 @@ function main(dist) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  process.exitCode = main(process.argv[2]);
+  process.exitCode = cli(process.argv[2]);
 }

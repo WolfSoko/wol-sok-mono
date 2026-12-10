@@ -11,6 +11,7 @@ import {
   eagerScripts,
   importedScripts,
   leakedSources,
+  mainScript,
   relativeImports,
 } from './eager-sources.mjs';
 
@@ -182,6 +183,24 @@ void describe('relativeImports', () => {
     ]);
   });
 
+  void it("names rolldown's renamed re-exports and an import right after a block comment", () => {
+    assert.deepEqual(
+      relativeImports(
+        'export{a as b}from"./chunk-A.js";/*!x*/import"./chunk-B.js";'
+      ),
+      ['chunk-A.js', 'chunk-B.js']
+    );
+  });
+
+  void it('lists the static imports before the dynamic ones', () => {
+    assert.deepEqual(
+      relativeImports(
+        'const r=()=>import("./chunk-D.js");import"./chunk-A.js";'
+      ),
+      ['chunk-A.js', 'chunk-D.js']
+    );
+  });
+
   void it('leaves out bare specifiers', () => {
     assert.deepEqual(
       relativeImports('import{a}from"@angular/core";import("firebase/app");'),
@@ -202,5 +221,11 @@ void describe('assertDistFolder', () => {
     ]) {
       assert.throws(() => assertDistFolder(path), BuildCheckError);
     }
+  });
+});
+
+void describe('mainScript', () => {
+  void it('names the main script index.html starts', () => {
+    assert.equal(mainScript(distFixture({ 'main-M.js': '' })), 'main-M.js');
   });
 });

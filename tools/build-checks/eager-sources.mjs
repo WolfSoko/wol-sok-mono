@@ -11,7 +11,8 @@
 // tools/bacteria-game/check-lazy-admin.mjs and
 // tools/angular-examples/check-lazy-shaders.mjs; `indexScripts` and
 // `sharedBundles` also by unresolved-imports.mjs, `indexScripts` and
-// `relativeImports` by tools/bacteria-game/check-stable-chunks.mjs.
+// `mainScript` and `relativeImports` by
+// tools/bacteria-game/check-stable-chunks.mjs.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,7 +25,7 @@ const EXTERNAL_URL = /^[a-z]+:\/\//i;
 const MAIN_SCRIPT = /^main-[\w-]+\.js$/;
 const RELATIVE_SCRIPT = /^\.\/[^"']+\.js$/;
 const STATIC_IMPORT =
-  /(?:^|[;}\s])(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?["']([^"']+)["']/g;
+  /(?:^|[;}\s/])(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?["']([^"']+)["']/g;
 const DYNAMIC_IMPORT = /import\(\s*["'](\.\/[^"']+\.js)["']\s*\)/g;
 
 /**
@@ -112,7 +113,7 @@ export function assertDistFolder(dist) {
 
 /**
  * The local scripts `code` imports, re-exports or loads with `import()`,
- * without the leading `./`, in order.
+ * without the leading `./`: the static ones first, then the dynamic ones.
  */
 export function relativeImports(code) {
   const specifiers = [
@@ -122,6 +123,11 @@ export function relativeImports(code) {
   return specifiers
     .filter((specifier) => RELATIVE_SCRIPT.test(specifier))
     .map(withoutDotSlash);
+}
+
+/** The `main-*.js` script `index.html` starts, relative to `dist`. */
+export function mainScript(dist) {
+  return indexScripts(dist).find((file) => MAIN_SCRIPT.test(file));
 }
 
 /** The local scripts `index.html` loads, as paths relative to `dist`. */

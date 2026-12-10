@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   distFixture,
+  emptyDistFixture,
   removeDistFixtures,
 } from '../build-checks/dist-fixture.mjs';
 import { checkStableChunks } from './check-stable-chunks.mjs';
@@ -43,7 +46,10 @@ void describe('checkStableChunks', () => {
 
     assert.equal(checkStableChunks(gameDist()), 0);
 
-    assert.match(printed(output.log), /main-M\.js/);
+    assert.match(
+      printed(output.log),
+      /none of the 3 other scripts imports main-M\.js/
+    );
   });
 
   void it('fails and names each script that imports main statically, as the chunk optimizer builds them', () => {
@@ -74,13 +80,24 @@ void describe('checkStableChunks', () => {
     assert.match(printed(output.error), /chunk-LAZY\.js/);
   });
 
-  void it('exits 2 without index.html', () => {
+  void it('exits 2 when index.html starts no main script', () => {
     const output = captureConsole();
 
     const code = checkStableChunks(gameDist({ 'index.html': '<html></html>' }));
 
     assert.equal(code, 2);
     assert.match(printed(output.error), /No main script/);
+  });
+
+  void it('exits 2 without index.html', () => {
+    const output = captureConsole();
+    const dist = emptyDistFixture();
+    writeFileSync(join(dist, 'main-M.js'), '');
+
+    const code = checkStableChunks(dist);
+
+    assert.equal(code, 2);
+    assert.match(printed(output.error), /No index\.html/);
   });
 
   void it('exits 2 on a folder that does not exist', () => {

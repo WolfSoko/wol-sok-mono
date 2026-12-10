@@ -277,7 +277,7 @@ Planned and phased in [ADR 0014](docs/adr/0014-performance-gates-in-ci.md); this
 
 - No secrets in source. Use `apps/<app>/src/environments/` for env config.
 - Review `SECURITY.md` for guidelines.
-- Don't commit `.env` files or Firebase service account keys.
+- Don't commit `.env` files or Firebase service account keys. The exceptions are Nx's `.env` files, which hold no secret, only switches Nx loads into tasks: the root one and `apps/bacteria-game-remote/.env`.
 
 ## Licence
 

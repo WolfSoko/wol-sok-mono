@@ -12,6 +12,11 @@
     "esbuild": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath.base}"],
+      "inputs": [
+        "production",
+        "^production",
+        { "env": "NG_BUILD_OPTIMIZE_CHUNKS" }
+      ],
       "dependsOn": ["^build"],
       "options": {
         "outputPath": {
@@ -123,6 +128,11 @@
     "esbuild-e2e": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath.base}"],
+      "inputs": [
+        "production",
+        "^production",
+        { "env": "NG_BUILD_OPTIMIZE_CHUNKS" }
+      ],
       "dependsOn": ["^build"],
       "options": {
         "outputPath": {
