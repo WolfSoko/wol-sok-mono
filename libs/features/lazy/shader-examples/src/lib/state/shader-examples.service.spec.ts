@@ -3,8 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ShaderCode } from '../model/shader-code.model';
 import { ShaderCodeService } from './shader-code.service';
-import { ShaderExamplesUIQuery } from './shader-examples.query';
-import { ShaderExamplesService } from './shader-examples.service';
+import {
+  EDIT_DEBOUNCE_MS,
+  ShaderExamplesService,
+} from './shader-examples.service';
+import { ShaderExamplesUIStore } from './shader-examples.store';
 
 describe('ShaderExamplesService', () => {
   const shader: ShaderCode = {
@@ -12,7 +15,6 @@ describe('ShaderExamplesService', () => {
     code: 'void main() {}',
     description: 'First',
   };
-  const EDIT_DEBOUNCE_MS = 2500;
 
   function setup() {
     const shaderCodeService = { get: jest.fn(), update: jest.fn() };
@@ -27,7 +29,7 @@ describe('ShaderExamplesService', () => {
     });
     return {
       service: TestBed.inject(ShaderExamplesService),
-      query: TestBed.inject(ShaderExamplesUIQuery),
+      uiStore: TestBed.inject(ShaderExamplesUIStore),
       shaderCodeService,
     };
   }
@@ -78,12 +80,17 @@ describe('ShaderExamplesService', () => {
     expect(shaderCodeService.update).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps no saving state, since nothing is saved', () => {
-    const { service, query } = setup();
+  it('touches only the shader store on an edit, no UI state such as "saving"', () => {
+    const { service, uiStore, shaderCodeService } = setup();
+    jest.runOnlyPendingTimers();
+    const uiUpdate = jest.spyOn(uiStore, 'update');
+    const loads = shaderCodeService.get.mock.calls.length;
 
     service.updateShaderCode(shader, 'void main() { }');
     jest.advanceTimersByTime(EDIT_DEBOUNCE_MS);
 
-    expect('savingShader' in query.getValue()).toBe(false);
+    expect(shaderCodeService.update).toHaveBeenCalledTimes(1);
+    expect(shaderCodeService.get).toHaveBeenCalledTimes(loads);
+    expect(uiUpdate).not.toHaveBeenCalled();
   });
 });

@@ -82,16 +82,17 @@
   <h2 id="de-sign-in">4. Anmeldung mit Google</h2>
   <p>
     Mit dem Anmeldeknopf oben rechts kannst du dich mit deinem Google-Konto
-    anmelden. Die Seite speichert nichts in deinem Konto (Abschnitt 5). Die
-    Anmeldung läuft über Firebase Authentication (Anbieter: Google Ireland
-    Limited, Anschrift wie in Abschnitt 2) in einem Fenster von Google. Google
-    übermittelt dabei die Kennung deines Kontos, deinen Namen, deine
+    anmelden. Die Anmeldung läuft über Firebase Authentication (Anbieter: Google
+    Ireland Limited, Anschrift wie in Abschnitt 2) in einem Fenster von Google.
+    Google übermittelt dabei die Kennung deines Kontos, deinen Namen, deine
     E-Mail-Adresse und die Adresse deines Profilbilds; Firebase legt damit ein
     Konto für diese Seite an und speichert den Zeitpunkt der Anmeldungen. Dein
     Profilbild lädt dein Browser danach von einem Server von Google
     (lh3.googleusercontent.com), der dabei deine IP-Adresse erhält. Deinen
     Anmeldestatus behält Firebase im Speicher deines Browsers (IndexedDB), bis
     du dich abmeldest, und erneuert damit regelmäßig deine Anmeldung bei Google.
+    Außer diesen Kontodaten speichert die Seite nichts zu deinem Konto
+    (Abschnitt 5).
   </p>
   <p>
     Firebase Authentication startet bei jedem Aufruf der Seite, auch wenn du
@@ -231,9 +232,10 @@
     devices it loads a hidden frame from Google right away. You can sign in with
     your Google account: Google passes your account id, name, email address and
     profile picture, which then loads from Google's server; the account stays
-    until you ask for its deletion by email. The site stores nothing in that
-    account: the shader examples read the bundled shaders from Firebase's Cloud
-    Firestore, and your edits stay in the tab until you close or reload it.
+    until you ask for its deletion by email. Apart from that account record the
+    site stores nothing for you: the shader examples read the bundled shaders
+    from Firebase's Cloud Firestore, nothing is written to the database, and
+    your edits stay in the tab until you close or reload it.
   </p>
   <p>
     On every visit the site loads Google Tag Manager, which loads Google

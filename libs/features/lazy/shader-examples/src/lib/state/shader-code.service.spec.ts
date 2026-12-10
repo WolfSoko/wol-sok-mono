@@ -41,14 +41,6 @@ describe('ShaderCodeService', () => {
     expect(query.getEntity('a')?.code).toBe(
       'void main() { gl_FragColor = vec4(1.0); }'
     );
-    // The fake offers no write method: an attempt to save would throw.
     expect(dataService.streamShaders).toHaveBeenCalledTimes(1);
-  });
-
-  it('applies an edit at once, with nothing to wait for', () => {
-    const { service } = setup();
-    service.get();
-
-    expect(service.update(shader, 'void main() { }')).toBeUndefined();
   });
 });

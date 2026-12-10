@@ -84,7 +84,9 @@ describe('PrivacyComponent', () => {
     expect(signIn).toContain('startet bei jedem Aufruf der Seite');
     expect(signIn).toContain('angularexamples-b69f4.firebaseapp.com');
     // Saving shaders, the sign-in's former purpose, is gone (#3354).
-    expect(signIn).toContain('speichert nichts in deinem Konto');
+    expect(signIn).toContain(
+      'Außer diesen Kontodaten speichert die Seite nichts zu deinem Konto'
+    );
     expect(signIn).not.toContain('Shader');
     const database = section(page, 'de-database');
     expect(database).toContain('Cloud Firestore');
@@ -165,10 +167,13 @@ describe('PrivacyComponent', () => {
     expect(english).not.toContain('shows no ads');
     expect(english).toContain('stays in your browser until you delete it');
     expect(english).toContain('no longer reads or sends it');
-    expect(english).toContain('The site stores nothing in that account');
+    expect(english).toContain(
+      'Apart from that account record the site stores nothing for you'
+    );
+    expect(english).toContain('nothing is written to the database');
     expect(english).toContain(
       'your edits stay in the tab until you close or reload it'
     );
-    expect(english).not.toContain('today');
+    expect(english).not.toContain('saves no shaders to it today');
   });
 });

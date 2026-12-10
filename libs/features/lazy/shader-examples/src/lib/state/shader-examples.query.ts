@@ -9,20 +9,22 @@ import {
   providedIn: 'root',
 })
 export class ShaderExamplesUIQuery extends Query<ShaderExampleState> {
-  showFps = this.select((session) => session.showFps);
-  showCodeEditor = this.select((session) => session.showCodeEditor);
-  currentPage = this.select((session) => session.currentPage);
-  isSmallScreen = this.select((session) => session.isSmallScreen);
-  pagedShaders = this.select((session) => session.pagedShaders);
-  animationState = this.select((session) => session.animationState);
+  public readonly showFps = this.select((session) => session.showFps);
+  public readonly showCodeEditor = this.select(
+    (session) => session.showCodeEditor
+  );
+  public readonly currentPage = this.select((session) => session.currentPage);
+  public readonly isSmallScreen = this.select(
+    (session) => session.isSmallScreen
+  );
+  public readonly pagedShaders = this.select((session) => session.pagedShaders);
+  public readonly animationState = this.select(
+    (session) => session.animationState
+  );
 
   constructor() {
     const store = inject(ShaderExamplesUIStore);
 
     super(store);
-  }
-
-  selectProp(key: keyof ShaderExampleState) {
-    return this.select((session) => session[key]);
   }
 }

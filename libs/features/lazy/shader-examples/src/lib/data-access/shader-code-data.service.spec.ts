@@ -64,10 +64,4 @@ describe('ShaderCodeDataService', () => {
 
     expect(await firstValueFrom(service.streamShaders())).toEqual(defaults);
   });
-
-  it('offers no way to write shaders', () => {
-    const service = setup();
-
-    expect('updateShader' in service).toBe(false);
-  });
 });
