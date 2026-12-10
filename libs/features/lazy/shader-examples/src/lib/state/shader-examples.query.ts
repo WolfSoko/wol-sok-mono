@@ -15,7 +15,6 @@ export class ShaderExamplesUIQuery extends Query<ShaderExampleState> {
   isSmallScreen = this.select((session) => session.isSmallScreen);
   pagedShaders = this.select((session) => session.pagedShaders);
   animationState = this.select((session) => session.animationState);
-  savingShader = this.select((session) => session.savingShader);
 
   constructor() {
     const store = inject(ShaderExamplesUIStore);

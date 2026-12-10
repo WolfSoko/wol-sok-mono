@@ -7,9 +7,7 @@ import {
   debounceTime,
   distinctUntilChanged,
   filter,
-  switchMap,
   take,
-  tap,
   timeout,
 } from 'rxjs/operators';
 import { ShaderCode } from '../model/shader-code.model';
@@ -22,6 +20,8 @@ import {
   ShaderExamplesUIStore,
 } from './shader-examples.store';
 
+const EDIT_DEBOUNCE_MS = 2500;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -32,26 +32,26 @@ export class ShaderExamplesService {
   private shaderExamplesQuery = inject(ShaderExamplesUIQuery);
   private shaderCodeService = inject(ShaderCodeService);
 
-  private updateShaderSubject: Subject<{ shader: ShaderCode; code: string }>;
+  private readonly updateShaderSubject = new Subject<{
+    shader: ShaderCode;
+    code: string;
+  }>();
 
   constructor() {
     const shaderCodeService = this.shaderCodeService;
 
     shaderCodeService.get();
-    this.updateShaderSubject = new Subject();
+    // Recompile once the typing pauses, not on every key.
     this.updateShaderSubject
       .pipe(
-        debounceTime(2500),
+        debounceTime(EDIT_DEBOUNCE_MS),
         distinctUntilChanged(
           (x1, x2) => x1.shader.id === x2.shader.id && x1.code === x2.code
-        ),
-        tap(() => this.shaderExamplesUIStore.update({ savingShader: true })),
-        switchMap(({ shader, code }) =>
-          this.shaderCodeService.update(shader, code)
-        ),
-        tap(() => this.shaderExamplesUIStore.update({ savingShader: false }))
+        )
       )
-      .subscribe();
+      .subscribe(({ shader, code }) =>
+        this.shaderCodeService.update(shader, code)
+      );
 
     this.breakpointObserver
       .observe([Breakpoints.HandsetLandscape, Breakpoints.HandsetPortrait])
