@@ -10,9 +10,10 @@
 // plain build, the shell's a federation build):
 // tools/bacteria-game/check-lazy-admin.mjs and
 // tools/angular-examples/check-lazy-shaders.mjs; `indexScripts` and
-// `sharedBundles` also by unresolved-imports.mjs, `indexScripts` and
-// `mainScript` and `relativeImports` by
-// tools/bacteria-game/check-stable-chunks.mjs.
+// `sharedBundles` also by unresolved-imports.mjs; `mainScript`,
+// `relativeImports` and `assertDistFolder` by
+// tools/bacteria-game/check-stable-chunks.mjs (`assertDistFolder` also by
+// check-lazy-admin.mjs).
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';

@@ -46,7 +46,7 @@ function reportImportersOfMain(dist) {
   );
   if (importers.length > 0) {
     console.error(
-      `${importers.length} scripts import ${main}, so every release renames them all ` +
+      `${importers.length} ${importers.length === 1 ? 'script imports' : 'scripts import'} ${main}, so each release renames them along with it ` +
         '(is NG_BUILD_OPTIMIZE_CHUNKS=false in apps/bacteria-game-remote/.env still read, ' +
         'and not overridden by the shell?):\n  ' +
         importers.join('\n  ')
