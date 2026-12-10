@@ -73,7 +73,7 @@ describe('PrivacyComponent', () => {
     expect(storage).toContain('Abschnitt 6');
   });
 
-  it('names the Google sign-in, its start on every visit and that no shader is saved', async () => {
+  it('names the Google sign-in, its start on every visit and that nothing is saved', async () => {
     const page = await render();
 
     const signIn = section(page, 'de-sign-in');
@@ -83,8 +83,16 @@ describe('PrivacyComponent', () => {
     expect(signIn).toContain('Art. 6 Abs. 1 lit. b DSGVO');
     expect(signIn).toContain('startet bei jedem Aufruf der Seite');
     expect(signIn).toContain('angularexamples-b69f4.firebaseapp.com');
+    // Saving shaders, the sign-in's former purpose, is gone (#3354).
+    expect(signIn).toContain(
+      'Außer diesen Kontodaten speichert die Seite nichts zu deinem Konto'
+    );
+    expect(signIn).not.toContain('Shader');
     const database = section(page, 'de-database');
     expect(database).toContain('Cloud Firestore');
+    expect(database).toContain(
+      'bleibt die Änderung nur in deinem Browser-Tab und ist spätestens weg, wenn du ihn schließt oder neu lädst'
+    );
     expect(database).toContain('schreibt nichts in die Datenbank');
   });
 
@@ -159,5 +167,11 @@ describe('PrivacyComponent', () => {
     expect(english).not.toContain('shows no ads');
     expect(english).toContain('stays in your browser until you delete it');
     expect(english).toContain('no longer reads or sends it');
+    expect(english).toContain('Nothing else is stored with your account');
+    expect(english).toContain('nothing is written to the database');
+    expect(english).toContain(
+      'your edits stay only in the tab and are gone at the latest when you close or reload it'
+    );
+    expect(english).not.toContain('today');
   });
 });

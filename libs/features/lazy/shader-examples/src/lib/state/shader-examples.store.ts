@@ -16,7 +16,6 @@ export interface ShaderExampleState {
   isSmallScreen: boolean;
   pagedShaders: ShaderCode[];
   animationState: '' | 'fadeOutRight' | 'fadeOutLeft';
-  savingShader: boolean;
 }
 
 export function createInitialShaderExampleState(): ShaderExampleState {
@@ -31,7 +30,6 @@ export function createInitialShaderExampleState(): ShaderExampleState {
     },
     pagedShaders: [],
     animationState: '',
-    savingShader: false,
   };
 }
 

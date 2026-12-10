@@ -7,9 +7,7 @@ import {
   debounceTime,
   distinctUntilChanged,
   filter,
-  switchMap,
   take,
-  tap,
   timeout,
 } from 'rxjs/operators';
 import { ShaderCode } from '../model/shader-code.model';
@@ -22,36 +20,37 @@ import {
   ShaderExamplesUIStore,
 } from './shader-examples.store';
 
+/** How long the typing pauses before an edit recompiles the shader. */
+export const EDIT_DEBOUNCE_MS = 2500;
+
 @Injectable({
   providedIn: 'root',
 })
 export class ShaderExamplesService {
-  private shaderExamplesUIStore = inject(ShaderExamplesUIStore);
-  private breakpointObserver = inject(BreakpointObserver);
-  private shaderCodeQuery = inject(ShaderCodeQuery);
-  private shaderExamplesQuery = inject(ShaderExamplesUIQuery);
-  private shaderCodeService = inject(ShaderCodeService);
+  private readonly shaderExamplesUIStore = inject(ShaderExamplesUIStore);
+  private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly shaderCodeQuery = inject(ShaderCodeQuery);
+  private readonly shaderExamplesQuery = inject(ShaderExamplesUIQuery);
+  private readonly shaderCodeService = inject(ShaderCodeService);
 
-  private updateShaderSubject: Subject<{ shader: ShaderCode; code: string }>;
+  private readonly updateShaderSubject = new Subject<{
+    shader: ShaderCode;
+    code: string;
+  }>();
 
   constructor() {
-    const shaderCodeService = this.shaderCodeService;
-
-    shaderCodeService.get();
-    this.updateShaderSubject = new Subject();
+    this.shaderCodeService.get();
+    // Recompile once the typing pauses, not on every key.
     this.updateShaderSubject
       .pipe(
-        debounceTime(2500),
+        debounceTime(EDIT_DEBOUNCE_MS),
         distinctUntilChanged(
           (x1, x2) => x1.shader.id === x2.shader.id && x1.code === x2.code
-        ),
-        tap(() => this.shaderExamplesUIStore.update({ savingShader: true })),
-        switchMap(({ shader, code }) =>
-          this.shaderCodeService.update(shader, code)
-        ),
-        tap(() => this.shaderExamplesUIStore.update({ savingShader: false }))
+        )
       )
-      .subscribe();
+      .subscribe(({ shader, code }) =>
+        this.shaderCodeService.update(shader, code)
+      );
 
     this.breakpointObserver
       .observe([Breakpoints.HandsetLandscape, Breakpoints.HandsetPortrait])
@@ -64,14 +63,14 @@ export class ShaderExamplesService {
     });
   }
 
-  toggleShowFps() {
+  public toggleShowFps() {
     this.shaderExamplesUIStore.update((state) => ({
       showFps: !state.showFps,
     }));
   }
 
   @Transaction()
-  toggleShowEditor() {
+  public toggleShowEditor() {
     const snapshot = this.shaderExamplesQuery.getValue();
     if (!snapshot.showCodeEditor) {
       this.updateShadersPerPage(1);
@@ -86,7 +85,7 @@ export class ShaderExamplesService {
   }
 
   @Transaction()
-  updateScreenSize(isSmall: boolean) {
+  public updateScreenSize(isSmall: boolean) {
     if (isSmall) {
       this.updateShadersPerPage(1);
     }
@@ -96,16 +95,18 @@ export class ShaderExamplesService {
   }
 
   @Transaction()
-  updateCurrentPage(currentPage: Partial<PageState>) {
+  public updateCurrentPage(currentPage: Partial<PageState>) {
     this.shaderExamplesUIStore.update(this.updatePageEventFn(currentPage));
     this.updatePagedShaders();
   }
 
-  updateAnimationState(animationState: '' | 'fadeOutRight' | 'fadeOutLeft') {
+  public updateAnimationState(
+    animationState: '' | 'fadeOutRight' | 'fadeOutLeft'
+  ) {
     this.shaderExamplesUIStore.update({ animationState });
   }
 
-  updateShaderCode(shader: ShaderCode, code: string) {
+  public updateShaderCode(shader: ShaderCode, code: string) {
     this.updateShaderSubject.next({ shader, code });
   }
 

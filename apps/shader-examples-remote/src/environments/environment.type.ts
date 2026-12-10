@@ -1,5 +1,5 @@
-import { FirebaseOptions } from '@wolsok/feat-api-auth';
+import { DataAccessOptions } from '@wolsok/shared-data-access';
 
 export interface Environment {
-  firebaseConfig: FirebaseOptions;
+  firebaseConfig: DataAccessOptions;
 }

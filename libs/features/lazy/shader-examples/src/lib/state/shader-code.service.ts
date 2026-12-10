@@ -8,10 +8,10 @@ import { ShaderCodeStore } from './shader-code.store';
   providedIn: 'root',
 })
 export class ShaderCodeService {
-  private shaderCodeStore = inject(ShaderCodeStore);
-  private shaderCodeDataService = inject(ShaderCodeDataService);
+  private readonly shaderCodeStore = inject(ShaderCodeStore);
+  private readonly shaderCodeDataService = inject(ShaderCodeDataService);
 
-  get() {
+  public get(): void {
     this.shaderCodeDataService
       .streamShaders()
       .subscribe((entities: ShaderCode[]) => {
@@ -19,10 +19,8 @@ export class ShaderCodeService {
       });
   }
 
-  async update(shader: ShaderCode, code: string, permanent = false) {
+  /** Applies an edit in this tab; edits are never saved (#3354). */
+  public update(shader: ShaderCode, code: string): void {
     this.shaderCodeStore.update(shader.id, { code });
-    if (permanent) {
-      await this.shaderCodeDataService.updateShader(shader, { code });
-    }
   }
 }
