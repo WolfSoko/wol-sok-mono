@@ -61,7 +61,11 @@
         }}
       </p>
       <p class="mat-body-small details">{{ problem() }}</p>
-      <button mat-flat-button type="button" (click)="restart()">Restart</button>
+      @if (status() === "failed") {
+        <button mat-flat-button type="button" (click)="restart()">
+          Restart
+        </button>
+      }
     </div>
   }
 </section>

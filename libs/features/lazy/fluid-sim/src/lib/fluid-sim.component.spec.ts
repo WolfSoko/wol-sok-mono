@@ -64,7 +64,8 @@ interface Setup {
 }
 
 async function setUp(
-  fail?: (options: CreateFluidSimulationOptions) => Error | undefined
+  fail?: (options: CreateFluidSimulationOptions) => Error | undefined,
+  ready: Promise<void> = Promise.resolve()
 ): Promise<Setup> {
   const created: FakeSimulation[] = [];
   const canvases: HTMLCanvasElement[] = [];
@@ -83,6 +84,7 @@ async function setUp(
           options: CreateFluidSimulationOptions
         ) => {
           canvases.push(canvas);
+          await ready;
           const error = fail?.(options);
           if (error) {
             throw error;
@@ -175,19 +177,42 @@ describe('FluidSimComponent', () => {
     expect(byTestId(fixture, 'backend-badge').textContent).toContain('WebGL2');
   });
 
-  it('shows why nothing runs, keeps the controls and restarts on request', async () => {
-    let failures = 1;
-    const { fixture, created } = await setUp(() =>
-      failures-- > 0
-        ? new FluidUnsupportedError([new Error('no gpu')])
-        : undefined
+  it('applies a setting changed while the simulation is still starting', async () => {
+    let gpuReady: () => void = () => undefined;
+    const ready = new Promise<void>((resolve) => (gpuReady = resolve));
+    const { fixture, created } = await setUp(undefined, ready);
+    const slider = byTestId(fixture, 'vorticity') as HTMLInputElement;
+    slider.value = '12';
+    slider.dispatchEvent(new Event('input'));
+    await settle(fixture);
+
+    gpuReady();
+    await settle(fixture);
+
+    expect(created[0].updates.at(-1)).toMatchObject({ vorticity: 12 });
+  });
+
+  it('shows why nothing runs and keeps the controls, without a restart that cannot help', async () => {
+    const { fixture } = await setUp(
+      () => new FluidUnsupportedError([new Error('no gpu')])
     );
     expect(byTestId(fixture, 'problem').textContent).toContain(
       'neither WebGPU nor WebGL2'
     );
+    expect(byTestId(fixture, 'problem').querySelector('button')).toBeNull();
     expect(
       fixture.nativeElement.querySelector('feat-lazy-fluid-sim-controls')
     ).not.toBeNull();
+  });
+
+  it('restarts after a failure on request', async () => {
+    let failures = 1;
+    const { fixture, created } = await setUp(() =>
+      failures-- > 0 ? new Error('pipeline failed') : undefined
+    );
+    expect(byTestId(fixture, 'problem').textContent).toContain(
+      'pipeline failed'
+    );
     (
       byTestId(fixture, 'problem').querySelector('button') as HTMLElement
     ).click();
@@ -205,11 +230,79 @@ describe('FluidSimComponent', () => {
     expect(byTestId(fixture, 'problem').textContent).toContain('device lost');
   });
 
+  it('keeps showing a GPU lost while the simulation started', async () => {
+    const { fixture } = await setUp((options) => {
+      options.onError?.(new Error('device lost while starting'));
+      return undefined;
+    });
+    expect(byTestId(fixture, 'problem').textContent).toContain(
+      'device lost while starting'
+    );
+  });
+
   it('shows the frame rate', async () => {
     const { fixture, created } = await setUp();
     created[0].options.onStats?.({ framesPerSecond: 59.6 });
     await settle(fixture);
     expect(byTestId(fixture, 'fps').textContent).toContain('60 fps');
+  });
+
+  it('shows no frame rate while paused', async () => {
+    const { fixture, created } = await setUp();
+    created[0].options.onStats?.({ framesPerSecond: 60 });
+    byTestId(fixture, 'pause').click();
+    await settle(fixture);
+    expect(byTestId(fixture, 'fps').textContent?.trim()).toBe('0 fps');
+  });
+
+  describe('copying the settings', () => {
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    afterEach(() => {
+      if (clipboard) {
+        Object.defineProperty(navigator, 'clipboard', clipboard);
+      } else {
+        delete (navigator as { clipboard?: unknown }).clipboard;
+      }
+    });
+
+    function useClipboard(writeText?: (text: string) => Promise<void>): void {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: writeText ? { writeText } : undefined,
+      });
+    }
+
+    it('copies the settings as JSON and says so', async () => {
+      const written: string[] = [];
+      useClipboard(async (text) => void written.push(text));
+      const { fixture } = await setUp();
+      byTestId(fixture, 'copy-settings').click();
+      await settle(fixture);
+      expect(JSON.parse(written[0])).toMatchObject({ vorticity: 30 });
+      expect(byTestId(fixture, 'copy-settings').textContent).toContain(
+        'Copied'
+      );
+    });
+
+    it('does not claim a copy the browser refused', async () => {
+      useClipboard(() => Promise.reject(new Error('denied')));
+      const { fixture } = await setUp();
+      byTestId(fixture, 'copy-settings').click();
+      await settle(fixture);
+      expect(byTestId(fixture, 'copy-settings').textContent).not.toContain(
+        'Copied'
+      );
+    });
+
+    it('does not claim a copy without a clipboard', async () => {
+      useClipboard();
+      const { fixture } = await setUp();
+      byTestId(fixture, 'copy-settings').click();
+      await settle(fixture);
+      expect(byTestId(fixture, 'copy-settings').textContent).not.toContain(
+        'Copied'
+      );
+    });
   });
 
   it('destroys the simulation with the page', async () => {

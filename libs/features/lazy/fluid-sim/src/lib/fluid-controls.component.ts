@@ -35,9 +35,6 @@ const COLOR_MODE_LABELS: Readonly<Record<FluidColorMode, string>> = {
   single: 'Single',
 };
 
-/** A new palette colour, before the visitor picks one. */
-const NEW_PALETTE_COLOR = '#ffffff';
-
 /** Every setting of the fluid, grouped in panels; changes apply live. */
 @Component({
   selector: 'feat-lazy-fluid-sim-controls',
@@ -110,22 +107,14 @@ export class FluidControlsComponent {
   }
 
   protected setPaletteColor(index: number, color: string): void {
-    this.store.update({
-      palette: this.config().palette.map((current, i) =>
-        i === index ? color : current
-      ),
-    });
+    this.store.setPaletteColor(index, color);
   }
 
   protected addPaletteColor(): void {
-    this.store.update({
-      palette: [...this.config().palette, NEW_PALETTE_COLOR],
-    });
+    this.store.addPaletteColor();
   }
 
   protected removePaletteColor(index: number): void {
-    this.store.update({
-      palette: this.config().palette.filter((_, i) => i !== index),
-    });
+    this.store.removePaletteColor(index);
   }
 }

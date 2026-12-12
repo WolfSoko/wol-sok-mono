@@ -122,4 +122,31 @@ describe('FluidSettingsStore', () => {
     const { store } = setUp();
     expect(JSON.parse(store.configJson())).toEqual(store.config());
   });
+
+  describe('palette', () => {
+    it('changes one colour of the palette', () => {
+      const { store } = setUp();
+      const before = store.config().palette;
+      store.setPaletteColor(1, '#123456');
+      expect(store.config().palette).toEqual(
+        before.map((color, i) => (i === 1 ? '#123456' : color))
+      );
+    });
+
+    it('adds a white colour and removes one', () => {
+      const { store } = setUp();
+      const before = store.config().palette;
+      store.addPaletteColor();
+      expect(store.config().palette).toEqual([...before, '#ffffff']);
+      store.removePaletteColor(0);
+      expect(store.config().palette).toEqual([...before.slice(1), '#ffffff']);
+    });
+
+    it('keeps the last colour', () => {
+      const { store } = setUp();
+      store.update({ palette: ['#ff0000'] });
+      store.removePaletteColor(0);
+      expect(store.config().palette).toEqual(['#ff0000']);
+    });
+  });
 });

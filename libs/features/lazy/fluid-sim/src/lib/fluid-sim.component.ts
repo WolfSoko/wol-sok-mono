@@ -87,9 +87,11 @@ export class FluidSimComponent {
 
   private readonly onScreen = signal(true);
   private readonly simulation = signal<FluidSimulationHandle | null>(null);
+  private copiedTimer?: ReturnType<typeof setTimeout>;
 
   public constructor() {
     const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => clearTimeout(this.copiedTimer));
     afterRenderEffect((onCleanup) => {
       const canvas = this.canvas()?.nativeElement;
       if (!canvas) {
@@ -111,10 +113,8 @@ export class FluidSimComponent {
         )
       );
     });
-    effect(() => {
-      const config = this.store.config();
-      untracked(this.simulation)?.updateConfig(config);
-    });
+    // tracks the simulation too: a change made while it started reaches it
+    effect(() => this.simulation()?.updateConfig(this.store.config()));
     effect(() => {
       const simulation = this.simulation();
       if (!simulation) {
@@ -124,6 +124,7 @@ export class FluidSimComponent {
         simulation.start();
       } else {
         simulation.stop();
+        this.framesPerSecond.set(0);
       }
     });
     afterNextRender(() =>
@@ -152,9 +153,19 @@ export class FluidSimComponent {
   }
 
   protected async copySettings(): Promise<void> {
-    await globalThis.navigator?.clipboard?.writeText(this.store.configJson());
+    const clipboard = globalThis.navigator?.clipboard;
+    if (!clipboard) {
+      return;
+    }
+    try {
+      await clipboard.writeText(this.store.configJson());
+    } catch {
+      // the browser refused (no permission, page not focused): nothing copied
+      return;
+    }
     this.copied.set(true);
-    setTimeout(() => this.copied.set(false), COPIED_MS);
+    clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => this.copied.set(false), COPIED_MS);
   }
 
   private start(
@@ -180,7 +191,10 @@ export class FluidSimComponent {
         keepDetach(attachPointerInput(canvas, simulation));
         simulation.randomSplats(START_SPLATS);
         this.backendKind.set(simulation.backendKind);
-        this.status.set('running');
+        // a GPU lost while starting has already reported its failure
+        if (this.status() === 'starting') {
+          this.status.set('running');
+        }
         this.simulation.set(simulation);
       },
       (error: unknown) => {

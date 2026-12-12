@@ -25,6 +25,9 @@ import {
   writeStoredJson,
 } from '@wolsok/utils-browser-storage';
 
+/** A new palette colour, before the visitor picks one. */
+const NEW_PALETTE_COLOR = '#ffffff';
+
 /** Where the page keeps its settings between visits. */
 export const FLUID_SETTINGS_KEY = 'fluid-sim.settings';
 
@@ -79,6 +82,26 @@ export class FluidSettingsStore {
   }
 
   /** Takes the look of a preset; the quality settings stay. */
+  public setPaletteColor(index: number, color: string): void {
+    this.update({
+      palette: this.config().palette.map((current, i) =>
+        i === index ? color : current
+      ),
+    });
+  }
+
+  /** Adds a white colour for the visitor to pick; at most `MAX_PALETTE_COLORS`. */
+  public addPaletteColor(): void {
+    this.update({ palette: [...this.config().palette, NEW_PALETTE_COLOR] });
+  }
+
+  /** Removes a colour; an empty palette is refused, so the last one stays. */
+  public removePaletteColor(index: number): void {
+    this.update({
+      palette: this.config().palette.filter((_, i) => i !== index),
+    });
+  }
+
   public applyPreset(id: string): void {
     const preset = findFluidPreset(id);
     if (!preset) {
