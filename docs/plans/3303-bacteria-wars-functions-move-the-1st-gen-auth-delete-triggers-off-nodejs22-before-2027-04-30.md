@@ -48,6 +48,13 @@ each commit `npx nx format:write` and `npx nx affected -t lint,lint-templates`.
    `runAccountDeletion` erases once more after `deleteUser` (the game
    signs out on the answer, so nothing writes after that), with an
    emulator spec.
+   The ban removal moves after the Auth deletion (CodeRabbit on PR #3432,
+   thread 4897842829): today `deleteAccount` deletes `bans/{uid}` and its
+   mirror during the erasure, so an Auth deletion that fails afterwards
+   leaves the account unbanned until its next ranked write or a retry.
+   `runAccountDeletion` removes the uid's bans only once `deleteUser`
+   succeeded, beside the second erasure; emulator spec for a failing
+   `deleteUser` that keeps the ban. Step 2's PR closes that thread.
 7. **Remove 1st gen.** Drop `countAccount`, `deletePlayerReplays`,
    `deletePlayerData`, `deletePlayerBoards` and the `v1` import;
    `main.spec.ts` checks every endpoint is `gcfv2`; doc comments of
