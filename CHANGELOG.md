@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.219.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.218.1...v74.219.0) (2026-12-12)
+
+### Features
+
+* **shared-error-reports:** derive the Sentry release from the project name ([#3439](https://github.com/WolfSoko/wol-sok-mono/issues/3439)) ([603e543](https://github.com/WolfSoko/wol-sok-mono/commit/603e54300d6c6b7d609589a2f9ad449490c741df)), closes [#3380](https://github.com/WolfSoko/wol-sok-mono/issues/3380)
+
+### Bug Fixes
+
+* **spa-cdk-stack:** ignore trailing slashes in servesFolderIndex ([#3440](https://github.com/WolfSoko/wol-sok-mono/issues/3440)) ([4d46f9a](https://github.com/WolfSoko/wol-sok-mono/commit/4d46f9a6ce59dc98b25650ef4932f1ddee2f5d36)), closes [#3201](https://github.com/WolfSoko/wol-sok-mono/issues/3201)
+* **tools-deploy:** rerun the deploy-targets spec when an app's deploy target changes ([#3438](https://github.com/WolfSoko/wol-sok-mono/issues/3438)) ([2cb6616](https://github.com/WolfSoko/wol-sok-mono/commit/2cb6616d0572c7aac8f06a93a94642117db4ce7b)), references [#3107](https://github.com/WolfSoko/wol-sok-mono/issues/3107)
+
+### Chore
+
+* **release:** publish ([e21a7cf](https://github.com/WolfSoko/wol-sok-mono/commit/e21a7cf2efd1b122ff78887d3e0e6b7dbb42996e))
+
+### Documentation
+
+* **tools:** youtube uploads take the requested privacy ([#3437](https://github.com/WolfSoko/wol-sok-mono/issues/3437)) ([6f6676c](https://github.com/WolfSoko/wol-sok-mono/commit/6f6676c10acf0dc27a7bef6bbf67daad4524ff7d)), references [#3253](https://github.com/WolfSoko/wol-sok-mono/issues/3253) [#3253](https://github.com/WolfSoko/wol-sok-mono/issues/3253) [#3253](https://github.com/WolfSoko/wol-sok-mono/issues/3253) [#3253](https://github.com/WolfSoko/wol-sok-mono/issues/3253)
+
 ## [74.218.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.218.0...v74.218.1) (2026-12-12)
 
 ### Bug Fixes
