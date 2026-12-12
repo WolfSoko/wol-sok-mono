@@ -91,8 +91,9 @@ export class FluidSimPage {
     const oldCanvas = await this.canvas.elementHandle();
     await backend.getByRole('radio', { name: label }).click();
     await expect
-      .poll(() => oldCanvas?.evaluate((canvas) => canvas.isConnected) ?? false)
+      .poll(() => oldCanvas.evaluate((canvas) => canvas.isConnected))
       .toBe(false);
+    await oldCanvas.dispose();
   }
 
   /**

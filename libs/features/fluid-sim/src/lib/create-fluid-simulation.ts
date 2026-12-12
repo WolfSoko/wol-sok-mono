@@ -58,7 +58,11 @@ export async function createFluidSimulation(
     // that backend its context, so no other backend can take it over.
     // Reject with the loss itself; a restart on a new canvas may succeed.
     if (lostEarly) {
-      backend.destroy();
+      try {
+        backend.destroy();
+      } catch {
+        // the loss is the cause to report, not what its clean-up ran into
+      }
       throw lostEarly;
     }
     simulation = new FluidSimulation(canvas, backend, options);
