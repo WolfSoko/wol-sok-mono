@@ -1,6 +1,8 @@
 /**
- * The training: its missions - title, briefing, the goal the arena shows and
- * a tip each - the mission list, and what a mission's match came to.
+ * The training: its missions - title, briefing and the goal the arena shows
+ * - the mission list, and what a mission's match came to. The missions'
+ * tips are the game's (`trainingTips`), since the engine builds no tip key
+ * and the game fills them with the keys in force (#3327).
  */
 export const training = {
   title: 'Training',
@@ -19,35 +21,30 @@ export const training = {
       description:
         'Your colony follows your crosshair. Steer it onto the white zone in the middle and stay there.',
       goal: 'Hold the white zone for 4 seconds',
-      tip: 'Drag on the arena, or use WASD, the arrow keys or the stick.',
     },
     feed: {
       title: 'Feed',
       description:
         'Pellets feed whoever stands on them, and well-fed bacteria divide. Eat eight of them.',
       goal: 'Eat 8 pellets',
-      tip: 'Steer onto the glowing pellets - a pellet goes to the colony that ate most of it.',
     },
     boost: {
       title: 'Boost',
       description:
         'The boost makes your colony faster and fiercer for a moment, then recharges - quickly here. Boost on your way to twelve pellets.',
       goal: 'Eat 12 pellets and boost twice',
-      tip: 'Space, or the boost pad on a touchscreen.',
     },
     attack: {
       title: 'Attack',
       description:
         'The attacker has the edge: push into the dummy, take its bacteria and wipe it out.',
       goal: 'Wipe out the dummy',
-      tip: 'Steer right into it and boost as you hit it.',
     },
     fight: {
       title: 'First Fight',
       description:
         'The easy computer fights back. Feed first, attack once you are bigger, and be the bigger colony when the minute is up - or wipe it out.',
       goal: 'Be bigger than the computer after a minute',
-      tip: 'Feed first, attack when bigger, boost to break through.',
     },
   },
   /** Who the mission is played against. */

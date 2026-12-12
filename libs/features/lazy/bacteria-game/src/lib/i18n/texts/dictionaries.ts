@@ -37,6 +37,8 @@ import { support as enSupport } from './en/support';
 import { evolution as deEvolution } from './de/evolution';
 import { evolution as enEvolution } from './en/evolution';
 import { training as deTraining } from './de/training';
+import { trainingTips as deTrainingTips } from './de/training-tips';
+import { trainingTips as enTrainingTips } from './en/training-tips';
 import { boards as deBoards } from './de/boards';
 import { boards as enBoards } from './en/boards';
 import { replay as deReplay } from './de/replay';
@@ -76,6 +78,7 @@ export const EN = {
   replay: enReplay,
   moderation: enModeration,
   films: enFilms,
+  trainingTips: enTrainingTips,
 } satisfies Dictionary;
 
 export const DE: Translation<typeof EN> = {
@@ -101,6 +104,7 @@ export const DE: Translation<typeof EN> = {
   replay: deReplay,
   moderation: deModeration,
   films: deFilms,
+  trainingTips: deTrainingTips,
 };
 
 /** The game's texts in every language it speaks. */

@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ControlBindings } from '../../controls/control-bindings.service';
+import { DEFAULT_CONTROL_BINDINGS } from '../../controls/control-bindings';
 import { EvolutionService } from '../../evolution.service';
 import { FilmScreen } from '../../films/film-screen';
 import { I18nService } from '../../i18n/i18n.service';
@@ -255,6 +257,92 @@ describe('NewGameComponent', () => {
 
     button('Start Boost').click();
     expect(starts).toHaveBeenCalledWith('training');
+  });
+
+  describe('the training tips name the keys in force (#3327)', () => {
+    async function briefing(missionId: 'steer' | 'boost'): Promise<string> {
+      await render({
+        entry: { kind: 'training', step: 'start' } satisfies NewGameEntry,
+        missionId,
+      });
+      return host().querySelector('.mission-brief')?.textContent ?? '';
+    }
+
+    function rebind(): void {
+      TestBed.inject(ControlBindings).set({
+        left: {
+          ...DEFAULT_CONTROL_BINDINGS.left,
+          up: 'KeyI',
+          left: 'KeyJ',
+          down: 'KeyK',
+          right: 'KeyL',
+          boost: 'KeyQ',
+        },
+        right: { ...DEFAULT_CONTROL_BINDINGS.right, up: 'Numpad8' },
+      });
+    }
+
+    it('with the default keys', async () => {
+      expect(await briefing('steer')).toContain(
+        'Drag on the arena, or use W A S D, the arrow keys or the stick.'
+      );
+      expect(await briefing('boost')).toContain(
+        'Space, or the boost pad on a touchscreen.'
+      );
+    });
+
+    it('after a rebind of either seat, and none of the old keys', async () => {
+      rebind();
+
+      const steer = await briefing('steer');
+      expect(steer).toContain('or use I J K L, Num 8 ← ↓ → or the stick.');
+      expect(steer).not.toContain('W A S D');
+      expect(steer).not.toContain('arrow keys');
+      const boost = await briefing('boost');
+      expect(boost).toContain('Q, or the boost pad on a touchscreen.');
+      expect(boost).not.toContain('Space');
+    });
+
+    it("as the keyboard's layout prints them (AZERTY)", async () => {
+      const azerty = new Map([
+        ['KeyW', 'z'],
+        ['KeyA', 'q'],
+      ]);
+      Object.defineProperty(globalThis.navigator, 'keyboard', {
+        configurable: true,
+        value: { getLayoutMap: () => Promise.resolve(azerty) },
+      });
+      try {
+        await briefing('steer');
+        await settle();
+
+        expect(host().querySelector('.mission-brief')?.textContent).toContain(
+          'or use Z Q S D, the arrow keys or the stick.'
+        );
+      } finally {
+        delete (globalThis.navigator as { keyboard?: unknown }).keyboard;
+      }
+    });
+
+    it('in German', async () => {
+      TestBed.inject(I18nService).setLanguage('de');
+
+      expect(await briefing('steer')).toContain(
+        'Zieh auf der Arena, oder nimm W A S D, die Pfeiltasten oder den Stick.'
+      );
+      expect(await briefing('boost')).toContain(
+        'Leertaste, oder das Boost-Feld auf dem Touchscreen.'
+      );
+
+      rebind();
+
+      expect(await briefing('steer')).toContain(
+        'oder nimm I J K L, Num 8 ← ↓ → oder den Stick.'
+      );
+      expect(await briefing('boost')).toContain(
+        'Q, oder das Boost-Feld auf dem Touchscreen.'
+      );
+    });
   });
 
   it('goes from the campaign to its levels, then to the start', async () => {
