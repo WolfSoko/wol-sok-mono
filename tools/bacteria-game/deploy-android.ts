@@ -323,7 +323,8 @@ async function promoVideoLinks(): Promise<Map<string, string>> {
       continue;
     }
     if (video.privacy === 'private') {
-      // An unaudited API project uploads private only; see tools/youtube.
+      // Play shows no private video, so the listing keeps its old one; how
+      // the owner replaces a private copy: tools/youtube/README.md.
       console.log(
         `https://youtu.be/${video.id} is private, the ${listing} listing keeps its video. ` +
           `Upload ${basename(file)} by hand in YouTube Studio as public with the tag ` +
