@@ -39,10 +39,10 @@ Splats (pointer input and ambient splats) are applied before the step; `display`
 
 Each backend implements the same passes:
 
-- **WebGL2**: fragment shaders (GLSL ES 3.00) rendering into half-float textures (`RGBA16F`, needs `EXT_color_buffer_float` or `EXT_color_buffer_half_float`; linear filtering through `OES_texture_float_linear` or manual bilinear sampling where the extension is missing).
+- **WebGL2**: fragment shaders (GLSL ES 3.00) rendering into half-float textures (`RGBA16F`, needs `EXT_color_buffer_float` or `EXT_color_buffer_half_float`; half floats filter linearly in WebGL2 itself).
 - **WebGPU**: WGSL compute shaders writing `rgba16float` storage textures, and a render pass drawing the dye to the canvas in the preferred canvas format.
 
-Both backends offer exactly the same settings, so the page has one set of controls and the acceptance holds on either. Parity is checked by spec: both backends expose a shader for every pass `planStep` can produce.
+Both backends offer exactly the same settings, so the page has one set of controls and the acceptance holds on either. Which grids each pass reads and writes is one shared `KernelGraph`; a backend only runs a kernel (`dispatch`) and allocates grids, so the two cannot drift apart. Parity is checked by spec: both backends have a shader for every kernel of the graph.
 
 ### D4: Backend detection and fallback
 
@@ -53,7 +53,7 @@ Both backends offer exactly the same settings, so the page has one set of contro
 - When nothing works it rejects with `FluidUnsupportedError`, and the page shows a message instead of the canvas.
 - A lost WebGPU device or WebGL context stops the loop and reports it through an `onError` callback; the page shows the message and offers "Restart".
 
-The choice of backend is a pure function over the probe results (`selectBackend`), tested without a GPU.
+The order of backends is a pure function (`backendOrder`), and creation with its fallback is tested with fake backend factories, without a GPU.
 
 ### D5: Configuration, live
 
@@ -73,7 +73,7 @@ All settings are one plain object `FluidConfig`; `simulation.updateConfig(partia
 |             | `dyeDissipation`      | 0–4 per second                                                   |
 |             | `pressure`            | 0–1 (share of the last pressure kept between frames)             |
 |             | `pressureIterations`  | 4–60                                                             |
-| Interaction | `splatRadius`         | 0.01–1 (share of the screen)                                     |
+| Interaction | `splatRadius`         | 0.01–1                                                           |
 |             | `splatForce`          | 500–20 000                                                       |
 |             | `ambientSplatRate`    | 0–5 splats per second (0 off; the live-background mode)          |
 | Quality     | `simResolution`       | 32, 64, 128, 256 (velocity grid, short side)                     |
@@ -110,7 +110,7 @@ The core is plain TypeScript with no dependencies, driving an `HTMLCanvasElement
 - A large canvas (full width of the content area) with an overlay bar: backend badge ("WebGPU" / "WebGL2"), frame rate, buttons "Pause"/"Play", "Random splats" and "Fullscreen" (fullscreen on the canvas container, the live-background look).
 - Below it the controls in Material expansion panels: Presets (one button per preset), Colours, Fluid, Interaction, Quality (with the backend preference), and the actions "Reset" and "Copy settings".
 - Sliders are `mat-slider`, toggles `mat-slide-toggle`, choices `mat-button-toggle-group` or `mat-select`, colours a native `input type="color"` (as the loading wave playground's picker), palette swatches with add/remove.
-- When neither backend runs, a message replaces the canvas and the controls stay hidden.
+- When the chosen backend does not run, a message covers the canvas with "Restart"; the controls stay, so a forced backend can be switched back.
 
 ## Acceptance
 
