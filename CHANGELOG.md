@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.218.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.218.0...v74.218.1) (2026-12-12)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** training tips name the keys in force after a rebind ([#3435](https://github.com/WolfSoko/wol-sok-mono/issues/3435)) ([91650be](https://github.com/WolfSoko/wol-sok-mono/commit/91650be3617bd53ac0cca029e546c467d6a7046a)), closes [#3327](https://github.com/WolfSoko/wol-sok-mono/issues/3327)
+
 ## [74.218.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.2...v74.218.0) (2026-12-12)
 
 ### Features
