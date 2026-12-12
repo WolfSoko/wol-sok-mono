@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+mat-expansion-panel ::ng-deep .mat-expansion-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+}
+
+input[type='color'] {
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.color-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: var(--mat-sys-label-large);
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+mat-button-toggle-group {
+  flex-wrap: wrap;
+}

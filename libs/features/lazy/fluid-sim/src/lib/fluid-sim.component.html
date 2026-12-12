@@ -1,0 +1,89 @@
+<header class="intro">
+  <h1 class="mat-headline-small">Fluid simulation</h1>
+  <p class="mat-body-medium">
+    A real-time fluid on the GPU, with WebGPU compute shaders where the browser
+    has them and WebGL2 elsewhere. Drag with the mouse or your fingers to stir
+    it, pick a preset or tune every setting below: changes apply while it runs.
+  </p>
+</header>
+
+<section #stage class="stage" data-testid="stage">
+  @for (request of canvasRequests(); track request) {
+    <canvas
+      #canvas
+      class="fluid"
+      data-testid="fluid-canvas"
+      aria-label="Fluid simulation: drag to stir the fluid"
+    ></canvas>
+  }
+
+  <div class="overlay">
+    <span class="badge" data-testid="backend-badge">{{ backendName() }}</span>
+    <span class="badge" data-testid="fps">{{ framesPerSecond() }} fps</span>
+    <span class="spacer"></span>
+    <button
+      mat-icon-button
+      type="button"
+      data-testid="pause"
+      [attr.aria-label]="paused() ? 'Play' : 'Pause'"
+      (click)="togglePause()"
+    >
+      <mat-icon>{{ paused() ? "play_arrow" : "pause" }}</mat-icon>
+    </button>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Random splats"
+      data-testid="random-splats"
+      (click)="randomSplats()"
+    >
+      <mat-icon>bubble_chart</mat-icon>
+    </button>
+    @if (canFullscreen) {
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Fullscreen"
+        (click)="fullscreen()"
+      >
+        <mat-icon>fullscreen</mat-icon>
+      </button>
+    }
+  </div>
+
+  @if (status() === "unsupported" || status() === "failed") {
+    <div class="problem" role="alert" data-testid="problem">
+      <p class="mat-title-medium">
+        {{
+          status() === "unsupported"
+            ? unsupportedText()
+            : "The GPU stopped the simulation."
+        }}
+      </p>
+      <p class="mat-body-small details">{{ problem() }}</p>
+      <button mat-flat-button type="button" (click)="restart()">Restart</button>
+    </div>
+  }
+</section>
+
+<div class="actions">
+  <button
+    mat-stroked-button
+    type="button"
+    data-testid="reset"
+    (click)="reset()"
+  >
+    <mat-icon>restart_alt</mat-icon>
+    Reset
+  </button>
+  <button
+    mat-stroked-button
+    type="button"
+    data-testid="copy-settings"
+    (click)="copySettings()"
+  >
+    <mat-icon>content_copy</mat-icon>
+    {{ copied() ? "Copied" : "Copy settings" }}
+  </button>
+</div>
+<feat-lazy-fluid-sim-controls />
