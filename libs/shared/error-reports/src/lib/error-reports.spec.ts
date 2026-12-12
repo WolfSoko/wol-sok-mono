@@ -1,6 +1,7 @@
 import { ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import * as Sentry from '@sentry/angular';
+import { WORKSPACE_VERSION } from '@wolsok/utils-version';
 import {
   type ErrorReportOptions,
   provideErrorReports,
@@ -38,15 +39,17 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const OPTIONS: ErrorReportOptions = {
   dsn: 'https://key@o1.ingest.us.sentry.io/2',
   environment: 'production',
-  release: 'bacteria-wars@v1.2.3',
 };
+
+/** The release project the apps pass, as `releaseName` takes it. */
+const PROJECT = 'bacteria-wars';
 
 describe('error reports', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('start no Sentry without options, and report nothing', async () => {
     const { reportError, startErrorReports } = errorReports();
-    startErrorReports(undefined);
+    startErrorReports(PROJECT, undefined);
     reportError(new Error('lost'));
     await settle();
     expect(Sentry.init).not.toHaveBeenCalled();
@@ -54,14 +57,14 @@ describe('error reports', () => {
   });
 
   it('start Sentry with the options, errors only and no personal data', async () => {
-    errorReports().startErrorReports(OPTIONS);
+    errorReports().startErrorReports(PROJECT, OPTIONS);
     await settle();
     expect(Sentry.init).toHaveBeenCalledTimes(1);
     const options = jest.mocked(Sentry.init).mock.calls[0][0];
     expect(options).toMatchObject({
       dsn: OPTIONS.dsn,
       environment: 'production',
-      release: 'bacteria-wars@v1.2.3',
+      release: `bacteria-wars@v${WORKSPACE_VERSION}`,
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -77,7 +80,7 @@ describe('error reports', () => {
 
   it('leave out console breadcrumbs and sessions', () => {
     const named = (name: string) => ({ name }) as Integration;
-    const integrations = errorReports().sentryOptions(OPTIONS)
+    const integrations = errorReports().sentryOptions(OPTIONS, 'app@v1.2.3')
       .integrations as IntegrationsFilter;
     expect(
       integrations(
@@ -90,7 +93,7 @@ describe('error reports', () => {
 
   it('report an error from before the SDK loaded once it started', async () => {
     const { reportError, startErrorReports } = errorReports();
-    startErrorReports(OPTIONS);
+    startErrorReports(PROJECT, OPTIONS);
     const error = new Error('early');
     reportError(error);
     expect(Sentry.captureException).not.toHaveBeenCalled();
@@ -114,7 +117,7 @@ describe('error reports', () => {
   it("log Angular's errors and hand them to Sentry with options", async () => {
     // The one test that starts this file's own module: its handler is
     // Angular's, which the isolated modules' copies are not.
-    startErrorReports(OPTIONS);
+    startErrorReports(PROJECT, OPTIONS);
     TestBed.configureTestingModule({
       providers: [provideErrorReports(OPTIONS)],
     });
