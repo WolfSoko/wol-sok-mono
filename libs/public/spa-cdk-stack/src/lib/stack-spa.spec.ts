@@ -505,6 +505,11 @@ describe('SpaCdkStack', () => {
             resolveFolderIndex: true,
           })
         ).toThrow(/The page "blog\/v1\.2" has a "\." in its folder name/);
+      });
+
+      it('should synthesise a page whose folder name holds a dot without resolveFolderIndex', () => {
+        file('blog/v1.2/index.html');
+
         expect(() =>
           testStackFactory({ buildOutputPath: pagesBuild })
         ).not.toThrow();

@@ -87,8 +87,10 @@ export interface SpaProps {
    *
    * Every `<page>/index.html` below buildOutputPath, at any depth, is then
    * served with no-cache like the root index.html, so a page needs no entry
-   * in noCacheFiles. Synth fails for a page whose folder name holds a `.`
-   * (`blog/v1.2/index.html`), which the function would never resolve.
+   * in noCacheFiles. A page a cacheOverrides glob also matches is uploaded
+   * twice, and the override's header wins. Synth fails for a page whose
+   * folder name holds a `.` (`blog/v1.2/index.html`), which the function
+   * would never resolve.
    * @default false
    */
   resolveFolderIndex?: boolean;

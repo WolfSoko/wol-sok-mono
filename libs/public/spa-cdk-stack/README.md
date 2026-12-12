@@ -95,7 +95,9 @@ their doc comments.
 
 With `resolveFolderIndex`, every `<page>/index.html` below `buildOutputPath`
 is uploaded with `no-cache`, like the root `index.html`, so a release reaches
-each page at once and no page needs an entry in `noCacheFiles`. A page whose
+each page at once and no page needs an entry in `noCacheFiles` (a page a
+`cacheOverrides` glob also matches is uploaded twice, and the override's header
+wins). A page whose
 folder name holds a `.` (`blog/v1.2/index.html`) fails the synth, as
 `/blog/v1.2` looks like a file and would never be served from its `index.html`.
 `servesFolderIndex(path)` is the deployed function's rule in TypeScript.

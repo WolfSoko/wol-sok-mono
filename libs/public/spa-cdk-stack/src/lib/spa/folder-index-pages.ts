@@ -11,15 +11,20 @@ const PAGE_FILE = 'index.html';
  * not followed.
  */
 export function folderIndexPages(root: string, prefix = ''): string[] {
-  return readdirSync(join(root, prefix), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .flatMap((entry) => {
-      const page = prefix ? `${prefix}/${entry.name}` : entry.name;
-      const own = readdirSync(join(root, page)).includes(PAGE_FILE)
-        ? [page]
-        : [];
-      return [...own, ...folderIndexPages(root, page)];
-    });
+  const entries = readdirSync(join(root, prefix), { withFileTypes: true });
+  const own =
+    prefix &&
+    entries.some((entry) => entry.isFile() && entry.name === PAGE_FILE)
+      ? [prefix]
+      : [];
+  return [
+    ...own,
+    ...entries
+      .filter((entry) => entry.isDirectory())
+      .flatMap((entry) =>
+        folderIndexPages(root, prefix ? `${prefix}/${entry.name}` : entry.name)
+      ),
+  ];
 }
 
 /**
