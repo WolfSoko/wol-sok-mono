@@ -3,6 +3,8 @@ import { AngularExamplesPage } from './angular-examples.page';
 
 /** `FLUID_SETTINGS_KEY` of the page's settings store */
 const SETTINGS_KEY = 'fluid-sim.settings';
+/** how Chromium starts the console error of a request that failed */
+const FAILED_RESOURCE = 'Failed to load resource';
 
 /** what the canvas shows, measured in the page from one drawn frame */
 export interface CanvasPixels {
@@ -21,7 +23,23 @@ export class FluidSimPage {
   /** the message shown instead of the fluid when it cannot run */
   public readonly problem: Locator;
 
+  /**
+   * Script errors the page reported since this object was made: uncaught
+   * errors and `console.error`, except failed resource loads, since the
+   * shell's dev server serves none of the remotes it would load.
+   */
+  public readonly scriptErrors: string[] = [];
+
   public constructor(private readonly page: Page) {
+    page.on('pageerror', (error) => this.scriptErrors.push(error.message));
+    page.on('console', (message) => {
+      if (
+        message.type() === 'error' &&
+        !message.text().startsWith(FAILED_RESOURCE)
+      ) {
+        this.scriptErrors.push(message.text());
+      }
+    });
     this.canvas = page.getByTestId('fluid-canvas');
     this.backendBadge = page.getByTestId('backend-badge');
     this.fps = page.getByTestId('fps');
@@ -69,6 +87,13 @@ export class FluidSimPage {
 
   public async setBackground(color: string): Promise<void> {
     await this.page.getByTestId('background').fill(color);
+  }
+
+  /** waits until less than `litShare` of the canvas is lit */
+  public async waitUntilDark(litShare: number, timeout: number): Promise<void> {
+    await expect
+      .poll(async () => (await this.pixels()).litShare, { timeout })
+      .toBeLessThan(litShare);
   }
 
   /** drags across the middle of the canvas, left to right, in small moves */

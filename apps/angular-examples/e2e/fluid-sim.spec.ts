@@ -12,8 +12,11 @@ const STILL_FLUID = {
   shading: false,
   background: '#000000',
 };
-/** the start splats fade at dye fade 4 within this time */
-const FADE_MS = 3000;
+/**
+ * the start splats fade at dye fade 4 within about 3 s of simulated time,
+ * which a slow frame rate stretches: each frame steps at most 1/30 s
+ */
+const FADE_TIMEOUT_MS = 20_000;
 /** a still, dark fluid: less than this share of the canvas lit */
 const DARK_SHARE = 0.01;
 /** stirring lights at least this much more of the canvas */
@@ -45,6 +48,7 @@ test.describe('fluid simulation', () => {
     const first = await fluid.pixels();
     await page.waitForTimeout(LOOK_APART_MS);
     expect(await fluid.pixels()).not.toEqual(first);
+    expect(fluid.scriptErrors).toEqual([]);
   });
 
   test('runs on WebGL2 when chosen and keeps the choice after a reload', async ({
@@ -67,13 +71,12 @@ test.describe('fluid simulation', () => {
     const fluid = new FluidSimPage(page);
     await fluid.storeSettings({ backend: 'webgl2', config: STILL_FLUID });
     await fluid.open();
-    await page.waitForTimeout(FADE_MS);
+    await fluid.waitUntilDark(DARK_SHARE, FADE_TIMEOUT_MS);
     const before = await fluid.pixels();
 
     await fluid.stir();
 
     const after = await fluid.pixels();
-    expect(before.litShare).toBeLessThan(DARK_SHARE);
     expect(after.litShare).toBeGreaterThan(before.litShare + STIRRED_SHARE);
   });
 
@@ -83,7 +86,7 @@ test.describe('fluid simulation', () => {
     const fluid = new FluidSimPage(page);
     await fluid.storeSettings({ backend: 'webgl2', config: STILL_FLUID });
     await fluid.open();
-    await page.waitForTimeout(FADE_MS);
+    await fluid.waitUntilDark(DARK_SHARE, FADE_TIMEOUT_MS);
 
     await fluid.setBackground('#ff0000');
 
