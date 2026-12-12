@@ -5,6 +5,8 @@ import { AngularExamplesPage } from './angular-examples.page';
 const SETTINGS_KEY = 'fluid-sim.settings';
 /** how Chromium starts the console error of a request that failed */
 const FAILED_RESOURCE = 'Failed to load resource';
+/** what the shell fetches of each remote first */
+const REMOTE_ENTRY = '/remoteEntry.json';
 
 /** what the canvas shows, measured in the page from one drawn frame */
 export interface CanvasPixels {
@@ -25,18 +27,18 @@ export class FluidSimPage {
 
   /**
    * Script errors the page reported since this object was made: uncaught
-   * errors and `console.error`, except failed resource loads, since the
-   * shell's dev server serves none of the remotes it would load.
+   * errors and `console.error`, except the failed loads of the remotes'
+   * entries, since the shell's dev server serves none of the remotes.
    */
   public readonly scriptErrors: string[] = [];
 
   public constructor(private readonly page: Page) {
     page.on('pageerror', (error) => this.scriptErrors.push(error.message));
     page.on('console', (message) => {
-      if (
-        message.type() === 'error' &&
-        !message.text().startsWith(FAILED_RESOURCE)
-      ) {
+      const remoteMissing =
+        message.text().startsWith(FAILED_RESOURCE) &&
+        message.location().url.endsWith(REMOTE_ENTRY);
+      if (message.type() === 'error' && !remoteMissing) {
         this.scriptErrors.push(message.text());
       }
     });

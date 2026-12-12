@@ -59,26 +59,26 @@ The order of backends is a pure function (`backendOrder`), and creation with its
 
 All settings are one plain object `FluidConfig`; `simulation.updateConfig(partial)` applies a change on the next frame without recreating anything, except the backend preference, which recreates the simulation (the page does that on change). Resolution changes reallocate the textures in place (the dye is cleared).
 
-| Group       | Setting               | Range / values                                                    |
-| ----------- | --------------------- | ----------------------------------------------------------------- |
-| Colour      | `colorMode`           | `palette`, `rainbow`, `single`                                    |
-|             | `palette`             | 1–8 hex colours (`single` uses the first)                         |
-|             | `colorCycleSpeed`     | 0–2 (how fast new splats walk through the palette or hue circle)  |
-|             | `brightness`          | 0.1–2                                                             |
-|             | `background`          | hex colour                                                        |
-|             | `shading`             | on/off (fake lighting from the dye gradient)                      |
-| Fluid       | `vorticity`           | 0–60                                                              |
-|             | `viscosity`           | 0–1                                                               |
-|             | `velocityDissipation` | 0–4 per second                                                    |
-|             | `dyeDissipation`      | 0–4 per second                                                    |
-|             | `pressure`            | 0–1 (share of the last pressure kept between frames)              |
-|             | `pressureIterations`  | 4–60                                                              |
-| Interaction | `splatRadius`         | 0.01–1: the splat fades to 1/e at 0.1·√value of the canvas height |
-|             | `splatForce`          | 500–20 000                                                        |
-|             | `ambientSplatRate`    | 0–5 splats per second (0 off; the live-background mode)           |
-| Quality     | `simResolution`       | 32, 64, 128, 256 (velocity grid, short side)                      |
-|             | `dyeResolution`       | 128, 256, 512, 1024, 2048 (dye grid, short side)                  |
-|             | `maxPixelRatio`       | 0.5–3 (caps `devicePixelRatio` for the canvas)                    |
+| Group       | Setting               | Range / values                                                                     |
+| ----------- | --------------------- | ---------------------------------------------------------------------------------- |
+| Colour      | `colorMode`           | `palette`, `rainbow`, `single`                                                     |
+|             | `palette`             | 1–8 hex colours (`single` uses the first)                                          |
+|             | `colorCycleSpeed`     | 0–2 (how fast new splats walk through the palette or hue circle)                   |
+|             | `brightness`          | 0.1–2                                                                              |
+|             | `background`          | hex colour                                                                         |
+|             | `shading`             | on/off (fake lighting from the dye gradient)                                       |
+| Fluid       | `vorticity`           | 0–60                                                                               |
+|             | `viscosity`           | 0–1                                                                                |
+|             | `velocityDissipation` | 0–4 per second                                                                     |
+|             | `dyeDissipation`      | 0–4 per second                                                                     |
+|             | `pressure`            | 0–1 (share of the last pressure kept between frames)                               |
+|             | `pressureIterations`  | 4–60                                                                               |
+| Interaction | `splatRadius`         | 0.01–1: the splat fades to 1/e at 0.1·√(value·max(1, aspect)) of the canvas height |
+|             | `splatForce`          | 500–20 000                                                                         |
+|             | `ambientSplatRate`    | 0–5 splats per second (0 off; the live-background mode)                            |
+| Quality     | `simResolution`       | 32, 64, 128, 256 (velocity grid, short side)                                       |
+|             | `dyeResolution`       | 128, 256, 512, 1024, 2048 (dye grid, short side)                                   |
+|             | `maxPixelRatio`       | 0.5–3 (caps `devicePixelRatio` for the canvas)                                     |
 
 `normalizeFluidConfig(value: unknown)` turns any input (a partial object, a stored value of an older version, garbage) into a valid `FluidConfig`: unknown keys dropped, numbers clamped, enums and colours checked, missing values from the defaults. Every way into the core goes through it.
 
