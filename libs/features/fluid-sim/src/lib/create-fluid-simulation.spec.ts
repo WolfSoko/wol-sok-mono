@@ -80,7 +80,8 @@ describe('createFluidSimulation', () => {
     expect(errors.map((error) => error.message)).toEqual(['context lost']);
   });
 
-  it('moves on to the next backend when a GPU is lost while starting', async () => {
+  it('rejects with the loss, not as unsupported, when a GPU is lost while starting', async () => {
+    // the canvas already gave WebGPU its context: no other backend can take it
     const backends: FakeBackend[] = [];
     const lostAtOnce: FluidBackendFactory = async (_canvas, onLost) => {
       onLost(new Error('device lost while starting'));
@@ -88,27 +89,14 @@ describe('createFluidSimulation', () => {
       backends.push(backend);
       return backend;
     };
-    const errors: Error[] = [];
     const setup = factories(['webgl2']);
-    const simulation = await createFluidSimulation(canvas, {
-      onError: (error) => errors.push(error),
+    const created = createFluidSimulation(canvas, {
       factories: { ...setup.factories, webgpu: lostAtOnce },
     });
-    expect(simulation.backendKind).toBe('webgl2');
+    await expect(created).rejects.toThrow('device lost while starting');
+    await expect(created).rejects.not.toBeInstanceOf(FluidUnsupportedError);
+    expect(setup.tried).toEqual([]);
     expect(backends[0].calls).toContainEqual({ type: 'destroy' });
-    expect(errors).toEqual([]);
-  });
-
-  it('rejects a forced backend whose GPU is lost while starting', async () => {
-    const lostAtOnce: FluidBackendFactory = async (_canvas, onLost) => {
-      onLost(new Error('device lost while starting'));
-      return new FakeBackend('webgpu');
-    };
-    const created = createFluidSimulation(canvas, {
-      backend: 'webgpu',
-      factories: { webgpu: lostAtOnce, webgl2: lostAtOnce },
-    });
-    await expect(created).rejects.toThrow(/device lost while starting/);
   });
 
   it('names only the backends it tried when a forced one fails', async () => {

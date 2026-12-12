@@ -1,5 +1,6 @@
 import {
   backendOrder,
+  FluidBackend,
   FluidBackendFactory,
   FluidBackendKind,
   FluidBackendPreference,
@@ -39,26 +40,29 @@ export async function createFluidSimulation(
   const causes: Error[] = [];
   for (const kind of backendOrder(options.backend ?? 'auto')) {
     let simulation: FluidSimulation | undefined;
-    // a device can be lost before its backend resolves: try the next one then
     let lostEarly: Error | undefined;
+    let backend: FluidBackend;
     try {
-      const backend = await factories[kind](canvas, (error) => {
+      backend = await factories[kind](canvas, (error) => {
         if (simulation) {
           simulation.fail(error);
         } else {
           lostEarly ??= error;
         }
       });
-      if (lostEarly) {
-        backend.destroy();
-        causes.push(lostEarly);
-        continue;
-      }
-      simulation = new FluidSimulation(canvas, backend, options);
-      return simulation;
     } catch (error) {
       causes.push(error instanceof Error ? error : new Error(String(error)));
+      continue;
     }
+    // A device lost before its backend resolved: the canvas already gave
+    // that backend its context, so no other backend can take it over.
+    // Reject with the loss itself; a restart on a new canvas may succeed.
+    if (lostEarly) {
+      backend.destroy();
+      throw lostEarly;
+    }
+    simulation = new FluidSimulation(canvas, backend, options);
+    return simulation;
   }
   throw new FluidUnsupportedError(causes);
 }

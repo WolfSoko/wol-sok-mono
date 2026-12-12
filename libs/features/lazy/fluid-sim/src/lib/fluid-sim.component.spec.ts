@@ -276,6 +276,24 @@ describe('FluidSimComponent', () => {
     expect(byTestId(fixture, 'backend-badge').textContent).toContain('WebGL2');
   });
 
+  it('offers a restart when the GPU was lost while starting', async () => {
+    let failures = 1;
+    const { fixture, created } = await setUp(() =>
+      failures-- > 0 ? new Error('device lost while starting') : undefined
+    );
+    expect(byTestId(fixture, 'problem').textContent).toContain(
+      'device lost while starting'
+    );
+    (
+      byTestId(fixture, 'problem').querySelector('button') as HTMLElement
+    ).click();
+    await settle(fixture);
+    expect(created).toHaveLength(1);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="problem"]')
+    ).toBeNull();
+  });
+
   it('shows the frame rate', async () => {
     const { fixture, created } = await setUp();
     created[0].options.onStats?.({ framesPerSecond: 59.6 });
