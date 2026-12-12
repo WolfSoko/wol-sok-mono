@@ -81,7 +81,7 @@ export class FluidSettingsStore {
     }));
   }
 
-  /** Takes the look of a preset; the quality settings stay. */
+  /** Sets one colour of the palette. */
   public setPaletteColor(index: number, color: string): void {
     this.update({
       palette: this.config().palette.map((current, i) =>
@@ -102,6 +102,7 @@ export class FluidSettingsStore {
     });
   }
 
+  /** Takes the look of a preset; the quality settings stay. */
   public applyPreset(id: string): void {
     const preset = findFluidPreset(id);
     if (!preset) {

@@ -61,6 +61,8 @@ interface Setup {
   fixture: ComponentFixture<FluidSimComponent>;
   created: FakeSimulation[];
   canvases: HTMLCanvasElement[];
+  /** the options of every creation, pending ones included */
+  requested: CreateFluidSimulationOptions[];
 }
 
 async function setUp(
@@ -69,6 +71,7 @@ async function setUp(
 ): Promise<Setup> {
   const created: FakeSimulation[] = [];
   const canvases: HTMLCanvasElement[] = [];
+  const requested: CreateFluidSimulationOptions[] = [];
   TestBed.configureTestingModule({
     imports: [FluidSimComponent],
     providers: [
@@ -84,6 +87,7 @@ async function setUp(
           options: CreateFluidSimulationOptions
         ) => {
           canvases.push(canvas);
+          requested.push(options);
           await ready;
           const error = fail?.(options);
           if (error) {
@@ -101,7 +105,7 @@ async function setUp(
   });
   const fixture = TestBed.createComponent(FluidSimComponent);
   await settle(fixture);
-  return { fixture, created, canvases };
+  return { fixture, created, canvases, requested };
 }
 
 async function settle(
@@ -220,19 +224,16 @@ describe('FluidSimComponent', () => {
     ).not.toBeNull();
   });
 
-  it('restarts after a failure on request', async () => {
-    let failures = 1;
-    const { fixture, created } = await setUp(() =>
-      failures-- > 0 ? new Error('pipeline failed') : undefined
-    );
-    expect(byTestId(fixture, 'problem').textContent).toContain(
-      'pipeline failed'
-    );
+  it('restarts after the GPU stopped the simulation', async () => {
+    const { fixture, created } = await setUp();
+    created[0].options.onError?.(new Error('device lost'));
+    await settle(fixture);
     (
       byTestId(fixture, 'problem').querySelector('button') as HTMLElement
     ).click();
     await settle(fixture);
-    expect(created).toHaveLength(1);
+    expect(created).toHaveLength(2);
+    expect(created[0].destroyed).toBe(true);
     expect(
       fixture.nativeElement.querySelector('[data-testid="problem"]')
     ).toBeNull();
@@ -253,6 +254,26 @@ describe('FluidSimComponent', () => {
     expect(byTestId(fixture, 'problem').textContent).toContain(
       'device lost while starting'
     );
+  });
+
+  it('ignores a failure of an attempt the visitor already left', async () => {
+    let gpuReady: () => void = () => undefined;
+    const ready = new Promise<void>((resolve) => (gpuReady = resolve));
+    const { fixture, requested } = await setUp(undefined, ready);
+    const webgl2 = [
+      ...byTestId(fixture, 'backend').querySelectorAll('button'),
+    ].find((button) => button.textContent?.includes('WebGL2'));
+    webgl2?.click();
+    await settle(fixture);
+
+    requested[0].onError?.(new Error('old device lost'));
+    gpuReady();
+    await settle(fixture);
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="problem"]')
+    ).toBeNull();
+    expect(byTestId(fixture, 'backend-badge').textContent).toContain('WebGL2');
   });
 
   it('shows the frame rate', async () => {

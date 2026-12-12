@@ -176,10 +176,17 @@ export class FluidSimComponent {
     this.status.set('starting');
     this.backendKind.set(null);
     this.framesPerSecond.set(0);
+    let failed = false;
     this.createSimulation(canvas, {
       backend: this.store.backend(),
       config: this.store.config(),
-      onError: (error) => this.fail('failed', error),
+      onError: (error) => {
+        // an attempt the visitor already left must not cover the current one
+        if (isCurrent()) {
+          failed = true;
+          this.fail('failed', error);
+        }
+      },
       onStats: (stats) =>
         this.framesPerSecond.set(Math.round(stats.framesPerSecond)),
     }).then(
@@ -192,7 +199,7 @@ export class FluidSimComponent {
         simulation.randomSplats(START_SPLATS);
         this.backendKind.set(simulation.backendKind);
         // a GPU lost while starting has already reported its failure
-        if (this.status() === 'starting') {
+        if (!failed) {
           this.status.set('running');
         }
         this.simulation.set(simulation);
