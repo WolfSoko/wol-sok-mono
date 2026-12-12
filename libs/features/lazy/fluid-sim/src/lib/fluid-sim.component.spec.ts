@@ -153,6 +153,21 @@ describe('FluidSimComponent', () => {
     expect(created[0].updates.at(-1)).toMatchObject({ colorMode: 'rainbow' });
   });
 
+  it('keeps the chosen preset marked when it is clicked again', async () => {
+    const { fixture } = await setUp();
+    const neon = () =>
+      [
+        ...byTestId(fixture, 'presets').querySelectorAll('mat-chip-option'),
+      ].find((chip) => chip.textContent?.includes('Neon')) as HTMLElement;
+    neon().querySelector('button')?.click();
+    await settle(fixture);
+    neon().querySelector('button')?.click();
+    await settle(fixture);
+    expect(
+      neon().querySelector('[aria-selected]')?.getAttribute('aria-selected')
+    ).toBe('true');
+  });
+
   it('pauses and plays', async () => {
     const { fixture, created } = await setUp();
     byTestId(fixture, 'pause').click();

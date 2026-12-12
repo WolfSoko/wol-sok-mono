@@ -87,6 +87,9 @@ export class FluidControlsComponent {
   protected pickPreset(change: MatChipListboxChange): void {
     if (typeof change.value === 'string') {
       this.store.applyPreset(change.value);
+    } else {
+      // a click on the chosen chip deselects it: the preset still holds
+      change.source.value = this.store.presetId();
     }
   }
 
