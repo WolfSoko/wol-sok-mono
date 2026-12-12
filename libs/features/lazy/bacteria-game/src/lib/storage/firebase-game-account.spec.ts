@@ -449,6 +449,21 @@ describe('FirebaseGameAccount', () => {
       jest.useRealTimers();
     });
 
+    it('signs out when the answer cannot be read: the deletion may have run', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest
+        .spyOn(firebase.dbSdk, 'onSnapshot')
+        .mockImplementationOnce((_ref: unknown, ...args: unknown[]) => {
+          const onError = args[1] as (error: unknown) => void;
+          onError({ code: 'unavailable' });
+          return () => undefined;
+        });
+
+      expect(await account.deleteAccount()).toBe('pending');
+      await settle();
+      expect(switches.at(-1)?.playerId).toBe('guest-2');
+    });
+
     it('signs out when no answer comes in time: the deletion may have run', async () => {
       jest.useFakeTimers();
 

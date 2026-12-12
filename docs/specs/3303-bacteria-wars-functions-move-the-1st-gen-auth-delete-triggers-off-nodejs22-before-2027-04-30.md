@@ -74,10 +74,11 @@ Identity Platform (non-goal).
 - **Outcome in the game:** `deleted` once the result is `ok`; `pending`
   when the game cannot tell: the write is not confirmed within 60 s
   (offline: Firestore holds it and sends it once online), or no result
-  comes while the trigger may run (`ACCOUNT_DELETION_TIMEOUT_S`, 300 s,
+  is read after the write (none while the trigger may run, or a failed
+  listener) (`ACCOUNT_DELETION_TIMEOUT_S`, 300 s,
   plus a cold start). On `pending` the game signs out at once as on
   `deleted`, so nothing writes as the old uid afterwards (request 2567).
-  `failed` on a refusal or another error (a second request is harmless,
+  `failed` on the functions' refusal or a failed write (a second request is harmless,
   the erasure is idempotent); `sign-in-again` when the rules refuse a
   Google account's write (sign-in too old); `cancelled` as today.
 
