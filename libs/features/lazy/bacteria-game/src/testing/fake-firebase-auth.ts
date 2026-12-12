@@ -115,6 +115,10 @@ export class FakeFirebaseAuth {
     async (user: FakeUser, _forceRefresh?: boolean): Promise<FakeToken> =>
       this.tokens.get(user.uid) ?? PLAIN_GOOGLE_TOKEN
   );
+  /** The user's ID token, as `getIdToken` hands it out. */
+  public readonly getIdToken = jest.fn(
+    async (user: FakeUser) => `id-token:${user.uid}`
+  );
   public readonly linkWithPopup = jest.fn();
   /** Answers a spec sets; by default the popup confirms the user. */
   public readonly reauthenticateWithPopup = jest.fn(async (user: FakeUser) => ({
@@ -147,6 +151,7 @@ export class FakeFirebaseAuth {
     onIdTokenChanged: (_auth: unknown, listener: UserListener) =>
       this.subscribe(this.tokenListeners, listener),
     getIdTokenResult: this.getIdTokenResult,
+    getIdToken: this.getIdToken,
     signInAnonymously: async () => {
       if (this.refusesGuests !== null) {
         throw sdkError(this.refusesGuests);

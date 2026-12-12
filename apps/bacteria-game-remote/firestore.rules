@@ -512,10 +512,9 @@ service cloud.firestore {
           (args.until is int && args.until > request.time.toMillis()));
     }
 
-    // Signed in within the last hour: `auth_time` is in seconds.
+    // Signed in within the last hour.
     function signedInLately() {
-      return request.auth.token.get('auth_time', 0) * 1000 >
-        request.time.toMillis() - 3600000;
+      return signedInWithin(3600);
     }
 
     // Signed in within the last `seconds`: `auth_time` is in seconds.

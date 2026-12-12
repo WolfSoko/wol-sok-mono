@@ -22,13 +22,14 @@ const PERMISSION_DENIED = 'permission-denied';
  * Asks the functions to delete `uid`'s account (#3303): a command document
  * `accountDeletions/{id}` in its name, whose trigger erases the player's
  * data and then deletes the account. `deleted` once it answered ok;
- * `sign-in-again` when the rules refuse it (a Google sign-in older than
- * they take); `failed` on any other answer or none in time - the command
+ * `sign-in-again` when the rules refuse a Google account's (its sign-in
+ * older than they take); `failed` on any other answer or none in time - the command
  * may still run, and asking again is harmless. Never rejects.
  */
 export async function requestAccountDeletion(
   connection: FirebaseConnection,
-  uid: string
+  uid: string,
+  google: boolean
 ): Promise<Exclude<DeleteOutcome, 'cancelled' | 'wrong-account'>> {
   const { db, dbSdk } = connection;
   const ref = dbSdk.doc(dbSdk.collection(db, ACCOUNT_DELETIONS));
@@ -40,7 +41,9 @@ export async function requestAccountDeletion(
       ACCOUNT_DELETION_ANSWER_MS
     );
   } catch (error) {
-    if (errorCode(error) === PERMISSION_DENIED) {
+    // Only a Google sign-in can be too old for the rules; a guest's or a
+    // Play Games player's refusal is nothing they can mend.
+    if (google && errorCode(error) === PERMISSION_DENIED) {
       return 'sign-in-again';
     }
     console.error('Could not ask for the account deletion', error);

@@ -189,8 +189,9 @@ export class FirebaseGameAccount implements GameAccount {
     if (user === null || user.uid !== this.playerId) {
       return 'cancelled';
     }
+    const google = hasGoogle(user);
     try {
-      if (hasGoogle(user)) {
+      if (google) {
         await authSdk.reauthenticateWithPopup(
           user,
           new authSdk.GoogleAuthProvider(),
@@ -201,11 +202,18 @@ export class FirebaseGameAccount implements GameAccount {
         if (auth.currentUser?.uid !== user.uid) {
           return 'cancelled';
         }
+        // The rules read the new sign-in's time from the ID token: the
+        // request goes out with the refreshed one.
+        await authSdk.getIdToken(user);
       }
     } catch (error) {
       return deleteOutcomeOf(error);
     }
-    const outcome = await requestAccountDeletion(this.connection, user.uid);
+    const outcome = await requestAccountDeletion(
+      this.connection,
+      user.uid,
+      google
+    );
     // The account is gone, its session not yet: signed out here - unless
     // another tab switched the player meanwhile, who stays.
     if (outcome === 'deleted' && auth.currentUser?.uid === user.uid) {

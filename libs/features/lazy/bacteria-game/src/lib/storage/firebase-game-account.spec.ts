@@ -293,6 +293,10 @@ describe('FirebaseGameAccount', () => {
       expect(await deleted).toBe('deleted');
       await settle();
       expect(auth.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+      // The request goes out with the token of the new sign-in.
+      expect(auth.getIdToken.mock.invocationCallOrder[0]).toBeGreaterThan(
+        auth.reauthenticateWithPopup.mock.invocationCallOrder[0]
+      );
       expect(deletions()[0].data).toMatchObject({ uid: 'ada' });
       expect(Object.keys(deletions()[0].data ?? {}).sort()).toEqual([
         'createdAt',
@@ -388,12 +392,24 @@ describe('FirebaseGameAccount', () => {
       expect(deletions()).toEqual([]);
     });
 
-    it('asks to sign in again when the rules refuse the deletion', async () => {
+    it('asks a Google player to sign in again when the rules refuse the deletion', async () => {
+      auth.become(googleUser('ada', 'Ada'));
+      await settle();
       jest
         .spyOn(firebase.dbSdk, 'setDoc')
         .mockRejectedValueOnce({ code: 'permission-denied' });
 
       expect(await account.deleteAccount()).toBe('sign-in-again');
+      expect(auth.currentUser?.uid).toBe('ada');
+    });
+
+    it('fails for a guest the rules refuse: no sign-in would mend it', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      jest
+        .spyOn(firebase.dbSdk, 'setDoc')
+        .mockRejectedValueOnce({ code: 'permission-denied' });
+
+      expect(await account.deleteAccount()).toBe('failed');
       expect(auth.currentUser?.uid).toBe('guest-1');
     });
 

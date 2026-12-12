@@ -30,17 +30,17 @@ beforeEach(async () => {
 });
 
 /** Ports that erase for real, on a guest's account, and record the rest. */
-function portsOf(
-  overrides: Partial<AccountDeletionPorts> = {}
-): AccountDeletionPorts & { deleteUser: jest.Mock; erase: jest.Mock } {
+function portsOf(overrides: Partial<AccountDeletionPorts> = {}) {
+  const erase = jest.fn((uid: string, tombstone: string | null) =>
+    erasePlayer({ ...erasureAt(db, NOW), tombstone }, uid)
+  );
+  const deleteUser = jest.fn(async (_uid: string) => undefined);
   return {
-    tombstoneOf: async () => null,
-    erase: jest.fn((uid: string, tombstone: string | null) =>
-      erasePlayer({ ...erasureAt(db, NOW), tombstone }, uid)
-    ),
-    deleteUser: jest.fn(async (_uid: string) => undefined),
+    tombstoneOf: async (_uid: string): Promise<string | null> => null,
     ...overrides,
-  } as AccountDeletionPorts & { deleteUser: jest.Mock; erase: jest.Mock };
+    erase,
+    deleteUser,
+  };
 }
 
 describe('runAccountDeletion', () => {

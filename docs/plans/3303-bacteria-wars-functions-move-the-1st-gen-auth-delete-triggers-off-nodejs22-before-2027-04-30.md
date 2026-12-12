@@ -41,6 +41,13 @@ each commit `npx nx format:write` and `npx nx affected -t lint,lint-templates`.
    counts uncounted accounts through `countAccount`, erases `boardMembers`
    orphans through `erasePlayer`. Pure spec, emulator spec. Scheduled
    trigger `accountSweep` (03:11 UTC) in `triggers/erasure.ts`.
+   The game stays signed in while `deleteOwnAccount` erases (review of
+   PR #3432): a write of its storage, presence or social services in that
+   window can bring back a document or node the erasure already took. The
+   1st-gen `onDelete` triggers clean that up in step 1; before they go,
+   `runAccountDeletion` erases once more after `deleteUser` (the game
+   signs out on the answer, so nothing writes after that), with an
+   emulator spec.
 7. **Remove 1st gen.** Drop `countAccount`, `deletePlayerReplays`,
    `deletePlayerData`, `deletePlayerBoards` and the `v1` import;
    `main.spec.ts` checks every endpoint is `gcfv2`; doc comments of
