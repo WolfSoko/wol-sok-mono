@@ -113,7 +113,7 @@ export function missionKeys(id: MissionId): {
     title: `training.missions.${id}.title`,
     description: `training.missions.${id}.description`,
     goal: `training.missions.${id}.goal`,
-    tip: `training.missions.${id}.tip`,
+    tip: `trainingTips.missions.${id}`,
   };
 }
 

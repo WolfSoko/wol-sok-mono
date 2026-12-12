@@ -15,6 +15,8 @@ import {
   ladderLocks,
   LEVELS,
   MEDAL_NAMES,
+  MISSIONS,
+  ENGINE_EN,
   MEDAL_TIERS,
   ONLINE_LOCKS,
   RANKS,
@@ -45,6 +47,7 @@ import {
   levelNameText,
   levelTitleKey,
   medalKey,
+  missionKeys,
   playerNameText,
   rankKey,
   recipeKeys,
@@ -224,6 +227,33 @@ describe('game texts', () => {
     expect(Object.values(ONLINE_LOCKS)).toContain(
       'Too big for an online match'
     );
+  });
+});
+
+describe('training tips (#3327)', () => {
+  it("are the game's texts, in both languages, not the engine's", () => {
+    for (const { id } of MISSIONS) {
+      const { tip } = missionKeys(id);
+      expect(tip).toBe(`trainingTips.missions.${id}`);
+      expectBoth(tip);
+      expect(ENGINE_EN.training.missions[id]).not.toHaveProperty('tip');
+    }
+  });
+
+  it('take the same placeholders in English and German', () => {
+    const placeholders = (text: string | undefined) =>
+      (text?.match(/\{\w+\}/g) ?? []).sort();
+    for (const { id } of MISSIONS) {
+      const { tip } = missionKeys(id);
+      expect(placeholders(own('de', tip))).toEqual(placeholders(own('en', tip)));
+    }
+    expect(placeholders(own('en', missionKeys('steer').tip))).toEqual([
+      '{steerLeft}',
+      '{steerRight}',
+    ]);
+    expect(placeholders(own('en', missionKeys('boost').tip))).toEqual([
+      '{boost}',
+    ]);
   });
 });
 
