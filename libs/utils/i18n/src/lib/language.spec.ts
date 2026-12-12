@@ -1,4 +1,10 @@
-import { detectLanguage, isLanguage } from './language';
+import {
+  detectLanguage,
+  isLanguage,
+  LANGUAGES,
+  LOCALES,
+  Localized,
+} from './language';
 
 describe('detectLanguage', () => {
   it('speaks German where the browser prefers it, in any region', () => {
@@ -15,10 +21,18 @@ describe('detectLanguage', () => {
 });
 
 describe('isLanguage', () => {
-  it('knows the languages the game speaks, and nothing else', () => {
+  it('knows the languages the apps speak, and nothing else', () => {
     expect(isLanguage('en')).toBe(true);
     expect(isLanguage('de')).toBe(true);
     expect(isLanguage('fr')).toBe(false);
     expect(isLanguage(undefined)).toBe(false);
+  });
+});
+
+describe('LOCALES', () => {
+  it('names a locale for every language', () => {
+    const locales: Localized = LOCALES;
+
+    expect(LANGUAGES.map(({ id }) => locales[id])).toEqual(['en-GB', 'de-DE']);
   });
 });

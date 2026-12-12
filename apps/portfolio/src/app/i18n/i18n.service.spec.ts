@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { I18nService, LANGUAGE_STORAGE_KEY } from './i18n.service';
-import { detectLanguage } from './language';
+import { detectLanguage } from '@wolsok/utils-i18n';
 
 describe('detectLanguage', () => {
   it('speaks German to a German browser and English to the rest', () => {

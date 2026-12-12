@@ -1,4 +1,4 @@
-import type { Language } from '../i18n/language';
+import type { Language } from '@wolsok/utils-i18n';
 import { GAME_SITE_URL } from './legal-links';
 
 /**

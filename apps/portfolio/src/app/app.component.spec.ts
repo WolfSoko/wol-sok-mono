@@ -10,7 +10,7 @@ import { appRoutes, HOME_PAGE } from './app.routes';
 import { BLOG_POSTS } from './blog/posts';
 import { CAREER_PROFILE } from './career/career.data';
 import { I18nService } from './i18n/i18n.service';
-import { LANGUAGES, Localized } from './i18n/language';
+import { LANGUAGES, Localized } from '@wolsok/utils-i18n';
 import { APPS, EXPERIMENTS, PACKAGES } from './projects';
 import { SeoService } from './seo.service';
 import { PORTFOLIO_THEME } from './theme/theme';

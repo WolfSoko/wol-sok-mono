@@ -6,8 +6,10 @@ game lib's (`libs/features/lazy/bacteria-game/CLAUDE.md`), whose rules on
 determinism, replays, balance and texts hold here too.
 
 - The engine is the game without Angular: the match (`state/match/match-engine.ts`),
-  both simulations, replays, levels, progress, achievements and the
-  translation mechanics (`i18n/`). The game, its Cloud Functions
+  both simulations, replays, levels, progress, achievements, its English
+  texts and `GameText` (`i18n/`). The generic language helpers
+  (`translate`, `Dictionary`, `Language`, `LOCALES`, …) are
+  `@wolsok/utils-i18n`'s (`libs/utils/i18n`), which the engine imports. The game, its Cloud Functions
   (`apps/bacteria-wars-functions`) and the admin area play the same code.
 - **Texts:** the engine holds only the English it renders into its state
   through `english()` (`ENGINE_EN` in `i18n/engine-texts.ts`: the areas

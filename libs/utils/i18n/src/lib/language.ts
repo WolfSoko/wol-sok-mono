@@ -1,7 +1,7 @@
-/** The languages the site speaks. */
+/** The languages the apps speak. */
 export type Language = 'en' | 'de';
 
-/** Each language under its own name, as the language switch shows it. */
+/** Each language under its own name, as a language picker shows it. */
 export const LANGUAGES: readonly { id: Language; name: string }[] = [
   { id: 'en', name: 'English' },
   { id: 'de', name: 'Deutsch' },
@@ -13,7 +13,7 @@ export const LOCALES: Readonly<Record<Language, string>> = {
   de: 'de-DE',
 };
 
-/** A text in every language the site speaks. */
+/** A value in every language, such as a text or a page's title. */
 export type Localized<T = string> = Readonly<Record<Language, T>>;
 
 export function isLanguage(value: unknown): value is Language {

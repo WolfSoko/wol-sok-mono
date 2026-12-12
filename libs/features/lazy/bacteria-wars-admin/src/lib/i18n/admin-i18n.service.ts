@@ -1,14 +1,16 @@
 import { inject, Injectable, Pipe, PipeTransform } from '@angular/core';
 import {
-  type Dictionary,
-  type EntryPath,
   type HideReason,
   I18nService,
+  type TranslationKey,
+} from '@wolsok/feat-lazy-bac-game/admin-kit';
+import {
+  type Dictionary,
+  type EntryPath,
   type Language,
   translate,
-  type TranslationKey,
   type TranslationParams,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/utils-i18n';
 import { DE } from './de';
 import { EN } from './en';
 

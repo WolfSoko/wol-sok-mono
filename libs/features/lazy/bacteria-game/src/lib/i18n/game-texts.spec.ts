@@ -25,10 +25,8 @@ import {
   SERIES_LENGTHS,
   ZONE_NAMES,
   ZoneKind,
-  Language,
-  lookUp,
-  translate,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { Language, lookUp, translate } from '@wolsok/utils-i18n';
 import { aMatchRecord } from '@wolsok/feat-shared-bacteria-engine/testing';
 import { GameTextPipe } from './game-text.pipe';
 import {

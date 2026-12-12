@@ -1,7 +1,5 @@
-import type {
-  ENGINE_EN,
-  Translation,
-} from '@wolsok/feat-shared-bacteria-engine';
+import type { ENGINE_EN } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 
 export const achievements: Translation<(typeof ENGINE_EN)['achievements']> = {
   'first-blood': {

@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ColonyStats } from './colony-stats';
-import type { TranslationParams } from '@wolsok/feat-shared-bacteria-engine';
+import type { TranslationParams } from '@wolsok/utils-i18n';
 import {
   GameText,
   GameTextPipe,

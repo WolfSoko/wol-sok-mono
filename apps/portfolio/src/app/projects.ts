@@ -1,4 +1,4 @@
-import { Localized } from './i18n/language';
+import { Localized } from '@wolsok/utils-i18n';
 
 /** A link of a project: where it runs, its store page, its source. */
 export interface ProjectLink {

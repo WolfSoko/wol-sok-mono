@@ -1,4 +1,4 @@
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 import type { replay as en } from '../en/replay';
 
 export const replay: Translation<typeof en> = {
