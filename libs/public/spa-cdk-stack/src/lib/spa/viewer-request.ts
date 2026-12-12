@@ -6,13 +6,19 @@ export interface ViewerRequestOptions {
   resolveFolderIndex?: boolean;
 }
 
+const TRAILING_SLASHES = /(.)\/+$/;
+
 /**
- * Whether `resolveFolderIndex` serves `path` from its `index.html`: no `.` in
- * its last segment. The deployed function holds the same rule in ES5, and the
- * spec checks that both agree.
+ * Whether `resolveFolderIndex` serves the page at `path` from its
+ * `index.html`: no `.` in its last segment. `path` is a URL path with a
+ * leading `/` (`/blog/v1.2`); a trailing `/` is ignored, since
+ * `redirectTrailingSlash` sends `/blog/v1.2/` to `/blog/v1.2`, the page's one
+ * URL. The deployed function holds the same rule in ES5, and the spec checks
+ * that both agree.
  */
 export function servesFolderIndex(path: string): boolean {
-  return path.indexOf('.', path.lastIndexOf('/')) < 0;
+  const page = path.replace(TRAILING_SLASHES, '$1');
+  return page.indexOf('.', page.lastIndexOf('/')) < 0;
 }
 
 /**
