@@ -1,0 +1,182 @@
+<mat-accordion multi>
+  <mat-expansion-panel expanded>
+    <mat-expansion-panel-header>
+      <mat-panel-title>Presets</mat-panel-title>
+    </mat-expansion-panel-header>
+    <mat-chip-listbox
+      aria-label="Preset"
+      data-testid="presets"
+      [value]="store.presetId()"
+      (change)="pickPreset($event)"
+    >
+      @for (preset of presets; track preset.id) {
+        <mat-chip-option [value]="preset.id">{{ preset.name }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+  </mat-expansion-panel>
+
+  <mat-expansion-panel expanded>
+    <mat-expansion-panel-header>
+      <mat-panel-title>Colours</mat-panel-title>
+    </mat-expansion-panel-header>
+    <mat-button-toggle-group
+      aria-label="Colour mode"
+      data-testid="color-mode"
+      hideSingleSelectionIndicator
+      [value]="config().colorMode"
+      (change)="setColorMode($event.value)"
+    >
+      @for (choice of colorModes; track choice.mode) {
+        <mat-button-toggle [value]="choice.mode">{{
+          choice.label
+        }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+
+    <div class="palette" data-testid="palette">
+      @for (color of config().palette; track $index) {
+        <span class="swatch">
+          <input
+            #picker
+            type="color"
+            [attr.aria-label]="'Palette colour ' + ($index + 1)"
+            [value]="color"
+            (input)="setPaletteColor($index, picker.value)"
+          />
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="'Remove palette colour ' + ($index + 1)"
+            [disabled]="config().palette.length === 1"
+            (click)="removePaletteColor($index)"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </span>
+      }
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="config().palette.length >= maxPaletteColors"
+        (click)="addPaletteColor()"
+      >
+        <mat-icon>add</mat-icon>
+        Colour
+      </button>
+    </div>
+
+    <label class="color-setting">
+      <input
+        #background
+        type="color"
+        data-testid="background"
+        [value]="config().background"
+        (input)="update({ background: background.value })"
+      />
+      Background
+    </label>
+
+    <mat-slide-toggle
+      data-testid="shading"
+      [checked]="config().shading"
+      (change)="update({ shading: $event.checked })"
+    >
+      Shading
+    </mat-slide-toggle>
+
+    @for (control of colorSliders; track control.key) {
+      <feat-lazy-fluid-sim-slider
+        [control]="control"
+        [value]="valueOf(control)"
+        (valueChange)="setNumber(control, $event)"
+      />
+    }
+  </mat-expansion-panel>
+
+  <mat-expansion-panel expanded>
+    <mat-expansion-panel-header>
+      <mat-panel-title>Fluid</mat-panel-title>
+    </mat-expansion-panel-header>
+    @for (control of fluidSliders; track control.key) {
+      <feat-lazy-fluid-sim-slider
+        [control]="control"
+        [value]="valueOf(control)"
+        (valueChange)="setNumber(control, $event)"
+      />
+    }
+  </mat-expansion-panel>
+
+  <mat-expansion-panel>
+    <mat-expansion-panel-header>
+      <mat-panel-title>Interaction</mat-panel-title>
+    </mat-expansion-panel-header>
+    @for (control of interactionSliders; track control.key) {
+      <feat-lazy-fluid-sim-slider
+        [control]="control"
+        [value]="valueOf(control)"
+        (valueChange)="setNumber(control, $event)"
+      />
+    }
+  </mat-expansion-panel>
+
+  <mat-expansion-panel>
+    <mat-expansion-panel-header>
+      <mat-panel-title>Quality</mat-panel-title>
+    </mat-expansion-panel-header>
+    <div class="choice">
+      <span class="mat-label-large">Backend</span>
+      <mat-button-toggle-group
+        aria-label="Backend"
+        data-testid="backend"
+        hideSingleSelectionIndicator
+        [value]="store.backend()"
+        (change)="setBackend($event.value)"
+      >
+        @for (choice of backends; track choice.backend) {
+          <mat-button-toggle [value]="choice.backend">{{
+            choice.label
+          }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+    <div class="choice">
+      <span class="mat-label-large">Velocity grid</span>
+      <mat-button-toggle-group
+        aria-label="Velocity grid resolution"
+        data-testid="sim-resolution"
+        hideSingleSelectionIndicator
+        [value]="config().simResolution"
+        (change)="setSimResolution($event.value)"
+      >
+        @for (resolution of simResolutions; track resolution) {
+          <mat-button-toggle [value]="resolution">{{
+            resolution
+          }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+    <div class="choice">
+      <span class="mat-label-large">Dye grid</span>
+      <mat-button-toggle-group
+        aria-label="Dye grid resolution"
+        data-testid="dye-resolution"
+        hideSingleSelectionIndicator
+        [value]="config().dyeResolution"
+        (change)="setDyeResolution($event.value)"
+      >
+        @for (resolution of dyeResolutions; track resolution) {
+          <mat-button-toggle [value]="resolution">{{
+            resolution
+          }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+    @for (control of qualitySliders; track control.key) {
+      <feat-lazy-fluid-sim-slider
+        [control]="control"
+        [value]="valueOf(control)"
+        (valueChange)="setNumber(control, $event)"
+      />
+    }
+  </mat-expansion-panel>
+</mat-accordion>

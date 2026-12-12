@@ -90,6 +90,16 @@ export const APP_ROUTES: MainNavRoutes = [
     },
   },
   {
+    path: 'fluidSim',
+    loadComponent: () =>
+      import('@wolsok/feat-lazy-fluid-sim').then((m) => m.FluidSimComponent),
+    data: {
+      linkText: 'Fluid simulation (WebGPU / WebGL2)',
+      description:
+        'Real-time fluid simulation on the GPU with WebGPU compute shaders or WebGL2: stir coloured ink with mouse or fingers, pick presets and tune colours, vorticity, viscosity and more live.',
+    },
+  },
+  {
     path: 'poisson',
     loadChildren: () =>
       import('@wolsok/feat-lazy-poisson').then((m) => m.routes),

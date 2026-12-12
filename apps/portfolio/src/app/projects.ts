@@ -258,6 +258,20 @@ export const EXPERIMENTS: Project[] = [
     links: [{ label: 'Try it', url: `${EXAMPLES}/webassemblyTests` }],
   },
   {
+    name: 'Fluid Simulation',
+    tagline: {
+      en: 'Stir ink on the GPU.',
+      de: 'Tinte auf der GPU umrühren.',
+    },
+    description: {
+      en: 'A real-time fluid simulation running on WebGPU compute shaders, or on WebGL2 where WebGPU is missing: stir coloured ink with mouse or fingers, pick a preset such as Aurora, Lava or Neon, and tune colours, vorticity, viscosity, fading and quality live. Its core has no framework, ready to become a live background.',
+      de: 'Eine Echtzeit-Fluidsimulation auf WebGPU-Compute-Shadern, oder auf WebGL2, wo WebGPU fehlt: Rühre farbige Tinte mit Maus oder Fingern um, wähle ein Preset wie Aurora, Lava oder Neon und stelle Farben, Wirbel, Zähigkeit, Verblassen und Qualität live ein. Ihr Kern kommt ohne Framework aus, bereit als Live-Hintergrund.',
+    },
+    accent: '#00d4ff',
+    tech: ['WebGPU', 'WGSL', 'WebGL2', 'Angular'],
+    links: [{ label: 'Try it', url: `${EXAMPLES}/fluidSim` }],
+  },
+  {
     name: 'Thanos Snap Playground',
     tagline: {
       en: 'Snap a card into dust.',
