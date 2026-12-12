@@ -37,6 +37,7 @@ import { Construct } from 'constructs';
 import { existsSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { assertNoFileIsAnotherSourcesFolder } from './deployment-sources';
+import { resolvableFolderIndexes } from './folder-index-pages';
 import { ViewerRequestOptions, viewerRequestSource } from './viewer-request';
 
 export interface SpaProps {
@@ -83,6 +84,11 @@ export interface SpaProps {
    * it first. For prerendered sites, whose pages then need no upload under
    * their bare path. Takes the default behaviour's viewer-request slot, which
    * it shares with redirectTrailingSlash.
+   *
+   * Every `<page>/index.html` below buildOutputPath, at any depth, is then
+   * served with no-cache like the root index.html, so a page needs no entry
+   * in noCacheFiles. Synth fails for a page whose folder name holds a `.`
+   * (`blog/v1.2/index.html`), which the function would never resolve.
    * @default false
    */
   resolveFolderIndex?: boolean;
@@ -213,7 +219,13 @@ export class SpaConstruct extends Construct {
     super(parent, spaName);
     const removalPolicy: RemovalPolicy =
       props.bucketRemovalPolicy ?? defaultBucketRemovalPolicy;
-    const { buildOutputPath, noCacheFiles = [], cacheOverrides = [] } = props;
+    const { buildOutputPath, cacheOverrides = [] } = props;
+    const noCacheFiles = [
+      ...(props.noCacheFiles ?? []),
+      ...(props.resolveFolderIndex
+        ? resolvableFolderIndexes(buildOutputPath)
+        : []),
+    ];
     const overrides: CacheOverride[] = [
       ...(noCacheFiles.length > 0
         ? [{ files: noCacheFiles, cacheControl: CacheControl.noCache() }]

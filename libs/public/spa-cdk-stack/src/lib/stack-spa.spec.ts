@@ -427,6 +427,90 @@ describe('SpaCdkStack', () => {
       ]);
     });
 
+    describe('folder index pages', () => {
+      let pagesBuild: string;
+
+      function file(relative: string): void {
+        mkdirSync(path.join(pagesBuild, relative, '..'), { recursive: true });
+        writeFileSync(path.join(pagesBuild, relative), `<html>${relative}`);
+      }
+
+      beforeEach(() => {
+        pagesBuild = mkdtempSync(path.join(tmpdir(), 'spa-pages-'));
+        file('index.html');
+        file('main-ABC123.js');
+        file('career/index.html');
+        file('blog/index.html');
+        file('blog/post/index.html');
+      });
+
+      afterEach(() => rmSync(pagesBuild, { recursive: true, force: true }));
+
+      it('should upload every page index no-cache with resolveFolderIndex', () => {
+        expect(
+          deployedFiles({
+            buildOutputPath: pagesBuild,
+            resolveFolderIndex: true,
+          })
+        ).toEqual([
+          { cacheControl: 'max-age=31536000', files: ['main-ABC123.js'] },
+          { cacheControl: 'no-cache', files: ['index.html'] },
+          {
+            cacheControl: 'no-cache',
+            files: [
+              'blog/index.html',
+              'blog/post/index.html',
+              'career/index.html',
+            ],
+          },
+        ]);
+      });
+
+      it('should upload a page also named in noCacheFiles once', () => {
+        expect(
+          deployedFiles({
+            buildOutputPath: pagesBuild,
+            resolveFolderIndex: true,
+            noCacheFiles: ['career/index.html'],
+          })
+        ).toEqual([
+          { cacheControl: 'max-age=31536000', files: ['main-ABC123.js'] },
+          { cacheControl: 'no-cache', files: ['index.html'] },
+          {
+            cacheControl: 'no-cache',
+            files: [
+              'blog/index.html',
+              'blog/post/index.html',
+              'career/index.html',
+            ],
+          },
+        ]);
+      });
+
+      // The main upload's exclude `index.html` matches at any depth, so
+      // without the option a nested index.html is not uploaded at all.
+      it('should leave the deployments of nested index.html files as they were without resolveFolderIndex', () => {
+        expect(deployedFiles({ buildOutputPath: pagesBuild })).toEqual([
+          { cacheControl: 'max-age=31536000', files: ['main-ABC123.js'] },
+          { cacheControl: 'no-cache', files: ['index.html'] },
+        ]);
+      });
+
+      it('should refuse a page whose folder name holds a dot with resolveFolderIndex', () => {
+        file('blog/v1.2/index.html');
+
+        expect(() =>
+          testStackFactory({
+            buildOutputPath: pagesBuild,
+            resolveFolderIndex: true,
+          })
+        ).toThrow(/The page "blog\/v1\.2" has a "\." in its folder name/);
+        expect(() =>
+          testStackFactory({ buildOutputPath: pagesBuild })
+        ).not.toThrow();
+      });
+    });
+
     it.each(['**/federation.manifest.json', 'assets/*/manifest.json'])(
       'should reject the wildcard folder in %s',
       (glob) => {
