@@ -14,6 +14,14 @@ const STILL_FLUID = {
 };
 /** the start splats fade at dye fade 4 within this time */
 const FADE_MS = 3000;
+/** a still, dark fluid: less than this share of the canvas lit */
+const DARK_SHARE = 0.01;
+/** stirring lights at least this much more of the canvas */
+const STIRRED_SHARE = 0.02;
+/** red channel, 0–255, of a canvas showing the red background */
+const RED_BACKGROUND = 200;
+/** the moving fluid changes the canvas between two looks this far apart */
+const LOOK_APART_MS = 1000;
 
 // CI has no GPU: Chromium draws WebGL2 on SwiftShader, which it offers only when asked
 test.use({
@@ -34,6 +42,9 @@ test.describe('fluid simulation', () => {
 
     await expect(fluid.problem).toHaveCount(0);
     await expect(fluid.fps).not.toHaveText('0 fps');
+    const first = await fluid.pixels();
+    await page.waitForTimeout(LOOK_APART_MS);
+    expect(await fluid.pixels()).not.toEqual(first);
   });
 
   test('runs on WebGL2 when chosen and keeps the choice after a reload', async ({
@@ -62,8 +73,8 @@ test.describe('fluid simulation', () => {
     await fluid.stir();
 
     const after = await fluid.pixels();
-    expect(before.litShare).toBeLessThan(0.01);
-    expect(after.litShare).toBeGreaterThan(before.litShare + 0.02);
+    expect(before.litShare).toBeLessThan(DARK_SHARE);
+    expect(after.litShare).toBeGreaterThan(before.litShare + STIRRED_SHARE);
   });
 
   test('applies a setting to the running fluid without a reload', async ({
@@ -78,6 +89,6 @@ test.describe('fluid simulation', () => {
 
     await expect
       .poll(async () => (await fluid.pixels()).mean[0])
-      .toBeGreaterThan(200);
+      .toBeGreaterThan(RED_BACKGROUND);
   });
 });
