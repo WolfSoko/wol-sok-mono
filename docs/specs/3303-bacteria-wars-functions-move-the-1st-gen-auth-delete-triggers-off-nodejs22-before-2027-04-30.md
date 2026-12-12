@@ -69,11 +69,13 @@ Identity Platform (non-goal).
   or delete by clients except reading the own command for its result.
 - **Erasure table:** `accountDeletions` is a player's collection, so it
   gets its `PLAYER_DATA` entry: `keep`, since the command must carry its
-  result back to the game after the erasure, and TTL on `expireAt` takes
-  it within a day (`firestore-indexes.spec.ts` checks the TTL).
+  result back to the game after the erasure, and TTL on `expireAt` deletes
+  it after its day, usually within another (`firestore-indexes.spec.ts` checks the TTL).
 - **Outcome in the game:** `deleted` once the result is `ok`, `failed` on
-  an error or no result within 60 s (the command stays and may still
-  run; a second request is harmless, the erasure is idempotent),
+  an error, a write not sent within 60 s (offline: it may still go out
+  later; a second request is harmless, the erasure is idempotent) or no
+  result while the trigger may run (`ACCOUNT_DELETION_TIMEOUT_S`, 300 s,
+  plus a cold start),
   `sign-in-again` when the rules refuse the write (sign-in too old),
   `cancelled` as today.
 

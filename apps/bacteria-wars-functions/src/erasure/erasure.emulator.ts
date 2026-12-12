@@ -1,4 +1,5 @@
 import { Timestamp } from 'firebase-admin/firestore';
+import * as deletes from '../deletes';
 import { applyPlayGamesTombstone } from '../admin/tombstones';
 import { runReplayCommand } from '../replays/command';
 import { useEmulatorDb } from '../testing/emulator';
@@ -21,6 +22,8 @@ const DAY = 24 * HOUR;
 const NOW = Date.UTC(2026, 10, 3, 12);
 
 const exists = async (path: string) => (await db.doc(path).get()).exists;
+
+afterEach(() => jest.restoreAllMocks());
 
 /** Where `entry` keeps `uid`'s data: the paths to seed and look at. */
 function placesOf(entry: Plain, uid: string): string[] {
@@ -115,6 +118,29 @@ describe('the account part', () => {
     for (const path of theirs) {
       expect([path, await exists(path)]).toEqual([path, true]);
     }
+  });
+
+  it('keeps the membership while an entry is left, so a retry still finds it', async () => {
+    await db.doc('boardMembers/ada').set({
+      entryIds: { xp: 'x1' },
+      boards: ['xp'],
+      accountCounted: true,
+    });
+    await db.doc('boards/xp/entries/x1').set({ uid: 'ada' });
+    await db.doc('stats/accounts').set({ total: 2 });
+    const failure = new Error('unavailable');
+    jest.spyOn(deletes, 'deleteRefs').mockRejectedValueOnce(failure);
+
+    await expect(erasePart('account', erasureAt(db, NOW), 'ada')).rejects.toBe(
+      failure
+    );
+    expect(await exists('boardMembers/ada')).toBe(true);
+    expect((await db.doc('stats/accounts').get()).get('total')).toBe(2);
+
+    await erasePart('account', erasureAt(db, NOW), 'ada');
+    expect(await exists('boards/xp/entries/x1')).toBe(false);
+    expect(await exists('boardMembers/ada')).toBe(false);
+    expect((await db.doc('stats/accounts').get()).get('total')).toBe(1);
   });
 
   it('copes with an account that never reached a board', async () => {

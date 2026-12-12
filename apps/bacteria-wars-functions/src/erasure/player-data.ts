@@ -268,7 +268,7 @@ export const PLAYER_DATA: readonly PlayerData[] = [
     store: 'firestore',
     path: 'accountDeletions/{id}',
     erase: 'keep',
-    why: 'The deletion itself: it carries its result back to the game after the erasure, and TTL on expireAt takes it within a day.',
+    why: 'The deletion itself: it carries its result back to the game after the erasure; it expires after a day, and TTL on expireAt deletes it after that, usually within another day.',
   },
 
   // Replays (`replays/forget.ts`).

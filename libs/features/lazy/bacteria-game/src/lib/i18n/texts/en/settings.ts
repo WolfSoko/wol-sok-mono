@@ -127,11 +127,10 @@ export const settings = {
       wrongAccount:
         'Nothing was deleted: pick the Google account you are signed in with.',
       signInAgain:
-        'Your sign-in is too old to delete the account here. Sign in in the profile with a Google account that has never played here, and try once more - or have it deleted by email, as section 12 of the privacy policy says.',
-      signInAgainByEmail:
-        'Your sign-in is too old to delete the account here. Have it deleted by email instead, giving your name from the profile:',
+        'Google could not confirm your sign-in in time. Try once more, or have the account deleted by email instead, giving your name from the profile:',
       deletionPage: 'How to delete your account',
-      failed: 'The account could not be deleted. Try again later.',
+      failed:
+        'The account could not be deleted. If you were offline, the deletion may still go through once you are back online; otherwise try again later.',
     },
   },
   simulation: {

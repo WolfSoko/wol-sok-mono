@@ -74,6 +74,7 @@ export type {
   ReplayCommandType,
 } from './lib/state/cloud/command-documents';
 export {
+  ACCOUNT_DELETION_TIMEOUT_S,
   ACCOUNT_DELETIONS,
   isAccountDeletion,
 } from './lib/state/cloud/account-deletion';

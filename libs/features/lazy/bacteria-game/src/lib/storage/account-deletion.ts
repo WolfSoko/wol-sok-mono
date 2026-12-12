@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_DELETION_TIMEOUT_S,
   ACCOUNT_DELETIONS,
   parseCommandResult,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
@@ -9,11 +10,18 @@ import type { DeleteOutcome } from './game-account';
 import { errorCode } from './retry';
 
 /**
- * How long the deletion waits for its write and then for the functions'
- * answer: a cold start and the erasure of a long-played account fit
- * within it.
+ * How long the deletion waits for its write: an offline device holds it
+ * until it is back, and the wait must end.
  */
-export const ACCOUNT_DELETION_ANSWER_MS = 60_000;
+export const ACCOUNT_DELETION_WRITE_MS = 60_000;
+
+/**
+ * How long it then waits for the functions' answer: as long as the trigger
+ * may run, and a cold start on top - so `failed` never stands for a
+ * deletion that is still running.
+ */
+export const ACCOUNT_DELETION_ANSWER_MS =
+  (ACCOUNT_DELETION_TIMEOUT_S + 60) * 1000;
 
 /** Firestore's answer to a write the rules refuse. */
 const PERMISSION_DENIED = 'permission-denied';
@@ -23,8 +31,9 @@ const PERMISSION_DENIED = 'permission-denied';
  * `accountDeletions/{id}` in its name, whose trigger erases the player's
  * data and then deletes the account. `deleted` once it answered ok;
  * `sign-in-again` when the rules refuse a Google account's (its sign-in
- * older than they take); `failed` on any other answer or none in time - the command
- * may still run, and asking again is harmless. Never rejects.
+ * older than they take); `failed` on any other answer, or none while the trigger may
+ * run - a write still held offline may go out later, and asking again is
+ * harmless. Never rejects.
  */
 export async function requestAccountDeletion(
   connection: FirebaseConnection,
@@ -38,7 +47,7 @@ export async function requestAccountDeletion(
       connection,
       ref,
       { ...commandEnvelope(dbSdk, uid, Date.now()) },
-      ACCOUNT_DELETION_ANSWER_MS
+      ACCOUNT_DELETION_WRITE_MS
     );
   } catch (error) {
     // Only a Google sign-in can be too old for the rules; a guest's or a

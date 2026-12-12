@@ -23,12 +23,12 @@ each commit `npx nx format:write` and `npx nx affected -t lint,lint-templates`.
    (create by the own uid with the envelope, `auth_time` within 5 minutes
    unless anonymous, read of the own document); `rules-test` cases;
    `PLAYER_DATA` entry (`keep`: the deletion's own command carries its
-   result back to the game, and TTL on `expireAt` takes it within a day);
+   result back to the game, and TTL on `expireAt` deletes it after its day, usually within another);
    TTL in `firestore.indexes.json`.
    Commit `feat(bacteria-game-remote): ...`.
 4. **Game client.** `FirebaseGameAccount.deleteAccount`: keep the Google
    re-authentication, write the command through `commandEnvelope`, wait for
-   its `result` (60 s), sign out on `ok`; outcomes as spec D1. Fake SDK in
+   its `result` (as long as the trigger may run), sign out on `ok`; outcomes as spec D1. Fake SDK in
    `testing/` extended as needed; specs for each outcome.
    Commit `feat(feat-lazy-bac-game): ...` (scope as `nx show projects` names
    the lib).

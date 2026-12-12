@@ -12,6 +12,13 @@ import { isObject } from '../is-object';
 export const ACCOUNT_DELETIONS = 'accountDeletions';
 
 /**
+ * How long the deletion's trigger may run, in seconds: the erasure of a
+ * long-played account fits well within it. The game waits for the answer
+ * at least as long, so it never tells a deletion failed that still runs.
+ */
+export const ACCOUNT_DELETION_TIMEOUT_S = 300;
+
+/**
  * Whether a stored document is an account deletion: its envelope and
  * result, no field of a command of its own. The writer is the runner's to
  * check.

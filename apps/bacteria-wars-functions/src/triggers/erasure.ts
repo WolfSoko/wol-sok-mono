@@ -7,7 +7,10 @@
 import { logger } from 'firebase-functions/logger';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as v1 from 'firebase-functions/v1';
-import { ACCOUNT_DELETIONS } from '@wolsok/feat-shared-bacteria-engine/cloud';
+import {
+  ACCOUNT_DELETION_TIMEOUT_S,
+  ACCOUNT_DELETIONS,
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
   ACCOUNTS_DOC,
   accountsChange,
@@ -51,7 +54,7 @@ export const deleteOwnAccount = commandTrigger(
   {
     document: `${ACCOUNT_DELETIONS}/{id}`,
     memory: '512MiB',
-    timeoutSeconds: 300,
+    timeoutSeconds: ACCOUNT_DELETION_TIMEOUT_S,
     secrets: [BAN_TOMBSTONE_KEY],
   },
   { label: 'Account deletion', logEvery: true },
