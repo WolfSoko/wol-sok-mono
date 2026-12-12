@@ -24,18 +24,6 @@ export type FluidPass =
   /** carries the dye along the velocity */
   | 'advect-dye';
 
-export const FLUID_PASSES: readonly FluidPass[] = [
-  'curl',
-  'vorticity',
-  'diffuse',
-  'divergence',
-  'pressure-decay',
-  'pressure',
-  'gradient-subtract',
-  'advect-velocity',
-  'advect-dye',
-];
-
 /** A pass of the step and how often it runs in a row. */
 export interface PlannedPass {
   readonly pass: FluidPass;

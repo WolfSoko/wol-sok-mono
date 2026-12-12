@@ -79,4 +79,19 @@ describe('createFluidSimulation', () => {
     setup.lost['webgl2'](new Error('context lost'));
     expect(errors.map((error) => error.message)).toEqual(['context lost']);
   });
+
+  it('reports a GPU lost before the simulation existed', async () => {
+    const errors: Error[] = [];
+    const lostAtOnce: FluidBackendFactory = async (_canvas, onLost) => {
+      onLost(new Error('device lost while starting'));
+      return new FakeBackend('webgpu');
+    };
+    await createFluidSimulation(canvas, {
+      onError: (error) => errors.push(error),
+      factories: { webgpu: lostAtOnce, webgl2: lostAtOnce },
+    });
+    expect(errors.map((error) => error.message)).toEqual([
+      'device lost while starting',
+    ]);
+  });
 });

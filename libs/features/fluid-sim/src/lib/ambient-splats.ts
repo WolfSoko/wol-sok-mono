@@ -4,11 +4,14 @@ import { SplatRequest } from './splats';
 const RANDOM_SPLAT_PUSH = 0.03;
 /** Random splats keep this far from the edges. */
 const EDGE_MARGIN = 0.1;
+/** The weakest random splat pushes this share of the strongest. */
+const MIN_PUSH_SHARE = 0.4;
 
 /** A splat at a random place, pushing in a random direction. */
 export function randomSplat(random: () => number): SplatRequest {
   const angle = random() * Math.PI * 2;
-  const push = RANDOM_SPLAT_PUSH * (0.4 + 0.6 * random());
+  const push =
+    RANDOM_SPLAT_PUSH * (MIN_PUSH_SHARE + (1 - MIN_PUSH_SHARE) * random());
   return {
     x: EDGE_MARGIN + random() * (1 - 2 * EDGE_MARGIN),
     y: EDGE_MARGIN + random() * (1 - 2 * EDGE_MARGIN),

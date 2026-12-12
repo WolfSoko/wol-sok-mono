@@ -42,6 +42,9 @@ export type FluidCanvas = Pick<
 
 /** The longest step a frame takes, in seconds: a resumed tab stays calm. */
 export const MAX_STEP_SECONDS = 1 / 30;
+/** The first frame has no frame before it: it steps as a 60 Hz frame. */
+const FIRST_STEP_SECONDS = 1 / 60;
+const MS_PER_SECOND = 1000;
 /** Splats beyond this many per frame wait for the next frame. */
 export const MAX_SPLATS_PER_FRAME = 48;
 /** Splats queued while stopped beyond this many drop the oldest. */
@@ -208,9 +211,12 @@ export class FluidSimulation implements SplatSink {
     const last = this.lastFrameTime;
     this.lastFrameTime = time;
     if (last === undefined) {
-      return 1 / 60;
+      return FIRST_STEP_SECONDS;
     }
-    return Math.min(MAX_STEP_SECONDS, Math.max(0, (time - last) / 1000));
+    return Math.min(
+      MAX_STEP_SECONDS,
+      Math.max(0, (time - last) / MS_PER_SECOND)
+    );
   }
 
   private resizeIfNeeded(config: FluidConfig): FluidSizes {
@@ -254,7 +260,7 @@ export class FluidSimulation implements SplatSink {
     this.statsFrames++;
     const elapsed = time - this.statsSince;
     if (elapsed >= STATS_INTERVAL_MS) {
-      this.fps = (this.statsFrames * 1000) / elapsed;
+      this.fps = (this.statsFrames * MS_PER_SECOND) / elapsed;
       this.statsFrames = 0;
       this.statsSince = time;
       this.options.onStats?.({ framesPerSecond: this.fps });
