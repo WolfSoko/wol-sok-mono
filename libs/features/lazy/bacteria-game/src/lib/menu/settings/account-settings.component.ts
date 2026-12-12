@@ -24,23 +24,13 @@ import {
 /** What the page says once a deletion ended, by how it ended. */
 const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
   deleted: 'settings.account.outcome.deleted',
+  pending: 'settings.account.outcome.pending',
   cancelled: 'settings.account.outcome.cancelled',
   'wrong-account': 'settings.account.outcome.wrongAccount',
-  // A Google player confirms in the popup and never gets here; a guest
-  // can link Google in the profile, which a Play Games player cannot.
-  'sign-in-again': 'settings.account.outcome.signInAgainByEmail',
+  // Only a Google player's request is refused for its sign-in's age.
+  'sign-in-again': 'settings.account.outcome.signInAgain',
   failed: 'settings.account.outcome.failed',
 };
-
-/** What the page says once a deletion of `player`'s account ended. */
-function outcomeText(
-  outcome: DeleteOutcome,
-  player: PlayerProfile | null
-): TranslationKey {
-  return outcome === 'sign-in-again' && player?.guest === true
-    ? 'settings.account.outcome.signInAgain'
-    : OUTCOME_TEXTS[outcome];
-}
 
 /**
  * Settings -> Account (#3386): the Danger zone, where the player deletes
@@ -116,7 +106,7 @@ export class AccountSettingsComponent {
   protected readonly deletionPage = `${GAME_SITE_URL}/delete-account`;
   /** The message that sends the player to the deletion page's email way. */
   protected readonly byEmail: TranslationKey =
-    'settings.account.outcome.signInAgainByEmail';
+    'settings.account.outcome.signInAgain';
   /** True while the page asks once more before deleting. */
   protected readonly confirming = signal(false);
   /**
@@ -155,13 +145,13 @@ export class AccountSettingsComponent {
     this.confirming.set(false);
     const player = this.confirmedFor;
     if (this.account.profile() !== player) {
-      this.outcomeText.set(outcomeText('cancelled', player));
+      this.outcomeText.set(OUTCOME_TEXTS.cancelled);
       return;
     }
     this.outcomeText.set(null);
     const outcome = await this.signIn.deleteAccount();
     if (outcome !== null) {
-      this.outcomeText.set(outcomeText(outcome, player));
+      this.outcomeText.set(OUTCOME_TEXTS[outcome]);
     }
   }
 }

@@ -462,6 +462,88 @@ describe('playGamesSignIns', () => {
   });
 });
 
+describe('accountDeletions', () => {
+  const deletion = (uid: string, extra: object = {}) => ({
+    uid,
+    createdAt: serverTimestamp(),
+    expireAt: inADay(),
+    ...extra,
+  });
+  const nowSeconds = () => Math.floor(Date.now() / 1000);
+  /** A Google account's token, signed in `ago` seconds before now. */
+  const google = (ago: number) => ({
+    auth_time: nowSeconds() - ago,
+    firebase: {
+      sign_in_provider: 'google.com',
+      identities: { 'google.com': ['g-1'] },
+    },
+  });
+  const add = (writer: string, data: object, token: object = {}, id = 'd1') =>
+    setDoc(doc(db(writer, token), `accountDeletions/${id}`), data);
+
+  it('takes a deletion from a player in their own name only', async () => {
+    await assertFails(add('ada', deletion('bob')));
+    await assertSucceeds(add('ada', deletion('ada')));
+  });
+
+  it('takes it from a banned player too', async () => {
+    await seed('bans/eve', { until: null });
+    await assertSucceeds(add('eve', deletion('eve')));
+  });
+
+  it('takes a Google account’s only right after it signed in again', async () => {
+    await assertFails(add('ada', deletion('ada'), google(3600), 'a'));
+    await assertSucceeds(add('ada', deletion('ada'), google(30), 'b'));
+  });
+
+  it('takes a guest’s or a Play Games player’s without a fresh sign-in', async () => {
+    const old = { auth_time: nowSeconds() - 3600 };
+    await assertSucceeds(
+      add(
+        'ada',
+        deletion('ada'),
+        { ...old, firebase: { sign_in_provider: 'anonymous', identities: {} } },
+        'a'
+      )
+    );
+    await assertSucceeds(
+      add(
+        'ada',
+        deletion('ada'),
+        { ...old, firebase: { sign_in_provider: 'custom', identities: {} } },
+        'b'
+      )
+    );
+  });
+
+  it('refuses an extra field, a wrong time or a far end', async () => {
+    await assertFails(add('ada', deletion('ada', { target: 'bob' }), {}, 'a'));
+    await assertFails(
+      add('ada', deletion('ada', { createdAt: Timestamp.now() }), {}, 'b')
+    );
+    await assertFails(
+      add(
+        'ada',
+        deletion('ada', {
+          expireAt: Timestamp.fromMillis(Date.now() + 72 * HOUR),
+        }),
+        {},
+        'c'
+      )
+    );
+  });
+
+  it('lets only the writer read it back, never change or delete it', async () => {
+    await seed('accountDeletions/d2', { uid: 'ada', result: { ok: true } });
+    await assertFails(getDoc(doc(db('bob'), 'accountDeletions/d2')));
+    await assertSucceeds(getDoc(doc(db('ada'), 'accountDeletions/d2')));
+    await assertFails(
+      updateDoc(doc(db('ada'), 'accountDeletions/d2'), { result: null })
+    );
+    await assertFails(deleteDoc(doc(db('ada'), 'accountDeletions/d2')));
+  });
+});
+
 describe('the Play Games adoption', () => {
   const NONCE = '0123456789abcdef0123456789abcdef';
   const PLAY_ONLY = {

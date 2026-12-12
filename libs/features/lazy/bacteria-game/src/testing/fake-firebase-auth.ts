@@ -115,15 +115,15 @@ export class FakeFirebaseAuth {
     async (user: FakeUser, _forceRefresh?: boolean): Promise<FakeToken> =>
       this.tokens.get(user.uid) ?? PLAIN_GOOGLE_TOKEN
   );
+  /** The user's ID token, as `getIdToken` hands it out. */
+  public readonly getIdToken = jest.fn(
+    async (user: FakeUser) => `id-token:${user.uid}`
+  );
   public readonly linkWithPopup = jest.fn();
   /** Answers a spec sets; by default the popup confirms the user. */
   public readonly reauthenticateWithPopup = jest.fn(async (user: FakeUser) => ({
     user,
   }));
-  /** Deletes the user: nobody is signed in afterwards, as with the SDK. */
-  public readonly deleteUser = jest.fn(async (_user: FakeUser) =>
-    this.become(null)
-  );
   public readonly signInWithPopup = jest.fn();
   /** Signs in as the Play Games player the token names, `Player <uid>`. */
   public readonly signInWithCustomToken = jest.fn(
@@ -151,6 +151,7 @@ export class FakeFirebaseAuth {
     onIdTokenChanged: (_auth: unknown, listener: UserListener) =>
       this.subscribe(this.tokenListeners, listener),
     getIdTokenResult: this.getIdTokenResult,
+    getIdToken: this.getIdToken,
     signInAnonymously: async () => {
       if (this.refusesGuests !== null) {
         throw sdkError(this.refusesGuests);
@@ -161,7 +162,6 @@ export class FakeFirebaseAuth {
     signOut: async () => this.become(null),
     linkWithPopup: this.linkWithPopup,
     reauthenticateWithPopup: this.reauthenticateWithPopup,
-    deleteUser: this.deleteUser,
     signInWithPopup: this.signInWithPopup,
     signInWithCredential: this.signInWithCredential,
     signInWithCustomToken: this.signInWithCustomToken,
