@@ -10,9 +10,8 @@
  * so a run finds what is on the channel already and uploads only new files:
  * every upload spends one of the project's 100 daily `videos.insert` calls.
  *
- * An API project that has not passed YouTube's compliance audit can upload
- * private videos only, whatever the requested privacy, and YouTube Studio
- * cannot lift that lock.
+ * The project passed YouTube's API compliance audit, so an upload takes the
+ * requested privacy; README.md says what a private video on the channel means.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
@@ -231,9 +230,9 @@ export class YoutubeChannel {
 
 /**
  * Makes sure each file is on the channel and returns its video, by file: a
- * file whose hash tag is on a video already is not uploaded again. A video
- * locked to private before the audit stays so; delete it in YouTube Studio
- * for the next run to upload the file again.
+ * file whose hash tag is on a video already is not uploaded again, and that
+ * video keeps its privacy. A private one stays private; delete it in YouTube
+ * Studio for the next run to upload the file again.
  */
 export async function publishVideos(
   videos: { file: string; meta: VideoMeta }[]

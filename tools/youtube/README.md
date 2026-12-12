@@ -44,15 +44,16 @@ OAuth refresh token.
 
 ## Caveats
 
-- **Unaudited projects upload private only.** Until the project passes
-  YouTube's API compliance audit (requested through the quota form in the
-  Cloud console), every API upload is locked to _private_, whatever the
-  requested privacy, and YouTube Studio cannot lift it. Play shows a promo
-  video only when it is public or unlisted. Until then, the owner uploads a
-  listing's video by hand in YouTube Studio as public, with the
-  file's hash tag (`sha256:…`, which the Android deploy logs) among its tags,
-  and deletes the private API copy first: a run then finds the hand-made
-  upload by its tag and links it from the listing.
+- **Privacy.** The project passed YouTube's API compliance audit, so an
+  upload takes the requested privacy (the Android deploy of 2026-11-25
+  uploaded both Shorts as public). Without the audit, YouTube would keep
+  every API upload _private_, which YouTube Studio cannot lift, and
+  Play shows a promo video only when it is public or unlisted. So where a
+  listing's video is private on the channel (an old API copy, or a lock
+  YouTube puts back), the Android deploy keeps the listing's video and logs
+  the file's hash tag (`sha256:…`): upload the file by hand in YouTube Studio
+  as public with that tag among its tags, after deleting the private copy,
+  and the next run finds it by the tag and links it from the listing.
 - **Quota.** `videos.insert` has a bucket of 100 calls a day; the lookups
   draw on the shared 10 000 units.
 - **Revoking:** myaccount.google.com/permissions → remove the app, then mint
