@@ -145,6 +145,7 @@ export class FluidSimulation implements SplatSink {
     this.state = 'running';
     this.lastFrameTime = undefined;
     this.statsSince = undefined;
+    this.statsFrames = 0;
     this.frameHandle = this.scheduler.request(this.onFrame);
   }
 

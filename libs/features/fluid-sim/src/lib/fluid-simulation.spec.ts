@@ -236,4 +236,20 @@ describe('FluidSimulation', () => {
     expect(stats[0]).toBeCloseTo(61, 0);
     expect(simulation.framesPerSecond).toBe(stats[0]);
   });
+
+  it('counts the frame rate afresh after a pause', () => {
+    const { frames, stats, simulation } = setUp();
+    simulation.start();
+    for (let i = 0; i <= 30; i++) {
+      frames.frame(i * (1000 / 60));
+    }
+    simulation.stop();
+    simulation.start();
+    const resumedAt = 5000;
+    for (let i = 0; i <= 60; i++) {
+      frames.frame(resumedAt + i * (1000 / 60));
+    }
+    expect(stats).toHaveLength(1);
+    expect(stats[0]).toBeCloseTo(61, 0);
+  });
 });

@@ -94,4 +94,14 @@ describe('createFluidSimulation', () => {
       'device lost while starting',
     ]);
   });
+
+  it('names only the backends it tried when a forced one fails', async () => {
+    const setup = factories(['webgl2']);
+    const created = createFluidSimulation(canvas, {
+      backend: 'webgpu',
+      factories: setup.factories,
+    });
+    await expect(created).rejects.toThrow(/webgpu missing/);
+    await expect(created).rejects.not.toThrow(/WebGL2/);
+  });
 });

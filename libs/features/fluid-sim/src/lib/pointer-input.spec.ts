@@ -71,6 +71,14 @@ describe('PointerTracker', () => {
     tracker.up({ id: 1, x: 0.3, y: 0.4, time: 10 });
     expect(sink.bursts).toHaveLength(0);
   });
+
+  it('takes a pointer lifted far from where it went down for no tap', () => {
+    const sink = recordingSink();
+    const tracker = new PointerTracker(sink);
+    tracker.down({ id: 1, x: 0.3, y: 0.4, time: 0 });
+    tracker.up({ id: 1, x: 0.7, y: 0.4, time: 100 });
+    expect(sink.bursts).toHaveLength(0);
+  });
 });
 
 describe('attachPointerInput', () => {

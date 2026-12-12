@@ -56,11 +56,11 @@ export type FluidBackendFactory = (
   onLost: (error: Error) => void
 ) => Promise<FluidBackend>;
 
-/** Neither backend runs in this browser. */
+/** None of the backends asked for runs in this browser. */
 export class FluidUnsupportedError extends Error {
   public constructor(public readonly causes: readonly Error[]) {
     super(
-      `Neither WebGPU nor WebGL2 with float textures runs here: ${causes.map((cause) => cause.message).join('; ')}`
+      `The fluid simulation does not run here: ${causes.map((cause) => cause.message).join('; ')}`
     );
     this.name = 'FluidUnsupportedError';
   }

@@ -82,8 +82,12 @@ export class PointerTracker {
       return;
     }
     this.pointers.delete(sample.id);
+    // a browser may lift the pointer somewhere it never reported a move to
+    const travelled =
+      pointer.travelled +
+      Math.hypot(sample.x - pointer.last.x, sample.y - pointer.last.y);
     const isTap =
-      pointer.travelled < TAP_DISTANCE &&
+      travelled < TAP_DISTANCE &&
       sample.time - pointer.downAt.time <= TAP_DURATION_MS;
     if (isTap) {
       this.sink.burst(pointer.downAt.x, pointer.downAt.y, pointer.colorSeed);
