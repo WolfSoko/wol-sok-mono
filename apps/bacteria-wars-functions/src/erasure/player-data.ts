@@ -263,6 +263,14 @@ export const PLAYER_DATA: readonly PlayerData[] = [
     why: "Keyed by a hash of the Google provider's id or a linked Play Games player's, no uid: keeps a ban past the deletion.",
   },
 
+  // The player's own account deletion (#3303, `erasure/delete-own-account.ts`).
+  {
+    store: 'firestore',
+    path: 'accountDeletions/{id}',
+    erase: 'keep',
+    why: 'The deletion itself: it carries its result back to the game after the erasure, and TTL on expireAt takes it within a day.',
+  },
+
   // Replays (`replays/forget.ts`).
   {
     store: 'firestore',

@@ -239,6 +239,22 @@ service cloud.firestore {
         isCommandExpiry(request.resource.data.expireAt);
     }
 
+    // The player's own account deletion (#3303): deleteOwnAccount erases
+    // the writer's data, deletes the account and writes the result back.
+    // Allowed while a ban holds, like every deletion. A Google account
+    // asks only right after signing in again (the game re-authenticates in
+    // a popup), the guarantee Auth's requires-recent-login gave the
+    // client's own deletion. Only the writer reads it back; TTL takes it.
+    match /accountDeletions/{id} {
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly(['uid', 'createdAt', 'expireAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        isCommandExpiry(request.resource.data.expireAt) &&
+        (!hasGoogle() || signedInWithin(300));
+    }
+
     // A Google account adopting a Play-only account (#3187): right before
     // the switch, the Play-only session (a custom token of a linked Play
     // Games player) releases itself with a nonce made in its tab. Nobody
@@ -500,6 +516,18 @@ service cloud.firestore {
     function signedInLately() {
       return request.auth.token.get('auth_time', 0) * 1000 >
         request.time.toMillis() - 3600000;
+    }
+
+    // Signed in within the last `seconds`: `auth_time` is in seconds.
+    function signedInWithin(seconds) {
+      return request.auth.token.get('auth_time', 0) * 1000 >
+        request.time.toMillis() - seconds * 1000;
+    }
+
+    // Whether the account signs in with Google.
+    function hasGoogle() {
+      return 'google.com' in
+        request.auth.token.get('firebase', {}).get('identities', {});
     }
 
     // A command document's end: about a day ahead by the client's clock,

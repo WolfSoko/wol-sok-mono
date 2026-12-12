@@ -1,11 +1,13 @@
 /**
- * The accounts' triggers (ADR 0012): the erasure of a deleted account, the
- * count of a new one and the clean-up of idle guests. The Auth triggers
- * are 1st-gen functions: 2nd gen has neither.
+ * The accounts' triggers (ADR 0012): the player's own account deletion
+ * (#3303), the erasure of a deleted account, the count of a new one and
+ * the clean-up of idle guests. The Auth triggers are 1st-gen functions:
+ * 2nd gen has neither.
  */
 import { logger } from 'firebase-functions/logger';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as v1 from 'firebase-functions/v1';
+import { ACCOUNT_DELETIONS } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
   ACCOUNTS_DOC,
   accountsChange,
@@ -13,8 +15,10 @@ import {
 } from '../admin/accounts';
 import { sweepGuests } from '../admin/guests';
 import { tombstoneId } from '../admin/tombstones';
+import { deleteUserOf } from '../auth-users';
 import { GUEST_CLEANUP_ON, REGION } from '../config';
 import type { ErasureContext } from '../erasure/context';
+import { runAccountDeletion } from '../erasure/delete-own-account';
 import { erasePart, erasePlayer } from '../erasure/erase';
 import { withSentry } from '../error-reports';
 import {
@@ -24,8 +28,10 @@ import {
   db,
   playGamesTombstoneOf,
   realtime,
+  tombstoneOf,
   userRecord,
 } from '../runtime';
+import { commandTrigger } from './command-trigger';
 
 /** What an erasure of a deleted account goes by - see `erasePart`. */
 function erasureOf(
@@ -34,6 +40,29 @@ function erasureOf(
 ): ErasureContext {
   return { db: db(), realtime, now, tombstone };
 }
+
+/**
+ * The player's own account deletion (#3303): erases every part of the
+ * writer's data, with its ban tombstone, then deletes the Auth account -
+ * see `runAccountDeletion`. The deletion's `onDelete` triggers below run
+ * once more and find nothing.
+ */
+export const deleteOwnAccount = commandTrigger(
+  {
+    document: `${ACCOUNT_DELETIONS}/{id}`,
+    memory: '512MiB',
+    timeoutSeconds: 300,
+    secrets: [BAN_TOMBSTONE_KEY],
+  },
+  { label: 'Account deletion', logEvery: true },
+  (id, data, writer) =>
+    runAccountDeletion(db(), id, data, writer, {
+      tombstoneOf,
+      erase: (uid, tombstone) =>
+        erasePlayer({ ...erasureOf(tombstone), playGamesTombstoneOf }, uid),
+      deleteUser: async (uid) => deleteUserOf(await auth(), uid),
+    })
+);
 
 /**
  * A deleted account's replays forget it and stay, anonymised, for the

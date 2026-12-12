@@ -120,10 +120,6 @@ export class FakeFirebaseAuth {
   public readonly reauthenticateWithPopup = jest.fn(async (user: FakeUser) => ({
     user,
   }));
-  /** Deletes the user: nobody is signed in afterwards, as with the SDK. */
-  public readonly deleteUser = jest.fn(async (_user: FakeUser) =>
-    this.become(null)
-  );
   public readonly signInWithPopup = jest.fn();
   /** Signs in as the Play Games player the token names, `Player <uid>`. */
   public readonly signInWithCustomToken = jest.fn(
@@ -161,7 +157,6 @@ export class FakeFirebaseAuth {
     signOut: async () => this.become(null),
     linkWithPopup: this.linkWithPopup,
     reauthenticateWithPopup: this.reauthenticateWithPopup,
-    deleteUser: this.deleteUser,
     signInWithPopup: this.signInWithPopup,
     signInWithCredential: this.signInWithCredential,
     signInWithCustomToken: this.signInWithCustomToken,

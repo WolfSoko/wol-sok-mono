@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import type { User, UserCredential } from 'firebase/auth';
 import { map, Observable, ReplaySubject } from 'rxjs';
+import { requestAccountDeletion } from './account-deletion';
 import type { FirebaseConnection } from './firebase-connection';
 import { isOwnerToken } from './owner-token';
 import { beforeRetry, errorCode } from './retry';
@@ -24,9 +25,6 @@ const CANCELLED = new Set([
   'auth/cancelled-popup-request',
   'auth/user-cancelled',
 ]);
-
-/** Auth's answer to a deletion whose sign-in is too old. */
-const REQUIRES_RECENT_LOGIN = 'auth/requires-recent-login';
 
 /** Auth's answer to a re-authentication with another account. */
 const USER_MISMATCH = 'auth/user-mismatch';
@@ -176,6 +174,12 @@ export class FirebaseGameAccount implements GameAccount {
     await authSdk.signOut(auth);
   }
 
+  /**
+   * Deletes the account the game shows (#3303): a Google account confirms
+   * it in a popup first, then the functions erase the player's data and
+   * delete the account (`requestAccountDeletion`), and the game signs out:
+   * the auth state's listener signs in the next guest.
+   */
   public async deleteAccount(): Promise<DeleteOutcome> {
     const { auth, authSdk } = this.connection;
     const user = auth.currentUser;
@@ -193,18 +197,21 @@ export class FirebaseGameAccount implements GameAccount {
           authSdk.browserPopupRedirectResolver
         );
         // Another tab may have switched the player while the popup was
-        // open: deleting would sign that one out as well.
+        // open: the deletion would go out in that one's name.
         if (auth.currentUser?.uid !== user.uid) {
           return 'cancelled';
         }
       }
-      // Nobody is signed in afterwards: the auth state's listener signs
-      // in the next guest.
-      await authSdk.deleteUser(user);
-      return 'deleted';
     } catch (error) {
       return deleteOutcomeOf(error);
     }
+    const outcome = await requestAccountDeletion(this.connection, user.uid);
+    // The account is gone, its session not yet: signed out here - unless
+    // another tab switched the player meanwhile, who stays.
+    if (outcome === 'deleted' && auth.currentUser?.uid === user.uid) {
+      await authSdk.signOut(auth);
+    }
+    return outcome;
   }
 
   /**
@@ -305,19 +312,16 @@ function hasGoogle(user: User): boolean {
   );
 }
 
-/** What a failed deletion means for the player. */
+/** What a failed confirmation of a deletion means for the player. */
 function deleteOutcomeOf(error: unknown): DeleteOutcome {
   const code = errorCode(error);
   if (CANCELLED.has(code)) {
     return 'cancelled';
   }
-  if (code === REQUIRES_RECENT_LOGIN) {
-    return 'sign-in-again';
-  }
   if (code === USER_MISMATCH) {
     return 'wrong-account';
   }
-  console.error('Could not delete the account', error);
+  console.error('Could not confirm the account deletion', error);
   return 'failed';
 }
 

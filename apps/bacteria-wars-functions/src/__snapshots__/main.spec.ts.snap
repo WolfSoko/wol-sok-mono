@@ -173,6 +173,37 @@ exports[`the exported functions keep every function with its trigger, options an
     "timeoutSeconds": null,
     "vpc": null,
   },
+  "deleteOwnAccount": {
+    "availableMemoryMb": 512,
+    "concurrency": null,
+    "eventTrigger": {
+      "eventFilterPathPatterns": {
+        "document": "accountDeletions/{id}",
+      },
+      "eventFilters": {
+        "database": "(default)",
+        "namespace": "(default)",
+      },
+      "eventType": "google.cloud.firestore.document.v1.created.withAuthContext",
+      "retry": false,
+    },
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 5,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "secretEnvironmentVariables": [
+      {
+        "key": "BAN_TOMBSTONE_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 300,
+    "vpc": null,
+  },
   "deletePlayerBoards": {
     "availableMemoryMb": null,
     "eventTrigger": {

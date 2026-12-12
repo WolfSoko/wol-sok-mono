@@ -103,7 +103,7 @@ account moves from its creation to the next sweep, or earlier to its first
 ranked write, where `checkGoogleLink` already runs it (`rankProgress`,
 `acceptReplay`). A banned player who deletes their Google account and signs
 up again plays unranked and social for up to a day before the ban comes
-back. Open question Q1 asks whether that is acceptable.
+back. Accepted (Q1).
 
 ### D3. Node 24 and the #3286 pin lifted
 
@@ -149,10 +149,8 @@ for every one). The Renovate rule from #3286 goes, so Renovate may offer
   what is erased, when). (Step 1, checked; changed only if a statement no
   longer holds.)
 
-## Open questions
+## Decided (request 2523, 2026-12-12)
 
-- Q1. Is a lag of up to a day for the ban tombstone of a re-created Google
-  account acceptable (D2)? If not: run the sweep hourly (24 times the
-  reads of `boardMembers`), or take Identity Platform's
-  `beforeUserCreated` in a separate decision.
-- Q2. Sweep time 03:11 UTC, before `guestCleanup` at 03:41: fine?
+- Q1. A lag of up to a day for the ban tombstone of a re-created Google
+  account is acceptable (D2).
+- Q2. The sweep runs daily at 03:11 UTC, before `guestCleanup` at 03:41.
