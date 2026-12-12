@@ -71,12 +71,14 @@ Identity Platform (non-goal).
   gets its `PLAYER_DATA` entry: `keep`, since the command must carry its
   result back to the game after the erasure, and TTL on `expireAt` deletes
   it after its day, usually within another (`firestore-indexes.spec.ts` checks the TTL).
-- **Outcome in the game:** `deleted` once the result is `ok`, `failed` on
-  an error, a write not sent within 60 s (offline: it may still go out
-  later; a second request is harmless, the erasure is idempotent) or no
-  result while the trigger may run (`ACCOUNT_DELETION_TIMEOUT_S`, 300 s,
-  plus a cold start),
-  `sign-in-again` when the rules refuse the write (sign-in too old),
+- **Outcome in the game:** `deleted` once the result is `ok`; `pending`
+  when the write is not confirmed within 60 s (offline: Firestore holds it
+  and sends it once online), and the game signs out at once as on
+  `deleted`, so nothing writes as the old uid afterwards (request 2567);
+  `failed` on an error or no result while the trigger may run
+  (`ACCOUNT_DELETION_TIMEOUT_S`, 300 s, plus a cold start; a second
+  request is harmless, the erasure is idempotent); `sign-in-again` when
+  the rules refuse a Google account's write (sign-in too old);
   `cancelled` as today.
 
 ### D2. A daily account sweep replaces `countAccount` and erases orphans

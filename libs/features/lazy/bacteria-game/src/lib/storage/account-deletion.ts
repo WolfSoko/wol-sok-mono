@@ -3,6 +3,7 @@ import {
   ACCOUNT_DELETIONS,
   parseCommandResult,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
+import { TimeoutError } from 'rxjs';
 import { commandAnswer, writeCommand } from './command-answer';
 import { commandEnvelope } from './command-envelope';
 import type { FirebaseConnection } from './firebase-connection';
@@ -30,10 +31,10 @@ const PERMISSION_DENIED = 'permission-denied';
  * Asks the functions to delete `uid`'s account (#3303): a command document
  * `accountDeletions/{id}` in its name, whose trigger erases the player's
  * data and then deletes the account. `deleted` once it answered ok;
- * `sign-in-again` when the rules refuse a Google account's (its sign-in
- * older than they take); `failed` on any other answer, or none while the trigger may
- * run - a write still held offline may go out later, and asking again is
- * harmless. Never rejects.
+ * `pending` when the write is not confirmed in time (offline: it goes out
+ * once the device is back); `sign-in-again` when the rules refuse a Google
+ * account's (its sign-in older than they take); `failed` on any other answer, or none while the trigger may
+ * run - asking again is harmless. Never rejects.
  */
 export async function requestAccountDeletion(
   connection: FirebaseConnection,
@@ -50,6 +51,11 @@ export async function requestAccountDeletion(
       ACCOUNT_DELETION_WRITE_MS
     );
   } catch (error) {
+    // Offline, Firestore holds the write and sends it once the device is
+    // back: the deletion may still run, so the session must end now.
+    if (error instanceof TimeoutError) {
+      return 'pending';
+    }
     // Only a Google sign-in can be too old for the rules; a guest's or a
     // Play Games player's refusal is nothing they can mend.
     if (google && errorCode(error) === PERMISSION_DENIED) {

@@ -24,6 +24,7 @@ import {
 /** What the page says once a deletion ended, by how it ended. */
 const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
   deleted: 'settings.account.outcome.deleted',
+  pending: 'settings.account.outcome.pending',
   cancelled: 'settings.account.outcome.cancelled',
   'wrong-account': 'settings.account.outcome.wrongAccount',
   // Only a Google player's request is refused for its sign-in's age.

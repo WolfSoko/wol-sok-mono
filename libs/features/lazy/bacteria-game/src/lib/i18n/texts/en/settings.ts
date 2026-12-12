@@ -123,6 +123,8 @@ export const settings = {
     outcome: {
       deleted:
         'Your account is deleted. Its data is erased within the next minutes.',
+      pending:
+        'Your device is offline: the deletion is sent once it is back online, and your account and its data are erased then. You play on as a new guest.',
       cancelled: 'Nothing was deleted.',
       wrongAccount:
         'Nothing was deleted: pick the Google account you are signed in with.',

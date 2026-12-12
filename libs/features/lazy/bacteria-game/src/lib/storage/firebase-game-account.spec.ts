@@ -12,7 +12,10 @@ import {
   FakeFirebase,
   settleSnapshots as settle,
 } from '../../testing/fake-firebase-sdk';
-import { ACCOUNT_DELETION_ANSWER_MS } from './account-deletion';
+import {
+  ACCOUNT_DELETION_ANSWER_MS,
+  ACCOUNT_DELETION_WRITE_MS,
+} from './account-deletion';
 import { FirebaseGameAccount } from './firebase-game-account';
 import type { PlayerSwitch } from './game-account';
 
@@ -421,6 +424,29 @@ describe('FirebaseGameAccount', () => {
 
       expect(await deleted).toBe('failed');
       expect(auth.currentUser?.uid).toBe('guest-1');
+    });
+
+    it('signs out at once when the write stays offline, and the late write still asks for the deletion', async () => {
+      jest.useFakeTimers();
+      const setDoc = firebase.dbSdk.setDoc;
+      let sendLate: () => Promise<void> = async () => undefined;
+      jest.spyOn(firebase.dbSdk, 'setDoc').mockImplementationOnce(
+        (...args: Parameters<typeof setDoc>) =>
+          new Promise<void>((resolve) => {
+            sendLate = () => setDoc(...args).then(resolve);
+          })
+      );
+
+      const deleted = account.deleteAccount();
+      await jest.advanceTimersByTimeAsync(ACCOUNT_DELETION_WRITE_MS);
+
+      expect(await deleted).toBe('pending');
+      await settle();
+      expect(switches.at(-1)?.playerId).toBe('guest-2');
+      // Back online: the held request goes out in the deleted player's name.
+      await sendLate();
+      expect(deletions()[0].data).toMatchObject({ uid: 'guest-1' });
+      jest.useRealTimers();
     });
 
     it('fails when no answer comes in time', async () => {

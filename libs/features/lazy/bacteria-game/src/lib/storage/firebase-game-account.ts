@@ -26,6 +26,12 @@ const CANCELLED = new Set([
   'auth/user-cancelled',
 ]);
 
+/** The deletion outcomes after which the deleted account signs out. */
+const ENDS_SESSION: ReadonlySet<DeleteOutcome> = new Set([
+  'deleted',
+  'pending',
+]);
+
 /** Auth's answer to a re-authentication with another account. */
 const USER_MISMATCH = 'auth/user-mismatch';
 
@@ -214,9 +220,10 @@ export class FirebaseGameAccount implements GameAccount {
       user.uid,
       google
     );
-    // The account is gone, its session not yet: signed out here - unless
+    // The account is gone, or goes once the held request is sent; its
+    // session ends here, so nothing writes as it afterwards - unless
     // another tab switched the player meanwhile, who stays.
-    if (outcome === 'deleted' && auth.currentUser?.uid === user.uid) {
+    if (ENDS_SESSION.has(outcome) && auth.currentUser?.uid === user.uid) {
       await authSdk.signOut(auth);
     }
     return outcome;
