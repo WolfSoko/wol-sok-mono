@@ -14,7 +14,7 @@ import { MEDAL_TIERS, medalText } from '../state/progress/medallions';
 import { MISSIONS } from '../state/levels/training';
 import { ENGINE_EN } from './engine-texts';
 import { english, GameText } from './game-text';
-import { lookUp } from './translation';
+import { lookUp } from '@wolsok/utils-i18n';
 
 /** Every key of a text and of its nested texts has an English entry. */
 function expectRendered(text: GameText): void {

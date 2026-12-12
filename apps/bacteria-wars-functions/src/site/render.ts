@@ -1,9 +1,9 @@
 import {
   clock,
   getColonyColor,
-  LOCALES,
   TICKS_PER_SEC,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { LOCALES } from '@wolsok/utils-i18n';
 import type { PublicSeat } from '../gallery/publish';
 import { dayOf } from '../limits';
 import { escapeHtml, href, text } from './html';

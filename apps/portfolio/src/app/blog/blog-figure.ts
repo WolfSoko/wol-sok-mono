@@ -1,4 +1,4 @@
-import { Localized } from '../i18n/language';
+import { Localized } from '@wolsok/utils-i18n';
 
 /** A picture of an article: an SVG file below `public/`, with its texts. */
 export interface BlogFigure {

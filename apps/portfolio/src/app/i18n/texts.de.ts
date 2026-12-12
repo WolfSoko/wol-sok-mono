@@ -1,5 +1,5 @@
 import type { en } from './texts.en';
-import type { Translation } from './translation';
+import type { Translation } from '@wolsok/utils-i18n';
 
 export const de: Translation<typeof en> = {
   nav: {

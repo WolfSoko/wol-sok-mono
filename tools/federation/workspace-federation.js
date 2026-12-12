@@ -116,6 +116,9 @@ function workspaceFederation(config) {
       '@wolsok/feat-shared-bacteria-engine/gpu',
       '@wolsok/feat-shared-bacteria-engine/balance',
       '@wolsok/feat-shared-bacteria-engine/testing',
+      // The language helpers the engine, the game and the admin take: no
+      // federated app imports them, and shared, the shell's copy would win.
+      '@wolsok/utils-i18n',
       // So are its painters and GPU simulation.
       '@wolsok/feat-bacteria-rendering',
       // And its sound.

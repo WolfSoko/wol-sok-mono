@@ -1,4 +1,4 @@
-import type { TranslationParams } from '@wolsok/feat-shared-bacteria-engine';
+import type { TranslationParams } from '@wolsok/utils-i18n';
 import type { TranslationKey } from '../i18n/game-texts';
 import type { ControlBindingsTable } from './control-bindings';
 import { inputText, type KeyboardLayout, steeringText } from './input-label';

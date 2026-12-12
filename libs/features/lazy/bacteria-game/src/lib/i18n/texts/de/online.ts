@@ -1,4 +1,4 @@
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 import type { online as en } from '../en/online';
 
 export const online: Translation<typeof en> = {

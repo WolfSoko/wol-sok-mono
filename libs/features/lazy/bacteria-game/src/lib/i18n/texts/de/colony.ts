@@ -1,5 +1,5 @@
 import type { colony as en } from '../en/colony';
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 
 export const colony: Translation<typeof en> = {
   title: 'Meine Kolonie',

@@ -1,4 +1,4 @@
-import { Localized } from '../i18n/language';
+import { Localized } from '@wolsok/utils-i18n';
 
 /** One engagement of the career, as the qualification profile lists it. */
 export interface CareerProject {

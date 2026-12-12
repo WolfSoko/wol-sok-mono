@@ -12,7 +12,7 @@ import {
   LOCALES,
   translate,
   TranslationParams,
-} from '@wolsok/feat-shared-bacteria-engine';
+} from '@wolsok/utils-i18n';
 import type { GameDictionaries, TranslationKey } from './texts/dictionaries';
 
 /**

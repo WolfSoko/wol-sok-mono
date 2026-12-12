@@ -1,7 +1,5 @@
-import type {
-  TranslationParams,
-  Ruleset,
-} from '@wolsok/feat-shared-bacteria-engine';
+import type { Ruleset } from '@wolsok/feat-shared-bacteria-engine';
+import type { TranslationParams } from '@wolsok/utils-i18n';
 import {
   type GpuSelfTestResult,
   isSoftwareRenderer,

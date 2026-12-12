@@ -2,7 +2,7 @@ import { achievements } from './en/achievements';
 import { game } from './en/game';
 import { levels } from './en/levels';
 import { training } from './en/training';
-import type { Dictionary, EntryPath } from './translation';
+import type { Dictionary, EntryPath } from '@wolsok/utils-i18n';
 
 /*
  * The English texts the engine renders itself - a level's name, an

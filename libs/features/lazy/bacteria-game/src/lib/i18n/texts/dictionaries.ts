@@ -1,10 +1,10 @@
+import { ENGINE_EN } from '@wolsok/feat-shared-bacteria-engine';
 import {
   type Dictionary,
-  ENGINE_EN,
   type EntryPath,
   type Language,
   type Translation,
-} from '@wolsok/feat-shared-bacteria-engine';
+} from '@wolsok/utils-i18n';
 import { achievements as deAchievements } from './de/achievements';
 import { common as deCommon } from './de/common';
 import { game as deGame } from './de/game';

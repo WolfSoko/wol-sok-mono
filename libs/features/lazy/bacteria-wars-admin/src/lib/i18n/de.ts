@@ -1,4 +1,4 @@
-import type { Translation } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import type { Translation } from '@wolsok/utils-i18n';
 import type { EN } from './en';
 
 /** The admin area's German texts - the same keys as {@link EN}. */

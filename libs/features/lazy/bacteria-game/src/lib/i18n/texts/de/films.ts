@@ -1,5 +1,5 @@
 import type { films as en } from '../en/films';
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 
 export const films: Translation<typeof en> = {
   title: 'Filme',

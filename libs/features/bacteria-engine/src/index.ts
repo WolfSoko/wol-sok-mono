@@ -16,21 +16,6 @@ export { ENGINE_EN } from './lib/i18n/engine-texts';
 export { english, renderGameText } from './lib/i18n/game-text';
 export type { GameText } from './lib/i18n/game-text';
 export {
-  detectLanguage,
-  isLanguage,
-  LANGUAGES,
-  LOCALES,
-} from './lib/i18n/language';
-export type { Language } from './lib/i18n/language';
-export { lookUp, translate } from './lib/i18n/translation';
-export type {
-  Dictionary,
-  EntryPath,
-  Plural,
-  Translation,
-  TranslationParams,
-} from './lib/i18n/translation';
-export {
   ADMIN_PATH,
   GAME_SITE_URL,
   LEGAL_NOTICE_PATH,

@@ -1,5 +1,5 @@
 import type { trainingTips as en } from '../en/training-tips';
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 
 export const trainingTips: Translation<typeof en> = {
   missions: {

@@ -1,5 +1,5 @@
 import type { menu as en } from '../en/menu';
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 
 export const menu: Translation<typeof en> = {
   tagline:

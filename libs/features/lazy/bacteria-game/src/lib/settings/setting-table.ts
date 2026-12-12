@@ -4,14 +4,13 @@ import {
   DEFAULT_SCREEN_RESOLUTION,
   DEFAULT_SIM_RESOLUTION,
   isBacteriaLook,
-  isLanguage,
   isMatchLevel,
-  Language,
   SCREEN_RESOLUTIONS,
   ScreenResolution,
   SIM_RESOLUTIONS,
   SimResolution,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { isLanguage, Language } from '@wolsok/utils-i18n';
 import {
   DEFAULT_FRONT_LOOK,
   type FrontLook,

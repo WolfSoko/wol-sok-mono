@@ -1,5 +1,5 @@
 import { ENGINE_EN, EngineTextKey } from './engine-texts';
-import { translate, TranslationParams } from './translation';
+import { translate, TranslationParams } from '@wolsok/utils-i18n';
 
 /**
  * A text the game state builds - a medallion's hint, an XP line, a lock -
