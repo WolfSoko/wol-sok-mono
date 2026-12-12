@@ -687,7 +687,7 @@ play each other.
   `i18n/game-texts.ts` (the engine's `GameText` widened to every key of the
   game); a text the engine builds is one too. Keeping the texts here keeps
   a copy edit out of the engine's gates and the functions' deploy ([#3103](https://github.com/WolfSoko/wol-sok-mono/issues/3103)).
-  The training missions' tips are such a game area, `trainingTips`, not
+  The training missions' tips are a game-owned area, `trainingTips`, not
   the engine's `training`: the engine builds no tip key, and the briefing
   fills `{steerLeft}`, `{steerRight}` and `{boost}` with the keys in force
   (`controls/training-tip-params.ts`, [#3327](https://github.com/WolfSoko/wol-sok-mono/issues/3327)).
@@ -996,7 +996,8 @@ play each other.
   right seat's inputs are that human's too (`humanForInput`). Settings →
   Controls (`controls/controls-settings.component.ts`) rebinds them, an
   input another action holds swaps; P, F, Escape and Tab stay the game's.
-  The help screen shows the keys in force. A play input matches
+  The help screen and the training's briefing (its tips, #3327) show the
+  keys in force. A play input matches
   `event.code` through the bindings, never `event.key`.
 - The services take the template's parts from the component through
   `bind`: `StageFullscreen.bind` the stage element, `ArenaStage.bind` an
