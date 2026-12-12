@@ -267,11 +267,11 @@ checkout without LFS and would upload the pointer in a film's place
 changed video ships the app with the next release, as every change to this
 folder does, and that deploy uploads it.
 
-While the YouTube API project is unaudited, its uploads stay private and Play
-shows no private video, so the deploy leaves such a listing's video as it is
-and logs the file's hash tag. Upload that file by hand in YouTube Studio as
-public, with the tag among its tags, after deleting the private copy the API
-uploaded: the next deploy finds the video by the tag and links it.
+The YouTube API project passed YouTube's compliance audit, so a new upload
+takes the privacy `videos.json` names; a video already on the channel keeps
+its privacy. Play shows no private video: where the video for a listing is
+private on the channel, the deploy leaves the listing's current promo video as
+it is and logs the file's hash tag (what to do then: `tools/youtube/README.md`).
 
 The Short is a Blender animation of bacteria fighting in a blood vessel,
 re-edited by `npx nx run bacteria-wars-android:promo-short`
