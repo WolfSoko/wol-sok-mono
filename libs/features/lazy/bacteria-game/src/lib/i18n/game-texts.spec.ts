@@ -245,7 +245,9 @@ describe('training tips (#3327)', () => {
       (text?.match(/\{\w+\}/g) ?? []).sort();
     for (const { id } of MISSIONS) {
       const { tip } = missionKeys(id);
-      expect(placeholders(own('de', tip))).toEqual(placeholders(own('en', tip)));
+      expect(placeholders(own('de', tip))).toEqual(
+        placeholders(own('en', tip))
+      );
     }
     expect(placeholders(own('en', missionKeys('steer').tip))).toEqual([
       '{steerLeft}',

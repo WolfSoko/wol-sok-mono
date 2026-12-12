@@ -687,6 +687,10 @@ play each other.
   `i18n/game-texts.ts` (the engine's `GameText` widened to every key of the
   game); a text the engine builds is one too. Keeping the texts here keeps
   a copy edit out of the engine's gates and the functions' deploy ([#3103](https://github.com/WolfSoko/wol-sok-mono/issues/3103)).
+  The training missions' tips are such a game area, `trainingTips`, not
+  the engine's `training`: the engine builds no tip key, and the briefing
+  fills `{steerLeft}`, `{steerRight}` and `{boost}` with the keys in force
+  (`controls/training-tip-params.ts`, [#3327](https://github.com/WolfSoko/wol-sok-mono/issues/3327)).
   No literal user-facing strings in templates or notices.
 - `I18nService` imports no texts: the remote hands them over with
   `provideGameTexts(GAME_DICTIONARIES)` (from the entry
