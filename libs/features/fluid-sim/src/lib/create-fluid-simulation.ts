@@ -39,20 +39,22 @@ export async function createFluidSimulation(
   const causes: Error[] = [];
   for (const kind of backendOrder(options.backend ?? 'auto')) {
     let simulation: FluidSimulation | undefined;
-    // a device can be lost before its backend resolves: report it once there
+    // a device can be lost before its backend resolves: try the next one then
     let lostEarly: Error | undefined;
     try {
       const backend = await factories[kind](canvas, (error) => {
         if (simulation) {
           simulation.fail(error);
         } else {
-          lostEarly = error;
+          lostEarly ??= error;
         }
       });
-      simulation = new FluidSimulation(canvas, backend, options);
       if (lostEarly) {
-        simulation.fail(lostEarly);
+        backend.destroy();
+        causes.push(lostEarly);
+        continue;
       }
+      simulation = new FluidSimulation(canvas, backend, options);
       return simulation;
     } catch (error) {
       causes.push(error instanceof Error ? error : new Error(String(error)));

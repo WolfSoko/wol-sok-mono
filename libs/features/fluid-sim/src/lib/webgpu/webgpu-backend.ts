@@ -31,7 +31,7 @@ const GRID_FORMAT: GPUTextureFormat = 'rgba16float';
 /** Dynamic uniform offsets must be multiples of this (WebGPU's default limit). */
 const UNIFORM_SLOT_BYTES = 256;
 const FLOATS_PER_SLOT = UNIFORM_SLOT_BYTES / Float32Array.BYTES_PER_ELEMENT;
-/** Slots for the passes of a step: 9 passes at most, with room to spare. */
+/** Slots for the passes of a step (one each), with room to spare. */
 const PASS_SLOTS = 32;
 /** Two per splat (velocity, dye) and one per pass. */
 const UNIFORM_SLOTS = 2 * MAX_SPLATS_PER_FRAME + PASS_SLOTS;
