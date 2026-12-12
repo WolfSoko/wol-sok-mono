@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.220.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.219.1...v74.220.0) (2026-12-12)
+
+### Features
+
+* **angular-examples:** fluid simulation on WebGPU and WebGL2 ([#3443](https://github.com/WolfSoko/wol-sok-mono/issues/3443)) ([5b79fb0](https://github.com/WolfSoko/wol-sok-mono/commit/5b79fb0870d60bd08ca799783f01baed6616df58)), references [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442)
+
 ## [74.219.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.219.0...v74.219.1) (2026-12-12)
 
 ### Refactorings
