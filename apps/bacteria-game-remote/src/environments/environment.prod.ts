@@ -28,8 +28,8 @@ export const environment: Environment = {
   // ads: { network: 'adinplay', publisherId: '<AIP ID>', placementId: '<id>' }
   support: SUPPORT_DEFAULTS,
   // Error reports to the Sentry project `bacteria-wars` (owner's decision
-  // of 2026-10-26). A DSN is public by design. The release is added at the
-  // start (`release.ts`), not here (#3342).
+  // of 2026-10-26). A DSN is public by design. The release is added by
+  // `startErrorReports` in `main.ts`, not here (#3342, #3380).
   sentry: {
     dsn: 'https://1624d373f20e21df253a680b693b99f9@o1384048.ingest.us.sentry.io/4512322908520448',
     environment: 'production',

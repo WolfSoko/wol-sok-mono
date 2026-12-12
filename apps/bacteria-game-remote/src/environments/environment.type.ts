@@ -15,9 +15,8 @@ export interface Environment {
   support: GameSupportOptions;
   /**
    * Error reports to Sentry, only from the live site: without it the game
-   * starts no Sentry. Without the release, which only the start adds
-   * (`release.ts`): this file reaches the exposed routes, and a version in
-   * it renamed their chunks on every release (#3342).
+   * starts no Sentry. `startErrorReports` adds the release, so the version
+   * stays out of this file, which the lazy routes import (#3342, #3380).
    */
-  sentry?: Omit<ErrorReportOptions, 'release'>;
+  sentry?: ErrorReportOptions;
 }

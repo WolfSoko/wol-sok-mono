@@ -7,9 +7,8 @@ import {
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { LoadingWaveDirective } from '@wolsok/loading-wave';
 import { Angulartics2GoogleTagManager } from 'angulartics2';
-import { Environment } from '../environments/environment.type';
 import { MainNavRoutes } from './app-routing';
-import { ENV_TOKEN } from './core/env.token';
+import { APP_VERSION } from './core/app-version.token';
 import { navigationLoading } from './core/navigation-loading';
 import { SeoService } from './core/seo.service';
 import { MainToolbarComponent } from './feature/main-toolbar/main-toolbar.component';
@@ -34,7 +33,7 @@ export class AppComponent {
   // inject seo service to keep title and meta tags in sync with the route
   private _seoService = inject(SeoService);
   routerLinks = inject<MainNavRoutes>(ROUTER_LINKS);
-  private env = inject<Environment>(ENV_TOKEN);
+  private readonly version = inject(APP_VERSION);
 
   appVersion = signal('');
   /** the privacy policy and the legal notice, linked from the footer */
@@ -44,9 +43,8 @@ export class AppComponent {
 
   constructor() {
     const gtmManager = inject(Angulartics2GoogleTagManager);
-    const env = this.env;
 
     gtmManager.startTracking();
-    this.appVersion.set(`angular-examples@${env.version ?? 'next'}`);
+    this.appVersion.set(`angular-examples@${this.version ?? 'next'}`);
   }
 }
