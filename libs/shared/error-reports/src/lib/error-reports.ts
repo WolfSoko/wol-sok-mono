@@ -79,7 +79,8 @@ let sdk: Promise<typeof import('./sdk')> | undefined;
  * @param project the release project (`angular-examples`, `bacteria-wars`):
  *   the release is `releaseName(project)`, `<project>@v<version>`, the one
  *   `.github/actions/create-release` creates. It is built inside the lazy
- *   SDK chunk, so the version reaches no script the start loads.
+ *   SDK chunk, the only importer of the version, so it reaches no script
+ *   the start loads.
  */
 export function startErrorReports(
   project: string,
