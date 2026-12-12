@@ -231,8 +231,8 @@ export class YoutubeChannel {
 /**
  * Makes sure each file is on the channel and returns its video, by file: a
  * file whose hash tag is on a video already is not uploaded again, and that
- * video keeps its privacy. A private one stays private; delete it in YouTube
- * Studio for the next run to upload the file again.
+ * video keeps its privacy. A private one stays private: make it public in
+ * YouTube Studio, or delete it there for the next run to upload the file again.
  */
 export async function publishVideos(
   videos: { file: string; meta: VideoMeta }[]
