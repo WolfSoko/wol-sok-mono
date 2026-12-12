@@ -303,6 +303,27 @@ describe('NewGameComponent', () => {
       expect(boost).not.toContain('Space');
     });
 
+    it("as the keyboard's layout prints them (AZERTY)", async () => {
+      const azerty = new Map([
+        ['KeyW', 'z'],
+        ['KeyA', 'q'],
+      ]);
+      Object.defineProperty(globalThis.navigator, 'keyboard', {
+        configurable: true,
+        value: { getLayoutMap: () => Promise.resolve(azerty) },
+      });
+      try {
+        await briefing('steer');
+        await settle();
+
+        expect(host().querySelector('.mission-brief')?.textContent).toContain(
+          'or use Z Q S D, the arrow keys or the stick.'
+        );
+      } finally {
+        delete (globalThis.navigator as { keyboard?: unknown }).keyboard;
+      }
+    });
+
     it('in German', async () => {
       TestBed.inject(I18nService).setLanguage('de');
 
