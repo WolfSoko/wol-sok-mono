@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.218.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.2...v74.218.0) (2026-12-12)
+
+### Features
+
+* **spa-cdk-stack:** resolveFolderIndex uploads page indexes no-cache and refuses dotted page folders ([#3433](https://github.com/WolfSoko/wol-sok-mono/issues/3433)) ([a199c2a](https://github.com/WolfSoko/wol-sok-mono/commit/a199c2a92bba0bf90b056d4e3750ab70351e532e)), closes [#3198](https://github.com/WolfSoko/wol-sok-mono/issues/3198)
+
+### Chore
+
+* **release:** publish ([8900cb1](https://github.com/WolfSoko/wol-sok-mono/commit/8900cb1f9ec38799f50b5ada2b538d6c20a6e74a))
+
 ## [74.217.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.1...v74.217.2) (2026-12-10)
 
 ### Bug Fixes
