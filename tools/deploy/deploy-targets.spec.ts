@@ -42,6 +42,27 @@ function literal(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+describe('this spec', () => {
+  // The files this spec reads belong to the apps and the root project, so
+  // only these inputs make tools-deploy affected when a deploy target or a
+  // Firebase config changes (#3107). That holds because Nx's default (legacy)
+  // affected mode marks a project affected through its `{workspaceRoot}`
+  // inputs, as measured on Nx 23.3; `...` keeps the target defaults' inputs.
+  it('reruns when an app project.json or a root Firebase config changes', () => {
+    const { targets } = workspaceJson<{
+      targets: Record<string, { inputs?: unknown[] }>;
+    }>('tools/deploy/project.json');
+
+    expect(targets['test'].inputs).toEqual(
+      expect.arrayContaining([
+        '...',
+        '{workspaceRoot}/apps/*/project.json',
+        '{workspaceRoot}/firebase.*.json',
+      ])
+    );
+  });
+});
+
 describe('the Hosting deploys', () => {
   it('know the public domain of every Hosting config', () => {
     expect(HOSTING_APPS).toEqual(Object.keys(PUBLIC_URLS).sort());
