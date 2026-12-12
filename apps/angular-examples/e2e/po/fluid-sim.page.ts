@@ -5,6 +5,8 @@ import { AngularExamplesPage } from './angular-examples.page';
 const SETTINGS_KEY = 'fluid-sim.settings';
 /** how Chromium starts the console error of a request that failed */
 const FAILED_RESOURCE = 'Failed to load resource';
+/** the first frame rate on SwiftShader under load can take this long */
+const FIRST_FRAME_RATE_TIMEOUT_MS = 20_000;
 /** what the shell fetches of each remote first */
 const REMOTE_ENTRY = '/remoteEntry.json';
 
@@ -84,7 +86,23 @@ export class FluidSimPage {
     if (!(await backend.isVisible())) {
       await this.page.getByRole('button', { name: 'Quality' }).click();
     }
+    // a new backend gets a new canvas: wait until the old one is gone, or
+    // the badge may still name the old simulation's backend
+    const oldCanvas = await this.canvas.elementHandle();
     await backend.getByRole('radio', { name: label }).click();
+    await expect
+      .poll(() => oldCanvas?.evaluate((canvas) => canvas.isConnected) ?? false)
+      .toBe(false);
+  }
+
+  /**
+   * Waits for the first frame rate the simulation reports: it counts a
+   * second of frames first, and SwiftShader on a busy machine draws slowly.
+   */
+  public async waitForFrameRate(): Promise<void> {
+    await expect(this.fps).not.toHaveText('0 fps', {
+      timeout: FIRST_FRAME_RATE_TIMEOUT_MS,
+    });
   }
 
   public async setBackground(color: string): Promise<void> {

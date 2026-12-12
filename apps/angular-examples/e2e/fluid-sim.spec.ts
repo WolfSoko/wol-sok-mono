@@ -13,10 +13,11 @@ const STILL_FLUID = {
   background: '#000000',
 };
 /**
- * the start splats fade at dye fade 4 within about 3 s of simulated time,
- * which a slow frame rate stretches: each frame steps at most 1/30 s
+ * the start splats fade at dye fade 4 within about 20 frames, whatever the
+ * frame rate (each frame steps at most 1/30 s): SwiftShader on a busy
+ * machine can draw fewer than one frame a second
  */
-const FADE_TIMEOUT_MS = 20_000;
+const FADE_TIMEOUT_MS = 45_000;
 /** a still, dark fluid: less than this share of the canvas lit */
 const DARK_SHARE = 0.01;
 /** stirring lights at least this much more of the canvas */
@@ -55,7 +56,7 @@ test.describe('fluid simulation', () => {
     await fluid.open();
 
     await expect(fluid.problem).toHaveCount(0);
-    await expect(fluid.fps).not.toHaveText('0 fps');
+    await fluid.waitForFrameRate();
     const first = await fluid.pixels();
     await page.waitForTimeout(LOOK_APART_MS);
     expect(await fluid.pixels()).not.toEqual(first);
@@ -71,7 +72,7 @@ test.describe('fluid simulation', () => {
     await expect(fluid.backendBadge).toHaveText('WebGL2');
     // the loop pauses while the stage is scrolled away to the Quality panel
     await fluid.canvas.scrollIntoViewIfNeeded();
-    await expect(fluid.fps).not.toHaveText('0 fps');
+    await fluid.waitForFrameRate();
 
     await page.reload();
     await expect(fluid.backendBadge).toHaveText('WebGL2');
