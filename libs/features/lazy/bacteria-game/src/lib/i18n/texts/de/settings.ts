@@ -125,7 +125,7 @@ export const settings: Translation<typeof en> = {
       deleted:
         'Dein Konto ist gelöscht. Seine Daten werden in den nächsten Minuten entfernt.',
       pending:
-        'Dein Gerät ist offline: Die Löschung wird gesendet, sobald es wieder online ist, und dann werden dein Konto und seine Daten entfernt. Du spielst als neuer Gast weiter.',
+        'Die Löschung ist noch nicht bestätigt: Sie wird abgeschlossen, sobald dein Gerät wieder online ist, und dann werden dein Konto und seine Daten entfernt. Du spielst als neuer Gast weiter.',
       cancelled: 'Es wurde nichts gelöscht.',
       wrongAccount:
         'Es wurde nichts gelöscht: Wähle das Google-Konto, mit dem du angemeldet bist.',

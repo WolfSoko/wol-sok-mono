@@ -449,15 +449,16 @@ describe('FirebaseGameAccount', () => {
       jest.useRealTimers();
     });
 
-    it('fails when no answer comes in time', async () => {
+    it('signs out when no answer comes in time: the deletion may have run', async () => {
       jest.useFakeTimers();
-      jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
       const deleted = account.deleteAccount();
       await jest.advanceTimersByTimeAsync(ACCOUNT_DELETION_ANSWER_MS);
 
-      expect(await deleted).toBe('failed');
-      expect(auth.currentUser?.uid).toBe('guest-1');
+      expect(await deleted).toBe('pending');
+      await settle();
+      expect(deletions()[0].data).toMatchObject({ uid: 'guest-1' });
+      expect(switches.at(-1)?.playerId).toBe('guest-2');
       jest.useRealTimers();
     });
 

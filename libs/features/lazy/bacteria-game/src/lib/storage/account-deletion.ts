@@ -31,10 +31,11 @@ const PERMISSION_DENIED = 'permission-denied';
  * Asks the functions to delete `uid`'s account (#3303): a command document
  * `accountDeletions/{id}` in its name, whose trigger erases the player's
  * data and then deletes the account. `deleted` once it answered ok;
- * `pending` when the write is not confirmed in time (offline: it goes out
- * once the device is back); `sign-in-again` when the rules refuse a Google
- * account's (its sign-in older than they take); `failed` on any other answer, or none while the trigger may
- * run - asking again is harmless. Never rejects.
+ * `pending` when it cannot tell yet: the write is not confirmed in time
+ * (offline: it goes out once the device is back), or no answer comes while
+ * the trigger may run; `sign-in-again` when the rules refuse a Google
+ * account's (its sign-in older than they take); `failed` on a refusal or another error - asking again is
+ * harmless. Never rejects.
  */
 export async function requestAccountDeletion(
   connection: FirebaseConnection,
@@ -76,6 +77,11 @@ export async function requestAccountDeletion(
     }
     console.error('The account deletion was refused', result);
   } catch (error) {
+    // Sent, but no answer in time (the device went offline, say): the
+    // deletion may have run, so the session must end, as for a held write.
+    if (error instanceof TimeoutError) {
+      return 'pending';
+    }
     console.error('The account deletion got no answer', error);
   }
   return 'failed';
