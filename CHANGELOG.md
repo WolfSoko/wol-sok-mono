@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.219.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.219.0...v74.219.1) (2026-12-12)
+
+### Refactorings
+
+* **utils-i18n:** one lib for the language, locale and translation helpers ([#3441](https://github.com/WolfSoko/wol-sok-mono/issues/3441)) ([b9e2da0](https://github.com/WolfSoko/wol-sok-mono/commit/b9e2da0965f9dc6e77565a6fd654ec24f3173e17)), references [#3299](https://github.com/WolfSoko/wol-sok-mono/issues/3299) [#3299](https://github.com/WolfSoko/wol-sok-mono/issues/3299) [#3299](https://github.com/WolfSoko/wol-sok-mono/issues/3299) [#3299](https://github.com/WolfSoko/wol-sok-mono/issues/3299)
+
 ## [74.219.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.218.1...v74.219.0) (2026-12-12)
 
 ### Features
