@@ -101,8 +101,8 @@ wins). A page whose
 folder name holds a `.` (`blog/v1.2/index.html`) fails the synth, as
 `/blog/v1.2` looks like a file and would never be served from its `index.html`.
 `servesFolderIndex(path)` is the deployed function's rule in TypeScript; it
-takes a URL path with a leading `/` (`/blog/v1.2`) and ignores a trailing `/`,
-so `/blog/v1.2/`, which `redirectTrailingSlash` sends to `/blog/v1.2`, gets
+takes a URL path with a leading `/` (`/blog/v1.2`) and judges the page's bare
+URL, ignoring a trailing `/`, so `/blog/v1.2/`, which `redirectTrailingSlash` sends to `/blog/v1.2`, gets
 the same answer.
 
 Behind Origin Access Control S3 answers `403` for every key it does not have,

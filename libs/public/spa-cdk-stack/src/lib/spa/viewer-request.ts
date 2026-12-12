@@ -11,9 +11,10 @@ const TRAILING_SLASHES = /(.)\/+$/;
 /**
  * Whether `resolveFolderIndex` serves the page at `path` from its
  * `index.html`: no `.` in its last segment. `path` is a URL path with a
- * leading `/` (`/blog/v1.2`); a trailing `/` is ignored, since
- * `redirectTrailingSlash` sends `/blog/v1.2/` to `/blog/v1.2`, the page's one
- * URL. The deployed function holds the same rule in ES5, and the spec checks
+ * leading `/` (`/blog/v1.2`). It judges the page's bare URL, so a trailing `/`
+ * is ignored: `redirectTrailingSlash` sends `/blog/v1.2/` to `/blog/v1.2`, the
+ * page's one URL (without that option the function would still serve the
+ * slashed path from `index.html` below it). The deployed function holds the same rule in ES5, and the spec checks
  * that both agree.
  */
 export function servesFolderIndex(path: string): boolean {
