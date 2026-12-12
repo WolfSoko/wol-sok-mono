@@ -53,13 +53,12 @@ describe('this spec', () => {
       targets: Record<string, { inputs?: unknown[] }>;
     }>('tools/deploy/project.json');
 
-    expect(targets['test'].inputs).toEqual(
-      expect.arrayContaining([
-        '...',
-        '{workspaceRoot}/apps/*/project.json',
-        '{workspaceRoot}/firebase.*.json',
-      ])
-    );
+    // exact, so no negation or narrower entry can slip in after the globs
+    expect(targets['test'].inputs).toEqual([
+      '...',
+      '{workspaceRoot}/apps/*/project.json',
+      '{workspaceRoot}/firebase.*.json',
+    ]);
   });
 });
 
