@@ -31,7 +31,7 @@ The runtime i18n helpers (`Language`, `LANGUAGES`, `LOCALES`, `isLanguage`, `det
 4. The engine's `index.ts` exports none of the moved helpers.
 5. `npx nx affected -t lint,lint-templates,test,typecheck-specs,build` is green, and `feat-shared-bacteria-engine`'s `perf-inputs.spec.ts` and `engine-bundle.spec.ts` pass (no unnamed input, no `node_modules` in the engine bundle).
 6. The functions' esbuild bundle (`bacteria-wars-functions:build`) inlines `utils-i18n` (no `@wolsok/utils-i18n` import left in `dist`).
-7. `docs/architecture/README.md` (regenerated with `npm run arch:diagrams`) shows `utils-i18n` with fan-in ≥ 4 and fan-out 0.
+7. `docs/architecture/README.md` (regenerated with `npm run arch:diagrams`) shows `utils-i18n` with fan-in ≥ 4 and no fan-out but the implicit edge to the lint plugin `oxlint-workspace-rules` that every project has.
 8. `tools/federation/workspace-federation.js` skips `@wolsok/utils-i18n`.
 
 ## Open questions

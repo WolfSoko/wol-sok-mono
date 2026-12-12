@@ -14,6 +14,8 @@ import { format, type Language, LOCALES } from '@wolsok/utils-i18n';
  * the German ones are the game's (`i18n/texts/de/levels.ts`); the spec
  * checks the ids, not the game's German.
  */
+
+/** A language of the pages: the apps' `Language`. */
 export type Lang = Language;
 
 /** The German titles of the ladder's levels, by id. */
