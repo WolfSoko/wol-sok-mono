@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.220.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.220.0...v74.220.1) (2026-12-13)
+
+### Chore
+
+* **nx:** infer the Jest targets with @nx/jest/plugin ([#3445](https://github.com/WolfSoko/wol-sok-mono/issues/3445)) ([a020a94](https://github.com/WolfSoko/wol-sok-mono/commit/a020a94075b5f4fac1143e4d370a2c88a8367c91)), closes [#3444](https://github.com/WolfSoko/wol-sok-mono/issues/3444)
+* **release:** publish ([2bbcb4b](https://github.com/WolfSoko/wol-sok-mono/commit/2bbcb4b3ae86dbed92ef59a2285e2b84abbe4976))
+
 ## [74.220.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.219.1...v74.220.0) (2026-12-12)
 
 ### Features
