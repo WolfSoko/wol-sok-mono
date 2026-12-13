@@ -6,18 +6,23 @@
   "tags": ["e2e"],
   "targets": {
     "e2e": {
-      "executor": "@nx/jest:jest",
-      "dependsOn": ["nx-aws-cdk-v2:build"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.cjs",
+        "{workspaceRoot}/jest.config.ts",
+        "{workspaceRoot}/.codecov.yml"
+      ],
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "dependsOn": ["nx-aws-cdk-v2:build"],
       "options": {
-        "jestConfig": "apps/nx-aws-cdk-v2-e2e/jest.config.ts",
         "runInBand": true,
         "passWithNoTests": false
       },
       "configurations": {
         "ci": {
           "ci": true,
-          "codeCoverage": false
+          "coverage": false
         }
       }
     },

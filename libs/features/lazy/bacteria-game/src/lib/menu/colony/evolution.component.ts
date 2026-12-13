@@ -18,7 +18,6 @@ import { FilmScreen } from '../../films/film-screen';
 import { WeaponFilm } from '../../films/weapon-film';
 import { GameHapticsService } from '../../haptics.service';
 import {
-  TranslationParams,
   GeneId,
   GENES,
   MAX_GENE_LEVEL,
@@ -26,6 +25,7 @@ import {
   WeaponId,
   WEAPONS,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { TranslationParams } from '@wolsok/utils-i18n';
 import { I18nService } from '../../i18n/i18n.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationKey } from '../../i18n/game-texts';

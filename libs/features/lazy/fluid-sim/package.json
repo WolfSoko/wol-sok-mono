@@ -1,0 +1,12 @@
+{
+  "name": "feat-lazy-fluid-sim",
+  "version": "0.0.1",
+  "peerDependencies": {
+    "@angular/core": "22.3.0",
+    "@angular/material": "22.3.0",
+    "@wolsok/feat-shared-fluid-sim": "0.0.1",
+    "@wolsok/utils-browser-storage": "0.0.1"
+  },
+  "dependencies": {},
+  "sideEffects": false
+}

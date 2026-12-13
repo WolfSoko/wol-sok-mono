@@ -67,6 +67,7 @@ describe('PrivacyComponent', () => {
       'Eine leere Übersetzung der Fehlermeldungen von p5'
     );
     expect(storage).toContain('dabei erhält jsDelivr deine IP-Adresse');
+    expect(storage).toContain('Die Einstellungen der Fluidsimulation');
     expect(storage).toContain('Nach einer Anmeldung deinen Anmeldestatus');
     expect(storage).toContain('Bis auf den Anmeldestatus');
     expect(storage).toContain('§ 25 Abs. 2 Nr. 2 TDDDG');

@@ -22,12 +22,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/libs/public/ws-loading-wave"],
       "options": {
-        "jestConfig": "libs/public/ws-loading-wave/jest.config.ts",
-        "passWithNoTests": false,
-        "tsConfig": "libs/public/ws-loading-wave/tsconfig.spec.json"
+        "passWithNoTests": false
       }
     }
   }

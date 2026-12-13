@@ -155,5 +155,27 @@ describe('viewer request', () => {
         expect(servesFolderIndex(uri)).toBe(resolved);
       }
     );
+
+    describe('with a trailing slash', () => {
+      const redirecting = handlerFor({
+        redirectTrailingSlash: true,
+        resolveFolderIndex: true,
+      });
+
+      it.each(['/career/', '/career//', '/blog/v1.2/', '/a.b/c/'])(
+        'answers %s as the page the deployed function redirects it to',
+        (uri) => {
+          const target = locationOf(redirecting({ request: request(uri) }));
+          const resolved =
+            uriOf(redirecting({ request: request(target) })) !== target;
+
+          expect(servesFolderIndex(uri)).toBe(resolved);
+        }
+      );
+
+      it('keeps the root served', () => {
+        expect(servesFolderIndex('/')).toBe(true);
+      });
+    });
   });
 });

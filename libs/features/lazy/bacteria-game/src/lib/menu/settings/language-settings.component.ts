@@ -5,7 +5,7 @@ import {
   inject,
 } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { Language, LANGUAGES } from '@wolsok/feat-shared-bacteria-engine';
+import { Language, LANGUAGES } from '@wolsok/utils-i18n';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { GameSettingsService } from '../../settings.service';
 

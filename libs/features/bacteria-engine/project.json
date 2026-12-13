@@ -21,7 +21,6 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
       "inputs": [
         "default",
         "^production",
@@ -29,11 +28,8 @@
         "{workspaceRoot}/jest.config.ts",
         "{workspaceRoot}/tools/perf/engine-bench.json"
       ],
-      "outputs": ["{workspaceRoot}/coverage/libs/features/bacteria-engine"],
       "options": {
-        "jestConfig": "libs/features/bacteria-engine/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "libs/features/bacteria-engine/tsconfig.spec.json"
+        "coverage": true
       }
     },
     "balance-check": {
@@ -75,6 +71,10 @@
         "{projectRoot}/tsconfig.json",
         "{projectRoot}/package.json",
         "!{projectRoot}/**/*.spec.ts",
+        "{workspaceRoot}/libs/utils/i18n/src/**/*",
+        "{workspaceRoot}/libs/utils/i18n/tsconfig.json",
+        "{workspaceRoot}/libs/utils/i18n/package.json",
+        "!{workspaceRoot}/libs/utils/i18n/**/*.spec.ts",
         "^production",
         "{workspaceRoot}/tools/perf/engine-bench.mjs",
         "{workspaceRoot}/tools/perf/engine-bench.json",

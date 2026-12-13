@@ -1,4 +1,4 @@
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 import type { stage as en } from '../en/stage';
 
 export const stage: Translation<typeof en> = {

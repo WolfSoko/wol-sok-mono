@@ -14,13 +14,6 @@
         "tsConfig": "libs/utils/browser-storage/tsconfig.lib.json",
         "assets": ["libs/utils/browser-storage/*.md"]
       }
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "libs/utils/browser-storage/jest.config.ts"
-      }
     }
   }
 }

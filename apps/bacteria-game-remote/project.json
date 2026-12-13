@@ -274,8 +274,6 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/apps/bacteria-game-remote"],
       "inputs": [
         "default",
         "^production",
@@ -285,9 +283,7 @@
         "{workspaceRoot}/apps/bacteria-wars-functions/src/firestore-queries.json"
       ],
       "options": {
-        "jestConfig": "apps/bacteria-game-remote/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "apps/bacteria-game-remote/tsconfig.spec.json"
+        "coverage": true
       }
     },
     "serve-static": {

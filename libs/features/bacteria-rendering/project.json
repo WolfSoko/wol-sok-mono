@@ -20,13 +20,6 @@
         "development": {}
       },
       "defaultConfiguration": "production"
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "options": {
-        "jestConfig": "libs/features/bacteria-rendering/jest.config.ts",
-        "tsConfig": "libs/features/bacteria-rendering/tsconfig.spec.json"
-      }
     }
   }
 }

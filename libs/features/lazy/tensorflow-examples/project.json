@@ -24,14 +24,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": [
-        "{workspaceRoot}/coverage/libs/features/lazy/tensorflow-examples"
-      ],
       "options": {
-        "jestConfig": "libs/features/lazy/tensorflow-examples/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "libs/features/lazy/tensorflow-examples/tsconfig.spec.json"
+        "coverage": true
       }
     }
   }

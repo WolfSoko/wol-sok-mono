@@ -19,13 +19,6 @@
         "development": {}
       },
       "defaultConfiguration": "production"
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "options": {
-        "jestConfig": "libs/features/bacteria-sound/jest.config.ts",
-        "tsConfig": "libs/features/bacteria-sound/tsconfig.spec.json"
-      }
     }
   }
 }

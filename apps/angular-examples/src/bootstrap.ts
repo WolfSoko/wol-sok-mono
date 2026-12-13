@@ -21,7 +21,7 @@ if (environment.production) {
 
 // Before Angular, so a failing start is reported too; the SDK loads beside
 // the start, not before it.
-startErrorReports(environment.sentry);
+startErrorReports('angular-examples', environment.sentry);
 
 // Before any p5 code runs, which every app loads only with a lazy route: p5
 // would download its translations from cdn.jsdelivr.net otherwise (#3306).

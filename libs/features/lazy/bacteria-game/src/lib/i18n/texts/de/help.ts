@@ -1,5 +1,5 @@
 import type { help as en } from '../en/help';
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 
 export const help: Translation<typeof en> = {
   title: 'Spielanleitung',

@@ -22,12 +22,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/libs/features/lazy/wasm-test"],
       "options": {
-        "jestConfig": "libs/features/lazy/wasm-test/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "libs/features/lazy/wasm-test/tsconfig.spec.json"
+        "coverage": true
       }
     }
   }

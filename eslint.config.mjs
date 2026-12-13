@@ -30,6 +30,7 @@ const selectorPrefixes = {
     'featLazyBacAdmin',
     'feat-lazy-bac-admin',
   ],
+  'libs/features/lazy/fluid-sim': ['featLazyFluidSim', 'feat-lazy-fluid-sim'],
   'libs/features/lazy/fourier-analysis': ['lazyFeatFanal', 'lazy-feat-fanal'],
   'libs/features/lazy/gravity-rocks': ['featLazyGravity', 'feat-lazy-gravity'],
   'libs/features/lazy/neural-networks': [

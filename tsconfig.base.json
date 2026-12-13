@@ -43,6 +43,9 @@
       "@wolsok/feat-lazy-bac-wars-admin": [
         "./libs/features/lazy/bacteria-wars-admin/src/index.ts"
       ],
+      "@wolsok/feat-lazy-fluid-sim": [
+        "./libs/features/lazy/fluid-sim/src/index.ts"
+      ],
       "@wolsok/feat-lazy-gravity-rocks": [
         "./libs/features/lazy/gravity-rocks/src/index.ts"
       ],
@@ -70,6 +73,9 @@
       ],
       "@wolsok/feat-bacteria-sound": [
         "./libs/features/bacteria-sound/src/index.ts"
+      ],
+      "@wolsok/feat-shared-fluid-sim": [
+        "./libs/features/fluid-sim/src/index.ts"
       ],
       "@wolsok/feat-shared-bacteria-art": [
         "./libs/features/bacteria-art/src/index.ts"
@@ -135,6 +141,7 @@
       ],
       "@wolsok/utils-decorators": ["./libs/utils/decorators/src/index.ts"],
       "@wolsok/utils-gpu-calc": ["./libs/utils/gpu-calc/src/index.ts"],
+      "@wolsok/utils-i18n": ["./libs/utils/i18n/src/index.ts"],
       "@wolsok/utils-json": ["./libs/utils/json/src/index.ts"],
       "@wolsok/utils-math": ["./libs/utils/math/src/index.ts"],
       "@wolsok/utils-measure-fps": ["./libs/utils/measure-fps/src/index.ts"],

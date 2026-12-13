@@ -22,11 +22,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/libs/utils/decorators"],
       "options": {
-        "jestConfig": "libs/utils/decorators/jest.config.ts",
-        "codeCoverage": true
+        "coverage": true
       }
     }
   }

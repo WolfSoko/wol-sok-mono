@@ -22,7 +22,6 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
       "inputs": [
         "default",
         "^production",
@@ -31,11 +30,8 @@
         "{workspaceRoot}/.codecov.yml",
         "{workspaceRoot}/apps/bacteria-wars-functions/src/config.ts"
       ],
-      "outputs": ["{workspaceRoot}/coverage/libs/features/lazy/bacteria-game"],
       "options": {
-        "jestConfig": "libs/features/lazy/bacteria-game/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "libs/features/lazy/bacteria-game/tsconfig.spec.json"
+        "coverage": true
       }
     }
   }

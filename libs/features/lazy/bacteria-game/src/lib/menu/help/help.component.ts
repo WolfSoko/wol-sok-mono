@@ -10,11 +10,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { rgba, ZONE_COLORS } from '@wolsok/feat-bacteria-rendering';
 import { FilmListComponent } from '../../films/film-list.component';
 import {
-  TranslationParams,
   PRIVACY_POLICY_URL,
   ZONE_EFFECTS,
   ZoneKind,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { TranslationParams } from '@wolsok/utils-i18n';
 import {
   playerNameText,
   renderGameText,

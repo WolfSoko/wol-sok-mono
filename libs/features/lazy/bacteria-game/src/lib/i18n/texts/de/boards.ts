@@ -1,4 +1,4 @@
-import type { Translation } from '@wolsok/feat-shared-bacteria-engine';
+import type { Translation } from '@wolsok/utils-i18n';
 import type { boards as en } from '../en/boards';
 
 export const boards: Translation<typeof en> = {

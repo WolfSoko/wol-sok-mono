@@ -20,17 +20,9 @@ export { readToggles } from './lib/storage/remote-config-game-toggles';
 // The page's loading splash, which only the game itself takes down.
 export { SPLASH_ID } from './lib/splash';
 
-// The language the game speaks, and the helpers for a dictionary of its own.
+// The language the game speaks. The helpers for a dictionary of its own
+// are `@wolsok/utils-i18n`'s.
 export { I18nService } from './lib/i18n/i18n.service';
-export { translate } from '@wolsok/feat-shared-bacteria-engine';
-export type {
-  Dictionary,
-  EntryPath,
-  Plural,
-  Translation,
-  TranslationParams,
-} from '@wolsok/feat-shared-bacteria-engine';
-export type { Language } from '@wolsok/feat-shared-bacteria-engine';
 export type { TranslationKey } from './lib/i18n/game-texts';
 
 // Players.

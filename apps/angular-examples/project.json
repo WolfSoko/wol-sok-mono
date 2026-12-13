@@ -240,13 +240,9 @@
       "dependsOn": ["generate-version"]
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/apps/angular-examples"],
       "options": {
-        "jestConfig": "apps/angular-examples/jest.config.ts",
         "passWithNoTests": false,
-        "codeCoverage": true,
-        "tsConfig": "apps/angular-examples/tsconfig.spec.json"
+        "coverage": true
       },
       "dependsOn": ["generate-version"]
     },

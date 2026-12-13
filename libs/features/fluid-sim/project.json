@@ -1,0 +1,24 @@
+{
+  "name": "feat-shared-fluid-sim",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/features/fluid-sim/src",
+  "projectType": "library",
+  "tags": ["feat-shared"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/libs/features/fluid-sim"],
+      "options": {
+        "project": "libs/features/fluid-sim/ng-package.json",
+        "tsConfig": "libs/features/fluid-sim/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/fluid-sim/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    }
+  }
+}

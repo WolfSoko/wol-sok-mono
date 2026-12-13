@@ -5,6 +5,7 @@ import {
   parseGeneratedId,
   type ReplayReason,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { format, type Language, LOCALES } from '@wolsok/utils-i18n';
 
 /**
  * The words of the public replay pages (ADR 0011), English and German: a
@@ -13,7 +14,9 @@ import {
  * the German ones are the game's (`i18n/texts/de/levels.ts`); the spec
  * checks the ids, not the game's German.
  */
-export type Lang = 'en' | 'de';
+
+/** A language of the pages: the apps' `Language`. */
+export type Lang = Language;
 
 /** The German titles of the ladder's levels, by id. */
 export const DE_TITLES: Readonly<Record<string, string>> = {
@@ -124,9 +127,7 @@ export function t(
   word: Word,
   params: Readonly<Record<string, string>> = {}
 ): string {
-  return WORDS[lang][word].replace(/\{(\w+)\}/g, (_, name: string) =>
-    String(params[name] ?? '')
-  );
+  return format(WORDS[lang][word], LOCALES[lang], params);
 }
 
 const COLORS: Record<Lang, Record<string, string>> = {
