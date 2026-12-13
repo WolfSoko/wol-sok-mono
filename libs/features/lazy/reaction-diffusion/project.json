@@ -22,14 +22,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": [
-        "{workspaceRoot}/coverage/libs/features/lazy/reaction-diffusion"
-      ],
       "options": {
-        "jestConfig": "libs/features/lazy/reaction-diffusion/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "libs/features/lazy/reaction-diffusion/tsconfig.spec.json"
+        "coverage": true
       }
     }
   }

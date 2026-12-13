@@ -139,12 +139,8 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/apps/fourier-analysis-remote"],
       "options": {
-        "jestConfig": "apps/fourier-analysis-remote/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "apps/fourier-analysis-remote/tsconfig.spec.json"
+        "coverage": true
       }
     },
     "serve-static": {

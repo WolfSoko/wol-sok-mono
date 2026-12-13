@@ -5,14 +5,5 @@
   "prefix": "feat-lazy-bac-admin",
   "projectType": "library",
   "tags": ["feature:admin"],
-  "targets": {
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "libs/features/lazy/bacteria-wars-admin/jest.config.cts",
-        "tsConfig": "libs/features/lazy/bacteria-wars-admin/tsconfig.spec.json"
-      }
-    }
-  }
+  "targets": {}
 }

@@ -29,14 +29,6 @@
     "bootstrap": {
       "executor": "@wolsok/nx-aws-cdk-v2:bootstrap",
       "options": {}
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "apps/portfolio-cdk/jest.config.ts",
-        "passWithNoTests": true
-      }
     }
   }
 }

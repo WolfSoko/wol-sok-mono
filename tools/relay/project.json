@@ -4,12 +4,6 @@
   "projectType": "library",
   "tags": ["tools"],
   "targets": {
-    "test": {
-      "executor": "@nx/jest:jest",
-      "options": {
-        "jestConfig": "tools/relay/jest.config.ts"
-      }
-    },
     "turn-key": {
       "command": "tsx --tsconfig tools/tsconfig.tools.json tools/relay/turn-key.ts",
       "cache": false
