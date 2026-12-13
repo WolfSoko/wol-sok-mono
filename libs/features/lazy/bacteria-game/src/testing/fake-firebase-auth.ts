@@ -20,6 +20,8 @@ export interface FakeToken {
   signInProvider: string | null;
   /** When the user signed in, as the SDK gives it: `Date#toUTCString`. */
   authTime: string;
+  /** When the server issued the token, the same way - unset in most specs. */
+  issuedAtTime?: string;
 }
 
 /**

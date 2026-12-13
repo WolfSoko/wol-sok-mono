@@ -18,7 +18,7 @@ const db = useEmulatorDb();
 const NOW = Date.UTC(2026, 11, 12, 12);
 const ID = 'd1';
 const PATH = `accountDeletions/${ID}`;
-const COMMAND = { uid: 'ada', createdAt: 1, expireAt: 2 };
+const COMMAND = { uid: 'ada', createdAt: 1, expireAt: 2, requestedAt: 3 };
 
 const exists = async (path: string) => (await db.doc(path).get()).exists;
 const result = async () => (await db.doc(PATH).get()).get('result');

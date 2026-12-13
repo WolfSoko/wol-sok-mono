@@ -467,6 +467,7 @@ describe('accountDeletions', () => {
     uid,
     createdAt: serverTimestamp(),
     expireAt: inADay(),
+    requestedAt: Date.now(),
     ...extra,
   });
   const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -530,6 +531,24 @@ describe('accountDeletions', () => {
         {},
         'c'
       )
+    );
+  });
+
+  it('refuses a request asked more than 5 minutes off the server’s time', async () => {
+    const minutes = (n: number) => Date.now() + n * 60_000;
+    await assertFails(
+      add('ada', deletion('ada', { requestedAt: minutes(-6) }), {}, 'a')
+    );
+    await assertFails(
+      add('ada', deletion('ada', { requestedAt: minutes(6) }), {}, 'b')
+    );
+    await assertFails(
+      add('ada', deletion('ada', { requestedAt: String(Date.now()) }), {}, 'c')
+    );
+    const { requestedAt: _, ...withoutTime } = deletion('ada');
+    await assertFails(add('ada', withoutTime, {}, 'd'));
+    await assertSucceeds(
+      add('ada', deletion('ada', { requestedAt: minutes(-4) }), {}, 'e')
     );
   });
 

@@ -304,6 +304,7 @@ describe('FirebaseGameAccount', () => {
       expect(Object.keys(deletions()[0].data ?? {}).sort()).toEqual([
         'createdAt',
         'expireAt',
+        'requestedAt',
         'uid',
       ]);
       expect(switches.at(-1)).toEqual({
@@ -426,27 +427,36 @@ describe('FirebaseGameAccount', () => {
       expect(auth.currentUser?.uid).toBe('guest-1');
     });
 
-    it('signs out at once when the write stays offline, and the late write still asks for the deletion', async () => {
+    it('tells an offline player nothing was deleted and keeps them signed in', async () => {
       jest.useFakeTimers();
-      const setDoc = firebase.dbSdk.setDoc;
-      let sendLate: () => Promise<void> = async () => undefined;
-      jest.spyOn(firebase.dbSdk, 'setDoc').mockImplementationOnce(
-        (...args: Parameters<typeof setDoc>) =>
-          new Promise<void>((resolve) => {
-            sendLate = () => setDoc(...args).then(resolve);
-          })
-      );
+      jest
+        .spyOn(firebase.dbSdk, 'setDoc')
+        .mockImplementationOnce(() => new Promise<void>(() => undefined));
 
       const deleted = account.deleteAccount();
       await jest.advanceTimersByTimeAsync(ACCOUNT_DELETION_WRITE_MS);
 
-      expect(await deleted).toBe('pending');
-      await settle();
-      expect(switches.at(-1)?.playerId).toBe('guest-2');
-      // Back online: the held request goes out in the deleted player's name.
-      await sendLate();
-      expect(deletions()[0].data).toMatchObject({ uid: 'guest-1' });
+      // A later delivery is past the rules' window and refused.
+      expect(await deleted).toBe('offline');
+      expect(auth.currentUser?.uid).toBe('guest-1');
       jest.useRealTimers();
+    });
+
+    it('puts a refusal down to a device clock far off the server', async () => {
+      jest
+        .spyOn(firebase.dbSdk, 'setDoc')
+        .mockRejectedValueOnce({ code: 'permission-denied' });
+      auth.tokens.set('guest-1', {
+        ...fakeToken({}),
+        issuedAtTime: new Date(Date.now() - 10 * 60_000).toUTCString(),
+      });
+
+      expect(await account.deleteAccount()).toBe('clock');
+      expect(auth.getIdTokenResult).toHaveBeenLastCalledWith(
+        expect.objectContaining({ uid: 'guest-1' }),
+        true
+      );
+      expect(auth.currentUser?.uid).toBe('guest-1');
     });
 
     it('signs out when the answer cannot be read: the deletion may have run', async () => {

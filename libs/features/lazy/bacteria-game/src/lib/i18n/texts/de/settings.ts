@@ -125,7 +125,11 @@ export const settings: Translation<typeof en> = {
       deleted:
         'Dein Konto ist gelöscht. Seine Daten werden in den nächsten Minuten entfernt.',
       pending:
-        'Die Löschung ist noch nicht bestätigt: Sie wird abgeschlossen, sobald dein Gerät wieder online ist, und dann werden dein Konto und seine Daten entfernt. Du spielst als neuer Gast weiter.',
+        'Die Löschung wurde gesendet, ihre Antwort kam aber nicht an. Sie wird bei uns abgeschlossen; du spielst als neuer Gast weiter.',
+      offline:
+        'Du bist offline: Es wurde nichts gelöscht. Versuche es noch einmal, sobald du online bist.',
+      clock:
+        'Es wurde nichts gelöscht: Die Uhr deines Geräts geht falsch. Stelle Datum und Uhrzeit auf automatisch und versuche es noch einmal.',
       cancelled: 'Es wurde nichts gelöscht.',
       wrongAccount:
         'Es wurde nichts gelöscht: Wähle das Google-Konto, mit dem du angemeldet bist.',
@@ -133,7 +137,7 @@ export const settings: Translation<typeof en> = {
         'Google konnte deine Anmeldung nicht rechtzeitig bestätigen. Versuche es noch einmal, oder lass das Konto stattdessen per E-Mail löschen und nenne dabei deinen Namen aus dem Profil:',
       deletionPage: 'So löschst du dein Konto',
       failed:
-        'Das Konto konnte nicht gelöscht werden. Warst du offline, kann die Löschung noch ausgeführt werden, sobald du wieder online bist; sonst versuche es später noch einmal.',
+        'Das Konto konnte nicht gelöscht werden. Versuche es später noch einmal.',
     },
   },
   simulation: {

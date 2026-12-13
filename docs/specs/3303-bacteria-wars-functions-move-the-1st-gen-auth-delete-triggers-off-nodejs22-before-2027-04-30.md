@@ -71,16 +71,23 @@ Identity Platform (non-goal).
   gets its `PLAYER_DATA` entry: `keep`, since the command must carry its
   result back to the game after the erasure, and TTL on `expireAt` deletes
   it after its day, usually within another (`firestore-indexes.spec.ts` checks the TTL).
+- **Time of asking:** the command carries the device's time of asking
+  (`requestedAt`, ms); the rules take it only within 5 minutes of the
+  server's time (`ACCOUNT_DELETION_WINDOW_MS`), so a request held offline
+  longer is refused when it finally goes out, never run unseen (request
+  2572: Firestore queues writes per user, so a write held after a
+  sign-out would never go out at all).
 - **Outcome in the game:** `deleted` once the result is `ok`; `pending`
-  when the game cannot tell: the write is not confirmed within 60 s
-  (offline: Firestore holds it and sends it once online), or no result
-  is read after the write (none while the trigger may run, or a failed
-  listener) (`ACCOUNT_DELETION_TIMEOUT_S`, 300 s,
-  plus a cold start). On `pending` the game signs out at once as on
-  `deleted`, so nothing writes as the old uid afterwards (request 2567).
-  `failed` on the functions' refusal or a failed write (a second request is harmless,
-  the erasure is idempotent); `sign-in-again` when the rules refuse a
-  Google account's write (sign-in too old); `cancelled` as today.
+  when the write was confirmed but its answer cannot be read (none while
+  the trigger may run, `ACCOUNT_DELETION_TIMEOUT_S` plus a cold start, or
+  a failed listener): it may have run, so the game signs out as on
+  `deleted`. `offline` when the write is not confirmed within the window:
+  nothing was deleted, the player stays signed in and may try again
+  online. A refused write is `clock` when a freshly fetched ID token shows
+  the device's clock more than half the window off the server's,
+  `sign-in-again` for a Google account (sign-in too old), else `failed`,
+  as is the functions' refusal (a second request is harmless, the erasure
+  is idempotent); `cancelled` as today.
 
 ### D2. A daily account sweep replaces `countAccount` and erases orphans
 

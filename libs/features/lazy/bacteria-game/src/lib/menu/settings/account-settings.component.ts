@@ -25,6 +25,8 @@ import {
 const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {
   deleted: 'settings.account.outcome.deleted',
   pending: 'settings.account.outcome.pending',
+  offline: 'settings.account.outcome.offline',
+  clock: 'settings.account.outcome.clock',
   cancelled: 'settings.account.outcome.cancelled',
   'wrong-account': 'settings.account.outcome.wrongAccount',
   // Only a Google player's request is refused for its sign-in's age.

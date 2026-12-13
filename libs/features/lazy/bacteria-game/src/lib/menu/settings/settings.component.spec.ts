@@ -405,7 +405,9 @@ describe('SettingsComponent', () => {
 
     it.each([
       ['deleted', 'Your account is deleted.'],
-      ['pending', 'it finishes once your device is back online'],
+      ['pending', 'its answer did not arrive'],
+      ['offline', 'You are offline: nothing was deleted'],
+      ['clock', 'the clock of your device is off'],
       ['cancelled', 'Nothing was deleted.'],
       ['wrong-account', 'pick the Google account you are signed in with'],
       ['sign-in-again', 'have the account deleted by email instead'],

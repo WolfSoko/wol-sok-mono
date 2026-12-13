@@ -51,16 +51,19 @@ export interface AdoptionReceipt {
 export type SignInOutcome = 'signed-in' | 'cancelled' | 'failed';
 
 /**
- * How deleting the account ended: deleted, sent but not yet confirmed (a
- * device offline holds the request and sends it once online, #3303),
- * cancelled (the re-authentication's popup closed, or the player switched
- * before the deletion ran), another Google account picked in the popup
- * than the one signed in, a Google sign-in the rules took as too old, or
- * another error.
+ * How deleting the account ended (#3303): deleted; sent, but its answer
+ * not read (`pending`: it may have run, so the session ends); not sent
+ * within the window the rules take (`offline`: nothing was deleted);
+ * refused for the device's clock (`clock`); cancelled (the
+ * re-authentication's popup closed, or the player switched before the
+ * deletion ran); another Google account picked in the popup than the one
+ * signed in; a Google sign-in the rules took as too old; or another error.
  */
 export type DeleteOutcome =
   | 'deleted'
   | 'pending'
+  | 'offline'
+  | 'clock'
   | 'cancelled'
   | 'wrong-account'
   | 'sign-in-again'

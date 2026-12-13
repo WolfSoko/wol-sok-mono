@@ -241,17 +241,21 @@ service cloud.firestore {
 
     // The player's own account deletion (#3303): deleteOwnAccount erases
     // the writer's data, deletes the account and writes the result back.
-    // Allowed while a ban holds, like every deletion. A Google account
+    // Allowed while a ban holds, like every deletion. The device's time of
+    // asking must lie within 5 minutes of the server's
+    // (ACCOUNT_DELETION_WINDOW_MS), so a request held offline longer is
+    // refused when it finally goes out, never run unseen. A Google account
     // asks only right after signing in again (the game re-authenticates in
     // a popup), the guarantee Auth's requires-recent-login gave the
     // client's own deletion. Only the writer reads it back; TTL takes it.
     match /accountDeletions/{id} {
       allow get: if signedIn() && resource.data.uid == request.auth.uid;
       allow create: if signedIn() &&
-        request.resource.data.keys().hasOnly(['uid', 'createdAt', 'expireAt']) &&
+        request.resource.data.keys().hasOnly(['uid', 'createdAt', 'expireAt', 'requestedAt']) &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.createdAt == request.time &&
         isCommandExpiry(request.resource.data.expireAt) &&
+        isAskedLately(request.resource.data.requestedAt) &&
         (!hasGoogle() || signedInWithin(300));
     }
 
@@ -515,6 +519,14 @@ service cloud.firestore {
     // Signed in within the last hour.
     function signedInLately() {
       return signedInWithin(3600);
+    }
+
+    // A device's time in ms within 5 minutes of the server's
+    // (ACCOUNT_DELETION_WINDOW_MS of the engine).
+    function isAskedLately(millis) {
+      return millis is int &&
+        millis > request.time.toMillis() - 300000 &&
+        millis < request.time.toMillis() + 300000;
     }
 
     // Signed in within the last `seconds`: `auth_time` is in seconds.

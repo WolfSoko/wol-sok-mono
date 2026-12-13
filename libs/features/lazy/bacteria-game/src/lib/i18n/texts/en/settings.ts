@@ -124,15 +124,18 @@ export const settings = {
       deleted:
         'Your account is deleted. Its data is erased within the next minutes.',
       pending:
-        'The deletion is not confirmed yet: it finishes once your device is back online, and your account and its data are erased then. You play on as a new guest.',
+        'The deletion was sent, but its answer did not arrive. It finishes on our side; you play on as a new guest.',
+      offline:
+        'You are offline: nothing was deleted. Try again once you are online.',
+      clock:
+        'Nothing was deleted: the clock of your device is off. Set its date and time automatically and try again.',
       cancelled: 'Nothing was deleted.',
       wrongAccount:
         'Nothing was deleted: pick the Google account you are signed in with.',
       signInAgain:
         'Google could not confirm your sign-in in time. Try once more, or have the account deleted by email instead, giving your name from the profile:',
       deletionPage: 'How to delete your account',
-      failed:
-        'The account could not be deleted. If you were offline, the deletion may still go through once you are back online; otherwise try again later.',
+      failed: 'The account could not be deleted. Try again later.',
     },
   },
   simulation: {

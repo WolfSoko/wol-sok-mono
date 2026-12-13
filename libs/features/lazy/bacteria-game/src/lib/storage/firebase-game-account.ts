@@ -215,11 +215,11 @@ export class FirebaseGameAccount implements GameAccount {
     } catch (error) {
       return deleteOutcomeOf(error);
     }
-    const outcome = await requestAccountDeletion(
-      this.connection,
-      user.uid,
-      google
-    );
+    const outcome = await requestAccountDeletion(this.connection, {
+      uid: user.uid,
+      google,
+      clockSkew: () => clockSkewOf(authSdk, user),
+    });
     // The account is gone, or goes once the held request is sent; its
     // session ends here, so nothing writes as it afterwards - unless
     // another tab switched the player meanwhile, who stays.
@@ -318,6 +318,19 @@ export class FirebaseGameAccount implements GameAccount {
       }
     }
   }
+}
+
+/**
+ * The device's clock minus the server's, from the issue time of a freshly
+ * fetched ID token (in seconds, so to a second) - null without one.
+ */
+async function clockSkewOf(
+  authSdk: FirebaseConnection['authSdk'],
+  user: User
+): Promise<number | null> {
+  const { issuedAtTime } = await authSdk.getIdTokenResult(user, true);
+  const issuedAt = Date.parse(issuedAtTime);
+  return Number.isNaN(issuedAt) ? null : Date.now() - issuedAt;
 }
 
 /** Whether `user` signed in with Google, and can confirm it in a popup. */
