@@ -53,8 +53,8 @@ export type SignInOutcome = 'signed-in' | 'cancelled' | 'failed';
 /**
  * How deleting the account ended (#3303): deleted; sent, but its answer
  * not read (`pending`: it may have run, so the session ends); not sent
- * within the window the rules take (`offline`: nothing was deleted);
- * refused for the device's clock (`clock`); cancelled (the
+ * within the window the rules take, or the server not reached at all
+ * (`offline`: nothing was deleted); cancelled (the
  * re-authentication's popup closed, or the player switched before the
  * deletion ran); another Google account picked in the popup than the one
  * signed in; a Google sign-in the rules took as too old; or another error.
@@ -63,7 +63,6 @@ export type DeleteOutcome =
   | 'deleted'
   | 'pending'
   | 'offline'
-  | 'clock'
   | 'cancelled'
   | 'wrong-account'
   | 'sign-in-again'

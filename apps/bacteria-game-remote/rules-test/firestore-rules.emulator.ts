@@ -550,6 +550,9 @@ describe('accountDeletions', () => {
     await assertSucceeds(
       add('ada', deletion('ada', { requestedAt: minutes(-4) }), {}, 'e')
     );
+    await assertSucceeds(
+      add('ada', deletion('ada', { requestedAt: minutes(4) }), {}, 'f')
+    );
   });
 
   it('lets only the writer read it back, never change or delete it', async () => {

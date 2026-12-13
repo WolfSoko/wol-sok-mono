@@ -220,9 +220,9 @@ export class FirebaseGameAccount implements GameAccount {
       google,
       clockSkew: () => clockSkewOf(authSdk, user),
     });
-    // The account is gone, or goes once the held request is sent; its
-    // session ends here, so nothing writes as it afterwards - unless
-    // another tab switched the player meanwhile, who stays.
+    // The account is gone, or may be (sent, answer not read); its session
+    // ends here, so nothing writes as it afterwards - unless another tab
+    // switched the player meanwhile, who stays.
     if (ENDS_SESSION.has(outcome) && auth.currentUser?.uid === user.uid) {
       await authSdk.signOut(auth);
     }
@@ -322,15 +322,16 @@ export class FirebaseGameAccount implements GameAccount {
 
 /**
  * The device's clock minus the server's, from the issue time of a freshly
- * fetched ID token (in seconds, so to a second) - null without one.
+ * fetched ID token (in seconds, so to about a second); 0 for a token that
+ * names none. Rejects when Auth cannot be reached.
  */
 async function clockSkewOf(
   authSdk: FirebaseConnection['authSdk'],
   user: User
-): Promise<number | null> {
+): Promise<number> {
   const { issuedAtTime } = await authSdk.getIdTokenResult(user, true);
   const issuedAt = Date.parse(issuedAtTime);
-  return Number.isNaN(issuedAt) ? null : Date.now() - issuedAt;
+  return Number.isNaN(issuedAt) ? 0 : Date.now() - issuedAt;
 }
 
 /** Whether `user` signed in with Google, and can confirm it in a popup. */

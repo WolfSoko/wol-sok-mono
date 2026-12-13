@@ -71,23 +71,26 @@ Identity Platform (non-goal).
   gets its `PLAYER_DATA` entry: `keep`, since the command must carry its
   result back to the game after the erasure, and TTL on `expireAt` deletes
   it after its day, usually within another (`firestore-indexes.spec.ts` checks the TTL).
-- **Time of asking:** the command carries the device's time of asking
-  (`requestedAt`, ms); the rules take it only within 5 minutes of the
-  server's time (`ACCOUNT_DELETION_WINDOW_MS`), so a request held offline
-  longer is refused when it finally goes out, never run unseen (request
-  2572: Firestore queues writes per user, so a write held after a
-  sign-out would never go out at all).
+- **Time of asking:** the command carries the time of asking in the
+  server's time (`requestedAt`, ms: the device's clock corrected by its
+  skew, measured from a freshly fetched ID token); the rules take it only
+  within 5 minutes of the server's time (`ACCOUNT_DELETION_WINDOW_MS`), so
+  a request held offline longer is refused when it finally goes out,
+  never run unseen, and a wrong device clock neither refuses a request nor
+  stretches the window (request 2572: Firestore queues writes per user, so
+  a write held after a sign-out would never go out at all).
 - **Outcome in the game:** `deleted` once the result is `ok`; `pending`
   when the write was confirmed but its answer cannot be read (none while
   the trigger may run, `ACCOUNT_DELETION_TIMEOUT_S` plus a cold start, or
   a failed listener): it may have run, so the game signs out as on
-  `deleted`. `offline` when the write is not confirmed within the window:
+  `deleted`. `offline` when the server's time cannot be fetched or the
+  write is not confirmed within the window (plus 10 s for the round trip):
   nothing was deleted, the player stays signed in and may try again
-  online. A refused write is `clock` when a freshly fetched ID token shows
-  the device's clock more than half the window off the server's,
-  `sign-in-again` for a Google account (sign-in too old), else `failed`,
-  as is the functions' refusal (a second request is harmless, the erasure
-  is idempotent); `cancelled` as today.
+  online. A refused write is `sign-in-again` for a Google account (sign-in
+  too old), else `failed`, as is the functions' refusal (a second request
+  is harmless, the erasure is idempotent); `cancelled` as today. A wrong
+  device clock gets no outcome of its own: the server-time stamp leaves the
+  rules nothing to refuse it for.
 
 ### D2. A daily account sweep replaces `countAccount` and erases orphans
 

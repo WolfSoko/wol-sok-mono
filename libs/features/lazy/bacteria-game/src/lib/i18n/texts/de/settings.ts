@@ -128,8 +128,6 @@ export const settings: Translation<typeof en> = {
         'Die Löschung wurde gesendet, ihre Antwort kam aber nicht an. Sie wird bei uns abgeschlossen; du spielst als neuer Gast weiter.',
       offline:
         'Du bist offline: Es wurde nichts gelöscht. Versuche es noch einmal, sobald du online bist.',
-      clock:
-        'Es wurde nichts gelöscht: Die Uhr deines Geräts geht falsch. Stelle Datum und Uhrzeit auf automatisch und versuche es noch einmal.',
       cancelled: 'Es wurde nichts gelöscht.',
       wrongAccount:
         'Es wurde nichts gelöscht: Wähle das Google-Konto, mit dem du angemeldet bist.',

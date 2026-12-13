@@ -127,8 +127,6 @@ export const settings = {
         'The deletion was sent, but its answer did not arrive. It finishes on our side; you play on as a new guest.',
       offline:
         'You are offline: nothing was deleted. Try again once you are online.',
-      clock:
-        'Nothing was deleted: the clock of your device is off. Set its date and time automatically and try again.',
       cancelled: 'Nothing was deleted.',
       wrongAccount:
         'Nothing was deleted: pick the Google account you are signed in with.',

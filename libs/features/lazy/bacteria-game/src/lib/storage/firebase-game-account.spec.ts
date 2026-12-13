@@ -442,20 +442,34 @@ describe('FirebaseGameAccount', () => {
       jest.useRealTimers();
     });
 
-    it('puts a refusal down to a device clock far off the server', async () => {
-      jest
-        .spyOn(firebase.dbSdk, 'setDoc')
-        .mockRejectedValueOnce({ code: 'permission-denied' });
+    it('stamps the request in the server’s time, whatever the device’s clock says', async () => {
+      // The device's clock runs three minutes fast.
       auth.tokens.set('guest-1', {
         ...fakeToken({}),
-        issuedAtTime: new Date(Date.now() - 10 * 60_000).toUTCString(),
+        issuedAtTime: new Date(Date.now() - 3 * 60_000).toUTCString(),
       });
 
-      expect(await account.deleteAccount()).toBe('clock');
-      expect(auth.getIdTokenResult).toHaveBeenLastCalledWith(
+      const deleted = account.deleteAccount();
+      await answer({ ok: true });
+
+      expect(await deleted).toBe('deleted');
+      expect(auth.getIdTokenResult).toHaveBeenCalledWith(
         expect.objectContaining({ uid: 'guest-1' }),
         true
       );
+      const requestedAt = deletions()[0].data?.['requestedAt'] as number;
+      expect(Math.abs(Date.now() - 3 * 60_000 - requestedAt)).toBeLessThan(
+        5_000
+      );
+    });
+
+    it('tells an offline player nothing was deleted when the server time cannot be fetched', async () => {
+      auth.getIdTokenResult.mockRejectedValueOnce({
+        code: 'auth/network-request-failed',
+      });
+
+      expect(await account.deleteAccount()).toBe('offline');
+      expect(deletions()).toEqual([]);
       expect(auth.currentUser?.uid).toBe('guest-1');
     });
 
