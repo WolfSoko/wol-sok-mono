@@ -125,14 +125,6 @@
         "buildTarget": "shader-examples-remote:build"
       }
     },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "apps/shader-examples-remote/jest.config.ts",
-        "tsConfig": "apps/shader-examples-remote/tsconfig.spec.json"
-      }
-    },
     "serve-static": {
       "executor": "@nx/web:file-server",
       "defaultConfiguration": "development",

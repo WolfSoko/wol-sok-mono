@@ -22,11 +22,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/libs/utils/operators"],
       "options": {
-        "jestConfig": "libs/utils/operators/jest.config.ts",
-        "codeCoverage": true
+        "coverage": true
       }
     }
   }

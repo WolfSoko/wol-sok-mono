@@ -36,6 +36,7 @@
         "{workspaceRoot}/.github/workflows/release.yml",
         "{workspaceRoot}/**/vite.config.*",
         "{workspaceRoot}/**/vitest.config.*",
+        "{workspaceRoot}/**/jest.config.*",
         "{workspaceRoot}/**/*.json",
         "{workspaceRoot}/**/LICENSE",
         "{workspaceRoot}/libs/public/**/*",

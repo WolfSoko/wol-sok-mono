@@ -22,11 +22,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/libs/utils/measure-fps"],
       "options": {
-        "jestConfig": "libs/utils/measure-fps/jest.config.ts",
-        "codeCoverage": true
+        "coverage": true
       }
     }
   }

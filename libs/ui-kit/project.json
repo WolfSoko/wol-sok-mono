@@ -22,12 +22,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/libs/ui-kit"],
       "options": {
-        "jestConfig": "libs/ui-kit/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "libs/ui-kit/tsconfig.spec.json"
+        "coverage": true
       }
     }
   }

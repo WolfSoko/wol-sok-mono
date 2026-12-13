@@ -35,8 +35,6 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "inputs": [
         "default",
         "^production",
@@ -48,10 +46,7 @@
         "{workspaceRoot}/apps/bacteria-game-remote/database.rules.json",
         "{workspaceRoot}/apps/bacteria-wars-android/app/google-services.json",
         "{workspaceRoot}/firebase.bacteria-game-remote.json"
-      ],
-      "options": {
-        "jestConfig": "apps/bacteria-wars-functions/jest.config.ts"
-      }
+      ]
     },
     "test-emulator": {
       "executor": "nx:run-commands",

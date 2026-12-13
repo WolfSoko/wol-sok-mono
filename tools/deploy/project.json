@@ -5,15 +5,11 @@
   "tags": ["tools"],
   "targets": {
     "test": {
-      "executor": "@nx/jest:jest",
       "inputs": [
         "...",
         "{workspaceRoot}/apps/*/project.json",
         "{workspaceRoot}/firebase.*.json"
-      ],
-      "options": {
-        "jestConfig": "tools/deploy/jest.config.ts"
-      }
+      ]
     }
   }
 }

@@ -52,6 +52,20 @@
       "options": {
         "testTargetName": "test"
       }
+    },
+    {
+      "plugin": "@nx/jest/plugin",
+      "options": {
+        "targetName": "test"
+      },
+      "exclude": ["apps/nx-aws-cdk-v2-e2e/**/*"]
+    },
+    {
+      "plugin": "@nx/jest/plugin",
+      "options": {
+        "targetName": "e2e"
+      },
+      "include": ["apps/nx-aws-cdk-v2-e2e/**/*"]
     }
   ],
   "namedInputs": {
@@ -110,22 +124,38 @@
       "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
       "cache": true
     },
-    "test": {
-      "inputs": [
-        "default",
-        "^production",
-        "{workspaceRoot}/jest.preset.cjs",
-        "{workspaceRoot}/jest.config.ts",
-        "{workspaceRoot}/.codecov.yml"
-      ],
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "cache": true,
-      "configurations": {
-        "ci": {
-          "codeCoverage": true
+    "test": [
+      {
+        "inputs": [
+          "default",
+          "^production",
+          "{workspaceRoot}/jest.preset.cjs",
+          "{workspaceRoot}/jest.config.ts",
+          "{workspaceRoot}/.codecov.yml"
+        ],
+        "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+        "cache": true,
+        "configurations": {
+          "ci": {
+            "codeCoverage": true
+          }
+        }
+      },
+      {
+        "filter": {
+          "plugin": "@nx/jest/plugin"
+        },
+        "options": {
+          "passWithNoTests": true
+        },
+        "configurations": {
+          "ci": {
+            "ci": true,
+            "coverage": true
+          }
         }
       }
-    },
+    ],
     "test-integration": {
       "inputs": ["default", "^production"],
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
@@ -144,26 +174,6 @@
         "{projectRoot}/tsconfig.storybook.json"
       ],
       "cache": true
-    },
-    "@nx/jest:jest": {
-      "inputs": [
-        "default",
-        "^production",
-        "{workspaceRoot}/jest.preset.cjs",
-        "{workspaceRoot}/jest.config.ts",
-        "{workspaceRoot}/.codecov.yml"
-      ],
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "cache": true,
-      "options": {
-        "passWithNoTests": true
-      },
-      "configurations": {
-        "ci": {
-          "ci": true,
-          "codeCoverage": true
-        }
-      }
     },
     "@nx/angular:webpack-browser": {
       "inputs": [
