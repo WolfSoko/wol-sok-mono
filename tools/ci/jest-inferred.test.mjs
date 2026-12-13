@@ -27,13 +27,19 @@ function readsFile(registration, file) {
   return included && !excluded;
 }
 
-/** The Jest configs Nx makes targets of: those beside a project.json. */
+/**
+ * The Jest configs the plugin makes targets of: those beside a project.json,
+ * except one listing the workspace's projects (`getJestProjectsAsync()`, the
+ * root config), which the plugin skips.
+ */
 function projectJestConfigs() {
   const projectRoots = new Set(
     gitLsFiles('project.json', '**/project.json').map((path) => dirname(path))
   );
-  return gitLsFiles('jest.config.*', '**/jest.config.*').filter((file) =>
-    projectRoots.has(dirname(file))
+  return gitLsFiles('jest.config.*', '**/jest.config.*').filter(
+    (file) =>
+      projectRoots.has(dirname(file)) &&
+      !readFileSync(join(ROOT, file), 'utf8').includes('getJestProjectsAsync()')
   );
 }
 
@@ -57,6 +63,13 @@ void describe('the Jest targets', () => {
     assert.deepEqual(entry.configurations?.ci, { ci: true, coverage: true });
   });
 
+  void it('are reached by targetDefaults.test, not by an executor key', () => {
+    // Nx tries a target's executor key before its name, and an inferred Jest
+    // target runs on nx:run-commands: such a key would replace the test
+    // defaults (inputs, outputs, cache, coverage) for every Jest target.
+    assert.equal(nxJson.targetDefaults['nx:run-commands'], undefined);
+  });
+
   void it('are each inferred by exactly one registration of the plugin', () => {
     const configs = projectJestConfigs();
     assert.ok(configs.length > 0, 'found no Jest config beside a project.json');
@@ -72,7 +85,12 @@ void describe('the Jest targets', () => {
         ?.targetName;
       const projectPath = join(dirname(file), 'project.json');
       const target = readJson(projectPath).targets?.[targetName];
-      return target?.executor || target?.command || target?.options?.jestConfig
+      const o = target?.options ?? {};
+      return target?.executor ||
+        target?.command ||
+        o.command ||
+        o.commands ||
+        o.jestConfig
         ? [`${projectPath}: ${targetName}`]
         : [];
     });
