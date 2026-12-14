@@ -1,0 +1,24 @@
+{
+  "name": "feat-api-account",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/features/api/account/src",
+  "tags": ["api"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/libs/features/api/account"],
+      "options": {
+        "project": "libs/features/api/account/ng-package.json",
+        "tsConfig": "libs/features/api/account/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/api/account/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    }
+  }
+}

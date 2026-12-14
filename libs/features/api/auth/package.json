@@ -8,7 +8,8 @@
     "@angular/router": "22.3.0",
     "angulartics2": "14.1.0",
     "@angular/material": "22.3.0",
-    "@ngneat/elf": "^2.5.1"
+    "@ngneat/elf": "^2.5.1",
+    "@wolsok/feat-api-account": "0.0.1"
   },
   "devDependencies": {
     "tslib": "2.5.2"
