@@ -1,4 +1,10 @@
-import { ApplicationRef, Component, inject } from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AD_SLOTS, AdSlots } from './ad-slots';
@@ -16,6 +22,28 @@ class SlotPageComponent {
   constructor() {
     inject(AD_SLOTS).register(102);
   }
+}
+
+/** A slot that registers as Angular creates it. */
+@Component({ selector: 'rap-test-slot', template: '' })
+class SlotComponent implements OnInit {
+  private readonly slots = inject(AD_SLOTS);
+
+  public ngOnInit(): void {
+    this.slots.register(103);
+  }
+}
+
+/**
+ * A page whose slot sits in a control-flow block, which Angular creates
+ * only while it renders the page, after the router's NavigationEnd.
+ */
+@Component({
+  imports: [SlotComponent],
+  template: '@if (shown()) { <rap-test-slot /> }',
+})
+class BlockSlotPageComponent {
+  protected readonly shown = signal(true);
 }
 
 describe('EzoicAds', () => {
@@ -43,20 +71,24 @@ describe('EzoicAds', () => {
     delete (globalThis as EzoicWindow).ezstandalone;
   });
 
-  async function start(): Promise<AdSlots> {
+  function setUp(): void {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           { path: '', component: PageComponent },
           { path: 'polls', component: PageComponent },
           { path: 'browse', component: SlotPageComponent },
+          { path: 'poll', component: BlockSlotPageComponent },
         ]),
         provideEzoicAds(),
       ],
     });
-    const slots = TestBed.inject(AD_SLOTS);
-    await navigate('/');
-    return slots;
+  }
+
+  async function start(url = '/'): Promise<AdSlots> {
+    setUp();
+    await navigate(url);
+    return TestBed.inject(AD_SLOTS);
   }
 
   async function navigate(url: string): Promise<void> {
@@ -89,6 +121,33 @@ describe('EzoicAds', () => {
     await navigate('/');
 
     expect(calls).toEqual([['showAds'], ['showAds'], ['showAds']]);
+  });
+
+  it('starts the first page view also where a slot is created only while the page renders', async () => {
+    await start('/poll');
+
+    expect(calls).toEqual([['showAds']]);
+  });
+
+  it('starts no new page view when only the query or the hash changes', async () => {
+    await start('/polls');
+
+    await navigate('/polls?q=pi');
+    await navigate('/polls?q=pizza&sort=new');
+    await navigate('/polls?q=pizza#top');
+
+    expect(calls).toEqual([['showAds']]);
+  });
+
+  it('still requests a slot that renders while only the query changes', async () => {
+    const slots = await start('/polls');
+    calls.length = 0;
+
+    await TestBed.inject(Router).navigateByUrl('/polls?q=pi');
+    slots.register(103);
+    await render();
+
+    expect(calls).toEqual([['showAds', 103]]);
   });
 
   it('requests a slot that renders later on the same page on its own', async () => {

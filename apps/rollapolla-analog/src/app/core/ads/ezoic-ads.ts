@@ -7,6 +7,7 @@ import {
   Injectable,
   Injector,
   makeEnvironmentProviders,
+  provideEnvironmentInitializer,
 } from '@angular/core';
 import {
   NavigationCancel,
@@ -31,6 +32,8 @@ type EzoicWindow = Window & { ezstandalone?: EzStandalone };
  * page has rendered (a new page view, which also requests every
  * placeholder then in the page), `showAds(id)` for a slot that renders
  * later on the same page, `destroyPlaceholders(id)` for one that leaves.
+ * A page view is a change of the path: a navigation that changes only the
+ * query or the hash (the search on /polls) requests nothing again.
  * Every call goes through Ezoic's queue (`ezstandalone.cmd`, set up in
  * index.html), so it waits for the ad script; where the script is blocked,
  * nothing is called. Browser only, production only (`main.ts`).
@@ -41,14 +44,23 @@ export class EzoicAds implements AdSlots {
   private readonly injector = inject(Injector);
   /** Whether this page view's `showAds()` has run. */
   private pageShown = false;
+  /** The path of the page view `pageShown` is about, once one started. */
+  private shownPath: string | null = null;
 
   public readonly enabled = true;
 
   public constructor() {
     const subscription = inject(Router).events.subscribe((event) => {
       if (event instanceof NavigationStart) {
-        this.pageShown = false;
+        // slots of a new page wait for its showAds(); the same page goes on
+        this.pageShown &&= pathOf(event.url) === this.shownPath;
       } else if (event instanceof NavigationEnd) {
+        const path = pathOf(event.urlAfterRedirects);
+        if (path === this.shownPath) {
+          this.pageShown = true;
+          return;
+        }
+        this.shownPath = path;
         this.afterRender(() => {
           this.pageShown = true;
           this.call((ezoic) => ezoic.showAds());
@@ -88,7 +100,19 @@ export class EzoicAds implements AdSlots {
   }
 }
 
-/** Ezoic's ads in the browser, in place of the server's reserved slots. */
+/** The URL's path, without query and hash. */
+function pathOf(url: string): string {
+  return url.split(/[?#]/, 1)[0];
+}
+
+/**
+ * Ezoic's ads in the browser, in place of the server's reserved slots.
+ * Created at start, so it sees the first NavigationEnd even where the
+ * first slot appears only later, inside a control-flow block.
+ */
 export function provideEzoicAds(): EnvironmentProviders {
-  return makeEnvironmentProviders([{ provide: AD_SLOTS, useClass: EzoicAds }]);
+  return makeEnvironmentProviders([
+    { provide: AD_SLOTS, useClass: EzoicAds },
+    provideEnvironmentInitializer(() => inject(AD_SLOTS)),
+  ]);
 }
