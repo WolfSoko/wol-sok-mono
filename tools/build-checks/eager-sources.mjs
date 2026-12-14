@@ -13,7 +13,8 @@
 // `sharedBundles` also by unresolved-imports.mjs; `mainScript`,
 // `relativeImports` and `assertDistFolder` by
 // tools/bacteria-game/check-stable-chunks.mjs (`assertDistFolder` also by
-// check-lazy-admin.mjs).
+// check-lazy-admin.mjs); `importedScripts`, `leakedSources` and
+// `assertDistFolder` by tools/bacteria-game/check-light-legal-pages.mjs.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
