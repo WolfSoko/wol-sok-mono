@@ -171,6 +171,7 @@ describe('runAccountDeletion', () => {
     const tombstoneOf = async () => 't-ada';
 
     it('lifts the ban once the account is deleted, its tombstone stays', async () => {
+      await db.doc('boardMembers/ada').set({ accountCounted: true });
       const mirror = realtime();
       const ports = portsOf({ tombstoneOf }, mirror);
 
@@ -188,6 +189,7 @@ describe('runAccountDeletion', () => {
     it('leaves the ban and boardMembers for the sweep when the second erasure fails', async () => {
       jest.spyOn(logger, 'error').mockImplementation(() => undefined);
       await db.doc('boardMembers/ada').set({ accountCounted: true });
+      await db.doc('stats/accounts').set({ total: 1 });
       const mirror = realtime();
       const ports = portsOf({ tombstoneOf }, mirror);
       const erase = ports.erase.getMockImplementation();
@@ -205,6 +207,17 @@ describe('runAccountDeletion', () => {
       // accountSweep finds the deleted account by it and erases the rest.
       expect(await exists('boardMembers/ada')).toBe(true);
       expect(await exists('bans/ada')).toBe(true);
+      const total = async () =>
+        (await db.doc('stats/accounts').get()).get('total');
+      expect(await total()).toBe(0);
+
+      // The sweep's erasure of the orphan.
+      await erasePlayer(erasureAt(db, NOW, mirror), 'ada');
+
+      expect(await exists('boardMembers/ada')).toBe(false);
+      expect(await exists('bans/ada')).toBe(false);
+      expect(mirror.peek('bans/ada')).toBe(null);
+      expect(await total()).toBe(0);
     });
 
     it('keeps the ban when the account cannot be deleted', async () => {
