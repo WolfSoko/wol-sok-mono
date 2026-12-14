@@ -2,6 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!--
+      Ezoic (#3467): its consent window Gatekeeper first, so nothing is
+      stored or sent before the visitor's choice where the GDPR applies, then
+      the ad script and its command queue (core/ads/ezoic-ads.ts pushes to
+      it). In every page's server-rendered HTML, as Ezoic requires.
+    -->
+    <script
+      data-cfasync="false"
+      src="https://cmp.gatekeeperconsent.com/min.js"
+    ></script>
+    <script
+      data-cfasync="false"
+      src="https://the.gatekeeperconsent.com/cmp.min.js"
+    ></script>
+    <script async src="https://www.ezojs.com/ezoic/sa.min.js"></script>
+    <script>
+      window.ezstandalone = window.ezstandalone || {};
+      ezstandalone.cmd = ezstandalone.cmd || [];
+    </script>
     <title>Polls for everyone | RollaPolla.com</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -10,11 +29,6 @@
       content="RollaPolla – easy polling for everyone: create a poll in seconds, share it and see live what others think."
     />
     <meta name="robots" content="index, follow" />
-    <!--
-      Names the AdSense account for its site check; the ad script itself
-      loads only once the visitor agrees to ads (core/consent/ad-consent.ts).
-    -->
-    <meta name="google-adsense-account" content="ca-pub-6346271540341424" />
     <meta
       name="theme-color"
       media="(prefers-color-scheme: light)"

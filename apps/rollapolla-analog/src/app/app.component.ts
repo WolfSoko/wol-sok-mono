@@ -4,15 +4,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { Title } from '@angular/platform-browser';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { AccountComponent } from './core/account/account.component';
-import { ConsentBannerComponent } from './core/consent/consent-banner.component';
-import { ConsentSettingsComponent } from './core/consent/consent-settings.component';
+import { PrivacySettingsLinkComponent } from './core/consent/privacy-settings-link.component';
 
 @Component({
   selector: 'rap-root',
   imports: [
     AccountComponent,
-    ConsentBannerComponent,
-    ConsentSettingsComponent,
+    PrivacySettingsLinkComponent,
     MatButtonModule,
     MatIconModule,
     RouterLink,
@@ -66,12 +64,11 @@ import { ConsentSettingsComponent } from './core/consent/consent-settings.compon
           <a routerLink="/impressum" data-testid="footer-legal-notice-link"
             >Legal notice</a
           >
-          <rap-consent-settings />
+          <rap-privacy-settings-link />
           <span>Built with Angular &amp; Analog</span>
         </nav>
       </div>
     </footer>
-    <rap-consent-banner />
   `,
   styles: `
     .site-header {

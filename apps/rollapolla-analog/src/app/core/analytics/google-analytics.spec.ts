@@ -5,13 +5,18 @@ import {
   initializeApp,
   provideFirebaseApp,
 } from '@angular/fire/app';
-import { initializeAnalytics, setUserProperties } from 'firebase/analytics';
+import {
+  initializeAnalytics,
+  setAnalyticsCollectionEnabled,
+  setUserProperties,
+} from 'firebase/analytics';
 import { BehaviorSubject } from 'rxjs';
 import { Account } from '../../../shared/account';
 import { AccountPort } from '../../ports/account.port';
 import {
   accountKind,
-  CONSENT_STORAGE_KEY,
+  ANALYTICS_TCF_PURPOSES,
+  GOOGLE_TCF_VENDOR,
   provideGoogleAnalytics,
 } from './google-analytics';
 
@@ -34,17 +39,40 @@ const anonymous: Account = {
   photoUrl: null,
 };
 
+type TcfListener = (tcData: object, success: boolean) => void;
+type TcfWindow = typeof globalThis & { __tcfapi?: unknown };
+
+/** What Gatekeeper reports once the visitor agreed to the statistics. */
+const CONSENTED = {
+  gdprApplies: true,
+  eventStatus: 'useractioncomplete',
+  purpose: { consents: { 1: true, 8: true } },
+  vendor: { consents: { 755: true } },
+};
+
 describe('provideGoogleAnalytics', () => {
   const account$ = new BehaviorSubject<Account | null>(null);
+  let tcfListeners: TcfListener[];
 
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
     account$.next(null);
+    tcfListeners = [];
+    (globalThis as TcfWindow).__tcfapi = (
+      _command: string,
+      _version: number,
+      listener: TcfListener
+    ) => tcfListeners.push(listener);
   });
 
-  async function render(): Promise<void> {
-    localStorage.setItem(CONSENT_STORAGE_KEY, 'granted');
+  afterEach(() => {
+    delete (globalThis as TcfWindow).__tcfapi;
+    document.cookie = '_ga=; max-age=0; path=/';
+  });
+
+  /** Renders, then lets Gatekeeper report the visitor's choice. */
+  async function render(choice: object | null = CONSENTED): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
         provideFirebaseApp(() => initializeApp({ appId: 'test' })),
@@ -54,6 +82,12 @@ describe('provideGoogleAnalytics', () => {
     });
     TestBed.inject(ApplicationRef).tick();
     await settle();
+    if (choice) await report(choice);
+  }
+
+  async function report(choice: object): Promise<void> {
+    tcfListeners.forEach((listener) => listener(choice, true));
+    await settle();
   }
 
   async function settle(): Promise<void> {
@@ -61,13 +95,43 @@ describe('provideGoogleAnalytics', () => {
     await new Promise((resolve) => setTimeout(resolve));
   }
 
-  it('starts analytics on the Firebase app, with the choice RollaPolla keeps', async () => {
+  it("asks Gatekeeper for Google's consent to device storage and content measurement", () => {
+    expect(GOOGLE_TCF_VENDOR).toBe(755);
+    expect(ANALYTICS_TCF_PURPOSES).toEqual([1, 8]);
+  });
+
+  it('starts analytics on the Firebase app once the visitor consents in Gatekeeper', async () => {
     await render();
 
     expect(initializeAnalytics).toHaveBeenCalledExactlyOnceWith(
       TestBed.inject(FirebaseApp),
       expect.anything()
     );
+  });
+
+  it('loads nothing before Gatekeeper reports a choice', async () => {
+    await render(null);
+
+    expect(initializeAnalytics).not.toHaveBeenCalled();
+  });
+
+  it('loads nothing where Gatekeeper asks no one (outside the GDPR)', async () => {
+    await render({ ...CONSENTED, gdprApplies: false });
+
+    expect(initializeAnalytics).not.toHaveBeenCalled();
+  });
+
+  it('stops and deletes the Google Analytics cookies when the visitor withdraws in Gatekeeper', async () => {
+    await render();
+    document.cookie = '_ga=GA1.1.1; path=/';
+
+    await report({ ...CONSENTED, vendor: { consents: { 755: false } } });
+
+    expect(setAnalyticsCollectionEnabled).toHaveBeenLastCalledWith(
+      expect.anything(),
+      false
+    );
+    expect(document.cookie).not.toContain('_ga=');
   });
 
   it('reports the kind of account as it changes', async () => {

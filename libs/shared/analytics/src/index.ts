@@ -1,8 +1,7 @@
 export { Analytics } from './lib/analytics';
 export type { AnalyticsParams, AnalyticsValue } from './lib/analytics';
 export { ConsentPrompt } from './lib/consent';
-export { deleteCookies } from './lib/consent-storage';
-export { StoredConsent, storedConsent } from './lib/stored-consent';
+export { storedConsent } from './lib/stored-consent';
 export { tcfConsent } from './lib/tcf-consent';
 export type { TcData, TcfRequirement } from './lib/tcf-consent';
 export type {

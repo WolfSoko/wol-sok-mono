@@ -4,21 +4,21 @@ import {
   EmailForwardingComponent,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
-import { ConsentSettingsComponent } from '../core/consent/consent-settings.component';
+import { PrivacySettingsLinkComponent } from '../core/consent/privacy-settings-link.component';
 import { SITE_TAGS, usePageTags } from './site-tags';
 
 /**
  * RollaPolla's privacy policy (GDPR Art. 13): who runs the site, what it
  * keeps and where, and the usage statistics and ads it uses only with the
  * visitor's consent. Keep it in step with what the site does - a new
- * purpose of `SiteConsent`, a new collection or a new third party belongs
- * here in the same change.
+ * purpose asked in Ezoic's Gatekeeper, a new collection or a new third
+ * party belongs here in the same change.
  */
 @Component({
   selector: 'rap-privacy-page',
   imports: [
-    ConsentSettingsComponent,
     EmailForwardingComponent,
+    PrivacySettingsLinkComponent,
     RouterLink,
     SiteOwnerComponent,
   ],

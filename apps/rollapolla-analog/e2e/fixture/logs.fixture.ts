@@ -1,7 +1,21 @@
 import { test as base, expect as expectBase } from '@playwright/test';
 
-// Extend basic test by providing a "todoPage" fixture.
-export const test = base.extend<{ logs: string[] }>({
+/**
+ * Ezoic's consent window and ad script (index.html). Blocked in every spec:
+ * they are third-party servers the tests must not depend on, and a consent
+ * window would cover the page.
+ */
+export const AD_HOSTS =
+  /^https:\/\/([a-z0-9-]+\.)*(gatekeeperconsent\.com|ezojs\.com|ezoic\.net|ezodn\.com)\//;
+
+export const test = base.extend<{ logs: string[]; blockAds: void }>({
+  blockAds: [
+    async ({ page }, use) => {
+      await page.route(AD_HOSTS, (route) => route.abort('blockedbyclient'));
+      await use();
+    },
+    { auto: true },
+  ],
   logs: async ({ page }, use) => {
     let logs: string[] = [];
     page.on('console', (msg) => logs.push(msg.text()));
