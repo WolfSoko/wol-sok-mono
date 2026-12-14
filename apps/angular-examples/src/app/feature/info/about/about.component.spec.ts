@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { GAME_SITE_URL } from '../../../../game-site';
+import { GAME_SITE_URL } from '../../../game-site';
 import { AboutComponent } from './about.component';
 
 describe('AboutComponent', () => {
