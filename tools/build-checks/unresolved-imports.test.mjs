@@ -13,16 +13,17 @@ afterEach(() => {
 });
 
 /**
- * A federation build whose `main-M.js` loads `chunk-BOOT.js` (holding
- * `boot`) behind an `import()`, as a shell's main.ts does, plus `files`.
+ * A federation build named `name` whose `main-M.js` loads `chunk-BOOT.js`
+ * (holding `boot`) behind an `import()`, as a shell's or a remote's main.ts
+ * does, plus `files`.
  */
 function federationDist(
   boot,
   files = {},
-  { imports = {}, shared = [], importMap = true } = {}
+  { imports = {}, shared = [], importMap = true, name = 'shell' } = {}
 ) {
   return distFixture({
-    'remoteEntry.json': JSON.stringify({ name: 'shell', shared, exposes: [] }),
+    'remoteEntry.json': JSON.stringify({ name, shared, exposes: [] }),
     ...(importMap ? { 'importmap.json': JSON.stringify({ imports }) } : {}),
     'main-M.js': 'import("./chunk-BOOT.js");',
     'chunk-BOOT.js': boot,
@@ -366,6 +367,23 @@ void describe('checkImportMap', () => {
     assert.equal(messages.length, 2);
     assert.match(messages[0], /'vega-embed'/);
     assert.match(messages[1], /'pkg \{ x \}'/);
+  });
+
+  void it("fails a remote's build without a manifest on a secondary its map lacks (#3287)", async () => {
+    const output = captureConsole();
+    const dist = federationDist(
+      'import{a}from"@angular/animations";import{b}from"@angular/animations/browser";',
+      { '_angular_animations-A.js': 'export const a=1;' },
+      {
+        name: 'shader-examples-remote',
+        imports: { '@angular/animations': './_angular_animations-A.js' },
+      }
+    );
+
+    assert.equal(await checkImportMap(dist), 1);
+    const message = output.error.mock.calls[0].arguments[0];
+    assert.match(message, /'@angular\/animations\/browser'/);
+    assert.doesNotMatch(message, /'@angular\/animations'/);
   });
 
   void it('reads the remotes from a manifest', async () => {
