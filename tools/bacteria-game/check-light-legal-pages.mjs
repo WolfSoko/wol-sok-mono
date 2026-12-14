@@ -1,6 +1,6 @@
 // Fails when the game's legal pages (`/privacy`, `/impressum`) reach the
 // game or Firebase: the chunk of each page and every chunk it imports
-// statically must hold neither the game's component nor Firestore or Auth.
+// statically must hold neither the game's component nor any Firebase SDK.
 // The pages are static text, opened directly by search engines and Play
 // Console, and once loaded about 2.5 MB through the lib's index (#3416).
 //
@@ -22,17 +22,11 @@ export const LEGAL_PAGES = [
 ];
 export const GAME_COMPONENT =
   'libs/features/lazy/bacteria-game/src/lib/bacteria-game.component.ts';
-const FIREBASE_SOURCES = [
-  'node_modules/@firebase/firestore/',
-  'node_modules/@firebase/auth/',
-];
+const FIREBASE_SOURCES = 'node_modules/@firebase/';
 
 /** True for a source no legal page may load. */
 function isHeavy(source) {
-  return (
-    source.endsWith(GAME_COMPONENT) ||
-    FIREBASE_SOURCES.some((folder) => source.includes(folder))
-  );
+  return source.endsWith(GAME_COMPONENT) || source.includes(FIREBASE_SOURCES);
 }
 
 /** Runs the check on `dist`; returns the exit code. */

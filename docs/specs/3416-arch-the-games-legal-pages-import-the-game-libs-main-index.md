@@ -36,7 +36,7 @@ the game again.
    needs outside the game's route", which the legal pages are. If the
    `initial` budget moves, a small entry of their own is the fallback.
 3. **Lint guard.** The `.oxlintrc.json` override that bans the lib's index for
-   the app's start files also names `src/app/{legal,privacy,impressum}/*.ts`
+   the app's start files also names `src/app/{legal,privacy,impressum}/**/*.ts`
    (specs included: the privacy spec takes `GameAds` and `AdNetworkName` from
    `/start` too, so they test the same module the page injects).
 4. **Build guard.** A check beside `check-lazy-admin.mjs`,
@@ -46,7 +46,7 @@ the game again.
    (`importedScripts` of `tools/build-checks/eager-sources.mjs`) and fails
    when one of them holds the game's component
    (`libs/features/lazy/bacteria-game/src/lib/bacteria-game.component.ts`),
-   `@firebase/firestore` or `@firebase/auth`. It exits 2 when a page's chunk
+   any `@firebase/*` package. It exits 2 when a page's chunk
    is not found, so a renamed file cannot pass it unseen. Reason: lint sees
    only direct imports; a later export added to `/start` that drags the game
    or Firebase in would pass lint and still load them on the legal pages.

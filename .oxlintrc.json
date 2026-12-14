@@ -254,7 +254,7 @@
         "apps/bacteria-game-remote/src/main.ts",
         "apps/bacteria-game-remote/src/app/{app.config,app.routes,app.component,pwa-updates,stale-bundles}.ts",
         "apps/bacteria-game-remote/src/app/analytics/*.ts",
-        "apps/bacteria-game-remote/src/app/{legal,privacy,impressum}/*.ts",
+        "apps/bacteria-game-remote/src/app/{legal,privacy,impressum}/**/*.ts",
         "apps/bacteria-game-remote/src/environments/*.ts"
       ],
       "rules": {
