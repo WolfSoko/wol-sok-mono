@@ -12,9 +12,16 @@ import {
   setUserProperties,
 } from 'firebase/analytics';
 import { Analytics } from './analytics';
-import { ConsentChoice, ConsentPrompt } from './consent';
+import { signal } from '@angular/core';
+import {
+  ConsentChoice,
+  ConsentFactory,
+  ConsentPrompt,
+  ConsentSource,
+} from './consent';
 import { ANALYTICS_CONFIG, MAX_PENDING_COMMANDS } from './firebase-analytics';
 import { provideFirebaseAnalytics } from './provide-firebase-analytics';
+import { storedConsent } from './stored-consent';
 
 const analyticsInstance = {};
 
@@ -52,7 +59,10 @@ describe('provideFirebaseAnalytics', () => {
   });
 
   /** Renders once, with the choice stored on an earlier visit. */
-  async function render(stored?: ConsentChoice): Promise<ConsentPrompt> {
+  async function render(
+    stored?: ConsentChoice,
+    consent: ConsentFactory = storedConsent(STORAGE_KEY)
+  ): Promise<ConsentPrompt> {
     if (stored) {
       localStorage.setItem(STORAGE_KEY, stored);
     }
@@ -64,7 +74,7 @@ describe('provideFirebaseAnalytics', () => {
           { path: 'polls', component: PageComponent },
         ]),
         provideFirebaseAnalytics({
-          storageKey: STORAGE_KEY,
+          consent,
           app: () => firebaseApp,
         }),
       ],
@@ -263,6 +273,71 @@ describe('provideFirebaseAnalytics', () => {
 
       expect(initializeAnalytics).not.toHaveBeenCalled();
       expect(logEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('consent source', () => {
+    /** A consent decided elsewhere (a CMP), which the app only follows. */
+    class ExternalConsent implements ConsentSource {
+      public readonly asking = signal(false).asReadonly();
+      private readonly choiceState = signal<ConsentChoice | null>(null);
+      public readonly choice = this.choiceState.asReadonly();
+      public restored = false;
+
+      public constructor(
+        private readonly apply: (choice: ConsentChoice) => void
+      ) {}
+
+      public restore(): void {
+        this.restored = true;
+      }
+
+      public ask(): void {
+        // the CMP asks
+      }
+
+      public decide(): void {
+        // the CMP decides
+      }
+
+      public settle(choice: ConsentChoice): void {
+        this.choiceState.set(choice);
+        this.apply(choice);
+      }
+    }
+
+    async function renderExternal(): Promise<ExternalConsent> {
+      let source: ExternalConsent | undefined;
+      await render(undefined, (apply) => (source = new ExternalConsent(apply)));
+      if (!source) throw new Error('the consent factory was not called');
+      return source;
+    }
+
+    it('restores the source after the first render and loads nothing before its grant', async () => {
+      const source = await renderExternal();
+
+      expect(source.restored).toBe(true);
+      expect(TestBed.inject(ConsentPrompt).asking()).toBe(false);
+      expect(initializeAnalytics).not.toHaveBeenCalled();
+    });
+
+    it("starts on the source's grant and stops, removing the GA cookies, on its withdrawal", async () => {
+      const source = await renderExternal();
+      await track('share', { method: 'copy' });
+
+      source.settle('granted');
+      await settle();
+      setAnalyticsCookies();
+      source.settle('denied');
+      await settle();
+
+      expect(loggedEvents()).toEqual([['share', { method: 'copy' }]]);
+      expect(setAnalyticsCollectionEnabled).toHaveBeenLastCalledWith(
+        analyticsInstance,
+        false
+      );
+      expect(document.cookie).toBe('other=kept');
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     });
   });
 

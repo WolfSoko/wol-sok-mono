@@ -1,5 +1,10 @@
 import { signal } from '@angular/core';
-import { ConsentChoice, ConsentPrompt } from './consent';
+import {
+  ConsentChoice,
+  ConsentFactory,
+  ConsentPrompt,
+  ConsentSource,
+} from './consent';
 import { loadChoice, saveChoice } from './consent-storage';
 
 /**
@@ -7,7 +12,7 @@ import { loadChoice, saveChoice } from './consent-storage';
  * `localStorage` under `storageKey`. While none is stored it asks; each
  * choice, the restored one too, goes to `apply`.
  */
-export class StoredConsent implements ConsentPrompt {
+export class StoredConsent implements ConsentPrompt, ConsentSource {
   private readonly askingState = signal(false);
   private readonly choiceState = signal<ConsentChoice | null>(null);
 
@@ -43,4 +48,9 @@ export class StoredConsent implements ConsentPrompt {
     this.choiceState.set(choice);
     this.apply(choice);
   }
+}
+
+/** A consent the app asks for itself, kept under `storageKey`. */
+export function storedConsent(storageKey: string): ConsentFactory {
+  return (apply) => new StoredConsent(storageKey, apply);
 }

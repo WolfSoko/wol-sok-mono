@@ -3,7 +3,10 @@ import {
   gameFirebaseApp,
   type GameCloudOptions,
 } from '@wolsok/feat-lazy-bac-game/start';
-import { provideFirebaseAnalytics } from '@wolsok/shared-analytics';
+import {
+  provideFirebaseAnalytics,
+  storedConsent,
+} from '@wolsok/shared-analytics';
 
 /** Where the browser keeps the player's answer to the statistics question. */
 const STATS_CONSENT_KEY = 'bacteria-wars-stats-consent';
@@ -24,7 +27,7 @@ export function provideGameAnalytics(
     return makeEnvironmentProviders([]);
   }
   return provideFirebaseAnalytics({
-    storageKey: STATS_CONSENT_KEY,
+    consent: storedConsent(STATS_CONSENT_KEY),
     app: async () => gameFirebaseApp(await import('firebase/app'), firebase),
   });
 }

@@ -15,13 +15,21 @@ import {
   MAX_USER_PROPERTY_LENGTH,
   toGaParams,
 } from './analytics-params';
-import { ConsentChoice, ConsentPrompt } from './consent';
+import {
+  ConsentChoice,
+  ConsentFactory,
+  ConsentPrompt,
+  ConsentSource,
+} from './consent';
 import { deleteCookies, isAnalyticsCookie } from './consent-storage';
-import { StoredConsent } from './stored-consent';
 
 export interface FirebaseAnalyticsOptions {
-  /** The `localStorage` key that keeps the visitor's choice. */
-  readonly storageKey: string;
+  /**
+   * Where the visitor's consent comes from: `storedConsent(key)` where the
+   * app asks itself, `tcfConsent(...)` where a consent management platform
+   * asks.
+   */
+  readonly consent: ConsentFactory;
   /**
    * The Firebase app whose `measurementId` receives the events. Called in
    * an injection context, and only once the visitor consents.
@@ -74,9 +82,8 @@ interface PageContext extends GaParams {
 export class FirebaseAnalytics implements ConsentPrompt, Analytics {
   private readonly options = inject(FIREBASE_ANALYTICS_OPTIONS);
   private readonly injector = inject(Injector);
-  private readonly consent = new StoredConsent(
-    this.options.storageKey,
-    (choice) => this.apply(choice)
+  private readonly consent: ConsentSource = this.options.consent((choice) =>
+    this.apply(choice)
   );
   private pending: Command[] = [];
   /** Null when the SDK can't run here (blocked, offline, no IndexedDB). */

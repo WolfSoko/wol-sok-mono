@@ -19,3 +19,24 @@ export abstract class ConsentPrompt {
   public abstract ask(): void;
   public abstract decide(choice: ConsentChoice): void;
 }
+
+/**
+ * Where a consent comes from, as `FirebaseAnalytics` follows it: the
+ * prompt the UI sees, plus `restore` to apply an earlier choice (or start
+ * listening for one) after the first render.
+ */
+export interface ConsentSource {
+  readonly asking: Signal<boolean>;
+  readonly choice: Signal<ConsentChoice | null>;
+  ask(): void;
+  decide(choice: ConsentChoice): void;
+  restore(): void;
+}
+
+/**
+ * Builds a consent source that hands each choice it settles on, the
+ * restored one too, to `apply`.
+ */
+export type ConsentFactory = (
+  apply: (choice: ConsentChoice) => void
+) => ConsentSource;

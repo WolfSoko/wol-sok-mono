@@ -6,7 +6,10 @@ import {
   provideEnvironmentInitializer,
 } from '@angular/core';
 import { FirebaseApp } from '@angular/fire/app';
-import { provideFirebaseAnalytics } from '@wolsok/shared-analytics';
+import {
+  provideFirebaseAnalytics,
+  storedConsent,
+} from '@wolsok/shared-analytics';
 import { distinctUntilChanged, map } from 'rxjs';
 import { Account, isGoogleAccount } from '../../../shared/account';
 import { AccountPort } from '../../ports/account.port';
@@ -22,7 +25,7 @@ export const CONSENT_STORAGE_KEY = 'rap-analytics-consent';
 export function provideGoogleAnalytics(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideFirebaseAnalytics({
-      storageKey: CONSENT_STORAGE_KEY,
+      consent: storedConsent(CONSENT_STORAGE_KEY),
       app: () => inject(FirebaseApp),
     }),
     provideEnvironmentInitializer(reportAccountKind),
