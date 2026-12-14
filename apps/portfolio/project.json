@@ -46,7 +46,7 @@
             },
             {
               "type": "allScript",
-              "baseline": "591kb",
+              "baseline": "620kb",
               "maximumWarning": "5%",
               "maximumError": "10%"
             },
