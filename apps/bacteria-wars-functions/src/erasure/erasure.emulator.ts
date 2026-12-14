@@ -205,18 +205,31 @@ describe('the account part', () => {
 
     it('keeps the ban itself, beside its tombstones, while the caller keeps it', async () => {
       await seedBan(until, ['t-old']);
+      await db.doc('playGamesLinks/p1').set({ uid: 'ada' });
       const realtime = fakeRealtime({ bans: { ada: until } });
       await erasePart(
         'account',
-        { ...erasureAt(db, NOW, realtime), tombstone: 't-ada', keepBans: true },
+        {
+          ...erasureAt(db, NOW, realtime),
+          tombstone: 't-ada',
+          playGamesTombstoneOf: (playerId) => `pg-${playerId}`,
+          keepBans: true,
+        },
         'ada'
       );
-      for (const id of ['t-ada', 't-old']) {
+      for (const id of ['t-ada', 't-old', 'pg-p1']) {
         expect((await tombstone(id)).get('reason')).toBe('cheating');
       }
       expect((await db.doc('bans/ada').get()).get('reason')).toBe('cheating');
       expect(realtime.peek('bans/ada')).toBe(until);
-      expect(await exists('moderation/ada')).toBe(false);
+      // Noted, so an unban of an account that stays takes them back.
+      expect(
+        [
+          ...((await db.doc('moderation/ada').get()).get(
+            'tombstones'
+          ) as string[]),
+        ].sort()
+      ).toEqual(['pg-p1', 't-ada', 't-old']);
     });
 
     it('keeps it by the ids the ban noted, once Google is unlinked', async () => {
@@ -571,5 +584,22 @@ describe('erasePlayer', () => {
     expect((await db.doc('stats/accounts').get()).get('total')).toBe(1);
     expect((await db.doc('replays/mine').get()).get('players')).toEqual([]);
     expect(realtime.tree).toEqual({});
+  });
+
+  it('keeps the account part, boardMembers with it, while another part fails', async () => {
+    // boardMembers is how the account sweep finds the orphan again.
+    const realtime = fakeRealtime(
+      { status: { ada: { state: 'online' } } },
+      { failRemoving: ['status/ada'] }
+    );
+    await db.doc('profiles/ada').set({ name: 'Ada' });
+    await db.doc('boardMembers/ada').set({ accountCounted: true });
+
+    await expect(
+      erasePlayer(erasureAt(db, NOW, realtime), 'ada')
+    ).rejects.toThrow('unavailable');
+
+    expect(await exists('profiles/ada')).toBe(false);
+    expect(await exists('boardMembers/ada')).toBe(true);
   });
 });

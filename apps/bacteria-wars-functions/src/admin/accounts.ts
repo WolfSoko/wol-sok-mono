@@ -25,6 +25,9 @@ export interface NewAccount {
   tombstone: string | null;
 }
 
+/** Where a player's moderation counts and noted tombstones live. */
+const MODERATION = 'moderation/{uid}';
+
 /** The accounts counter (ADR 0012): `{ total, updatedAt }`. */
 export const ACCOUNTS_DOC = 'stats/accounts';
 
@@ -91,8 +94,9 @@ export function accountsChange(
  * once a banned account's tombstone is written - by the id of its Google
  * provider (`tombstone`), its linked Play Games players
  * (`playGamesTombstoneOf`) and those its bans noted - so the ban survives
- * the deletion; with `keepBans` the ban documents stay, for a caller that
- * lifts them once the Auth account is gone. Runs for banned accounts too: a deletion must erase the
+ * the deletion; with `keepBans` the ban documents and `moderation/{uid}`
+ * stay, every tombstone noted there, for a caller that lifts the ban once
+ * the Auth account is gone (and whose account may stay). Runs for banned accounts too: a deletion must erase the
  * player's data. The board entries go first and alone: a failure there
  * throws before `boardMembers` goes, so a retry finds them; any later step
  * throws after the others ran. Returns
@@ -119,14 +123,21 @@ export async function deleteAccount(
     ids.add(tombstone);
   }
   const [listed] = await settleAll([
-    eraseListed(ctx, uid, 'account'),
+    // A kept ban keeps its notes: an unban of an account that stays reads
+    // the tombstones there.
+    eraseListed(
+      ctx,
+      uid,
+      'account',
+      keepBans === true ? { keep: [MODERATION] } : {}
+    ),
     scrubAudit(db, uid),
     !counted
       ? undefined
       : uncounted === undefined
         ? db.doc(ACCOUNTS_DOC).set(accountsChange(-1, now), { merge: true })
         : uncounted(),
-    keepAsTombstones(db, uid, [...ids], now).then(() =>
+    keepAsTombstones(db, uid, [...ids], now, keepBans === true).then(() =>
       keepBans === true
         ? undefined
         : Promise.all([
@@ -175,15 +186,20 @@ async function uncount(db: Firestore, uid: string): Promise<boolean> {
   });
 }
 
-/** Writes a banned account's tombstones (by `ids`) while its ban holds. */
+/**
+ * Writes a banned account's tombstones (by `ids`) while its ban holds -
+ * and with `note` notes them in `moderation/{uid}.tombstones`, as a ban
+ * does, so the unban of an account that stays takes them back.
+ */
 async function keepAsTombstones(
   db: Firestore,
   uid: string,
   ids: readonly string[],
-  now: number
+  now: number,
+  note: boolean
 ): Promise<void> {
   const ban = await readBan(db, uid);
-  if (ban === null || !banHolds(ban, now)) {
+  if (ban === null || !banHolds(ban, now) || ids.length === 0) {
     return;
   }
   const batch = db.batch();
@@ -191,6 +207,13 @@ async function keepAsTombstones(
     batch.set(
       db.doc(`banTombstones/${id}`),
       tombstoneData(ban.until, ban.reason, now)
+    );
+  }
+  if (note) {
+    batch.set(
+      db.doc(MODERATION.replace('{uid}', uid)),
+      { tombstones: FieldValue.arrayUnion(...ids) },
+      { merge: true }
     );
   }
   await batch.commit();

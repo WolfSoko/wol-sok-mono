@@ -69,6 +69,15 @@ describe('sweepAccounts', () => {
     expect(done.counted).toEqual(['ada', 'eve']);
   });
 
+  it('counts no account deleted since the listing', async () => {
+    // Counting it would bring its boardMembers back.
+    const { ports, fns, done } = portsOf(['ada', 'eve']);
+    fns.exists.mockImplementation(async (uid) => uid !== 'eve');
+
+    expect((await sweepAccounts(ports)).counted).toBe(1);
+    expect(done.counted).toEqual(['ada']);
+  });
+
   it('notes the accounts their ban tombstone banned', async () => {
     const { ports, fns } = portsOf(['ada', 'eve']);
     fns.count.mockImplementation(async ({ uid }) => uid === 'eve');
@@ -103,7 +112,7 @@ describe('sweepAccounts', () => {
   });
 
   it('keeps a member whose account was made after the listing', async () => {
-    const { ports, fns, done } = portsOf(['ada'], ['ada', 'new']);
+    const { ports, fns, done } = portsOf(['ada'], ['ada', 'new'], ['ada']);
     fns.exists.mockResolvedValue(true);
 
     expect((await sweepAccounts(ports)).erased).toBe(0);

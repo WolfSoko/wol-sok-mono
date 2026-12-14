@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/logger';
+import { liftBan } from '../admin/bans';
 import { reportCaughtErrorsTo } from '../caught-errors';
 import { useEmulatorDb } from '../testing/emulator';
 import { erasureAt } from '../testing/erasure';
@@ -197,6 +198,33 @@ describe('runAccountDeletion', () => {
       expect(mirror.peek('bans/ada')).toBe(until);
       expect(ports.erase).toHaveBeenCalledTimes(1);
       expect(await result()).toMatchObject({ ok: false, error: 'internal' });
+    });
+
+    it('leaves no tombstone behind when the account stays and is unbanned', async () => {
+      jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+      await db.doc('playGamesLinks/p1').set({ uid: 'ada' });
+      const mirror = realtime();
+      const ports = portsOf({ tombstoneOf }, mirror);
+      ports.erase.mockImplementation((uid, tombstone, keepBans) =>
+        erasePlayer(
+          {
+            ...erasureAt(db, NOW, mirror),
+            tombstone,
+            keepBans,
+            playGamesTombstoneOf: (playerId) => `pg-${playerId}`,
+          },
+          uid
+        )
+      );
+      ports.deleteUser.mockRejectedValue(new Error('boom'));
+      await expect(
+        runAccountDeletion(db, ID, COMMAND, 'ada', ports)
+      ).rejects.toThrow('boom');
+      expect(await exists('banTombstones/pg-p1')).toBe(true);
+
+      await liftBan(db, mirror, 'ada', 'unban-1', NOW, { tombstone: 't-ada' });
+
+      expect((await db.collection('banTombstones').get()).size).toBe(0);
     });
   });
 

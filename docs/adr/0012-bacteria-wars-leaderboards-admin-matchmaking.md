@@ -935,8 +935,9 @@ chose not to share their status, and the privacy page says so.
   holds the ban's end and reason, keyed by HMAC-SHA256 of the account's
   `google.com` provider uid with a server secret (`BAN_TOMBSTONE_KEY` in
   Secret Manager), so the key cannot be reversed or guessed from outside.
-  `deletePlayerBoards` writes it before deleting a banned account's data.
-  `countAccount` checks it for accounts created with Google, and
+  The erasure's `account` part (`deletePlayerBoards` until #3303) writes it
+  before deleting a banned account's data. `countAccount` (run by
+  `accountSweep` since #3303) checks it for accounts created with Google, and
   `rankProgress` and `acceptReplay` check it once after a guest links
   Google (`boardMembers.googleChecked`). A match re-applies the ban to the
   new uid (audit `source: 'system'`). The tombstone expires with the ban,

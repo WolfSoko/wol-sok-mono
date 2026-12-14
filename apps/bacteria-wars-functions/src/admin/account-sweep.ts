@@ -37,7 +37,7 @@ export interface AccountSweepPorts {
   count(account: SweptAccount): Promise<boolean>;
   /** Every `boardMembers` id, page after page. */
   members(): AsyncIterable<string>;
-  /** Whether Auth holds the account now, read afresh. */
+  /** Whether Auth holds the account now, read afresh - before a count or an erasure. */
   exists(uid: string): Promise<boolean>;
   /**
    * Erases the account's data (`erasePlayer`) and calls `uncounted` when
@@ -67,11 +67,16 @@ export interface AccountSweep {
 
 /**
  * The daily account sweep: goes through every account and counts those
- * not counted yet ({@link SWEEP_PAGE} looked up at a time), then through
- * every `boardMembers` document and erases those whose account is gone -
- * looked up again in Auth before, so an account made since the listing
- * stays. A failure is logged and left to the next run. The account count
- * goes down once, by the decrements the erasures claimed.
+ * not counted yet ({@link SWEEP_PAGE} looked up at a time, each looked up
+ * again in Auth first), then through every `boardMembers` document and
+ * erases those whose account is gone - looked up again in Auth before, so
+ * an account made since the listing stays. A failure is logged and left
+ * to the next run: `erasePlayer` deletes `boardMembers` only once every
+ * other part went, so the next run finds the orphan again. The account
+ * count goes down once, by the decrements the erasures claimed. An
+ * account deleted outside the game before any sweep counted it and
+ * without a `boardMembers` of its own (no progress saved) is not found:
+ * no store lists every account's data but Auth.
  */
 export async function sweepAccounts(
   ports: AccountSweepPorts
@@ -136,6 +141,11 @@ async function countPage(
   const failed = await eachAtOnce(
     page.filter(({ uid }) => uncounted.has(uid)),
     async (account) => {
+      // One deleted since the listing stays uncounted: counting it would
+      // bring its `boardMembers` back.
+      if (!(await ports.exists(account.uid))) {
+        return;
+      }
       const banned = await ports.count(account);
       sweep.counted++;
       if (banned) {

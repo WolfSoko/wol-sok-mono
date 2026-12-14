@@ -23,10 +23,11 @@ export interface ErasureContext extends Stores {
    */
   playGamesTombstoneOf?: (playerId: string) => string;
   /**
-   * Leaves the ban (`bans/{uid}` and its mirror) in place, its tombstones
-   * written all the same - for `deleteOwnAccount`, which deletes the Auth
-   * account after the erasure and lifts the ban only once that succeeded,
-   * so an account that stays stays banned.
+   * Leaves the ban (`bans/{uid}` and its mirror) and `moderation/{uid}` in
+   * place, its tombstones written all the same and noted there - for
+   * `deleteOwnAccount`, which deletes the Auth account after the erasure
+   * and lifts the ban only once that succeeded, so an account that stays
+   * stays banned, and its unban takes every tombstone back.
    */
   keepBans?: boolean;
   /**
