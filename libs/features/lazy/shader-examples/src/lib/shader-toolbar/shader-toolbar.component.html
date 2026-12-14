@@ -1,0 +1,44 @@
+<span class="step mat-caption">{{ stepLabel() }}</span>
+<button
+  mat-icon-button
+  matTooltip="Previous step"
+  aria-label="Previous step"
+  [disabled]="!canStepBack()"
+  (click)="stepBack()"
+>
+  <mat-icon>undo</mat-icon>
+</button>
+<button
+  mat-icon-button
+  matTooltip="Next step"
+  aria-label="Next step"
+  [disabled]="!canStepForward()"
+  (click)="stepForward()"
+>
+  <mat-icon>redo</mat-icon>
+</button>
+@if (canReset()) {
+  <button
+    mat-icon-button
+    matTooltip="Reset to the example"
+    aria-label="Reset to the example"
+    (click)="reset()"
+  >
+    <mat-icon>restart_alt</mat-icon>
+  </button>
+}
+@if (canSave) {
+  <button mat-icon-button matTooltip="Copy" aria-label="Copy" (click)="copy()">
+    <mat-icon>content_copy</mat-icon>
+  </button>
+}
+@if (canDelete()) {
+  <button
+    mat-icon-button
+    matTooltip="Delete"
+    aria-label="Delete"
+    (click)="remove()"
+  >
+    <mat-icon>delete</mat-icon>
+  </button>
+}

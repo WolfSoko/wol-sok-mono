@@ -22,7 +22,11 @@ describe('ShaderExamplesService', () => {
   };
 
   function setup() {
-    const shaderCodeService = { get: jest.fn(), edit: jest.fn() };
+    const shaderCodeService = {
+      get: jest.fn(),
+      edit: jest.fn(),
+      create: jest.fn(async () => undefined),
+    };
     TestBed.configureTestingModule({
       providers: [
         { provide: ShaderCodeService, useValue: shaderCodeService },
@@ -97,5 +101,17 @@ describe('ShaderExamplesService', () => {
     expect(shaderCodeService.edit).toHaveBeenCalledTimes(1);
     expect(shaderCodeService.get).toHaveBeenCalledTimes(loads);
     expect(uiUpdate).not.toHaveBeenCalled();
+  });
+
+  it('pages to the last page once a new shader is created', async () => {
+    const { service, uiStore, shaderCodeService } = setup();
+    uiStore.update({
+      currentPage: { length: 5, pageIndex: 0, pageSize: 2 },
+    });
+
+    await service.createShader();
+
+    expect(shaderCodeService.create).toHaveBeenCalledTimes(1);
+    expect(uiStore.getValue().currentPage.pageIndex).toBe(2);
   });
 });

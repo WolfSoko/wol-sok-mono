@@ -2,7 +2,9 @@
   display: flex;
   min-width: 250px;
   align-content: flex-start;
-  justify-items: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 .checkbox {
   margin-right: 1rem;

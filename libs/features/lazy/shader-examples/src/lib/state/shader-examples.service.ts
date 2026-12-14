@@ -106,6 +106,19 @@ export class ShaderExamplesService {
     this.shaderExamplesUIStore.update({ animationState });
   }
 
+  /** Creates a shader of the user's own and pages to it. */
+  public async createShader(): Promise<void> {
+    await this.shaderCodeService.create();
+    this.showLastPage();
+  }
+
+  private showLastPage(): void {
+    const { length, pageSize } =
+      this.shaderExamplesQuery.getValue().currentPage;
+    const lastPageIndex = Math.max(0, Math.ceil(length / pageSize) - 1);
+    this.updateCurrentPage({ pageIndex: lastPageIndex });
+  }
+
   public updateShaderCode(shader: ShaderCode, code: string) {
     this.updateShaderSubject.next({ shader, code });
   }
