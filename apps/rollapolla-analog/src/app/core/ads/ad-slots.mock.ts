@@ -1,9 +1,11 @@
+import { signal } from '@angular/core';
 import { AdSlots } from './ad-slots';
 
 /** Ad slots that show, recording which placeholders came and went. */
 export class RecordingAdSlots implements AdSlots {
   public readonly registered: number[] = [];
   public readonly unregistered: number[] = [];
+  public readonly pageViews = signal(0);
 
   public constructor(public readonly enabled = true) {}
 

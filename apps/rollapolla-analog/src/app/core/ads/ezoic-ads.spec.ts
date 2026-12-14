@@ -1,5 +1,6 @@
 import {
   ApplicationRef,
+  ChangeDetectionStrategy,
   Component,
   inject,
   OnInit,
@@ -7,17 +8,18 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { AD_SLOTS, AdSlots } from './ad-slots';
 import { provideEzoicAds } from './ezoic-ads';
 
 type Call = [name: string, ...ids: number[]];
 type EzoicWindow = typeof globalThis & { ezstandalone?: unknown };
 
-@Component({ template: '' })
+@Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class PageComponent {}
 
 /** A page with a slot, which registers as the router activates the page. */
-@Component({ template: '' })
+@Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class SlotPageComponent {
   constructor() {
     inject(AD_SLOTS).register(102);
@@ -25,7 +27,11 @@ class SlotPageComponent {
 }
 
 /** A slot that registers as Angular creates it. */
-@Component({ selector: 'rap-test-slot', template: '' })
+@Component({
+  selector: 'rap-test-slot',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
 class SlotComponent implements OnInit {
   private readonly slots = inject(AD_SLOTS);
 
@@ -41,6 +47,7 @@ class SlotComponent implements OnInit {
 @Component({
   imports: [SlotComponent],
   template: '@if (shown()) { <rap-test-slot /> }',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class BlockSlotPageComponent {
   protected readonly shown = signal(true);
@@ -48,6 +55,7 @@ class BlockSlotPageComponent {
 
 describe('EzoicAds', () => {
   let calls: Call[];
+  let harness: RouterTestingHarness;
 
   /** Ezoic's queue as index.html sets it up, run like sa.min.js runs it. */
   function installEzoic(): void {
@@ -71,7 +79,8 @@ describe('EzoicAds', () => {
     delete (globalThis as EzoicWindow).ezstandalone;
   });
 
-  function setUp(): void {
+  /** The app with its routes; nothing has injected the slots yet. */
+  async function start(url = '/'): Promise<AdSlots> {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -83,16 +92,13 @@ describe('EzoicAds', () => {
         provideEzoicAds(),
       ],
     });
-  }
-
-  async function start(url = '/'): Promise<AdSlots> {
-    setUp();
+    harness = await RouterTestingHarness.create();
     await navigate(url);
     return TestBed.inject(AD_SLOTS);
   }
 
   async function navigate(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
+    await harness.navigateByUrl(url);
     await render();
   }
 
@@ -105,7 +111,7 @@ describe('EzoicAds', () => {
     expect((await start()).enabled).toBe(true);
   });
 
-  it('requests every placeholder of the page once, after the page rendered', async () => {
+  it('requests every placeholder of a new page once, after the page rendered', async () => {
     await start();
     calls.length = 0;
 
@@ -114,29 +120,31 @@ describe('EzoicAds', () => {
     expect(calls).toEqual([['showAds']]);
   });
 
-  it('starts a new page view on each navigation, also for pages without slots', async () => {
-    await start();
-
-    await navigate('/polls');
-    await navigate('/');
-
-    expect(calls).toEqual([['showAds'], ['showAds'], ['showAds']]);
-  });
-
   it('starts the first page view also where a slot is created only while the page renders', async () => {
     await start('/poll');
 
     expect(calls).toEqual([['showAds']]);
   });
 
+  it('starts a new page view on each new path, also for pages without slots', async () => {
+    const slots = await start();
+
+    await navigate('/polls');
+    await navigate('/');
+
+    expect(calls).toEqual([['showAds'], ['showAds'], ['showAds']]);
+    expect(slots.pageViews()).toBe(3);
+  });
+
   it('starts no new page view when only the query or the hash changes', async () => {
-    await start('/polls');
+    const slots = await start('/polls');
 
     await navigate('/polls?q=pi');
     await navigate('/polls?q=pizza&sort=new');
     await navigate('/polls?q=pizza#top');
 
     expect(calls).toEqual([['showAds']]);
+    expect(slots.pageViews()).toBe(1);
   });
 
   it('still requests a slot that renders while only the query changes', async () => {

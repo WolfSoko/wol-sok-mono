@@ -7,7 +7,7 @@ import {
   inject,
   input,
   OnInit,
-  signal,
+  linkedSignal,
   ViewEncapsulation,
 } from '@angular/core';
 import { AD_PLACEMENTS, AdPlacement } from './ad-placements';
@@ -67,7 +67,11 @@ export class AdSlotComponent implements OnInit {
   protected readonly placeholderElementId = computed(
     () => `ezoic-pub-ad-placeholder-${this.placeholderId()}`
   );
-  protected readonly unfilled = signal(false);
+  /** Left empty by Ezoic in this page view; a new one asks again. */
+  protected readonly unfilled = linkedSignal({
+    source: this.slots.pageViews,
+    computation: () => false,
+  });
 
   public ngOnInit(): void {
     if (!this.slots.enabled) return;

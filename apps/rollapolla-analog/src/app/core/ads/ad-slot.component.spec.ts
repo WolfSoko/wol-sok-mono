@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   provideZonelessChangeDetection,
   signal,
@@ -14,6 +15,7 @@ import { RecordingAdSlots } from './ad-slots.mock';
   template: `@if (shown()) {
     <rap-ad-slot placement="browse" />
   }`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class HostComponent {
   public readonly shown = signal(true);
@@ -85,6 +87,17 @@ describe('AdSlotComponent', () => {
     fixture.detectChanges();
 
     expect(slot(fixture)?.hidden).toBe(true);
+  });
+
+  it('reserves its space again for the next page view, before Ezoic is asked again', () => {
+    const fixture = render();
+    complete(102, false);
+    fixture.detectChanges();
+
+    slots.pageViews.update((count) => count + 1);
+    fixture.detectChanges();
+
+    expect(slot(fixture)?.hidden).toBe(false);
   });
 
   it("stays when Ezoic fills it, and ignores other placeholders' reports", () => {

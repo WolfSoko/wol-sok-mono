@@ -2,6 +2,8 @@ import {
   EnvironmentProviders,
   InjectionToken,
   makeEnvironmentProviders,
+  Signal,
+  signal,
 } from '@angular/core';
 
 /**
@@ -11,6 +13,11 @@ import {
 export interface AdSlots {
   /** Whether the slots render: their wrapper reserves the ad's space. */
   readonly enabled: boolean;
+  /**
+   * Counts the page views: each new one requests the ads again, so a slot
+   * that was left empty reserves its space again.
+   */
+  readonly pageViews: Signal<number>;
   /** A slot's placeholder entered the page. */
   register(placeholderId: number): void;
   /** A slot's placeholder left the page. */
@@ -19,6 +26,7 @@ export interface AdSlots {
 
 const NO_AD_SLOTS: AdSlots = {
   enabled: false,
+  pageViews: signal(0).asReadonly(),
   register: () => undefined,
   unregister: () => undefined,
 };

@@ -8,6 +8,7 @@ import {
   Injector,
   makeEnvironmentProviders,
   provideEnvironmentInitializer,
+  signal,
 } from '@angular/core';
 import {
   NavigationCancel,
@@ -47,7 +48,10 @@ export class EzoicAds implements AdSlots {
   /** The path of the page view `pageShown` is about, once one started. */
   private shownPath: string | null = null;
 
+  private readonly pageViewCount = signal(0);
+
   public readonly enabled = true;
+  public readonly pageViews = this.pageViewCount.asReadonly();
 
   public constructor() {
     const subscription = inject(Router).events.subscribe((event) => {
@@ -61,6 +65,8 @@ export class EzoicAds implements AdSlots {
           return;
         }
         this.shownPath = path;
+        this.pageViewCount.update((count) => count + 1);
+        // the slots render as visible again before the request
         this.afterRender(() => {
           this.pageShown = true;
           this.call((ezoic) => ezoic.showAds());
