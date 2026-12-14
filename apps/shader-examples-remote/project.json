@@ -74,6 +74,22 @@
       "defaultConfiguration": "production"
     },
     "build": {
+      "executor": "nx:run-commands",
+      "outputs": [],
+      "dependsOn": ["build-federation"],
+      "options": {
+        "command": "echo Development builds skip the import map check.",
+        "forwardAllArgs": false
+      },
+      "configurations": {
+        "production": {
+          "command": "node tools/build-checks/check-import-map.mjs dist/apps/shader-examples-remote"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    },
+    "build-federation": {
       "executor": "@angular-architects/native-federation:build",
       "outputs": [
         "{workspaceRoot}/dist/apps/shader-examples-remote",
@@ -122,7 +138,7 @@
     "extract-i18n": {
       "executor": "@angular-devkit/build-angular:extract-i18n",
       "options": {
-        "buildTarget": "shader-examples-remote:build"
+        "buildTarget": "shader-examples-remote:esbuild"
       }
     },
     "serve-static": {
