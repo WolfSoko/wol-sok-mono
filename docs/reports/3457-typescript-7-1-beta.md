@@ -55,87 +55,87 @@ Angular build times do not change in the hybrid (the `portfolio` timings above a
 
 ## Per project
 
-**Pure TypeScript 7.1 beta:** no project's `build`, `test`, `lint` or `typecheck` runs through Nx, since no `nx` command gets past the project graph (first row of the area table). Below Nx, each target fails for the cause its area row names; `tsc` alone runs, see the per-tsconfig table.
+**Pure TypeScript 7.1 beta:** no project's `build`, `test`, `lint` or `typecheck` runs through Nx, since no `nx` command gets past the project graph (first row of the area table). Below Nx, each target behaves as its area row says: Angular, Nx, ts-jest and the oxlint boundary plugin fail; `tsc`, `tsx` and Vitest (except the one compiler-API spec) run.
 
-**Hybrid:** `nx run-many -t build,test,lint --exclude=bacteria-wars-android --skip-nx-cache` passed for all 75 projects and the 5 tasks they depend on (742 s, 3 in parallel; `bacteria-wars-android` is Gradle with no such targets). `typecheck-specs` ran with TS 7.1's `tsc` as above. `—` means the project has no such target; `e2e` and `deploy` were not run.
+**Hybrid:** `nx run-many -t build,test,lint --exclude=bacteria-wars-android --skip-nx-cache` passed for all 75 projects and the 5 tasks they depend on (742 s, 3 in parallel; `bacteria-wars-android` (Gradle) and `bacteria-wars-cinematic` (Blender) have no such targets). `typecheck-specs` ran with TS 7.1's `tsc` as above. The typecheck column is `typecheck-specs` through Nx; for `tools` (`typecheck-tools`) and the `typecheck` of `pacetrainer` and `rollapolla-analog` it is their `tsc --noEmit` run per tsconfig (table at the end). `—` means the project has no such target; `e2e` and `deploy` were not run.
 
-| Project                                  | build | typecheck-specs (TS 7.1 `tsc`) | test  | lint  |
-| ---------------------------------------- | ----- | ------------------------------ | ----- | ----- |
-| `angular-examples`                       | works | breaks: `crossOrigin`          | works | works |
-| `angular-examples-cdk`                   | —     | works                          | works | works |
-| `bacteria-game-remote`                   | works | works                          | works | works |
-| `bacteria-game-remote-cdk`               | —     | works                          | works | works |
-| `bacteria-wars-functions`                | works | works                          | works | works |
-| `feat-api-account`                       | works | —                              | —     | works |
-| `feat-api-auth`                          | works | works                          | works | works |
-| `feat-bacteria-rendering`                | works | works                          | works | works |
-| `feat-bacteria-sound`                    | works | works                          | works | works |
-| `feat-lazy-bacteria-game`                | works | works                          | works | works |
-| `feat-lazy-bacteria-wars-admin`          | —     | works                          | works | works |
-| `feat-lazy-fluid-sim`                    | works | works                          | works | works |
-| `feat-lazy-fourier-analysis`             | works | works                          | works | works |
-| `feat-lazy-gravity-rocks`                | works | works                          | works | works |
-| `feat-lazy-poisson`                      | works | works                          | works | works |
-| `feat-lazy-react-diff`                   | works | works                          | works | works |
-| `feat-lazy-shader-examples`              | works | works                          | works | works |
-| `feat-lazy-some-gpu-calculation`         | works | works                          | works | works |
-| `feat-lazy-tf-examples`                  | works | breaks: `crossOrigin`          | works | works |
-| `feat-lazy-wasm-test`                    | works | works                          | works | works |
-| `feat-lazy-web-gl`                       | works | works                          | works | works |
-| `feat-shared-bacteria-art`               | works | works                          | works | works |
-| `feat-shared-bacteria-engine`            | works | works                          | works | works |
-| `feat-shared-fluid-sim`                  | works | works                          | works | works |
-| `feat-shared-reaction-diffusion-kernels` | works | —                              | —     | works |
-| `federation-shared-singletons`           | —     | —                              | works | works |
-| `fib-wasm`                               | works | —                              | —     | works |
-| `fib-wasm-api`                           | works | works                          | works | works |
-| `fourier-analysis-remote`                | works | works                          | works | works |
-| `fourier-analysis-remote-cdk`            | —     | works                          | works | works |
-| `headline-animation`                     | works | works                          | works | works |
-| `infra-firebase-domain-cdk`              | —     | works                          | works | works |
-| `math`                                   | works | works                          | works | works |
-| `neural-networks`                        | works | works                          | works | works |
-| `nx-aws-cdk-v2`                          | works | works                          | works | works |
-| `nx-aws-cdk-v2-e2e`                      | —     | works                          | —     | works |
-| `oxlint-workspace-rules`                 | —     | —                              | works | works |
-| `pacetrainer`                            | works | works                          | works | works |
-| `pacetrainer-cdk`                        | —     | works                          | works | works |
-| `portfolio`                              | works | works                          | works | works |
-| `portfolio-cdk`                          | —     | works                          | works | works |
-| `rollapolla-analog`                      | works | works                          | works | works |
-| `shader-examples-remote`                 | works | works                          | works | works |
-| `shader-examples-remote-cdk`             | —     | works                          | works | works |
-| `shared-analytics`                       | works | works                          | works | works |
-| `shared-data-access`                     | works | works                          | works | works |
-| `shared-e2e-server`                      | —     | works                          | works | works |
-| `shared-error-reports`                   | —     | works                          | works | works |
-| `shared-firebase-emulator`               | —     | works                          | works | works |
-| `shared-legal`                           | —     | works                          | works | works |
-| `shared-theme`                           | —     | works                          | works | works |
-| `spa-cdk-stack`                          | works | works                          | works | works |
-| `test-helper`                            | works | works                          | works | works |
-| `tools`                                  | —     | —                              | works | works |
-| `tools-deploy`                           | —     | works                          | works | works |
-| `tools-federation`                       | —     | —                              | —     | works |
-| `tools-relay`                            | —     | works                          | works | works |
-| `tools-vite`                             | —     | —                              | —     | works |
-| `ui-kit`                                 | works | works                          | works | works |
-| `utils-browser-storage`                  | works | works                          | works | works |
-| `utils-decorators`                       | works | works                          | works | works |
-| `utils-gpu-calc`                         | works | works                          | works | works |
-| `utils-i18n`                             | works | works                          | works | works |
-| `utils-json`                             | works | works                          | works | works |
-| `utils-measure-fps`                      | works | works                          | works | works |
-| `utils-operators`                        | works | works                          | works | works |
-| `utils-p5-translations`                  | works | works                          | works | works |
-| `utils-stale-bundle`                     | works | works                          | works | works |
-| `utils-time`                             | works | works                          | works | works |
-| `utils-version`                          | —     | works                          | works | works |
-| `wolsok`                                 | —     | —                              | —     | works |
-| `ws-gl`                                  | works | works                          | works | works |
-| `ws-loading-wave`                        | works | works                          | works | works |
-| `ws-thanos`                              | works | works                          | works | works |
-| `ws-thanos-test-app`                     | works | —                              | —     | works |
+| Project                                  | build | typecheck (TS 7.1 `tsc`)               | test  | lint  |
+| ---------------------------------------- | ----- | -------------------------------------- | ----- | ----- |
+| `angular-examples`                       | works | breaks: `crossOrigin`                  | works | works |
+| `angular-examples-cdk`                   | —     | works                                  | works | works |
+| `bacteria-game-remote`                   | works | works                                  | works | works |
+| `bacteria-game-remote-cdk`               | —     | works                                  | works | works |
+| `bacteria-wars-functions`                | works | works                                  | works | works |
+| `feat-api-account`                       | works | —                                      | —     | works |
+| `feat-api-auth`                          | works | works                                  | works | works |
+| `feat-bacteria-rendering`                | works | works                                  | works | works |
+| `feat-bacteria-sound`                    | works | works                                  | works | works |
+| `feat-lazy-bacteria-game`                | works | works                                  | works | works |
+| `feat-lazy-bacteria-wars-admin`          | —     | works                                  | works | works |
+| `feat-lazy-fluid-sim`                    | works | works                                  | works | works |
+| `feat-lazy-fourier-analysis`             | works | works                                  | works | works |
+| `feat-lazy-gravity-rocks`                | works | works                                  | works | works |
+| `feat-lazy-poisson`                      | works | works                                  | works | works |
+| `feat-lazy-react-diff`                   | works | works                                  | works | works |
+| `feat-lazy-shader-examples`              | works | works                                  | works | works |
+| `feat-lazy-some-gpu-calculation`         | works | works                                  | works | works |
+| `feat-lazy-tf-examples`                  | works | breaks: `crossOrigin`                  | works | works |
+| `feat-lazy-wasm-test`                    | works | works                                  | works | works |
+| `feat-lazy-web-gl`                       | works | works                                  | works | works |
+| `feat-shared-bacteria-art`               | works | works                                  | works | works |
+| `feat-shared-bacteria-engine`            | works | works                                  | works | works |
+| `feat-shared-fluid-sim`                  | works | works                                  | works | works |
+| `feat-shared-reaction-diffusion-kernels` | works | —                                      | —     | works |
+| `federation-shared-singletons`           | —     | —                                      | works | works |
+| `fib-wasm`                               | works | —                                      | —     | works |
+| `fib-wasm-api`                           | works | works                                  | works | works |
+| `fourier-analysis-remote`                | works | works                                  | works | works |
+| `fourier-analysis-remote-cdk`            | —     | works                                  | works | works |
+| `headline-animation`                     | works | works                                  | works | works |
+| `infra-firebase-domain-cdk`              | —     | works                                  | works | works |
+| `math`                                   | works | works                                  | works | works |
+| `neural-networks`                        | works | works                                  | works | works |
+| `nx-aws-cdk-v2`                          | works | works                                  | works | works |
+| `nx-aws-cdk-v2-e2e`                      | —     | works                                  | —     | works |
+| `oxlint-workspace-rules`                 | —     | —                                      | works | works |
+| `pacetrainer`                            | works | works (`typecheck-specs`, `typecheck`) | works | works |
+| `pacetrainer-cdk`                        | —     | works                                  | works | works |
+| `portfolio`                              | works | works                                  | works | works |
+| `portfolio-cdk`                          | —     | works                                  | works | works |
+| `rollapolla-analog`                      | works | works (`typecheck-specs`, `typecheck`) | works | works |
+| `shader-examples-remote`                 | works | works                                  | works | works |
+| `shader-examples-remote-cdk`             | —     | works                                  | works | works |
+| `shared-analytics`                       | works | works                                  | works | works |
+| `shared-data-access`                     | works | works                                  | works | works |
+| `shared-e2e-server`                      | —     | works                                  | works | works |
+| `shared-error-reports`                   | —     | works                                  | works | works |
+| `shared-firebase-emulator`               | —     | works                                  | works | works |
+| `shared-legal`                           | —     | works                                  | works | works |
+| `shared-theme`                           | —     | works                                  | works | works |
+| `spa-cdk-stack`                          | works | works                                  | works | works |
+| `test-helper`                            | works | works                                  | works | works |
+| `tools`                                  | —     | works (`typecheck-tools`)              | works | works |
+| `tools-deploy`                           | —     | works                                  | works | works |
+| `tools-federation`                       | —     | —                                      | —     | works |
+| `tools-relay`                            | —     | works                                  | works | works |
+| `tools-vite`                             | —     | —                                      | —     | works |
+| `ui-kit`                                 | works | works                                  | works | works |
+| `utils-browser-storage`                  | works | works                                  | works | works |
+| `utils-decorators`                       | works | works                                  | works | works |
+| `utils-gpu-calc`                         | works | works                                  | works | works |
+| `utils-i18n`                             | works | works                                  | works | works |
+| `utils-json`                             | works | works                                  | works | works |
+| `utils-measure-fps`                      | works | works                                  | works | works |
+| `utils-operators`                        | works | works                                  | works | works |
+| `utils-p5-translations`                  | works | works                                  | works | works |
+| `utils-stale-bundle`                     | works | works                                  | works | works |
+| `utils-time`                             | works | works                                  | works | works |
+| `utils-version`                          | —     | works                                  | works | works |
+| `wolsok`                                 | —     | —                                      | —     | works |
+| `ws-gl`                                  | works | works                                  | works | works |
+| `ws-loading-wave`                        | works | works                                  | works | works |
+| `ws-thanos`                              | works | works                                  | works | works |
+| `ws-thanos-test-app`                     | works | —                                      | —     | works |
 
 ## What it would take
 
@@ -146,7 +146,7 @@ Angular build times do not change in the hybrid (the `portfolio` timings above a
 
 ## Per tsconfig: `tsc --noEmit`, TypeScript 6.0.3 vs 7.1 beta
 
-Both columns ran on the same sources with the TS 7.1 install's `node_modules`. The `apps/angular-examples` configs fail on both compilers here only for a missing generated file (`version-tag.generated`, written by `generate-version`, which the Nx run includes), and the four compiler-API specs fail on both because the 6.0.3 binary read TS 7.1's type declarations; on a clean 6.0.3 install they pass (green `main`).
+Both columns ran on the same sources with the TS 7.1 install's `node_modules`. The `apps/angular-examples` configs fail on both compilers here only for a missing generated file (`version-tag.generated`, written by `generate-version`, which the Nx run includes), and the four spec configs that use the compiler API (three specs, one test helper) fail on both because the 6.0.3 binary read TS 7.1's type declarations; on a clean 6.0.3 install they pass (green `main`).
 
 <details>
 <summary>131 tsconfigs</summary>
