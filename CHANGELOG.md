@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.225.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.224.0...v74.225.0) (2026-12-14)
+
+### Features
+
+* **bacteria-game-remote:** keep the engine barrel out of the game start ([#3456](https://github.com/WolfSoko/wol-sok-mono/issues/3456)) ([ade16cc](https://github.com/WolfSoko/wol-sok-mono/commit/ade16cc19b2e25fb69eb52c036e6936d9cc8cd4e)), closes [#3427](https://github.com/WolfSoko/wol-sok-mono/issues/3427)
+
+### Bug Fixes
+
+* **tools:** correct the nx affected claim behind the uncached CI guard steps ([#3455](https://github.com/WolfSoko/wol-sok-mono/issues/3455)) ([2d0322e](https://github.com/WolfSoko/wol-sok-mono/commit/2d0322e2840d168a73abbc643c861c58fda1a8bb)), closes [#3436](https://github.com/WolfSoko/wol-sok-mono/issues/3436), references [#3454](https://github.com/WolfSoko/wol-sok-mono/issues/3454)
+
 ## [74.224.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.223.0...v74.224.0) (2026-12-14)
 
 ### Features
