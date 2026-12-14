@@ -1,0 +1,165 @@
+<p>
+  TypeScript 7 ist der nach Go portierte Compiler: dieselbe Sprache, ein natives
+  Programm und Typprüfungen, die um ein Mehrfaches schneller laufen. 7.0 kam im
+  Juli 2026 ohne JavaScript-API, also musste alles, was den Compiler aus Code
+  heraus steuert, auf TypeScript 6 bleiben. Die
+  <a
+    href="https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/"
+    >7.1 Beta</a
+  >
+  bringt wieder eine API mit. Also habe ich sie an meinem Monorepo ausprobiert:
+  Angular 22.3, Nx 23, rund 65 Projekte mit eigener Typprüfung, vom WebGL-Spiel
+  bis zum AWS-CDK-Stack. Baut es?
+</p>
+<p>
+  <strong>Kurze Antwort: noch nicht.</strong> Angular baut nicht mit der
+  TypeScript 7.1 Beta. Aber ein Hybrid, der den Werkzeugen die alte API lässt,
+  führt jede Typprüfung mit dem neuen Compiler aus, und die ist
+  <strong>3,5- bis 5,5-mal schneller</strong>, bei einer einzigen geänderten
+  Codezeile.
+</p>
+
+<h2>Eine Zeile erklärt jeden Fehler</h2>
+<p>
+  Das neue Paket gibt die API von TypeScript 5/6 nicht mehr über seinen
+  Haupteinstieg heraus. Die neue API hat eigene Einstiege
+  (<code>typescript/sync</code>, <code>typescript/async</code>,
+  <code>typescript/ast</code>, …) und sieht anders aus. Wer noch
+  <code>require('typescript').createProgram</code> aufruft, findet nichts:
+</p>
+<pre><code>{{ code.probe }}</code></pre>
+<p>Das ist die ganze Liste dessen, was brach, und alles aus demselben Grund:</p>
+<ul>
+  <li>
+    <strong>Der Angular-Compiler</strong> (<code>ngc</code>,
+    <code>&#64;angular/build</code>, ng-packagr): Er baut auf dem
+    TypeScript-Programm und seinen Transformern auf. Angular 22
+    <a href="https://angular.dev/reference/versions">unterstützt TypeScript</a>
+    nur in <code>&gt;=6.0 &lt;6.1</code>.
+  </li>
+  <li>
+    <strong>Nx selbst.</strong> Kein <code>nx</code>-Befehl kommt bis zum
+    Projektgraphen: Nx lädt jede <code>.ts</code>-Konfigurationsdatei
+    (<code>playwright.config.ts</code>, <code>jest.config.ts</code>) über die
+    TypeScript-API, und das Storybook-Plugin parst ebenfalls damit.
+  </li>
+  <li>
+    <strong>ts-jest</strong> und damit jede Jest-Suite. Seine Fehlermeldung ist
+    das Hilfreichste an diesem Experiment: Sie empfiehlt, den Werkzeugen
+    <code>&#64;typescript/typescript6</code> als <code>typescript</code> zu
+    lassen.
+  </li>
+  <li>
+    <strong>Analog und Vite</strong> (zwei der Apps): Ihr Angular-Plugin ruft
+    den Angular-Compiler auf.
+  </li>
+  <li>
+    <strong>Die Modulgrenzen-Regel von Nx</strong> in oxlint, die Typen über die
+    API liest. <code>oxlint-tsgolint</code> selbst läuft: Es bringt seinen
+    eigenen Go-Compiler mit.
+  </li>
+  <li>
+    <strong>Meine eigenen Tests</strong>: Drei Specs, ein Testhelfer und ein
+    Tools-Test nutzen die Compiler-API direkt.
+  </li>
+</ul>
+<p>
+  Unberührt laufen: das <code>tsc</code>-Programm, <code>tsx</code>, esbuild und
+  Vitests eigene Transformation. Keines davon lädt die Compiler-API.
+</p>
+
+<h2>
+  Der Hybrid: alte API für die Werkzeuge, neuer Compiler für die Prüfungen
+</h2>
+<p>
+  TypeScript veröffentlicht die 6.0-API als eigenes Paket,
+  <code>&#64;typescript/typescript6</code>, genau für diesen Übergang. Als
+  <code>typescript</code> eingebunden, hält es Angular, Nx und ts-jest, wo sie
+  sind; die 7.1 Beta kommt unter einem zweiten Namen daneben:
+</p>
+<pre><code>{{ code.hybrid }}</code></pre>
+<p>
+  Damit baut der Projektgraph wieder, und Build, Tests und Lint jedes Projekts
+  laufen durch: 75 Projekte. Das Portfolio, das du gerade liest, kommt mit
+  denselben Skripten und Styles heraus, Byte für Byte. Der Angular-Build selbst
+  gewinnt nichts: <code>ngc</code> kompiliert weiter über die 6.0-API. Gewinn
+  bringt jedes Target, das nur <code>tsc</code> ausführt, und davon hat ein
+  Monorepo viele: Jedes Projekt prüft die Typen seiner Specs, und die CI führt
+  das bei jeder Änderung aus.
+</p>
+<pre><code>{{ code.typecheck }}</code></pre>
+<wolsok-blog-figure [figure]="figures.times" [eager]="true" />
+<p>
+  Über alle 131 tsconfigs der Projekte, eine nach der anderen, brauchte
+  <code>tsc --noEmit</code> 208,9 Sekunden mit TypeScript 6.0.3 und 38,0 mit der
+  7.1 Beta: <strong>5,5-mal schneller</strong>, je Konfiguration zwischen 3,7-
+  und 8,2-mal. Über Nx, vier Prüfungen gleichzeitig, sanken die 65
+  <code>typecheck-specs</code>-Tasks von 61,8 auf 17,7 Sekunden,
+  <strong>3,5-mal schneller</strong>: Dort nehmen der Start der Prozesse und die
+  Arbeit von Nx selbst einen größeren Anteil ein. Einzelne Läufe auf einem
+  Cloud-Container mit vier Kernen, also zählen die Verhältnisse, nicht die
+  Sekunden.
+</p>
+
+<h2>Ein echter Fehler in 131 Konfigurationen</h2>
+<p>
+  Der neue Compiler stimmte überall mit dem alten überein, bis auf eine Zeile,
+  und die zu Recht: Die DOM-Typen von TypeScript 7.1 schränken
+  <code>HTMLImageElement.crossOrigin</code> auf die Werte ein, die die
+  HTML-Spezifikation kennt.
+</p>
+<pre><code>{{ code.crossOrigin }}</code></pre>
+
+<h2>Wann baut Angular mit TypeScript 7?</h2>
+<p>
+  Das Angular-Team arbeitet daran, ohne Datum. Die
+  <a href="https://angular.dev/roadmap">Roadmap</a> nennt einen Compiler, der
+  mit der Go-Portierung zusammenpasst und größere Umbauten braucht; Punkte der
+  Roadmap hängen an keiner Version. In
+  <a href="https://github.com/angular/angular/issues/69719"
+    >angular/angular#69719</a
+  >
+  erklärte das Team im Juli, dass TypeScript 7 die APIs fehlen, mit denen
+  Angular seinen Code erzeugt. Im September folgte
+  <a
+    href="https://blog.angular.dev/an-update-on-angulars-typescript-7-powered-compiler-9619a35e2b0a"
+    >ein Update zum Compiler auf Basis von TypeScript 7</a
+  >;
+  <a href="https://www.infoq.com/news/2026/11/angular-compiler-rust-typescript/"
+    >InfoQ berichtet</a
+  >, dass Angulars neuer Präprozessor, in Rust auf Oxc geschrieben, in der Beta
+  ist und in einem Minor-Release von Angular 22 erwartet wird, sobald TypeScript
+  7.1 die API zurückbringt. Bis dahin bleiben Produktions-Builds bei
+  <code>ngc</code> und TypeScript 6.
+</p>
+
+<h2>Was ich mitnehme</h2>
+<ul>
+  <li>
+    <strong>Angular-Apps:</strong> Lass <code>typescript</code> für den Build
+    auf 6.0. TypeScript 7 erreicht den Angular-Compiler erst, wenn Angular einen
+    dafür liefert.
+  </li>
+  <li>
+    <strong>Typprüfungen:</strong> Der Hybrid funktioniert heute und lohnt sich
+    am meisten, wo viele Projekte ihre Typen einzeln prüfen. Ich stelle um,
+    sobald 7.1 stabil ist, nicht auf eine Beta: Ein neuer Compiler im Lockfile
+    baut jede App neu.
+  </li>
+  <li>
+    <strong>Eigene Werkzeuge:</strong> Alles, was <code>typescript</code> für
+    seine API importiert, braucht <code>typescript/sync</code> oder das
+    6.0-Paket. Such danach, bevor du umstellst.
+  </li>
+</ul>
+<p>
+  Das ganze Experiment, mit jeder Fehlerzeile und der Zeit jeder Konfiguration,
+  liegt im Repository:
+  <a
+    href="https://github.com/WolfSoko/wol-sok-mono/blob/main/docs/reports/3457-typescript-7-1-beta.md"
+    >der Ergebnisbericht</a
+  >
+  und
+  <a href="https://github.com/WolfSoko/wol-sok-mono/issues/3457">Issue #3457</a
+  >.
+</p>

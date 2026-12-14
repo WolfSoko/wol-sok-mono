@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img">
+  <title>Type-check time: TypeScript 6.0.3 vs 7.1 beta</title>
+  <rect width="960" height="470" fill="#fdf8ef" />
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" fill="#1e293b">
+    <text x="480" y="44" text-anchor="middle" font-size="26" font-weight="800">Type-check time: TypeScript 6.0.3 vs 7.1 beta</text>
+    <text x="480" y="74" text-anchor="middle" font-size="16" fill="#475569">Same sources, same machine (4 cores). Lower is faster.</text>
+    <text x="60" y="120" font-size="17" font-weight="700">tsc --noEmit, all 131 tsconfigs (sequential)</text>
+    <rect x="60" y="132" width="660" height="28" rx="4" fill="#94a3b8" />
+    <text x="730" y="152" font-size="16">208.9s</text>
+    <rect x="60" y="166" width="120" height="28" rx="4" fill="#2563eb" />
+    <text x="190" y="186" font-size="16">38.0s · <tspan font-weight="800" fill="#15803d">5.5× faster</tspan></text>
+    <text x="60" y="230" font-size="17" font-weight="700">nx run-many -t typecheck-specs (65 projects)</text>
+    <rect x="60" y="242" width="660" height="28" rx="4" fill="#94a3b8" />
+    <text x="730" y="262" font-size="16">61.8s</text>
+    <rect x="60" y="276" width="189" height="28" rx="4" fill="#2563eb" />
+    <text x="259" y="296" font-size="16">17.7s · <tspan font-weight="800" fill="#15803d">3.5× faster</tspan></text>
+    <text x="60" y="340" font-size="17" font-weight="700">Largest single config: the game’s specs</text>
+    <rect x="60" y="352" width="660" height="28" rx="4" fill="#94a3b8" />
+    <text x="730" y="372" font-size="16">7.7s</text>
+    <rect x="60" y="386" width="103" height="28" rx="4" fill="#2563eb" />
+    <text x="173" y="406" font-size="16">1.2s · <tspan font-weight="800" fill="#15803d">6.3× faster</tspan></text>
+    <rect x="60" y="428" width="18" height="18" rx="3" fill="#94a3b8" />
+    <text x="86" y="443" font-size="15">TypeScript 6.0.3</text>
+    <rect x="280" y="428" width="18" height="18" rx="3" fill="#2563eb" />
+    <text x="306" y="443" font-size="15">TypeScript 7.1 beta</text>
+  </g>
+</svg>

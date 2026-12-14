@@ -5,6 +5,14 @@ import { appRoutes } from '../app.routes';
 import { I18nService } from '../i18n/i18n.service';
 import { BLOG_POSTS } from './posts';
 
+/** A post whose date never changes, to check how dates are written out. */
+const DATED_SLUG = 'bacteria-wars-turn-relay';
+
+function datedCard(root: HTMLElement): Element | undefined {
+  const index = BLOG_POSTS.findIndex((post) => post.slug === DATED_SLUG);
+  return root.querySelectorAll('.post-card')[index];
+}
+
 describe('BlogIndexComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideRouter(appRoutes)] });
@@ -28,7 +36,7 @@ describe('BlogIndexComponent', () => {
         post.published
       );
     });
-    expect(root.querySelector('time')?.textContent).toContain(
+    expect(datedCard(root)?.querySelector('time')?.textContent).toContain(
       'Published 20 November 2026'
     );
   });
@@ -39,7 +47,7 @@ describe('BlogIndexComponent', () => {
     harness.detectChanges();
     const root = harness.routeNativeElement as HTMLElement;
     expect(root.textContent).toContain(BLOG_POSTS[0].title.de);
-    expect(root.querySelector('time')?.textContent).toContain(
+    expect(datedCard(root)?.querySelector('time')?.textContent).toContain(
       'Veröffentlicht am 20. November 2026'
     );
   });

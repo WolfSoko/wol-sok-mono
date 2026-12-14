@@ -16,6 +16,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://wolsok.de/blog/angular-typescript-7-1-beta</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://wolsok.de/blog/bacteria-wars-turn-relay</loc>
     <lastmod>2026-11-20</lastmod>
     <changefreq>yearly</changefreq>
