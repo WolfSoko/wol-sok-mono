@@ -41,6 +41,12 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message || '', '[skip ci]') && !contains(github.event.head_commit.message || '', 'chore(release):') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # Nx Cloud scoped tokens: the repository secret NX_CLOUD_ACCESS_TOKEN is
+    # read-only, so a PR run can not poison the shared cache. Pushes to main and
+    # the merge queue run in the nx-protected environment, whose secret of the
+    # same name is the read-write token; the environment admits only main,
+    # gh-readonly-queue/main/* and v* tags.
+    environment: ${{ (github.event_name == 'push' || github.event_name == 'merge_group') && 'nx-protected' || '' }}
     outputs:
       shouldTriggerRelease: ${{ steps.shouldTriggerRelease.outputs.triggerRelease }}
     steps:
