@@ -1,15 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { guid } from '@datorama/akita';
 import { ACCOUNT } from '@wolsok/feat-api-account';
-import { combineLatest, Observable, of } from 'rxjs';
+import { uuid } from '@wolsok/utils-math';
+import { combineLatest, firstValueFrom, Observable, of } from 'rxjs';
 import {
   catchError,
   distinctUntilChanged,
   map,
   switchMap,
-  tap,
 } from 'rxjs/operators';
 import { ShaderCodeDataService } from '../data-access/shader-code-data.service';
 import { fromDefault, mergeShaders } from '../domain/merge-shaders';
@@ -21,7 +20,6 @@ import {
   stepForward,
 } from '../domain/shader-steps';
 import {
-  DefaultShader,
   isOwnShader,
   MAX_DESCRIPTION_LENGTH,
   SavedShader,
@@ -58,8 +56,6 @@ export class ShaderCodeService {
     ? toObservable(this.account.uid)
     : of(null);
 
-  private defaults: readonly DefaultShader[] = [];
-
   /** Keeps the store on the defaults and, while signed in, the user's own. */
   public get(): void {
     this.uid$
@@ -72,22 +68,23 @@ export class ShaderCodeService {
 
   public edit(shader: ShaderCode, code: string): Promise<void> {
     const current = this.current(shader);
-    return this.show(current, recordStep(current, code), true);
+    return this.show(current, recordStep(current, code));
   }
 
   public stepBack(shader: ShaderCode): Promise<void> {
     const current = this.current(shader);
-    return this.show(current, stepBack(current), current.changed);
+    return this.show(current, stepBack(current));
   }
 
   public stepForward(shader: ShaderCode): Promise<void> {
     const current = this.current(shader);
-    return this.show(current, stepForward(current), current.changed);
+    return this.show(current, stepForward(current));
   }
 
   /** Shows a changed default as bundled again and deletes its saved change. */
   public async reset(shader: ShaderCode): Promise<void> {
-    const bundled = this.defaults.find(({ id }) => id === shader.defaultId);
+    const defaults = await firstValueFrom(this.data.streamDefaults());
+    const bundled = defaults.find(({ id }) => id === shader.defaultId);
     if (!bundled) {
       return;
     }
@@ -122,10 +119,7 @@ export class ShaderCodeService {
 
   private shownShaders(uid: string | null): Observable<ShaderCode[]> {
     const saved$ = uid ? this.savedOrNone(uid) : of([]);
-    const defaults$ = this.data
-      .streamDefaults()
-      .pipe(tap((defaults) => (this.defaults = defaults)));
-    return combineLatest([defaults$, saved$]).pipe(
+    return combineLatest([this.data.streamDefaults(), saved$]).pipe(
       map(([defaults, saved]) => mergeShaders(defaults, saved))
     );
   }
@@ -143,25 +137,31 @@ export class ShaderCodeService {
     );
   }
 
-  private async show(
-    shader: ShaderCode,
-    next: ShaderSteps,
-    changed: boolean
-  ): Promise<void> {
-    if (next.steps === shader.steps && next.step === shader.step) {
+  /**
+   * Shows `next` and saves it: a new step writes the shader, a step back
+   * or forward only which step is shown.
+   */
+  private async show(shader: ShaderCode, next: ShaderSteps): Promise<void> {
+    const recorded = next.steps !== shader.steps;
+    if (!recorded && next.step === shader.step) {
       return;
     }
     const shown: ShaderCode = {
       ...shader,
       ...next,
       code: next.steps[next.step],
-      changed,
+      changed: shader.changed || recorded,
     };
     this.store.update(shader.id, shown);
     const uid = this.uid();
-    if (uid) {
-      await this.guarded(this.data.save(uid, this.toSaved(shown)));
+    if (!uid) {
+      return;
     }
+    await this.guarded(
+      recorded
+        ? this.data.save(uid, this.toSaved(shown))
+        : this.data.saveStep(uid, savedShaderId(shown), shown.step)
+    );
   }
 
   private async saveOwn(description: string, code: string): Promise<boolean> {
@@ -170,17 +170,17 @@ export class ShaderCodeService {
       await this.account?.signIn();
       return false;
     }
-    const now = Date.now();
-    const shader: SavedShader = {
-      id: guid(),
+    const shader: ShaderCode = {
+      id: uuid(),
       description: description.slice(0, MAX_DESCRIPTION_LENGTH),
+      code,
       steps: [code],
       step: 0,
       defaultId: null,
-      createdAt: now,
-      updatedAt: now,
+      changed: true,
+      createdAt: 0,
     };
-    return this.guarded(this.data.save(uid, shader));
+    return this.guarded(this.data.save(uid, this.toSaved(shader)));
   }
 
   private toSaved(shader: ShaderCode): SavedShader {
@@ -188,7 +188,7 @@ export class ShaderCodeService {
     return {
       id: savedShaderId(shader),
       description: shader.description,
-      steps: [...shader.steps],
+      steps: shader.steps,
       step: shader.step,
       defaultId: shader.defaultId,
       createdAt: shader.createdAt || now,

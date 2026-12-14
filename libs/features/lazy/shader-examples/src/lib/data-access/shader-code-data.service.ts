@@ -35,6 +35,14 @@ export class ShaderCodeDataService {
     await this.savedShaders(uid).setDoc(shader.id, shader);
   }
 
+  /** Moves only which step of a saved shader is shown. */
+  public async saveStep(uid: string, id: string, step: number): Promise<void> {
+    await this.savedShaders(uid).updateDocById(id, {
+      step,
+      updatedAt: Date.now(),
+    });
+  }
+
   public async remove(uid: string, id: string): Promise<void> {
     await this.savedShaders(uid).deleteDoc(id);
   }

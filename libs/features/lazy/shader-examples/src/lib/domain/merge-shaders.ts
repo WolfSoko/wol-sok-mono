@@ -1,5 +1,6 @@
 import {
   DefaultShader,
+  isOwnShader,
   SavedShader,
   ShaderCode,
 } from '../model/shader-code.model';
@@ -15,11 +16,11 @@ export function mergeShaders(
 ): ShaderCode[] {
   const changes = new Map(
     saved
-      .filter((shader) => shader.defaultId !== null)
+      .filter((shader) => !isOwnShader(shader))
       .map((shader) => [shader.defaultId, shader])
   );
   const own = saved
-    .filter((shader) => shader.defaultId === null)
+    .filter(isOwnShader)
     .sort((a, b) => a.createdAt - b.createdAt)
     .map(fromSaved);
   const shownDefaults = [...defaults]

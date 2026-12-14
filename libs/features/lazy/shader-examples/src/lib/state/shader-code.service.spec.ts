@@ -33,6 +33,7 @@ describe('ShaderCodeService', () => {
       streamDefaults: jest.Mock;
       streamSaved: jest.Mock;
       save: jest.Mock;
+      saveStep: jest.Mock;
       remove: jest.Mock;
     };
     saved: BehaviorSubject<SavedShader[]>;
@@ -50,6 +51,7 @@ describe('ShaderCodeService', () => {
       streamDefaults: jest.fn(() => of(defaults)),
       streamSaved: jest.fn(() => saved),
       save: jest.fn(async () => undefined),
+      saveStep: jest.fn(async () => undefined),
       remove: jest.fn(async () => undefined),
     };
     const uid = signal<string | null>(initialUid);
@@ -115,19 +117,18 @@ describe('ShaderCodeService', () => {
       expect(data.save).not.toHaveBeenCalled();
     });
 
-    it('steps back and forward and saves the shown step', async () => {
+    it('steps back and forward and saves only the shown step', async () => {
       const { service, query, data } = setup();
       await service.edit(query.getEntity('0')!, 'zero!');
 
       await service.stepBack(query.getEntity('0')!);
       expect(query.getEntity('0')?.code).toBe('zero');
-      expect(data.save).toHaveBeenLastCalledWith(
-        'u1',
-        expect.objectContaining({ step: 0, steps: ['zero', 'zero!'] })
-      );
+      expect(data.saveStep).toHaveBeenLastCalledWith('u1', 'default-0', 0);
 
       await service.stepForward(query.getEntity('0')!);
       expect(query.getEntity('0')?.code).toBe('zero!');
+      expect(data.saveStep).toHaveBeenLastCalledWith('u1', 'default-0', 1);
+      expect(data.save).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the first save time of a shader on later saves', async () => {

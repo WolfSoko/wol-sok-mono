@@ -41,6 +41,7 @@ describe('ShaderCodeDataService', () => {
           path === DEFAULT_SHADERS_PATH ? shared$ : of([saved])
         ),
         setDoc: jest.fn(async () => undefined),
+        updateDocById: jest.fn(async () => undefined),
         deleteDoc: jest.fn(async () => undefined),
       };
       repos.set(path, repo as Partial<Repo<unknown>>);
@@ -96,6 +97,17 @@ describe('ShaderCodeDataService', () => {
       'own',
       saved
     );
+  });
+
+  it('moves only the shown step of a saved shader', async () => {
+    const service = setup();
+    jest.spyOn(Date, 'now').mockReturnValue(7);
+
+    await service.saveStep('u1', 'own', 2);
+
+    expect(
+      repos.get(savedShadersPath('u1'))?.updateDocById
+    ).toHaveBeenCalledWith('own', { step: 2, updatedAt: 7 });
   });
 
   it('deletes a shader by its id', async () => {

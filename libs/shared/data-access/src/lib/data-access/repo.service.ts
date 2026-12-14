@@ -38,6 +38,11 @@ export class Repo<T> {
     await setDoc(doc(this.col, id), data);
   }
 
+  /** Changes some fields of the document `id`, which must exist. */
+  async updateDocById(id: string, data: Partial<T>): Promise<void> {
+    await updateDoc(doc(this.col, id), data as DocumentData);
+  }
+
   async deleteDoc(id: string): Promise<void> {
     await deleteDoc(doc(this.col, id));
   }

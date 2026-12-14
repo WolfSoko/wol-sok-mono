@@ -11,6 +11,7 @@ import {
   getDocs,
   collection,
   setDoc,
+  updateDoc,
 } from 'firebase/firestore';
 import { rulesTestEnvironment } from '@wolsok/shared-firebase-emulator/rules';
 import { readFileSync } from 'node:fs';
@@ -88,6 +89,9 @@ describe("a user's shaders", () => {
 
     await assertSucceeds(setDoc(ref, own));
     await assertSucceeds(setDoc(ref, { ...own, steps: ['a', 'b'], step: 1 }));
+    // A step back or forward changes only the shown step.
+    await assertSucceeds(updateDoc(ref, { step: 0, updatedAt: 2 }));
+    await assertFails(updateDoc(ref, { step: 2 }));
     await assertSucceeds(getDocs(collection(db, shadersOf('u1'))));
     await assertSucceeds(deleteDoc(ref));
   });
