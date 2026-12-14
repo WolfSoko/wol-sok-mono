@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { joinSites } from './legal-notice';
+import { joinSites, type NoticeSites } from './legal-notice';
 import { SITE_OWNER } from './site-owner';
 import { SiteOwnerComponent } from './site-owner.component';
 
@@ -24,8 +24,8 @@ import { SiteOwnerComponent } from './site-owner.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LegalNoticeComponent {
-  /** The sites the notice covers, by host name (`wolsok.de`). */
-  public readonly sites = input.required<readonly string[]>();
+  /** The sites the notice covers, by host name (`wolsok.de`): at least one. */
+  public readonly sites = input.required<NoticeSites>();
   /**
    * What the site links to, as the liability section's German sentence
    * goes on after "Die Seite verlinkt auf": `Seiten Dritter wie GitHub`.

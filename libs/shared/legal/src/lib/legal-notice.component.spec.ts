@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { type NoticeSites } from './legal-notice';
 import { LegalNoticeComponent } from './legal-notice.component';
 import { SITE_OWNER } from './site-owner';
 
@@ -15,13 +16,13 @@ import { SITE_OWNER } from './site-owner';
   `,
 })
 class HostComponent {
-  public readonly sites = signal<readonly string[]>(['a.wolsok.de']);
+  public readonly sites = signal<NoticeSites>(['a.wolsok.de']);
   public readonly privacyPath = signal<string | undefined>('/privacy');
 }
 
 describe('LegalNoticeComponent', () => {
   async function render(
-    sites: readonly string[],
+    sites: NoticeSites,
     privacyPath: string | undefined
   ): Promise<HTMLElement> {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });

@@ -66,4 +66,14 @@ describe('ImpressumComponent', () => {
       'Die Seite verlinkt auf Seiten Dritter wie GitHub, npm und Google Play; für deren Inhalte'
     );
   });
+
+  it('links the privacy policy from the English summary too', async () => {
+    const page = await render();
+
+    const english = page.querySelector('article[lang="en"]');
+    expect(english?.querySelector('a[href="/privacy"]')).not.toBeNull();
+    expect(text(english)).toContain(
+      'How the site handles your data is in the privacy policy.'
+    );
+  });
 });

@@ -46,13 +46,15 @@ whose wording and page chrome differ) follows in a PR of its own, `Part of
    which the shell's already has (the German version links it in both).
 3. **`LegalPageComponent` (`<wolsok-legal-page>`)**, the reading column for
    impressum _and_ privacy pages: a wrapper with `ViewEncapsulation.None`
-   whose rules are all scoped to the `wolsok-legal-page` element, since
+   whose rules are all scoped to the `wolsok-legal-page` element (with its
+   own class, so they outrank an app's global `main h2`), since
    projected content carries the page's own encapsulation attribute and an
    encapsulated wrapper could not style its `h1`/`h2`/`p`. It sets
    spacing and reads everything else from custom properties with
    neutral defaults (`--legal-page-color`, `--legal-page-text-color`,
    `--legal-page-link-color`, `--legal-page-padding`,
-   `--legal-page-margin-inline`, `--legal-page-heading-font-family`,
+   `--legal-page-margin-inline`, `--legal-page-heading-font-family` (or
+   `--legal-page-h1-font-family` and `--legal-page-h2-font-family` each),
    `--legal-page-h1-size|weight|line-height`,
    `--legal-page-h2-size|weight|line-height`). It also feeds
    `--site-owner-link-color` from the link token.

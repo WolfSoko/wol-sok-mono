@@ -22,4 +22,16 @@ describe('LegalPageComponent', () => {
       page.querySelector('wolsok-legal-page article h1')?.textContent
     ).toBe('Title');
   });
+
+  it('carries the class its stylesheet is scoped to', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(
+      page
+        .querySelector('wolsok-legal-page')
+        ?.classList.contains('wolsok-legal-page')
+    ).toBe(true);
+  });
 });
