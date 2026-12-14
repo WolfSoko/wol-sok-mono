@@ -58,7 +58,7 @@ describe('PrivacyComponent', () => {
     expect(hosting).not.toContain('Firebase Hosting');
   });
 
-  it('names what the browser keeps, and that only the sign-in state leaves the device', async () => {
+  it('names what the browser keeps, and what of it leaves the device', async () => {
     const storage = section(await render(), 'de-storage');
 
     expect(storage).toContain('Service Worker');
@@ -70,11 +70,15 @@ describe('PrivacyComponent', () => {
     expect(storage).toContain('Die Einstellungen der Fluidsimulation');
     expect(storage).toContain('Nach einer Anmeldung deinen Anmeldestatus');
     expect(storage).toContain('Bis auf den Anmeldestatus');
+    // Firebase's own IndexedDB databases, written whenever a service starts.
+    expect(storage).toContain('firebase-heartbeat-database');
+    expect(storage).toContain('einmal am Tag');
+    expect(storage).toContain('Firebase Authentication schickt sie mit');
     expect(storage).toContain('§ 25 Abs. 2 Nr. 2 TDDDG');
     expect(storage).toContain('Abschnitt 6');
   });
 
-  it('names the Google sign-in, its start on every visit and that nothing is saved', async () => {
+  it('names the Google sign-in, its start on every visit and the shaders it saves', async () => {
     const page = await render();
 
     const signIn = section(page, 'de-sign-in');
@@ -84,17 +88,17 @@ describe('PrivacyComponent', () => {
     expect(signIn).toContain('Art. 6 Abs. 1 lit. b DSGVO');
     expect(signIn).toContain('startet bei jedem Aufruf der Seite');
     expect(signIn).toContain('angularexamples-b69f4.firebaseapp.com');
-    // Saving shaders, the sign-in's former purpose, is gone (#3354).
-    expect(signIn).toContain(
-      'Außer diesen Kontodaten speichert die Seite nichts zu deinem Konto'
-    );
-    expect(signIn).not.toContain('Shader');
+    // Saving shaders is the sign-in's purpose again (#3422).
+    expect(signIn).toContain('damit die Seite deine Shader speichern kann');
     const database = section(page, 'de-database');
     expect(database).toContain('Cloud Firestore');
+    expect(database).toContain('Bist du angemeldet, speichert die Seite');
+    expect(database).toContain('bis zu 50 Schritte');
+    expect(database).toContain('Art. 6 Abs. 1 lit. b DSGVO');
     expect(database).toContain(
-      'bleibt die Änderung nur in deinem Browser-Tab und ist spätestens weg, wenn du ihn schließt oder neu lädst'
+      'Ohne Anmeldung bleibt eine Änderung nur in deinem Browser-Tab und ist spätestens weg, wenn du ihn schließt oder neu lädst'
     );
-    expect(database).toContain('schreibt nichts in die Datenbank');
+    expect(database).not.toContain('schreibt nichts in die Datenbank');
   });
 
   it('names error reports to Sentry as the shell sends them: errors only, no IP address stored', async () => {
@@ -168,11 +172,15 @@ describe('PrivacyComponent', () => {
     expect(english).not.toContain('shows no ads');
     expect(english).toContain('stays in your browser until you delete it');
     expect(english).toContain('no longer reads or sends it');
-    expect(english).toContain('Nothing else is stored with your account');
-    expect(english).toContain('nothing is written to the database');
+    expect(english).toContain('firebase-heartbeat-database');
     expect(english).toContain(
-      'your edits stay only in the tab and are gone at the latest when you close or reload it'
+      'Signed in, the site saves your shaders with your account'
     );
+    expect(english).toContain('up to 50 steps');
+    expect(english).toContain(
+      'Signed out, your edits stay only in the tab and are gone at the latest when you close or reload it'
+    );
+    expect(english).not.toContain('nothing is written to the database');
     expect(english).not.toContain('today');
   });
 });
