@@ -178,9 +178,33 @@ describe('runAccountDeletion', () => {
 
       expect(await exists('bans/ada')).toBe(false);
       expect(mirror.peek('bans/ada')).toBe(null);
+      expect(await exists('moderation/ada')).toBe(false);
+      expect(await exists('boardMembers/ada')).toBe(false);
       expect((await db.doc('banTombstones/t-ada').get()).get('reason')).toBe(
         'cheating'
       );
+    });
+
+    it('leaves the ban and boardMembers for the sweep when the second erasure fails', async () => {
+      jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+      await db.doc('boardMembers/ada').set({ accountCounted: true });
+      const mirror = realtime();
+      const ports = portsOf({ tombstoneOf }, mirror);
+      const erase = ports.erase.getMockImplementation();
+      ports.erase.mockImplementation(async (uid, tombstone, keepBans) => {
+        if (!keepBans) {
+          throw new Error('boom');
+        }
+        await erase?.(uid, tombstone, keepBans);
+      });
+
+      expect(await runAccountDeletion(db, ID, COMMAND, 'ada', ports)).toEqual({
+        ok: true,
+      });
+
+      // accountSweep finds the deleted account by it and erases the rest.
+      expect(await exists('boardMembers/ada')).toBe(true);
+      expect(await exists('bans/ada')).toBe(true);
     });
 
     it('keeps the ban when the account cannot be deleted', async () => {

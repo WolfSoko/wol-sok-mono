@@ -28,6 +28,14 @@ export interface NewAccount {
 /** Where a player's moderation counts and noted tombstones live. */
 const MODERATION = 'moderation/{uid}';
 
+/**
+ * What the `account` part leaves with `keepBans`, beside the ban: its
+ * notes, which an unban of an account that stays reads the tombstones
+ * from, and `boardMembers`, by which `accountSweep` finds the account
+ * again should the caller's later erasure fail after the Auth deletion.
+ */
+const KEPT_WITH_THE_BAN = [MODERATION, 'boardMembers/{uid}'];
+
 /** The accounts counter (ADR 0012): `{ total, updatedAt }`. */
 export const ACCOUNTS_DOC = 'stats/accounts';
 
@@ -94,8 +102,8 @@ export function accountsChange(
  * once a banned account's tombstone is written - by the id of its Google
  * provider (`tombstone`), its linked Play Games players
  * (`playGamesTombstoneOf`) and those its bans noted - so the ban survives
- * the deletion; with `keepBans` the ban documents and `moderation/{uid}`
- * stay, every tombstone noted there, for a caller that lifts the ban once
+ * the deletion; with `keepBans` the ban documents, `moderation/{uid}` and
+ * `boardMembers/{uid}` stay, every tombstone noted there, for a caller that lifts the ban once
  * the Auth account is gone (and whose account may stay). Runs for banned accounts too: a deletion must erase the
  * player's data. The board entries go first and alone: a failure there
  * throws before `boardMembers` goes, so a retry finds them; any later step
@@ -123,13 +131,11 @@ export async function deleteAccount(
     ids.add(tombstone);
   }
   const [listed] = await settleAll([
-    // A kept ban keeps its notes: an unban of an account that stays reads
-    // the tombstones there.
     eraseListed(
       ctx,
       uid,
       'account',
-      keepBans === true ? { keep: [MODERATION] } : {}
+      keepBans === true ? { keep: KEPT_WITH_THE_BAN } : {}
     ),
     scrubAudit(db, uid),
     !counted

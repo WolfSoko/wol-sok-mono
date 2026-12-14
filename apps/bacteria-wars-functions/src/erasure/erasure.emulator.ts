@@ -206,6 +206,7 @@ describe('the account part', () => {
     it('keeps the ban itself, beside its tombstones, while the caller keeps it', async () => {
       await seedBan(until, ['t-old']);
       await db.doc('playGamesLinks/p1').set({ uid: 'ada' });
+      await db.doc('boardMembers/ada').set({ accountCounted: true });
       const realtime = fakeRealtime({ bans: { ada: until } });
       await erasePart(
         'account',
@@ -222,6 +223,7 @@ describe('the account part', () => {
       }
       expect((await db.doc('bans/ada').get()).get('reason')).toBe('cheating');
       expect(realtime.peek('bans/ada')).toBe(until);
+      expect(await exists('boardMembers/ada')).toBe(true);
       // Noted, so an unban of an account that stays takes them back.
       expect(
         [
