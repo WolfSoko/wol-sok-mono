@@ -169,6 +169,53 @@ describe('AppComponent', () => {
     );
   });
 
+  describe('privacy settings in the footer (#3466)', () => {
+    afterEach(() => delete window.ezCMP);
+
+    async function privacySettingsLink(): Promise<HTMLAnchorElement> {
+      const fixture = TestBed.createComponent(AppComponent);
+      await fixture.whenStable();
+      const link = (
+        fixture.nativeElement as HTMLElement
+      ).querySelector<HTMLAnchorElement>('footer a.privacy-settings');
+      expect(link).not.toBeNull();
+      return link as HTMLAnchorElement;
+    }
+
+    function click(link: HTMLAnchorElement): MouseEvent {
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+      });
+      link.dispatchEvent(event);
+      return event;
+    }
+
+    it("reopens Gatekeeper's privacy center and stays on the page", async () => {
+      const generateCMPFromPrivacyCenter = jest.fn();
+      window.ezCMP = { generateCMPFromPrivacyCenter };
+      const link = await privacySettingsLink();
+
+      expect(link.textContent?.trim()).toBe('Privacy settings');
+      expect(click(link).defaultPrevented).toBe(true);
+      expect(generateCMPFromPrivacyCenter).toHaveBeenCalledTimes(1);
+    });
+
+    it("falls back to the privacy policy's ad section without Gatekeeper", async () => {
+      const link = await privacySettingsLink();
+
+      expect(link.getAttribute('href')).toBe('/privacy#ads');
+      expect(click(link).defaultPrevented).toBe(false);
+    });
+
+    it('is named in German too', async () => {
+      TestBed.inject(I18nService).setLanguage('de');
+      const link = await privacySettingsLink();
+
+      expect(link.textContent?.trim()).toBe('Datenschutz-Einstellungen');
+    });
+  });
+
   it('switches the language and the theme from the header', async () => {
     const fixture = TestBed.createComponent(AppComponent);
     await fixture.whenStable();

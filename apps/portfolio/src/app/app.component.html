@@ -66,6 +66,13 @@
 <footer>
   <span>© {{ year }} Wolfram Sokollek</span>
   <a routerLink="/privacy">{{ t().footer.privacy }}</a>
+  <!-- Reopens Gatekeeper; without it, a full load of the ads section (#3466). -->
+  <a
+    class="privacy-settings"
+    href="/privacy#ads"
+    (click)="openPrivacySettings($event)"
+    >{{ t().footer.privacySettings }}</a
+  >
   <a routerLink="/impressum">{{ t().footer.legalNotice }}</a>
   <a href="https://github.com/WolfSoko/wol-sok-mono">{{ t().footer.source }}</a>
 </footer>

@@ -18,6 +18,7 @@ export const de: Translation<typeof en> = {
   },
   footer: {
     privacy: 'Datenschutz',
+    privacySettings: 'Datenschutz-Einstellungen',
     legalNotice: 'Impressum',
     source: 'Quellcode',
   },
