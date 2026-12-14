@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.222.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.221.1...v74.222.0) (2026-12-14)
+
+### Features
+
+* **tools-deploy:** check the SSR functions' strict install in CI ([#3423](https://github.com/WolfSoko/wol-sok-mono/issues/3423)) ([#3452](https://github.com/WolfSoko/wol-sok-mono/issues/3452)) ([31ccd61](https://github.com/WolfSoko/wol-sok-mono/commit/31ccd613c7c40104e9508ae32f9877582d0e2433))
+
+### Bug Fixes
+
+* **tools:** place deleted files in the project graph at the base for the release selection ([#3451](https://github.com/WolfSoko/wol-sok-mono/issues/3451)) ([9dbd12a](https://github.com/WolfSoko/wol-sok-mono/commit/9dbd12a7ea736f7452d76cbe9d87af952d81840a)), references [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421) [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421) [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421)
+
 ## [74.221.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.221.0...v74.221.1) (2026-12-14)
 
 ### Refactorings
