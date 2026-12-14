@@ -116,7 +116,7 @@ describe('AdPlaceholderComponent', () => {
     expect(ezoic.destroyPlaceholders).toHaveBeenCalledWith(101);
   });
 
-  it('reserves its height until Ezoic reports, and hides when Ezoic leaves it empty', () => {
+  it('reserves its height until Ezoic reports, and collapses when Ezoic leaves it empty', () => {
     const fixture = render();
     expect(host(fixture).classList).not.toContain('empty');
 
@@ -133,7 +133,7 @@ describe('AdPlaceholderComponent', () => {
     expect(host(fixture).classList).not.toContain('empty');
   });
 
-  it('hides when Ezoic does not report in time, and shows a later fill', () => {
+  it('collapses when Ezoic does not report in time, and regains its height on a later fill', () => {
     const fixture = render();
 
     jest.advanceTimersByTime(EMPTY_SLOT_TIMEOUT_MS - 1);

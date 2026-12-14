@@ -212,6 +212,7 @@ describe('AppComponent', () => {
       { ctrlKey: true },
       { metaKey: true },
       { shiftKey: true },
+      { altKey: true },
       { button: 1 },
     ])('leaves %o to the browser, for a new tab', async (init) => {
       const generateCMPFromPrivacyCenter = jest.fn();
