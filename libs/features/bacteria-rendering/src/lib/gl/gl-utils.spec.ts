@@ -124,8 +124,9 @@ describe('createProgram', () => {
   it('throws the driver log when a shader does not compile', () => {
     const { gl } = programContext(false);
 
-    expect(() => createProgram(gl, 'vertex', 'fragment', [])).toThrow(
-      ShaderCompileError
-    );
+    const create = () => createProgram(gl, 'vertex', 'fragment', []);
+
+    expect(create).toThrow(ShaderCompileError);
+    expect(create).toThrow('does not compile: syntax error');
   });
 });

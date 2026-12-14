@@ -18,14 +18,14 @@ One framework-free lib, `@wolsok/utils-webgl` (`libs/utils/webgl`, tag `utils`),
 
 - **API** (`libs/utils/webgl/src/lib/`):
   - `type GlContext = WebGLRenderingContext | WebGL2RenderingContext`.
-  - `compileShader(gl, type, source, name = 'shader'): WebGLShader`: throws `ShaderCompileError` (with `log` and `shaderName`) and deletes the shader on failure; throws `ShaderCompileError` too when `createShader` returns `null` (lost context).
-  - `linkProgram(gl, vertexShader, fragmentShader, name = 'program'): WebGLProgram`: links two compiled shaders, detaches them on success, and on failure deletes the program and throws `ShaderLinkError` (with `log`). It does **not** delete the shaders: they are the caller's.
-  - `compileProgram(gl, vertexSource, fragmentSource, name = 'program'): WebGLProgram`: compiles both, links, and deletes both shaders on every path (success, compile failure of the second, link failure).
+  - `compileShader(gl, type, source, name?): WebGLShader`: throws `ShaderCompileError` (with `log` and `shaderName`) and deletes the shader on failure; throws `ShaderCompileError` too when `createShader` returns `null` (lost context).
+  - `linkProgram(gl, vertexShader, fragmentShader, name?): WebGLProgram`: links two compiled shaders, detaches them on success, and on failure deletes the program and throws `ShaderLinkError` (with `log`). It does **not** delete the shaders: they are the caller's.
+  - `compileProgram(gl, vertexSource, fragmentSource, name?): WebGLProgram`: compiles both, links, and deletes both shaders on every path (success, compile failure of the second, link failure).
   - Both errors extend `ShaderError extends Error`, with `name` set, so callers can catch one type.
 - **Why `linkProgram` takes compiled shaders, not sources** (the issue proposed sources): `fluid-sim` compiles one full-screen vertex shader and links it into nine programs; compiling it nine times would cost startup time, which on SwiftShader is seconds per compile. `compileProgram` is the source-based form the issue described, named so it does not clash with `feat-bacteria-rendering`'s `createProgram`, which adds the uniform lookup on top.
 - **Link error carries the program log only**: when linking runs, both shaders compiled, so their info logs hold at most warnings; the driver's link log names the mismatch.
 - **No `console` output**: the thrown error holds the log; `ws-gl`'s `console.error`/`console.log` calls go. Callers that want to log (`bacterium-renderer.ts`) already do.
-- **Messages**: `WebGL vertex shader <name> does not compile: <log>` and `WebGL program <name> does not link: <log>`. No spec or golden asserts the old messages (checked with grep); the GPU cross-check compares pixels and hashes, not error texts.
+- **Messages**: `WebGL vertex shader <name> does not compile: <log>` and `WebGL program <name> does not link: <log>`; without a name the label is just `vertex shader` or `program`. No spec or golden asserts the old messages (checked with grep); the GPU cross-check compares pixels and hashes, not error texts.
 - **Specs** run on a small fake GL in the lib's `src/lib/testing/fake-gl.mock.ts` (a `.mock.ts` file, a test file for `wolsok/no-testing-import`), Jest in a `node` environment, as `utils-time`.
 - **Federation**: the lib is a workspace lib like `utils-time`; Native Federation shares it in the shell (through `fluid-sim` and `ws-gl`) as it does the others. No `skip` entry: it holds no state, so a second copy would be harmless anyway. The production builds' import-map and singleton checks confirm it.
 - **Architecture report**: regenerated with `npm run arch:diagrams` in the same PR, so it shows the new lib.

@@ -131,19 +131,27 @@ class WebGl2Backend implements FluidBackend, KernelDevice<GlGrid> {
       FULLSCREEN_VERTEX_SHADER,
       'fullscreen'
     );
-    this.kernels = new Map(
-      FLUID_KERNELS.map((kernel) => [
-        kernel,
-        new GlProgram(gl, vertexShader, WEBGL2_KERNEL_SHADERS[kernel], kernel),
-      ])
-    );
-    this.display = new GlProgram(
-      gl,
-      vertexShader,
-      WEBGL2_DISPLAY_SHADER,
-      'display'
-    );
-    gl.deleteShader(vertexShader);
+    try {
+      this.kernels = new Map(
+        FLUID_KERNELS.map((kernel) => [
+          kernel,
+          new GlProgram(
+            gl,
+            vertexShader,
+            WEBGL2_KERNEL_SHADERS[kernel],
+            kernel
+          ),
+        ])
+      );
+      this.display = new GlProgram(
+        gl,
+        vertexShader,
+        WEBGL2_DISPLAY_SHADER,
+        'display'
+      );
+    } finally {
+      gl.deleteShader(vertexShader);
+    }
     this.vertexArray = gl.createVertexArray();
     gl.bindVertexArray(this.vertexArray);
     gl.disable(gl.BLEND);

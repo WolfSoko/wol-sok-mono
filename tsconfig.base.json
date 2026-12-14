@@ -164,8 +164,8 @@
       ],
       "@wolsok/utils-stale-bundle": ["./libs/utils/stale-bundle/src/index.ts"],
       "@wolsok/utils-time": ["./libs/utils/time/src/index.ts"],
-      "@wolsok/utils-webgl": ["./libs/utils/webgl/src/index.ts"],
       "@wolsok/utils-version": ["./libs/utils/version/src/index.ts"],
+      "@wolsok/utils-webgl": ["./libs/utils/webgl/src/index.ts"],
       "@wolsok/ws-gl": ["./libs/shared/ws-gl/src/index.ts"],
       "fourier-analysis-remote/Routes": [
         "./apps/fourier-analysis-remote/src/app/remote-entry/entry.routes.ts"
