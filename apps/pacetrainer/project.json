@@ -103,6 +103,22 @@
         ],
         "parallel": false
       }
+    },
+    "check-function-install": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/firebase.pacetrainer.json",
+        "{workspaceRoot}/tools/deploy/check-function-install.ts",
+        "{workspaceRoot}/tools/deploy/function-install-check.ts",
+        "{workspaceRoot}/tools/deploy/function-predeploy.ts"
+      ],
+      "options": {
+        "command": "tsx --tsconfig tools/tsconfig.tools.json tools/deploy/check-function-install.ts firebase.pacetrainer.json"
+      }
     }
   }
 }

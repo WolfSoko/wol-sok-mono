@@ -20,6 +20,7 @@ lifecycle:
     - test
     - test-emulator
     - build
+    - check-function-install
     - e2e-ci
     - perf
     - lighthouse
