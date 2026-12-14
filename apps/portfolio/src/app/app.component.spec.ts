@@ -346,10 +346,16 @@ describe('index.html', () => {
 
   it("puts data-cfasync before src on Gatekeeper's scripts, as Ezoic asks", () => {
     const html = readFileSync(join(__dirname, '../index.html'), 'utf8');
+    const openingTags = html.split('<script').slice(1);
 
     for (const src of AD_SCRIPT_SOURCES.slice(0, 2)) {
-      expect(html).toMatch(
-        new RegExp(`<script\\s+data-cfasync="false"\\s+src="${src}"`)
+      const tag = openingTags.find((opening) =>
+        opening.includes(`src="${src}"`)
+      );
+      expect(tag).toBeDefined();
+      expect(tag?.indexOf('data-cfasync="false"')).toBeGreaterThanOrEqual(0);
+      expect(tag?.indexOf('data-cfasync="false"')).toBeLessThan(
+        tag?.indexOf('src=') ?? -1
       );
     }
   });
