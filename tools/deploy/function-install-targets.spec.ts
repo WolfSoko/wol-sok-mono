@@ -5,7 +5,7 @@ import { functionPredeploys, runsNpmInstall } from './function-predeploy';
 
 /**
  * Keeps the strict install of every function deploy checked in CI (#3423):
- * an app whose `deploy` passes a root Firebase config with an `npm install`
+ * an app with a target deploying a root Firebase config with an `npm install`
  * predeploy has a `check-function-install` target running that predeploy on
  * its build, and CI runs the target, unless the app is exempt below.
  */
@@ -58,14 +58,30 @@ function deploysFunctions(command: string): boolean {
   );
 }
 
-/** The root Firebase config whose functions `app`'s deploy installs with npm, if any. */
+/** A Firebase CLI deploy, wherever it sits in a command line. */
+const FIREBASE_DEPLOY = /\bfirebase\b.*\sdeploy(\s|$)/;
+/** `--config=x`, `--config x`, quoted or with `./`; the CLI's default is `firebase.json`. */
+const CONFIG_FLAG = /--config[= ]+["']?(?:\.\/)?([^\s"']+)/;
+const DEFAULT_CONFIG = 'firebase.json';
+
+/** The config a `firebase deploy` command passes. */
+function configOf(command: string): string {
+  return CONFIG_FLAG.exec(command)?.[1] ?? DEFAULT_CONFIG;
+}
+
+/**
+ * The root Firebase config whose functions one of `app`'s targets deploys
+ * and installs with npm, if any. Every target counts, not only `deploy`.
+ */
 function installingConfig(app: string): string | undefined {
-  return commandsOf(targetsOf(app)['deploy'])
+  return Object.values(targetsOf(app))
+    .flatMap(commandsOf)
+    .filter((command) => FIREBASE_DEPLOY.test(command))
     .filter(deploysFunctions)
-    .map((command) => /--config[= ](firebase\.[^\s]+\.json)/.exec(command)?.[1])
+    .map(configOf)
     .find(
       (config) =>
-        config !== undefined &&
+        existsSync(join(WORKSPACE, config)) &&
         functionPredeploys(JSON.parse(workspaceText(config))).some(
           ({ commands }) => commands.some(runsNpmInstall)
         )
@@ -77,7 +93,10 @@ const APPS = readdirSync(join(WORKSPACE, 'apps'), { withFileTypes: true })
   .map((entry) => entry.name)
   .filter((app) => existsSync(join(WORKSPACE, 'apps', app, 'project.json')));
 
-/** Every app whose deploy installs a function's packages, with its config. */
+/**
+ * Every app whose deploy installs a function's packages, with its config.
+ * Only `apps/` deploys: libs and tools publish or run, they deploy nothing.
+ */
 const FUNCTION_DEPLOYS = APPS.flatMap((app) => {
   const config = installingConfig(app);
   return config === undefined ? [] : [{ app, config }];
@@ -116,6 +135,7 @@ describe('the function install check', () => {
           'production',
           '^production',
           `{workspaceRoot}/${config}`,
+          '{workspaceRoot}/.nvmrc',
           ...CHECK_FILES.map((file) => `{workspaceRoot}/${file}`),
         ])
       );

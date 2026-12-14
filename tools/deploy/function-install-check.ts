@@ -6,7 +6,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { functionPredeploys } from './function-predeploy';
 
@@ -24,11 +24,20 @@ export type CheckResult =
       config: string;
       source: string;
       command: string;
+      /** The command's exit code; 128 + the signal's number when one killed it. */
       exitCode: number;
+      /** The signal that killed the command, if one did. */
+      signal: NodeJS.Signals | null;
     };
 
-/** The exit code reported for a command killed by a signal. */
-const KILLED_EXIT_CODE = 1;
+/** How a command ended. */
+interface Ending {
+  exitCode: number;
+  signal: NodeJS.Signals | null;
+}
+
+/** A shell reports a command killed by a signal with 128 + its number. */
+const SIGNAL_EXIT_BASE = 128;
 
 /**
  * A fresh copy of `source`, without the `node_modules` the build left there:
@@ -46,14 +55,16 @@ function copyWithoutNodeModules(source: string): string {
 }
 
 /** Runs `command` through the shell, as the Firebase CLI runs a predeploy. */
-function run(command: string, resourceDir: string, workspace: string): number {
+function run(command: string, resourceDir: string, workspace: string): Ending {
   const result = spawnSync('sh', ['-c', command], {
     cwd: workspace,
     env: { ...process.env, RESOURCE_DIR: resourceDir, PROJECT_DIR: workspace },
     stdio: 'inherit',
   });
   if (result.error) throw result.error;
-  return result.status ?? KILLED_EXIT_CODE;
+  const { signal } = result;
+  if (signal === null) return { exitCode: result.status ?? 0, signal };
+  return { exitCode: SIGNAL_EXIT_BASE + constants.signals[signal], signal };
 }
 
 /**
@@ -82,9 +93,16 @@ export function checkFunctionInstall(
       log(`${configFile}: copied ${source} without node_modules`);
       for (const command of commands) {
         log(`${configFile}: $ ${command}`);
-        const exitCode = run(command, copy, workspace);
+        const { exitCode, signal } = run(command, copy, workspace);
         if (exitCode !== 0) {
-          return { ok: false, config: configFile, source, command, exitCode };
+          return {
+            ok: false,
+            config: configFile,
+            source,
+            command,
+            exitCode,
+            signal,
+          };
         }
         ran++;
       }

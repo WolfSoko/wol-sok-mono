@@ -112,6 +112,7 @@
         "production",
         "^production",
         "{workspaceRoot}/firebase.pacetrainer.json",
+        "{workspaceRoot}/.nvmrc",
         "{workspaceRoot}/tools/deploy/check-function-install.ts",
         "{workspaceRoot}/tools/deploy/function-install-check.ts",
         "{workspaceRoot}/tools/deploy/function-predeploy.ts"

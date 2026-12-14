@@ -57,8 +57,12 @@ that the install succeeds.
    the deploy then installs over), and starting without `node_modules` skips
    Nitro's traced folder with its `.nitro` symlinks, over which npm 11 fails
    with an unrelated `fsTop` error. The temporary folder is removed
-   afterwards, also on failure; the check exits with the failing command's
-   code and prints which command of which config failed.
+   afterwards, also when a command fails (a run cancelled mid-install, by
+   Ctrl-C or a cancelled job, can leave it in the OS temp folder: `tsx`'s
+   wrapper process ends the script while the install still blocks); the check
+   exits with the failing command's code (128 + the signal's number for a
+   command killed by a signal, named in the message) and prints which command
+   of which config failed.
 3. **Where it runs** (issue question 1): in every CI run (pull requests and
    `main`) when the app is affected, through `ci-cd.yml`'s
    `nx affected -t=…` list, and in `stop-after` of `.nx/ci-config.yaml`,
@@ -68,10 +72,15 @@ that the install succeeds.
    affected whose package graph reaches the bumped package, which is the
    case the issue names.
 4. **Cached**, with inputs `production`, `^production`, the app's
-   `firebase.<app>.json`, and the check's own files in `tools/deploy/`. npm
-   resolves against the registry, but the built `package.json` pins exact
-   versions, so a cached green result stays valid for the same inputs. About
-   30 s per app uncached.
+   `firebase.<app>.json`, `.nvmrc` (which picks Node and with it npm, in CI
+   and in `deploy.yml`) and the check's own files in `tools/deploy/`. The
+   install has no lockfile, so npm still resolves the dependencies and peers
+   of the pinned packages against the registry, and a cached green result can
+   go stale there. That is accepted: the deploy's own inputs are the same
+   (plus `.firebaserc`), so every release that redeploys an app comes after a
+   PR whose change missed this cache; what is left is registry drift between
+   that PR and the release, which no setting of the cache removes. About
+   30–80 s per app uncached.
 5. **Guard spec** in `tools-deploy`: every project whose `deploy` target
    passes a root `firebase.<x>.json` with a `functions` predeploy running
    `npm … install` has a `check-function-install` target that runs the check
