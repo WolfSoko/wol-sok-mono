@@ -8,7 +8,8 @@
       "inputs": [
         "...",
         "{workspaceRoot}/apps/*/project.json",
-        "{workspaceRoot}/firebase.*.json"
+        "{workspaceRoot}/firebase.*.json",
+        "{workspaceRoot}/.github/workflows/ci-cd.yml"
       ]
     }
   }
