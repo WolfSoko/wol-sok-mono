@@ -9,6 +9,12 @@ import { join } from 'node:path';
 const html = readFileSync(join(__dirname, '../index.html'), 'utf8');
 const head = new DOMParser().parseFromString(html, 'text/html').head;
 
+/** Ezoic's consent window (Gatekeeper), its two scripts in their order. */
+const GATEKEEPER_SCRIPTS = [
+  'https://cmp.gatekeeperconsent.com/min.js',
+  'https://the.gatekeeperconsent.com/cmp.min.js',
+];
+
 /** The scripts of the head, structured data aside. */
 function headScripts(): HTMLScriptElement[] {
   return [...head.querySelectorAll('script')].filter(
@@ -21,8 +27,7 @@ describe('index.html', () => {
     expect(
       headScripts().map((script) => script.getAttribute('src') ?? 'inline')
     ).toEqual([
-      'https://cmp.gatekeeperconsent.com/min.js',
-      'https://the.gatekeeperconsent.com/cmp.min.js',
+      ...GATEKEEPER_SCRIPTS,
       'https://www.ezojs.com/ezoic/sa.min.js',
       'inline',
     ]);
@@ -42,7 +47,7 @@ describe('index.html', () => {
 
   it("keeps the CMP scripts synchronous and away from Cloudflare's Rocket Loader", () => {
     const gatekeeper = headScripts().filter((script) =>
-      script.src.includes('gatekeeperconsent.com')
+      GATEKEEPER_SCRIPTS.includes(script.src)
     );
 
     expect(gatekeeper).toHaveLength(2);
