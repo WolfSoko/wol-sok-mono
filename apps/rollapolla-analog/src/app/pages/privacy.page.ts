@@ -9,8 +9,8 @@ import { SITE_TAGS, usePageTags } from './site-tags';
 
 /**
  * RollaPolla's privacy policy (GDPR Art. 13): who runs the site, what it
- * keeps and where, and the usage statistics and ads it uses only with the
- * visitor's consent. Keep it in step with what the site does - a new
+ * keeps and where, the usage statistics it uses only with the visitor's
+ * consent, and Ezoic's ads. Keep it in step with what the site does - a new
  * purpose asked in Ezoic's Gatekeeper, a new collection or a new third
  * party belongs here in the same change.
  */
@@ -31,7 +31,7 @@ export default class PrivacyPageComponent {
     usePageTags({
       title: 'Privacy policy | RollaPolla',
       description:
-        'How RollaPolla handles your data: polls, votes and chats, sign-in, and the usage statistics and ads it uses only with your consent.',
+        'How RollaPolla handles your data: polls, votes and chats, sign-in, usage statistics with your consent, and the ads Ezoic shows.',
       socialDescription:
         'How RollaPolla handles your data, and what it uses only with your consent.',
       robots: SITE_TAGS.robots,

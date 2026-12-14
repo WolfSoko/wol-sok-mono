@@ -51,12 +51,19 @@ GA4 so the reports show it. The code is `@wolsok/shared-analytics`
 
 ## RollaPolla (`rollapolla-v1`, `G-6ZM8TB6QCY`)
 
-Consent: the banner at the bottom (`rap-consent-banner`) asks for each purpose
-of `SiteConsent` on its own: usage statistics (this page) and ads (Google
-AdSense, `core/consent/ad-consent.ts`: the ad script loads only after a yes;
-withdrawn, ad requests pause and Google's ad cookies on rollapolla.com go).
-"Privacy settings" in the footer and on `/privacy` asks again. Choices in
-`localStorage` `rap-analytics-consent` and `rap-ads-consent`.
+Consent: Ezoic's Gatekeeper is the site's only consent window (#3467,
+loaded first in `index.html`). The statistics follow it through
+`tcfConsent` from `@wolsok/shared-analytics`: they start only once
+Gatekeeper's choice is final, the GDPR applies and the visitor agreed to
+Google (TCF vendor 755) and to purposes 1 (store and/or access information on
+a device) and 8 (measure content performance)
+(`core/analytics/google-analytics.ts`); where Gatekeeper asks no one
+(outside the EU, the EEA and the UK) they stay off, and a withdrawal in
+Gatekeeper stops them and deletes the GA cookies. "Privacy settings" in the
+footer and on `/privacy` reopens Gatekeeper's window
+(`core/consent/privacy-settings-link.component.ts`). The former banner's
+answers (`rap-analytics-consent`, `rap-ads-consent` in `localStorage`) are
+removed on start (`core/consent/forget-former-consent.ts`).
 
 | Event               | Parameters                                                                     | Where                                  |
 | ------------------- | ------------------------------------------------------------------------------ | -------------------------------------- |

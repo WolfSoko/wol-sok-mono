@@ -56,11 +56,66 @@ describe('PrivacyPageComponent', () => {
     const policy = text(await render());
 
     expect(policy).toContain(
-      'Without your consent the site loads nothing from Google Analytics'
+      'RollaPolla starts Google Analytics only once you have agreed there to Google as a vendor and to the purposes “Store and/or access information on a device” and “Measure content performance”'
     );
-    expect(policy).toContain('Without your consent the script does not load');
+    expect(policy).toContain(
+      'wherever the consent window does not ask (outside the EU, the EEA and the UK), the site loads nothing from Google Analytics'
+    );
     expect(policy).toContain('“Privacy settings” at the bottom of every page');
+    expect(policy).toContain(
+      'deletes the cookies of Google Analytics on rollapolla.com'
+    );
     expect(policy).not.toContain('fonts.googleapis.com');
+  });
+
+  it('names Ezoic, its consent window and the transfer to the USA', async () => {
+    const page = await render();
+    const policy = text(page);
+
+    expect(text(page.querySelector('#ads'))).toBe('6. Ads (Ezoic)');
+    expect(policy).toContain(
+      'Ezoic Inc., 6023 Innovation Way, Carlsbad, CA 92009, USA'
+    );
+    expect(policy).toContain('Gatekeeper, from gatekeeperconsent.com');
+    expect(policy).toContain(
+      'Ezoic Inc. is certified under the EU-US Data Privacy Framework'
+    );
+    expect(policy).not.toMatch(/AdSense|__gads/);
+  });
+
+  it("quotes Ezoic's required wording on its services verbatim", async () => {
+    const page = await render();
+    const wording = text(page.querySelector('[data-testid="ezoic-services"]'));
+
+    for (const sentence of [
+      'This website uses the services of Ezoic Inc. (“Ezoic”), including to manage third-party interest-based advertising.',
+      "First-party cookies are created by the site you are visiting, while third-party cookies are set by domains other than the one you're visiting.",
+      'rejecting cookies does not eliminate advertisements but will result in non-personalized advertising.',
+      'The following information may be collected, used, and stored in a cookie when serving personalized ads:',
+      'Email (in a hashed or encrypted form)',
+      'Ezoic’s partners may also gather additional data, such as unique IDs, advertising IDs, geolocation data, usage data, device information, traffic data, referral sources, and interactions between users and websites or advertisements, to create audience segments for targeted advertising across different devices, browsers, and apps.',
+      'You can view Ezoic’s privacy policy here, or for additional information about Ezoic’s advertising and other partners, you can view Ezoic’s advertising partners here.',
+    ]) {
+      expect(wording).toContain(sentence);
+    }
+    expect(
+      [...page.querySelectorAll('[data-testid="ezoic-services"] a')].map((a) =>
+        a.getAttribute('href')
+      )
+    ).toEqual([
+      'https://allaboutcookies.org/',
+      'https://youradchoices.com/',
+      'https://ezoic.com/privacy/',
+      'https://www.ezoic.com/privacy-policy/advertising-partners/',
+    ]);
+  });
+
+  it('offers the privacy settings link in the section on choices', async () => {
+    const page = await render();
+
+    expect(
+      page.querySelector('[data-testid="privacy-settings-link"]')
+    ).not.toBeNull();
   });
 
   it('says how long polls, votes and chats are kept', async () => {
