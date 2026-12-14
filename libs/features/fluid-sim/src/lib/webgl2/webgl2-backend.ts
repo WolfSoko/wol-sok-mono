@@ -1,3 +1,4 @@
+import { compileShader, linkProgram } from '@wolsok/utils-webgl';
 import {
   FluidBackend,
   FluidBackendFactory,
@@ -54,22 +55,7 @@ class GlProgram {
     fragmentSource: string,
     name: string
   ) {
-    const fragmentShader = compileShader(
-      gl,
-      gl.FRAGMENT_SHADER,
-      fragmentSource,
-      name
-    );
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-    gl.deleteShader(fragmentShader);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const log = gl.getProgramInfoLog(program);
-      gl.deleteProgram(program);
-      throw new Error(`WebGL2 program ${name} does not link: ${log}`);
-    }
+    const program = linkFragment(gl, vertexShader, fragmentSource, name);
     this.program = program;
     const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
     for (let i = 0; i < count; i++) {
@@ -350,22 +336,22 @@ function createGrid(
   return { texture, framebuffer, size };
 }
 
-function compileShader(
+/** Links `fragmentSource` to the shared vertex shader, freeing its own shader. */
+function linkFragment(
   gl: WebGL2RenderingContext,
-  type: number,
-  source: string,
+  vertexShader: WebGLShader,
+  fragmentSource: string,
   name: string
-): WebGLShader {
-  const shader = gl.createShader(type);
-  if (!shader) {
-    throw new Error(`WebGL2 could not create the shader ${name}`);
+): WebGLProgram {
+  const fragmentShader = compileShader(
+    gl,
+    gl.FRAGMENT_SHADER,
+    fragmentSource,
+    name
+  );
+  try {
+    return linkProgram(gl, vertexShader, fragmentShader, name);
+  } finally {
+    gl.deleteShader(fragmentShader);
   }
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader);
-    gl.deleteShader(shader);
-    throw new Error(`WebGL2 shader ${name} does not compile: ${log}`);
-  }
-  return shader;
 }

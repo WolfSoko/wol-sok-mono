@@ -1,0 +1,19 @@
+{
+  "name": "utils-webgl",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/utils/webgl/src",
+  "projectType": "library",
+  "tags": ["utils"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/utils/webgl",
+        "main": "libs/utils/webgl/src/index.ts",
+        "tsConfig": "libs/utils/webgl/tsconfig.lib.json",
+        "assets": ["libs/utils/webgl/*.md"]
+      }
+    }
+  }
+}
