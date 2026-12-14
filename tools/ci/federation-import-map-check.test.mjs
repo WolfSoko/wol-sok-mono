@@ -8,20 +8,20 @@
 // Native Federation build; this guard keeps a new federated app from
 // shipping without it.
 //
-// A change to an app's `project.json` makes only that app affected, never
-// `tools`, so `ci-cd.yml` runs this check on every run, outside Nx.
+// It reads only the `project.json` files, which `tools:test` takes as inputs
+// (`{workspaceRoot}/**/*.json`), so `nx affected -t test` runs it whenever
+// one of them changes; the last test keeps that so.
 import assert from 'node:assert/strict';
+import { matchesGlob } from 'node:path';
 import { describe, it } from 'node:test';
-import { assertRunsOnEveryCiRun, readProjects } from './workspace-projects.mjs';
+import { readJson, readProjects } from './workspace-projects.mjs';
 
 const FEDERATION = '@angular-architects/native-federation:build';
 const APPLICATION = '@angular/build:application';
 const CHECK = 'node tools/build-checks/check-import-map.mjs';
 const PRODUCTION = 'production';
 
-const GUARD_STEP_NAME = '- name: Federated apps check their import map';
-const GUARD_COMMAND =
-  'run: node --test tools/ci/federation-import-map-check.test.mjs';
+const WORKSPACE_ROOT = '{workspaceRoot}/';
 
 /** A target's options merged with one of its configurations. */
 function mergedOptions(target, configuration) {
@@ -63,7 +63,9 @@ function runsCheckOn(command, folder) {
   return new RegExp(`(^|&& )${escaped}( |$)`).test(command ?? '');
 }
 
-const federatedProjects = readProjects()
+const projects = readProjects();
+
+const federatedProjects = projects
   .map(({ json }) => json)
   .map((project) => ({ project, federation: productionFederation(project) }))
   .filter(({ federation }) => federation !== undefined);
@@ -115,8 +117,18 @@ void describe('federated apps check their import map', () => {
   }
 });
 
-void describe('the CI workflow', () => {
-  void it('runs this guard on every run, outside the affected tasks', () => {
-    assertRunsOnEveryCiRun(GUARD_STEP_NAME, GUARD_COMMAND);
+void describe('tools:test', () => {
+  void it('takes every file this guard reads as an input', () => {
+    const inputs = readJson('tools/project.json')
+      .targets.test.inputs.filter(
+        (input) => typeof input === 'string' && input.startsWith(WORKSPACE_ROOT)
+      )
+      .map((input) => input.slice(WORKSPACE_ROOT.length));
+    for (const { path } of projects) {
+      assert.ok(
+        inputs.some((input) => matchesGlob(path, input)),
+        `tools:test does not take ${path} as an input, so nx affected misses a change to it`
+      );
+    }
   });
 });

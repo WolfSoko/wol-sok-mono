@@ -4,15 +4,14 @@ Spec: `docs/specs/3388-run-the-import-map-check-in-the-remotes-production-builds
 
 1. **Guard test first** (red): `tools/ci/federation-import-map-check.test.mjs`
    with the checks of spec decision 5, reusing `readProjects` and
-   `assertRunsOnEveryCiRun` from `tools/ci/workspace-projects.mjs`. It fails
+   `readJson` from `tools/ci/workspace-projects.mjs`. It fails
    for both remotes today. Commit with task 2.
 2. **Wire the remotes** (green): in `apps/fourier-analysis-remote/project.json`
    and `apps/shader-examples-remote/project.json` rename `build` to
    `build-federation`, add the run-commands `build` after it, point
    `extract-i18n` at `:esbuild`. In
    `tools/federation/shared-singletons/project.json` depend on both remotes'
-   `build-federation`. Add the step "Federated apps check their import map"
-   to `ci-cd.yml`. Run `node --test tools/ci/*.test.mjs`, both remotes'
+   `build-federation`. Run `node --test tools/ci/*.test.mjs`, both remotes'
    `build:production`, `npx nx test federation-shared-singletons`.
    Commit `feat(tools): run the import map check in the remotes' production builds`.
 3. **Remote-shaped fixture** in `tools/build-checks/unresolved-imports.test.mjs`

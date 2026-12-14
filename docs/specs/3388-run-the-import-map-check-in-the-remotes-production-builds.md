@@ -55,10 +55,11 @@ step caught it.
    depends on that federation target and its `production` configuration
    runs `node tools/build-checks/check-import-map.mjs <the production
    folder>` (the folder the federation build resolves to, through its
-   Angular build). A new remote then cannot ship without the check. Since a
-   `project.json` change makes only its own app affected, never `tools`,
-   `ci-cd.yml` runs it on every run as the uncached step "Federated apps
-   check their import map", like the other `project.json` guards.
+   Angular build). A new remote then cannot ship without the check. It reads only
+   `project.json` files, which `tools:test` takes as inputs
+   (`{workspaceRoot}/**/*.json`), so `nx affected -t test` runs it on their
+   change (measured for Nx 23.3 by #3436); a test asserts that every file it
+   reads matches such an input, and no CI step of its own is added.
 6. **Acceptance 2 is a test.** `unresolved-imports.test.mjs` already shows
    `checkImportMap` failing a broken fixture (exit 1 for an unresolved
    specifier, for a missing export). It gains one fixture shaped like a
