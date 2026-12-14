@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import {
   GAME_SITE_URL,
   PRIVACY_POLICY_PATH,
-} from '@wolsok/feat-shared-bacteria-engine';
+} from '@wolsok/feat-shared-bacteria-engine/site';
 import { setUpLegalPage } from '../legal/legal-page';
 import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
 

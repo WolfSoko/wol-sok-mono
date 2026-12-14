@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { take } from 'rxjs';
 import { injectGameAnalytics } from '../analytics/game-analytics';
 import { isRuleset, Ruleset } from '@wolsok/feat-shared-bacteria-engine';
-import { DeviceStorage } from '../storage/game-storage';
+import { DeviceStorage } from '../storage/device-storage';
 import { dropQueryParam } from '../drop-query-param';
 
 /** Where this device keeps its simulation override. */

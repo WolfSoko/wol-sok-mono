@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
+import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine/site';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { GUEST_IDLE_DAYS } from '../../guest/guest-visits';

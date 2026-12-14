@@ -1,15 +1,17 @@
 import {
   BALANCE_VERSION,
-  isInteger,
   isLadderLevel,
   isLevelId,
   isMatchLevel,
-  isObject,
   isRuleset,
   Ruleset,
   TICKS_PER_SEC,
   validColorPair,
 } from '@wolsok/feat-shared-bacteria-engine';
+import {
+  isInteger,
+  isObject,
+} from '@wolsok/feat-shared-bacteria-engine/guards';
 import { parseJson } from '@wolsok/utils-json';
 
 /**

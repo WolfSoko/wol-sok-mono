@@ -2,7 +2,7 @@ import {
   GAME_SITE_URL,
   LEGAL_NOTICE_PATH,
   PRIVACY_POLICY_PATH,
-} from '@wolsok/feat-shared-bacteria-engine';
+} from '@wolsok/feat-shared-bacteria-engine/site';
 import { LOCALES } from '@wolsok/utils-i18n';
 import { escapeHtml, href, inLang, scriptJson, text } from './html';
 import { type Lang, t } from './texts';

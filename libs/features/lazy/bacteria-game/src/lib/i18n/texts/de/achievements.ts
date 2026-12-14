@@ -1,4 +1,4 @@
-import type { ENGINE_EN } from '@wolsok/feat-shared-bacteria-engine';
+import type { ENGINE_EN } from '@wolsok/feat-shared-bacteria-engine/texts';
 import type { Translation } from '@wolsok/utils-i18n';
 
 export const achievements: Translation<(typeof ENGINE_EN)['achievements']> = {

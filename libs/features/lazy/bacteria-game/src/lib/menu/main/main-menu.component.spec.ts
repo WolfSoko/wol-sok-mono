@@ -14,12 +14,12 @@ import { GAME_SUPPORT_OPTIONS } from '../../../testing/game-support-options';
 import { GameAccount } from '../../storage/game-account';
 import { provideGameToggles } from '../../../testing/fake-game-toggles';
 import {
-  ADMIN_PATH,
   BOT_DIFFICULTIES,
   CampaignSummary,
   continueText,
   LEVELS,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { ADMIN_PATH } from '@wolsok/feat-shared-bacteria-engine/site';
 import { type FeatureToggleStates } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { GAME_SUPPORT } from '../../support/game-support';
 import { GameSupport } from '../../support/game-support.service';

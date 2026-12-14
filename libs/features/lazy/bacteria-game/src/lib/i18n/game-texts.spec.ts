@@ -8,7 +8,6 @@ import {
   COLONY_COLORS,
   colorLocks,
   EMPTY_PROGRESS,
-  ENGINE_EN,
   GENERATED_ADJECTIVES,
   getLevel,
   judgeMatch,
@@ -26,6 +25,7 @@ import {
   ZONE_NAMES,
   ZoneKind,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { ENGINE_EN } from '@wolsok/feat-shared-bacteria-engine/texts';
 import { Language, lookUp, translate } from '@wolsok/utils-i18n';
 import { aMatchRecord } from '@wolsok/feat-shared-bacteria-engine/testing';
 import { GameTextPipe } from './game-text.pipe';

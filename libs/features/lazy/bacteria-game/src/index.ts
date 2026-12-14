@@ -5,14 +5,14 @@ export {
   LEGAL_NOTICE_PATH,
   PRIVACY_POLICY_PATH,
   PRIVACY_POLICY_URL,
-} from '@wolsok/feat-shared-bacteria-engine';
+} from '@wolsok/feat-shared-bacteria-engine/site';
 export { SPLASH_ID } from './lib/splash';
 export { PlayInProgress } from './lib/play-in-progress';
 export {
   GALLERY_PATH,
   WATCH_PARAM,
   WATCH_PATH,
-} from '@wolsok/feat-shared-bacteria-engine';
+} from '@wolsok/feat-shared-bacteria-engine/site';
 export { provideGameCloud } from './lib/storage/provide-game-cloud';
 export { gameFirebaseApp } from './lib/storage/game-firebase-app';
 export type { GameCloudOptions } from './lib/storage/game-cloud';

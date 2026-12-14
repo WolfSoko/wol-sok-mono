@@ -24,15 +24,17 @@ import { I18nService } from '../../i18n/i18n.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import {
   ACHIEVEMENTS,
-  ADMIN_PATH,
   BOT_DIFFICULTIES,
   CampaignSummary,
-  galleryPath,
   Level,
   LEVELS,
   MEDAL_TIERS_RAREST_FIRST,
   MISSIONS,
 } from '@wolsok/feat-shared-bacteria-engine';
+import {
+  ADMIN_PATH,
+  galleryPath,
+} from '@wolsok/feat-shared-bacteria-engine/site';
 import { RankStandingComponent } from '../../rank/rank-standing.component';
 import { GhostChallengeComponent } from '../../ghost/ghost-challenge.component';
 import { DnaCounterComponent } from '../kit/dna-counter.component';

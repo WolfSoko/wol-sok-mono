@@ -7,7 +7,8 @@ import {
   injectFirebaseConnection,
   provideFirebase,
 } from './firebase-connection';
-import { GameCloud, GameCloudOptions } from './game-cloud';
+import { CloudConnection } from './cloud-connection';
+import type { GameCloudOptions } from './game-cloud';
 
 /**
  * Connects the game to its Firebase project: the player's progress then
@@ -22,12 +23,14 @@ export function provideGameCloud(
   options: GameCloudOptions | null
 ): EnvironmentProviders[] {
   if (options === null) {
-    return [provideEnvironmentInitializer(() => inject(GameCloud).use(null))];
+    return [
+      provideEnvironmentInitializer(() => inject(CloudConnection).use(null)),
+    ];
   }
   return [
     ...provideFirebase(options),
     provideEnvironmentInitializer(() =>
-      inject(GameCloud).use(injectFirebaseConnection())
+      inject(CloudConnection).use(injectFirebaseConnection())
     ),
   ];
 }

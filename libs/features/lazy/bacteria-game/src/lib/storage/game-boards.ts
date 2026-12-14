@@ -1,5 +1,5 @@
 import type { Observable } from 'rxjs';
-import { isObject } from '@wolsok/feat-shared-bacteria-engine';
+import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 import {
   BOARD_KINDS,
   type BoardEntry,

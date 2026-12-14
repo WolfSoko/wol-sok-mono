@@ -1,4 +1,4 @@
-import { isObject } from '@wolsok/feat-shared-bacteria-engine';
+import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 
 /** The two seats a device plays with: the left and the right player. */
 export type Seat = 'left' | 'right';
