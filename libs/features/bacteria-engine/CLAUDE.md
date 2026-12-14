@@ -49,7 +49,8 @@ determinism, replays, balance and texts hold here too.
     the start holds other engine code.
 
   All are ng-packagr secondary entries (`cloud/ng-package.json`,
-  `gpu/ng-package.json`, `site/`, `texts/`, `guards/`), since the game lib's and the rendering lib's
+  `gpu/ng-package.json`, `site/ng-package.json`, `texts/ng-package.json`,
+  `guards/ng-package.json`), since the game lib's and the rendering lib's
   `build` compile against the engine's `dist`. Each entry's `dist` holds a
   second copy of what its folder imports, so a `/cloud` or `/gpu`
   signature takes and returns plain data and interfaces, never one of the

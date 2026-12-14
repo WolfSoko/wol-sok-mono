@@ -96,6 +96,7 @@ void describe('checkStableChunks', () => {
           'chunk-VENDOR.js': [
             `${ENGINE}site/legal-links.ts`,
             `${ENGINE}i18n/en/levels.ts`,
+            `${ENGINE}i18n/engine-texts.ts`,
             `${ENGINE}state/is-object.ts`,
           ],
           'chunk-GAME.js': [`${ENGINE}state/levels/levels.ts`],

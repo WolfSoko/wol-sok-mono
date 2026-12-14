@@ -16,7 +16,8 @@
 // therefore holds of the engine only the files of its narrow entries
 // (`/site`, `/texts`, `/guards`), which change with their content alone, and
 // the chunks with the Firebase SDK (about 850 kB) import no engine code, so
-// an engine release leaves both alone.
+// an engine release leaves both alone. Both rules follow static imports only:
+// a script loaded with `import()` waits for its own route or `@defer` block.
 //
 //   node tools/bacteria-game/check-stable-chunks.mjs dist/apps/bacteria-game-remote
 
@@ -37,7 +38,8 @@ const ENGINE_SOURCES = 'libs/features/bacteria-engine/src/';
 /** The engine's files the start may hold: those of its narrow entries. */
 export const START_ENGINE_SOURCES = [
   `${ENGINE_SOURCES}lib/site/`,
-  `${ENGINE_SOURCES}lib/i18n/`,
+  `${ENGINE_SOURCES}lib/i18n/engine-texts.ts`,
+  `${ENGINE_SOURCES}lib/i18n/en/`,
   `${ENGINE_SOURCES}lib/state/is-object.ts`,
 ];
 const FIREBASE_SOURCES = 'node_modules/@firebase/';
