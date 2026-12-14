@@ -146,7 +146,7 @@ Angular build times do not change in the hybrid (the `portfolio` timings above a
 
 ## Per tsconfig: `tsc --noEmit`, TypeScript 6.0.3 vs 7.1 beta
 
-Both columns ran on the same sources with the TS 7.1 install's `node_modules`. The `apps/angular-examples` configs fail on both compilers here only for a missing generated file (`version-tag.generated`, written by `generate-version`, which the Nx run includes), and the four spec configs that use the compiler API (three specs, one test helper) fail on both because the 6.0.3 binary read TS 7.1's type declarations; on a clean 6.0.3 install they pass (green `main`).
+Both columns ran on the same sources with the TS 7.1 install's `node_modules`. The `apps/angular-examples` configs report a missing generated file (`version-tag.generated`, written by `generate-version`, which the Nx run includes) on both compilers, and on TS 7.1 also the `crossOrigin` line of the tensorflow lib they include (TS 6.0.3: 1 error, TS 7.1: 2); and the four spec configs that use the compiler API (three specs, one test helper) fail on both because the 6.0.3 binary read TS 7.1's type declarations; on a clean 6.0.3 install they pass (green `main`).
 
 <details>
 <summary>131 tsconfigs</summary>
