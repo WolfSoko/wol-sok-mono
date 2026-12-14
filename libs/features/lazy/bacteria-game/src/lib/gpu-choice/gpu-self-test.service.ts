@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { take } from 'rxjs';
 import { injectGameAnalytics } from '../analytics/game-analytics';
-import { DeviceStorage } from '../storage/game-storage';
+import { DeviceStorage } from '../storage/device-storage';
 import {
   GpuSelfTestResult,
   runGpuSelfTest,

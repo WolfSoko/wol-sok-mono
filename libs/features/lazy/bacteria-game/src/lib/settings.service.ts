@@ -1,5 +1,5 @@
 import { Injectable, inject, type Signal, signal } from '@angular/core';
-import { isObject } from '@wolsok/feat-shared-bacteria-engine';
+import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 import { take } from 'rxjs';
 import { injectGameAnalytics } from './analytics/game-analytics';
 import { settingChange } from './analytics/setting-change';
@@ -19,7 +19,7 @@ import {
 import { GameStateService } from './state/game-state.service';
 import { MatchRecorder } from './state/match-recorder';
 import { GameStateStore } from './state/game.states';
-import { DeviceStorage } from './storage/game-storage';
+import { DeviceStorage } from './storage/device-storage';
 
 export {
   DEFAULT_EFFECTS_VOLUME,
