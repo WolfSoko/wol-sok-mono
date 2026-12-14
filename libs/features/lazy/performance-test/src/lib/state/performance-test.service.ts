@@ -1,5 +1,4 @@
 import { Injectable, inject } from '@angular/core';
-import { ID, transaction } from '@datorama/akita';
 import {
   animationFrameScheduler,
   defer,
@@ -11,7 +10,6 @@ import {
 } from 'rxjs';
 import { map, reduce, switchMap, tap } from 'rxjs/operators';
 import {
-  createPerformanceTest,
   createPerformanceTestResult,
   PerformanceTest,
   PerformanceTestResults,
@@ -39,20 +37,6 @@ export class PerformanceTestService {
     );
   }
 
-  @transaction()
-  add(performanceTest: Partial<PerformanceTest>) {
-    this.performanceTestStore.add(createPerformanceTest(performanceTest));
-    this.performanceTestStore.setLoading(false);
-  }
-
-  update(id: ID, performanceTest: Partial<PerformanceTest>): void {
-    this.performanceTestStore.update(id, performanceTest);
-  }
-
-  remove(id: ID) {
-    this.performanceTestStore.remove(id);
-  }
-
   startTest(
     performanceTest: PerformanceTest
   ): Observable<PerformanceTestResults> {
@@ -63,7 +47,7 @@ export class PerformanceTestService {
     return timer(10, animationFrameScheduler).pipe(
       switchMap(() => test$),
       tap((result: PerformanceTestResults) => {
-        this.update(performanceTest.id, {
+        this.performanceTestStore.update(performanceTest.id, {
           result,
           runs: performanceTest.runs + 1,
           ui: {

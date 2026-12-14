@@ -6,7 +6,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Observable } from 'rxjs';
 import { PerformanceTest } from './state/performance-test.model';
 import { PerformanceTestQuery } from './state/performance-test.query';
 import {
@@ -33,14 +32,11 @@ export class PerformanceTestComponent {
   private readonly performanceTestQuery = inject(PerformanceTestQuery);
   private readonly performanceTestService = inject(PerformanceTestService);
 
-  public readonly performanceTest$: Observable<PerformanceTest[]> =
-    this.performanceTestQuery.selectAll();
-  public readonly isLoading$: Observable<boolean> =
-    this.performanceTestQuery.selectLoading();
-  public readonly activePerformanceTest$: Observable<
-    PerformanceTest | undefined
-  > = this.performanceTestQuery.selectActive();
-  public readonly arrayItems: number = ARRAY_ITEMS_LENGTH;
+  public readonly performanceTest$ = this.performanceTestQuery.selectAll();
+  public readonly isLoading$ = this.performanceTestQuery.selectLoading();
+  public readonly activePerformanceTest$ =
+    this.performanceTestQuery.selectActive();
+  public readonly arrayItems = ARRAY_ITEMS_LENGTH;
 
   public startTest(performanceTest: PerformanceTest): void {
     this.performanceTestService.startTest(performanceTest).subscribe();
