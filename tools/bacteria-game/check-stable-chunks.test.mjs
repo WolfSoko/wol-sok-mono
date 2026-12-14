@@ -19,15 +19,21 @@ afterEach(() => {
  * vendor chunk and loads the game behind an `import()`; the game imports
  * the vendor chunk, not main. `files` replace or add scripts.
  */
-function gameDist(files = {}) {
-  return distFixture({
-    'main-M.js':
-      'import{a as b}from"./chunk-VENDOR.js";const g=()=>import("./chunk-GAME.js");',
-    'chunk-VENDOR.js': 'export{x as a};',
-    'chunk-GAME.js': 'import{a as b}from"./chunk-VENDOR.js";',
-    ...files,
-  });
+function gameDist(files = {}, sources = {}) {
+  return distFixture(
+    {
+      'main-M.js':
+        'import{a as b}from"./chunk-VENDOR.js";const g=()=>import("./chunk-GAME.js");',
+      'chunk-VENDOR.js': 'export{x as a};',
+      'chunk-GAME.js': 'import{a as b}from"./chunk-VENDOR.js";',
+      ...files,
+    },
+    sources
+  );
 }
+
+const ENGINE = '../../libs/features/bacteria-engine/src/lib/';
+const FIREBASE = '../../node_modules/@firebase/firestore/dist/index.esm.js';
 
 function captureConsole() {
   return {
@@ -78,6 +84,99 @@ void describe('checkStableChunks', () => {
 
     assert.equal(code, 1);
     assert.match(printed(output.error), /chunk-LAZY\.js/);
+  });
+
+  void it('passes when the start holds only the engine files of its narrow entries', () => {
+    const output = captureConsole();
+
+    const code = checkStableChunks(
+      gameDist(
+        {},
+        {
+          'chunk-VENDOR.js': [
+            `${ENGINE}site/legal-links.ts`,
+            `${ENGINE}i18n/en/levels.ts`,
+            `${ENGINE}state/is-object.ts`,
+          ],
+          'chunk-GAME.js': [`${ENGINE}state/levels/levels.ts`],
+        }
+      )
+    );
+
+    assert.equal(code, 0);
+    assert.match(
+      printed(output.log),
+      /no engine code beyond its narrow entries/
+    );
+  });
+
+  void it('fails and names the start script that holds other engine code', () => {
+    const output = captureConsole();
+
+    const code = checkStableChunks(
+      gameDist(
+        {},
+        {
+          'chunk-VENDOR.js': [
+            `${ENGINE}state/levels/levels.ts`,
+            `${ENGINE}state/geometry.ts`,
+          ],
+        }
+      )
+    );
+
+    assert.equal(code, 1);
+    assert.match(
+      printed(output.error),
+      /chunk-VENDOR\.js: .*state\/levels\/levels\.ts and 1 more/
+    );
+  });
+
+  void it('fails when a script with the Firebase SDK imports engine code, even through another chunk', () => {
+    const output = captureConsole();
+
+    const code = checkStableChunks(
+      gameDist(
+        {
+          'chunk-FIREBASE.js': 'import{c}from"./chunk-CLOUD.js";',
+          'chunk-CLOUD.js': 'import{a}from"./chunk-ENGINE.js";export{c};',
+          'chunk-ENGINE.js': 'export{a};',
+        },
+        {
+          'chunk-FIREBASE.js': [FIREBASE],
+          'chunk-ENGINE.js': [`${ENGINE}state/cloud/boards.ts`],
+        }
+      )
+    );
+
+    assert.equal(code, 1);
+    assert.match(
+      printed(output.error),
+      /chunk-FIREBASE\.js -> chunk-ENGINE\.js: .*state\/cloud\/boards\.ts/
+    );
+  });
+
+  void it('passes when the scripts with the Firebase SDK import no engine code', () => {
+    const output = captureConsole();
+
+    const code = checkStableChunks(
+      gameDist(
+        {
+          'chunk-FIREBASE.js': 'import{a}from"./chunk-VENDOR.js";',
+          'chunk-ENGINE.js': 'export{a};',
+        },
+        {
+          'chunk-FIREBASE.js': [FIREBASE],
+          'chunk-ENGINE.js': [`${ENGINE}state/cloud/boards.ts`],
+        }
+      )
+    );
+
+    assert.equal(code, 0);
+    assert.match(
+      printed(output.log),
+      /None of the 1 scripts with the Firebase SDK imports engine code/
+    );
   });
 
   void it('exits 2 when index.html starts no main script', () => {
