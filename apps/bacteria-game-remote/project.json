@@ -200,7 +200,7 @@
       },
       "configurations": {
         "production": {
-          "command": "node tools/bacteria-game/check-lazy-admin.mjs dist/apps/bacteria-game-remote && node tools/bacteria-game/check-stable-chunks.mjs dist/apps/bacteria-game-remote"
+          "command": "node tools/bacteria-game/check-lazy-admin.mjs dist/apps/bacteria-game-remote && node tools/bacteria-game/check-stable-chunks.mjs dist/apps/bacteria-game-remote && node tools/bacteria-game/check-light-legal-pages.mjs dist/apps/bacteria-game-remote"
         },
         "development": {}
       },

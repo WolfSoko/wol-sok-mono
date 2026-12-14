@@ -4,9 +4,9 @@ import { RouterLink } from '@angular/router';
 import {
   buyMeACoffeeUrl,
   GameAds,
-  LEGAL_NOTICE_PATH,
   StatsConsent,
-} from '@wolsok/feat-lazy-bac-game';
+} from '@wolsok/feat-lazy-bac-game/legal';
+import { LEGAL_NOTICE_PATH } from '@wolsok/feat-shared-bacteria-engine';
 import { environment } from '../../environments/environment';
 import { setUpLegalPage } from '../legal/legal-page';
 import {

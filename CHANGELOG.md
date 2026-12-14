@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.221.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.221.0...v74.221.1) (2026-12-14)
+
+### Refactorings
+
+* **bacteria-game-remote:** keep the legal pages off the game lib's index ([#3450](https://github.com/WolfSoko/wol-sok-mono/issues/3450)) ([1337fe0](https://github.com/WolfSoko/wol-sok-mono/commit/1337fe0aea94f93e691bad49f380104aae86cf68)), references [#3416](https://github.com/WolfSoko/wol-sok-mono/issues/3416)
+
+## [74.221.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.220.1...v74.221.0) (2026-12-14)
+
+### Features
+
+* **bacteria-wars-functions:** delete the player's own account through a command ([#3432](https://github.com/WolfSoko/wol-sok-mono/issues/3432)) ([7fbc47a](https://github.com/WolfSoko/wol-sok-mono/commit/7fbc47af1200feb7f3bc1424e34809d128bc6f1b)), references [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303)
+
 ## [74.220.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.220.0...v74.220.1) (2026-12-13)
 
 ### Chore

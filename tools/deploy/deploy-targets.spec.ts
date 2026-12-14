@@ -43,12 +43,13 @@ function literal(text: string): string {
 }
 
 describe('this spec', () => {
-  // The files this spec reads belong to the apps and the root project, so
-  // only these inputs make tools-deploy affected when a deploy target or a
-  // Firebase config changes (#3107). That holds because Nx's default (legacy)
+  // The files this spec and function-install-targets.spec.ts read belong to
+  // the apps and the root project, so only these inputs make tools-deploy
+  // affected when a deploy target, a Firebase config or CI's list of affected
+  // targets changes (#3107, #3423). That holds because Nx's default (legacy)
   // affected mode marks a project affected through its `{workspaceRoot}`
   // inputs, as measured on Nx 23.3; `...` keeps the target defaults' inputs.
-  it('reruns when an app project.json or a root Firebase config changes', () => {
+  it('reruns when an app project.json, a root Firebase config or the CI workflow changes', () => {
     const { targets } = workspaceJson<{
       targets: Record<string, { inputs?: unknown[] }>;
     }>('tools/deploy/project.json');
@@ -58,6 +59,7 @@ describe('this spec', () => {
       '...',
       '{workspaceRoot}/apps/*/project.json',
       '{workspaceRoot}/firebase.*.json',
+      '{workspaceRoot}/.github/workflows/ci-cd.yml',
     ]);
   });
 });
