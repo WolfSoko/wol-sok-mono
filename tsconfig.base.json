@@ -50,11 +50,11 @@
       "@wolsok/feat-lazy-fluid-sim": [
         "./libs/features/lazy/fluid-sim/src/index.ts"
       ],
-      "@wolsok/feat-lazy-loading-wave-playground": [
-        "./libs/features/lazy/loading-wave-playground/src/index.ts"
-      ],
       "@wolsok/feat-lazy-gravity-rocks": [
         "./libs/features/lazy/gravity-rocks/src/index.ts"
+      ],
+      "@wolsok/feat-lazy-loading-wave-playground": [
+        "./libs/features/lazy/loading-wave-playground/src/index.ts"
       ],
       "@wolsok/feat-lazy-neural-networks": [
         "./libs/features/lazy/neural-networks/src/index.ts"

@@ -11,7 +11,7 @@
       <mat-action-list>
         @for (
           performanceTest of performanceTest$ | async;
-          track trackByPerformanceTestId($index, performanceTest)
+          track performanceTest.id
         ) {
           <mat-list-item
             class="test-item"
