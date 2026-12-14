@@ -67,7 +67,6 @@ The step 2 plan settles the mechanics (where the per-commit judgement lives, how
 4. Every other rule in `release-affected.mjs` stays as it is; the existing tests stay green.
 5. (Step 2) A published package whose own build inputs did not change gets no version bump, even when a `feat`/`fix` commit inside the release range touches a root file such as `tsconfig.base.json` or `nx.json` and the selection kept it through Nx's verdict.
 
-## Open questions
+## Settled questions
 
-- None for step 1.
-- Step 2: whether a `fix(deps)` lockfile bump of a dependency a package declares should patch it. D2 says no (the published package's output is the same; consumers resolve the range themselves). The step 2 plan names it again if the code shows a package that bundles its dependencies.
+- Step 2, a `fix(deps)` change touching only the lockfile: it patches no package (acceptance 5: root files alone never bump). A dependency change in the package's own `package.json` is a file its build reads and still counts; step 2's tests cover both cases (manager's answer to request 2614).

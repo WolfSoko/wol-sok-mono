@@ -39,6 +39,7 @@ const INPUTS = {
   portfolio: ['apps/portfolio/src/main.ts', 'libs/shared/legal/index.ts'],
 };
 
+/** The project graph at the base, where the selection places deletions. */
 const PROJECTS = {
   wolsok: { root: '.', dependencies: [] },
   pacetrainer: { root: 'apps/pacetrainer', dependencies: ['tools-federation'] },
@@ -58,7 +59,7 @@ function select(changedFiles, deletedFiles = []) {
     changedFiles,
     deletedFiles,
     inputsOf: (project) => new Set(INPUTS[project]),
-    projects: PROJECTS,
+    baseProjects: PROJECTS,
   }).selected;
 }
 
@@ -110,12 +111,109 @@ void describe('selectReleaseAffected', () => {
     }
   });
 
-  // Its files would fall to an enclosing root its readers need not read.
-  void it("keeps Nx's verdict for a deleted project.json", () => {
+  // At the base it lay in its own project, as every other file of it.
+  void it('counts a deleted project.json for its own project', () => {
+    assert.deepEqual(select([], ['apps/pacetrainer/project.json']), [
+      'pacetrainer',
+    ]);
+  });
+
+  // #3420 moved a lib to another root: at the head nothing lies under the old
+  // one, at the base the lib did.
+  void it('counts a moved project for itself and its dependents at the base', () => {
+    const moved = {
+      ...INPUTS,
+      'rollapolla-analog': [
+        'apps/rollapolla-analog/src/main.ts',
+        'libs/infra/legal/index.ts',
+      ],
+      portfolio: ['apps/portfolio/src/main.ts', 'libs/infra/legal/index.ts'],
+      'shared-legal': ['libs/infra/legal/index.ts'],
+    };
+    const move = {
+      candidates: Object.keys(moved),
+      deletedFiles: [
+        'libs/shared/legal/project.json',
+        'libs/shared/legal/index.ts',
+      ],
+      inputsOf: (project) => new Set(moved[project]),
+      baseProjects: PROJECTS,
+    };
     assert.deepEqual(
-      select([], ['apps/pacetrainer/project.json']),
-      Object.keys(INPUTS)
+      selectReleaseAffected({ ...move, changedFiles: [] }).reasons,
+      {
+        pacetrainer: 'reads none of the changed files',
+        'rollapolla-analog':
+          'depends on shared-legal, where libs/shared/legal/project.json was deleted',
+        portfolio:
+          'depends on shared-legal, where libs/shared/legal/project.json was deleted',
+        'shared-legal': 'libs/shared/legal/project.json was deleted from it',
+      }
     );
+    const { selected, reasons } = selectReleaseAffected({
+      ...move,
+      changedFiles: [
+        'libs/infra/legal/project.json',
+        'libs/infra/legal/index.ts',
+      ],
+    });
+    assert.deepEqual(selected, [
+      'rollapolla-analog',
+      'portfolio',
+      'shared-legal',
+    ]);
+    for (const reason of Object.values(reasons)) {
+      assert.doesNotMatch(reason, /Nx's verdict/);
+    }
+  });
+
+  void it('counts a removed project only for its dependents at the base', () => {
+    const withoutLegal = {
+      pacetrainer: INPUTS.pacetrainer,
+      'rollapolla-analog': ['apps/rollapolla-analog/src/main.ts'],
+      portfolio: ['apps/portfolio/src/main.ts'],
+    };
+    const { reasons } = selectReleaseAffected({
+      candidates: Object.keys(withoutLegal),
+      changedFiles: [],
+      deletedFiles: [
+        'libs/shared/legal/index.ts',
+        'libs/shared/legal/project.json',
+      ],
+      inputsOf: (project) => new Set(withoutLegal[project]),
+      baseProjects: PROJECTS,
+    });
+    assert.deepEqual(reasons, {
+      pacetrainer: 'reads none of the changed files',
+      'rollapolla-analog':
+        'depends on shared-legal, where libs/shared/legal/index.ts was deleted',
+      portfolio:
+        'depends on shared-legal, where libs/shared/legal/index.ts was deleted',
+    });
+  });
+
+  // At the head its files would fall to the enclosing `tools`, whose readers
+  // never read them.
+  void it('counts a removed nested project for its own dependents, not the enclosing project', () => {
+    const { reasons } = selectReleaseAffected({
+      candidates: ['pacetrainer', 'portfolio'],
+      changedFiles: [],
+      deletedFiles: [
+        'tools/federation/project.json',
+        'tools/federation/workspace-federation.js',
+      ],
+      inputsOf: (project) =>
+        new Set([
+          ...INPUTS[project],
+          ...(project === 'portfolio' ? ['tools/x.mjs'] : []),
+        ]),
+      baseProjects: PROJECTS,
+    });
+    assert.deepEqual(reasons, {
+      pacetrainer:
+        'depends on tools-federation, where tools/federation/project.json was deleted',
+      portfolio: 'reads none of the changed files',
+    });
   });
 
   void it('counts a file deleted in a project only for the candidates reading its files', () => {
@@ -133,7 +231,7 @@ void describe('selectReleaseAffected', () => {
             ...INPUTS[project],
             ...(project === 'portfolio' ? ['tools/x.mjs'] : []),
           ]),
-        projects: PROJECTS,
+        baseProjects: PROJECTS,
       }).reasons,
       {
         pacetrainer: 'reads none of the changed files',
@@ -163,13 +261,13 @@ void describe('selectReleaseAffected', () => {
     ]);
   });
 
-  void it("keeps Nx's verdict where the project graph could not be read", () => {
+  void it("keeps Nx's verdict where the base's project graph could not be read", () => {
     const { selected } = selectReleaseAffected({
       candidates: Object.keys(INPUTS),
       changedFiles: [],
       deletedFiles: ['apps/pacetrainer/src/old.ts'],
       inputsOf: (project) => new Set(INPUTS[project]),
-      projects: undefined,
+      baseProjects: undefined,
     });
     assert.deepEqual(selected, Object.keys(INPUTS));
   });
@@ -180,7 +278,7 @@ void describe('selectReleaseAffected', () => {
       changedFiles: [],
       deletedFiles: ['libs/shared/legal/src/old.ts'],
       inputsOf: (project) => new Set(INPUTS[project]),
-      projects: PROJECTS,
+      baseProjects: PROJECTS,
     });
     assert.deepEqual(reasons, {
       'rollapolla-analog':
@@ -452,13 +550,14 @@ function runScriptIn(root, ...args) {
     .filter((line) => line !== '');
 }
 
-function git(args, input) {
+function git(args, input, env = {}) {
   return execFileSync('git', args, {
     cwd: ROOT,
     encoding: 'utf8',
     input,
     env: {
       ...process.env,
+      ...env,
       GIT_AUTHOR_NAME: 'release-affected test',
       GIT_AUTHOR_EMAIL: 'release-affected@localhost',
       GIT_COMMITTER_NAME: 'release-affected test',
@@ -493,6 +592,31 @@ function commitAddingToGitignore(pattern) {
     '-m',
     'test: change the root .gitignore only',
   ]).trim();
+}
+
+/**
+ * A commit on top of HEAD whose tree lacks the folder `dir`, and differs in
+ * nothing else: built in an index of its own, never checked out.
+ */
+function commitRemoving(dir) {
+  const scratch = mkdtempSync(join(tmpdir(), 'release-affected-index-'));
+  const env = { GIT_INDEX_FILE: join(scratch, 'index') };
+  try {
+    git(['read-tree', 'HEAD'], undefined, env);
+    git(['rm', '-r', '-q', '--cached', dir], undefined, env);
+    const tree = git(['write-tree'], undefined, env).trim();
+    return git([
+      'commit-tree',
+      '--no-gpg-sign',
+      tree,
+      '-p',
+      'HEAD',
+      '-m',
+      `test: remove ${dir}`,
+    ]).trim();
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -660,6 +784,21 @@ void describe('release-affected on the workspace', () => {
       ),
       ['nx-aws-cdk-v2']
     );
+  });
+
+  // At the head no project lies under the removed root: the graph at the base
+  // places its files (#3421).
+  void it('deploys only the dependents of a removed lib, and publishes nothing', () => {
+    atCommit(commitRemoving('libs/shared/legal'), (runAtHead) => {
+      assert.deepEqual(runAtHead('--target=deploy', NON_CDK).sort(), [
+        'bacteria-game-remote',
+        'rollapolla-analog',
+      ]);
+      assert.deepEqual(
+        runAtHead('--target=build', '--projects=tag:published'),
+        []
+      );
+    });
   });
 
   void it('deploys an app whose own source changed, and only it', () => {
