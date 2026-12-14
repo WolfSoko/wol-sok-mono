@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.226.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.225.0...v74.226.0) (2026-12-14)
+
+### Features
+
+* **portfolio:** blog post on Angular and the TypeScript 7.1 beta ([#3460](https://github.com/WolfSoko/wol-sok-mono/issues/3460)) ([061a4f1](https://github.com/WolfSoko/wol-sok-mono/commit/061a4f145b4e2f44b9425050a05eb5621bc48eaa))
+
+### Documentation
+
+* **tools:** TypeScript 7.1 beta findings ([#3458](https://github.com/WolfSoko/wol-sok-mono/issues/3458)) ([ec5f619](https://github.com/WolfSoko/wol-sok-mono/commit/ec5f6198fec83237dadca44b3b9f9165e7d17019)), closes [#3457](https://github.com/WolfSoko/wol-sok-mono/issues/3457)
+
 ## [74.225.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.224.0...v74.225.0) (2026-12-14)
 
 ### Features
