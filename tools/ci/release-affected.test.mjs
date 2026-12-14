@@ -792,7 +792,10 @@ void describe('release-affected on the workspace', () => {
   // places its files (#3421).
   void it('deploys only the dependents of a removed lib, and publishes nothing', async () => {
     await atCommit(commitRemoving('libs/shared/legal'), (runAtHead) => {
+      // angular-examples deploys its Firestore rules (#3422) and imports the
+      // lib for its legal pages, so it counts among the dependents.
       assert.deepEqual(runAtHead('--target=deploy', NON_CDK).sort(), [
+        'angular-examples',
         'bacteria-game-remote',
         'rollapolla-analog',
       ]);
