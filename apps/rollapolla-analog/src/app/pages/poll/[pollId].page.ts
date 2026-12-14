@@ -19,6 +19,7 @@ import {
   pendingUntilFirstValue,
   SSR_DATA_TIMEOUT_MS,
 } from '../../adapter/pending-until-first-value';
+import { AdSlotComponent } from '../../core/ads/ad-slot.component';
 import { injectRollaPollaAnalytics } from '../../core/analytics/rollapolla-analytics';
 import { CreatePollComponent } from '../../core/create-poll/create-poll.component';
 import { CREATED_POLL_ID } from '../../core/create-poll/created-poll-id';
@@ -33,6 +34,7 @@ import { usePollMetaTags } from './poll-meta';
 @Component({
   selector: 'rap-poll-page',
   imports: [
+    AdSlotComponent,
     CreatePollComponent,
     LoadingWaveDirective,
     MatButtonModule,
@@ -70,6 +72,7 @@ import { usePollMetaTags } from './poll-meta';
             />
           }
           <rap-poll-vote [poll]="poll" [justCreated]="justCreated()" />
+          <rap-ad-slot placement="poll" />
         }
         @if (features().pollChat) {
           @defer (on viewport) {

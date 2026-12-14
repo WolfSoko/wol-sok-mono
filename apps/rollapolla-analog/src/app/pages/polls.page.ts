@@ -27,11 +27,13 @@ import { injectRollaPollaAnalytics } from '../core/analytics/rollapolla-analytic
 import { PollListComponent } from '../core/poll-list/poll-list.component';
 import { PollsRepoPort } from '../ports/polls-repo.port';
 import { SITE_TAGS, usePageTags } from './site-tags';
+import { AdSlotComponent } from '../core/ads/ad-slot.component';
 
 /** All open listed polls, searchable. */
 @Component({
   selector: 'rap-polls-page',
   imports: [
+    AdSlotComponent,
     EndlessScrollEndComponent,
     LoadingWaveDirective,
     MatButtonModule,
@@ -88,6 +90,7 @@ import { SITE_TAGS, usePageTags } from './site-tags';
           </mat-button-toggle>
         </mat-button-toggle-group>
       </div>
+      <rap-ad-slot placement="browse" />
       @if (results(); as results) {
         <p class="count" role="status" data-testid="poll-search-count">
           {{ results.length }}{{ scroll.hasMore() ? '+' : '' }}

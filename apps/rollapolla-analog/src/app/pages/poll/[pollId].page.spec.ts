@@ -19,6 +19,8 @@ import { AccountPort } from '../../ports/account.port';
 import { AppConfigPort } from '../../ports/app-config.port';
 import { PollsRepoPort } from '../../ports/polls-repo.port';
 import { Poll } from '../../../shared/poll';
+import { AD_SLOTS } from '../../core/ads/ad-slots';
+import { precedes, RecordingAdSlots } from '../../core/ads/ad-slots.mock';
 import PollPageComponent from './[pollId].page';
 
 describe('PollPageComponent', () => {
@@ -36,6 +38,7 @@ describe('PollPageComponent', () => {
         { provide: AccountPort, useClass: AccountAdapterMock },
         { provide: AppConfigPort, useClass: AppConfigAdapterMock },
         { provide: RESPONSE, useValue: response as unknown as ServerResponse },
+        { provide: AD_SLOTS, useClass: RecordingAdSlots },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -62,6 +65,24 @@ describe('PollPageComponent', () => {
     ).toContain('Pizza or pasta?');
     expect(element.query(By.css('[data-testid="poll-not-found"]'))).toBeNull();
     expect(response.statusCode).toBe(200);
+  });
+
+  it('shows its ad below the poll and above the chat, inside neither', async () => {
+    const pollId = await repo.createPoll({
+      question: 'Pizza or pasta?',
+      options: ['Pizza', 'Pasta'],
+    });
+    const element = await render(pollId);
+    const page: HTMLElement = element.nativeElement;
+
+    const slot = page.querySelector('[data-testid="ad-slot"]');
+    const vote = page.querySelector('rap-poll-vote');
+    // the chat, or its placeholder while its @defer waits for the viewport
+    const chat = page.querySelector('rap-poll-chat, mat-spinner');
+    expect(slot?.querySelector('#ezoic-pub-ad-placeholder-103')).not.toBeNull();
+    expect(vote && slot && precedes(vote, slot)).toBe(true);
+    expect(vote?.contains(slot)).toBe(false);
+    expect(chat && slot && precedes(slot, chat)).toBe(true);
   });
 
   it('leaves the discussion out while an admin switched it off', async () => {

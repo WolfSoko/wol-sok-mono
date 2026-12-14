@@ -7,6 +7,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { PollsRepoAdapterMock } from '../adapter/polls-repo-adapter-mock.service';
 import { PollPage, PollsRepoPort } from '../ports/polls-repo.port';
 import { stubIntersectionObserver } from '../core/endless-scroll/intersection-observer.mock';
+import { AD_SLOTS } from '../core/ads/ad-slots';
+import { precedes, RecordingAdSlots } from '../core/ads/ad-slots.mock';
 import PollsPageComponent from './polls.page';
 
 describe('PollsPageComponent', () => {
@@ -19,6 +21,7 @@ describe('PollsPageComponent', () => {
       providers: [
         provideRouter([{ path: 'polls', component: PollsPageComponent }]),
         { provide: PollsRepoPort, useClass: PollsRepoAdapterMock },
+        { provide: AD_SLOTS, useClass: RecordingAdSlots },
       ],
     });
     repo = TestBed.inject(PollsRepoPort) as PollsRepoAdapterMock;
@@ -47,6 +50,18 @@ describe('PollsPageComponent', () => {
 
     expect(results()).toEqual(['Pizza or pasta?', 'Best hiking area?']);
     expect(TestBed.inject(Title).getTitle()).toBe('Browse polls | RollaPolla');
+  });
+
+  it('shows its ad between the search field and the list', async () => {
+    await harness.navigateByUrl('/polls');
+    const page: HTMLElement = harness.routeNativeElement as HTMLElement;
+
+    const slot = page.querySelector('[data-testid="ad-slot"]');
+    const search = page.querySelector('[data-testid="poll-search-input"]');
+    const list = page.querySelector('[data-testid="poll-search-results"]');
+    expect(slot?.querySelector('#ezoic-pub-ad-placeholder-102')).not.toBeNull();
+    expect(search && slot && precedes(search, slot)).toBe(true);
+    expect(slot && list && precedes(slot, list)).toBe(true);
   });
 
   it('describes the search page as its own page, not as the home page', async () => {

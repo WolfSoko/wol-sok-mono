@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { AdSlotComponent } from '../core/ads/ad-slot.component';
 import { ChatLiveStreamComponent } from '../core/chat-live-stream/chat-live-stream.component';
 import { CreatePollComponent } from '../core/create-poll/create-poll.component';
 import { FeaturedPollsComponent } from '../core/featured-polls/featured-polls.component';
@@ -20,6 +21,7 @@ type Step = { icon: string; title: string; text: string };
 @Component({
   selector: 'rap-welcome',
   imports: [
+    AdSlotComponent,
     MatCardModule,
     MatIconModule,
     MatProgressSpinnerModule,

@@ -14,6 +14,7 @@ import {
 } from '@angular/platform-browser';
 import { provideDataAccess } from '@wolsok/shared-data-access';
 import { environment } from '../environments/environment';
+import { provideAdSlots } from './core/ads/ad-slots';
 import { providePortsAndAdapter } from './provide-ports-and.adapter';
 
 export const appConfig: ApplicationConfig = {
@@ -41,5 +42,8 @@ export const appConfig: ApplicationConfig = {
       return auth;
     }),
     providePortsAndAdapter(),
+    // the ad slots reserve their space on server and browser alike, so the
+    // page does not shift at hydration; Ezoic is called from main.ts
+    ...(environment.prod ? [provideAdSlots()] : []),
   ],
 };
