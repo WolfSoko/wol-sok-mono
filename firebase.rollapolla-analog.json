@@ -10,8 +10,14 @@
     {
       "site": "rollapolla-v1",
       "public": "dist/apps/rollapolla-analog/analog/public",
-
       "cleanUrls": true,
+      "redirects": [
+        {
+          "source": "/ads.txt",
+          "destination": "https://srv.adstxtmanager.com/19390/rollapolla.com",
+          "type": 301
+        }
+      ],
       "rewrites": [
         {
           "source": "**",

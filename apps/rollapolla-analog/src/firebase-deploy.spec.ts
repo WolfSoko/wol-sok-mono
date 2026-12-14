@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -15,7 +15,17 @@ const config = JSON.parse(
     join(__dirname, '../../../firebase.rollapolla-analog.json'),
     'utf8'
   )
-) as { functions: FunctionsConfig | FunctionsConfig[] };
+) as {
+  functions: FunctionsConfig | FunctionsConfig[];
+  hosting: HostingConfig[];
+};
+
+interface HostingConfig {
+  redirects?: { source: string; destination: string; type: number }[];
+}
+
+/** Ezoic's ads.txt manager for rollapolla.com (account 19390). */
+const ADS_TXT_MANAGER = 'https://srv.adstxtmanager.com/19390/rollapolla.com';
 
 interface FunctionsConfig {
   predeploy: string[];
@@ -29,5 +39,20 @@ describe('the SSR function deploy', () => {
       .filter((command) => /^npm .*\binstall\b/.test(command));
     expect(installs).toHaveLength(1);
     expect(installs[0]).toContain('--legacy-peer-deps=false');
+  });
+});
+
+describe('ads.txt', () => {
+  it("redirects to Ezoic's ads.txt manager before the SSR rewrite sees it", () => {
+    const redirects = config.hosting.flatMap(
+      (hosting) => hosting.redirects ?? []
+    );
+    expect(redirects).toEqual([
+      { source: '/ads.txt', destination: ADS_TXT_MANAGER, type: 301 },
+    ]);
+  });
+
+  it('is not served from a file of its own, which would win over the redirect', () => {
+    expect(existsSync(join(__dirname, 'public/ads.txt'))).toBe(false);
   });
 });
