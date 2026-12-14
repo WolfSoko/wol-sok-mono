@@ -1,10 +1,13 @@
 import {
   addDoc,
   collectionData,
+  deleteDoc,
+  doc,
   type DocumentData,
   type DocumentReference,
   getDocs,
   query,
+  setDoc,
   updateDoc,
   where,
 } from '@angular/fire/firestore';
@@ -28,6 +31,20 @@ export class Repo<T> {
   ): Promise<DocumentReference<T>> {
     await updateDoc(ref, data);
     return ref;
+  }
+
+  /** Writes `data` as the document `id`, replacing what was there. */
+  async setDoc(id: string, data: T & DocumentData): Promise<void> {
+    await setDoc(doc(this.col, id), data);
+  }
+
+  /** Changes some fields of the document `id`, which must exist. */
+  async updateDocById(id: string, data: Partial<T>): Promise<void> {
+    await updateDoc(doc(this.col, id), data as DocumentData);
+  }
+
+  async deleteDoc(id: string): Promise<void> {
+    await deleteDoc(doc(this.col, id));
   }
 
   async queryFirst(

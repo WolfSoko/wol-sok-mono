@@ -1,29 +1,52 @@
 import { TestBed } from '@angular/core/testing';
 import { DatabaseService, Repo } from '@wolsok/shared-data-access';
-import { firstValueFrom, Observable, Subject } from 'rxjs';
-import { ShaderCode } from '../model/shader-code.model';
-import { ShaderCodeDataService } from './shader-code-data.service';
+import { firstValueFrom, Observable, of, Subject } from 'rxjs';
+import { DefaultShader, SavedShader } from '../model/shader-code.model';
+import {
+  DEFAULT_SHADERS_PATH,
+  savedShadersPath,
+  ShaderCodeDataService,
+} from './shader-code-data.service';
 
 describe('ShaderCodeDataService', () => {
-  const defaults: ShaderCode[] = [
+  const defaults: DefaultShader[] = [
     { id: 'a', code: 'void main() {}', description: 'First' },
     { id: 'b', code: 'void main() { }', description: 'Second' },
   ];
+  const saved: SavedShader = {
+    id: 'own',
+    description: 'Mine',
+    steps: ['void main() {}'],
+    step: 0,
+    defaultId: null,
+    createdAt: 1,
+    updatedAt: 1,
+  };
 
-  let shaders$: Subject<ShaderCode[]>;
+  let defaults$: Subject<DefaultShader[]>;
   let subscriptions: number;
-  let createRepo: jest.Mock<Repo<ShaderCode>, [string]>;
+  let repos: Map<string, Partial<Repo<unknown>>>;
 
   function setup(): ShaderCodeDataService {
-    shaders$ = new Subject<ShaderCode[]>();
+    defaults$ = new Subject<DefaultShader[]>();
     subscriptions = 0;
-    const data$ = new Observable<ShaderCode[]>((subscriber) => {
+    repos = new Map();
+    const shared$ = new Observable<DefaultShader[]>((subscriber) => {
       subscriptions++;
-      return shaders$.subscribe(subscriber);
+      return defaults$.subscribe(subscriber);
     });
-    createRepo = jest.fn(
-      (_path: string) => ({ data$: () => data$ }) as unknown as Repo<ShaderCode>
-    );
+    const createRepo = (path: string) => {
+      const repo = {
+        data$: jest.fn(() =>
+          path === DEFAULT_SHADERS_PATH ? shared$ : of([saved])
+        ),
+        setDoc: jest.fn(async () => undefined),
+        updateDocById: jest.fn(async () => undefined),
+        deleteDoc: jest.fn(async () => undefined),
+      };
+      repos.set(path, repo as Partial<Repo<unknown>>);
+      return repo;
+    };
     TestBed.configureTestingModule({
       providers: [{ provide: DatabaseService, useValue: { createRepo } }],
     });
@@ -33,35 +56,67 @@ describe('ShaderCodeDataService', () => {
   it('streams the default shaders', async () => {
     const service = setup();
 
-    const first = firstValueFrom(service.streamShaders());
-    shaders$.next(defaults);
+    const first = firstValueFrom(service.streamDefaults());
+    defaults$.next(defaults);
 
     expect(await first).toEqual(defaults);
   });
 
-  it('reads only the default shaders collection, never a per-user one', () => {
-    const service = setup();
-    service.streamShaders().subscribe();
-
-    expect(createRepo.mock.calls).toEqual([
-      ['/angularExamples/shaderExamples/defaultShaders'],
-    ]);
-  });
-
-  it('shares one subscription to the database among its subscribers', () => {
+  it('shares one subscription to the defaults among its subscribers', () => {
     const service = setup();
 
-    service.streamShaders().subscribe();
-    service.streamShaders().subscribe();
+    service.streamDefaults().subscribe();
+    service.streamDefaults().subscribe();
 
     expect(subscriptions).toBe(1);
   });
 
-  it('replays the last shaders to a late subscriber', async () => {
+  it('replays the last defaults to a late subscriber', async () => {
     const service = setup();
-    service.streamShaders().subscribe();
-    shaders$.next(defaults);
+    service.streamDefaults().subscribe();
+    defaults$.next(defaults);
 
-    expect(await firstValueFrom(service.streamShaders())).toEqual(defaults);
+    expect(await firstValueFrom(service.streamDefaults())).toEqual(defaults);
+  });
+
+  it("reads a user's shaders from their own collection", async () => {
+    const service = setup();
+
+    expect(await firstValueFrom(service.streamSaved('u1'))).toEqual([saved]);
+    expect([...repos.keys()]).toEqual([
+      '/angularExamples/shaderExamples/users/u1/shaders',
+    ]);
+  });
+
+  it('saves a shader as the document of its id', async () => {
+    const service = setup();
+
+    await service.save('u1', saved);
+
+    expect(repos.get(savedShadersPath('u1'))?.setDoc).toHaveBeenCalledWith(
+      'own',
+      saved
+    );
+  });
+
+  it('moves only the shown step of a saved shader', async () => {
+    const service = setup();
+    jest.spyOn(Date, 'now').mockReturnValue(7);
+
+    await service.saveStep('u1', 'own', 2);
+
+    expect(
+      repos.get(savedShadersPath('u1'))?.updateDocById
+    ).toHaveBeenCalledWith('own', { step: 2, updatedAt: 7 });
+  });
+
+  it('deletes a shader by its id', async () => {
+    const service = setup();
+
+    await service.remove('u1', 'own');
+
+    expect(repos.get(savedShadersPath('u1'))?.deleteDoc).toHaveBeenCalledWith(
+      'own'
+    );
   });
 });

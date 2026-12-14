@@ -11,3 +11,9 @@
 >
   Show FPS
 </mat-checkbox>
+@if (canSave) {
+  <button mat-stroked-button (click)="createShader()">
+    <mat-icon>add</mat-icon>
+    New shader
+  </button>
+}

@@ -1,6 +1,7 @@
 import { ErrorHandler, NgModule } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import * as Sentry from '@sentry/angular';
+import { ACCOUNT } from '@wolsok/feat-api-account';
 import { provideCore } from './core.module';
 
 jest.mock('@sentry/angular', () => ({
@@ -19,7 +20,15 @@ jest.mock('@wolsok/feat-api-auth', () => {
       return { ngModule: AuthModule, providers: [] };
     }
   }
-  return { AuthModule };
+  const { signal } = jest.requireActual('@angular/core');
+  const { ACCOUNT } = jest.requireActual('@wolsok/feat-api-account');
+  return {
+    AuthModule,
+    provideFirebaseAccount: () => ({
+      provide: ACCOUNT,
+      useValue: { uid: signal(null), signIn: jest.fn() },
+    }),
+  };
 });
 
 describe('the shell outside production', () => {
@@ -35,5 +44,13 @@ describe('the shell outside production', () => {
 
     expect(Sentry.init).not.toHaveBeenCalled();
     expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+});
+
+describe('the shell', () => {
+  it('provides the signed-in account to features that save per user', () => {
+    TestBed.configureTestingModule({ providers: [provideCore()] });
+
+    expect(TestBed.inject(ACCOUNT, null)).not.toBeNull();
   });
 });

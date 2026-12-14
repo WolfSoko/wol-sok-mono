@@ -18,6 +18,7 @@
     "allowJs": true,
     "useDefineForClassFields": false,
     "paths": {
+      "@wolsok/feat-api-account": ["./libs/features/api/account/src/index.ts"],
       "@wolsok/feat-api-auth": ["./libs/features/api/auth/src/index.ts"],
       "@wolsok/feat-fourier-analysis": [
         "./libs/features/lazy/fourier-analysis/src/index.ts"
