@@ -8,15 +8,19 @@
 // `tsconfig.base.json` and `nx.json` to the projects they touch, which a file
 // list cannot, so a change to one of them keeps its verdict. A root
 // `.gitignore` change counts as the files it flips (`gitignoreChanges`,
-// #3321). A deleted file counts for the project it lay in, its dependents and
-// the candidates reading files of that project (#3054); one outside every
-// project keeps Nx's verdict. The filter only drops a
+// #3321). A deleted file counts for the project it lay in at the base, that
+// project's dependents at the base and the candidates reading files of it
+// (#3054), so a moved or removed project counts as itself (#3421); one outside
+// every project keeps Nx's verdict. The filter only drops a
 // candidate whose task reads none of the changed files, and keeps every
 // candidate where it cannot judge.
 //
 //   node tools/ci/release-affected.mjs --base=<ref> --head=<ref> \
 //     --target=deploy [--exclude=<pattern>] [--projects=<pattern>]
 //   node tools/ci/release-affected.mjs --files=<file,...> --target=deploy ...
+//
+// With `--files`, a listed path missing in the checkout counts as deleted,
+// and the graph of `HEAD` places it.
 //
 // Prints the selected projects, one a line; why each candidate was kept or
 // dropped goes to stderr.
@@ -28,6 +32,7 @@ import {
   openSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -176,32 +181,39 @@ export function ownerRoot(file, roots) {
  * @param {string[]} release.candidates projects Nx calls affected
  * @param {string[]} release.changedFiles files changed and present at the head
  * @param {string[]} release.deletedFiles files gone at the head
+ * @param {string[]} [release.ignoredFiles] files of the head's tree that a
+ *   root `.gitignore` change newly ignores: gone from Nx's view at the head
+ *   like a deleted file, but lying in the head's projects
  * @param {(project: string) => Set<string> | undefined} release.inputsOf the
  *   files the project's task and the tasks it depends on read, `undefined`
  *   where they could not be read
- * @param {Record<string, ProjectNode>} [release.projects] every project at
- *   the head, `undefined` where the graph could not be read; needed only with
- *   deleted files
+ * @param {Record<string, ProjectNode>} [release.baseProjects] every project
+ *   at the base, `undefined` where its graph could not be read; needed only
+ *   with deleted files
+ * @param {Record<string, ProjectNode>} [release.headProjects] every project
+ *   at the head, `undefined` where its graph could not be read; needed only
+ *   with ignored files
  * @returns {{ selected: string[], reasons: Record<string, string> }}
  */
 export function selectReleaseAffected({
   candidates,
   changedFiles,
   deletedFiles,
+  ignoredFiles = [],
   inputsOf,
-  projects,
+  baseProjects,
+  headProjects,
 }) {
-  const deletions = placeDeletions(deletedFiles, projects);
+  const deletions = [
+    ...placeDeletions(deletedFiles, baseProjects),
+    ...placeDeletions(ignoredFiles, headProjects),
+  ];
   const nxVerdict = nxVerdictReason(changedFiles, deletions);
-  const reaches = projects ? reachOf(projects) : () => false;
   const reasons = Object.fromEntries(
     candidates.map((project) => [
       project,
       nxVerdict ??
-        inputReason(project, inputsOf(project), changedFiles, {
-          deletions,
-          reaches,
-        }),
+        inputReason(project, inputsOf(project), changedFiles, deletions),
     ])
   );
   const selected = candidates.filter((project) => reasons[project] !== DROPPED);
@@ -217,27 +229,29 @@ const DROPPED = 'reads none of the changed files';
  */
 
 /**
- * Each deleted file with the project it lay in (`owner`, its name, and
- * `root`): a deleted file is in no input set, but the owner, its dependents
- * and a task whose inputs reach into the owner would have read it. Both stay
- * `undefined` without the graph and for a deletion that removed a project.
+ * Each file gone from Nx's view with the project it lay in (`owner`, its
+ * name, and `root`) in the graph of the tree that held it, and whether a
+ * project reaches that owner there (`reaches`): such a file is in no input
+ * set, but the owner, its dependents and a task whose inputs reach into the
+ * owner would have read it. A deleted file lay in the base's tree, whose
+ * owner may be gone at the head: moved to another root, which keeps its
+ * name, or removed (#3421). Owner and root stay `undefined` without the graph
+ * and for a file outside every project.
  */
-function placeDeletions(deletedFiles, projects) {
+function placeDeletions(files, projects) {
   const byRoot = new Map(
     Object.entries(projects ?? {}).map(([name, { root }]) => [root, name])
   );
-  return deletedFiles.map((file) => {
-    const root =
-      projects && !removesProject(file)
-        ? ownerRoot(file, byRoot.keys())
-        : undefined;
-    return { file, root, owner: root && byRoot.get(root) };
+  const reaches = projects ? reachOf(projects) : () => false;
+  return files.map((file) => {
+    const root = ownerRoot(file, byRoot.keys());
+    return { file, root, owner: root && byRoot.get(root), reaches };
   });
 }
 
 /**
- * Whether a project is or depends on another, directly or not, as Nx counts
- * the dependents of a deleted file's project affected.
+ * Whether a project is or depends on another in a graph, directly or not, as
+ * Nx counts the dependents of a deleted file's project affected.
  */
 function reachOf(projects) {
   const reached = new Map();
@@ -259,15 +273,6 @@ function reachOf(projects) {
   return (project, owner) => reach(project).has(owner);
 }
 
-/**
- * Whether the deleted file was a project's configuration: the project is
- * gone at the head, so its files would fall to an enclosing project's root
- * (`tools/vite` to `tools`) that its readers need not read.
- */
-function removesProject(file) {
-  return file === 'project.json' || file.endsWith('/project.json');
-}
-
 function nxVerdictReason(changedFiles, deletions) {
   const rootFile = changedFiles.find(keepsNxVerdict);
   if (rootFile) return `Nx's verdict: ${rootFile} changed`;
@@ -276,11 +281,11 @@ function nxVerdictReason(changedFiles, deletions) {
   return undefined;
 }
 
-function inputReason(project, inputs, changedFiles, { deletions, reaches }) {
+function inputReason(project, inputs, changedFiles, deletions) {
   if (!inputs) return "Nx's verdict: its inputs could not be read";
   const read = changedFiles.find((file) => inputs.has(file));
   if (read) return `reads ${read}`;
-  for (const { file, root, owner } of deletions) {
+  for (const { file, root, owner, reaches } of deletions) {
     if (!owner) continue;
     if (project === owner) return `${file} was deleted from it`;
     if (reaches(project, owner)) {
@@ -337,11 +342,12 @@ export async function nxJson(args) {
   }
 }
 
-function runNx(args, outFile) {
+function runNx(args, outFile, { cwd = ROOT, env = process.env } = {}) {
   const out = openSync(outFile, 'w');
   return new Promise((resolve, reject) => {
     const child = spawn('npx', ['nx', ...args], {
-      cwd: ROOT,
+      cwd,
+      env,
       stdio: ['ignore', out, 'inherit'],
     });
     child.on('error', reject);
@@ -353,14 +359,19 @@ function runNx(args, outFile) {
   });
 }
 
-/** The NUL-separated list a git command prints, so no path comes quoted. */
-async function gitList(args, env = process.env) {
+/** A git command in the workspace, its stdout returned. */
+async function git(args, env = process.env) {
   const { stdout } = await execFileAsync('git', args, {
     cwd: ROOT,
     env,
     maxBuffer: 64 * 1024 * 1024,
   });
-  return stdout.split('\0').filter((field) => field !== '');
+  return stdout;
+}
+
+/** The NUL-separated list a git command prints, so no path comes quoted. */
+async function gitList(args, env = process.env) {
+  return (await git(args, env)).split('\0').filter((field) => field !== '');
 }
 
 /** The file list of `git diff`. */
@@ -386,6 +397,7 @@ async function changesOf({ base, head, files, target }) {
     return {
       changedFiles: listed.filter((file) => existsSync(join(ROOT, file))),
       deletedFiles: listed.filter((file) => !existsSync(join(ROOT, file))),
+      ignoredFiles: [],
     };
   }
   const changes = await gitChanges(base, head);
@@ -396,10 +408,11 @@ async function changesOf({ base, head, files, target }) {
   );
   return {
     changedFiles: refined.flatMap(({ changedFiles }) => changedFiles),
-    deletedFiles: [
-      ...changes.filter(({ status }) => status === 'D').map(({ file }) => file),
-      ...refined.flatMap(({ deletedFiles }) => deletedFiles),
-    ],
+    deletedFiles: changes
+      .filter(({ status }) => status === 'D')
+      .map(({ file }) => file),
+    // `gitignoreChanges` lists them from the head's tree.
+    ignoredFiles: refined.flatMap(({ deletedFiles }) => deletedFiles),
   };
 }
 
@@ -608,15 +621,23 @@ async function readInputs(candidates, target) {
 }
 
 /**
- * Every project's root and direct dependencies at the head, from the project
- * graph; `undefined` where it could not be read, which keeps Nx's verdict
- * for a deletion.
+ * Every project's root and direct dependencies, from the project graph of the
+ * checkout, or of a ref in a worktree of it: Nx reads the graph from the
+ * files on disk only. `undefined` where it could not be read, which keeps
+ * Nx's verdict for a deletion.
+ *
+ * @param {string} [ref] the commit to read; the checkout where left out
  */
-async function readProjects() {
+export async function readProjects(ref) {
   const dir = mkdtempSync(join(tmpdir(), 'release-affected-projects-'));
   const file = join(dir, 'graph.json');
   try {
-    await runNx(['graph', `--file=${file}`], '/dev/null');
+    const writeGraph = (cwd) =>
+      runNx(['graph', `--file=${file}`], '/dev/null', {
+        cwd,
+        env: { ...process.env, NX_DAEMON: 'false' },
+      });
+    await (ref ? withWorktree(ref, writeGraph) : writeGraph(ROOT));
     const { nodes, dependencies } = JSON.parse(
       readFileSync(file, 'utf8')
     ).graph;
@@ -630,9 +651,42 @@ async function readProjects() {
       ])
     );
   } catch (error) {
-    console.error(`could not read the project graph: ${error.message}`);
+    console.error(
+      `could not read the project graph${ref ? ` at ${ref}` : ''}: ${error.message}`
+    );
     return undefined;
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Runs `work` in a detached worktree of `ref` that borrows the checkout's
+ * `node_modules`, and removes the worktree afterwards. Run Nx in it without
+ * its daemon, which would outlive the worktree.
+ *
+ * @template T
+ * @param {string} ref
+ * @param {(worktree: string) => Promise<T>} work
+ * @returns {Promise<T>}
+ */
+export async function withWorktree(ref, work) {
+  const dir = mkdtempSync(join(tmpdir(), 'release-affected-worktree-'));
+  const worktree = join(dir, 'worktree');
+  try {
+    // A worktree needs the paths only: never fetch Git LFS content.
+    await git(['worktree', 'add', '--detach', worktree, ref], {
+      ...process.env,
+      GIT_LFS_SKIP_SMUDGE: '1',
+    });
+    symlinkSync(join(ROOT, 'node_modules'), join(worktree, 'node_modules'));
+    return await work(worktree);
+  } finally {
+    await git(['worktree', 'remove', '--force', worktree]).catch(
+      () => undefined
+    );
+    // Where `remove` failed, Git's record of the worktree stays until its own
+    // `git worktree prune`; a prune here would drop every other stale one too.
     rmSync(dir, { recursive: true, force: true });
   }
 }
@@ -645,8 +699,15 @@ async function main() {
     candidates,
     ...changes,
     inputsOf: await readInputs(candidates, options.target),
-    projects:
-      changes.deletedFiles.length > 0 ? await readProjects() : undefined,
+    // With `--files`, the listed files missing in the checkout lay in `HEAD`.
+    // A project whose removal `HEAD` already holds is not in its graph, so its
+    // files fall to an enclosing project, or to none (Nx's verdict).
+    baseProjects:
+      changes.deletedFiles.length > 0
+        ? await readProjects(options.files ? 'HEAD' : options.base)
+        : undefined,
+    headProjects:
+      changes.ignoredFiles.length > 0 ? await readProjects() : undefined,
   });
   for (const [project, reason] of Object.entries(reasons)) {
     const verdict = selected.includes(project) ? 'kept' : 'dropped';
