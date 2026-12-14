@@ -49,10 +49,6 @@ jobs:
           fetch-depth: 0
           filter: tree:0
 
-      - name: Debug print env variables
-        run: |
-          printenv
-
       - name: install deps
         uses: $/.github/actions/install-deps
 
