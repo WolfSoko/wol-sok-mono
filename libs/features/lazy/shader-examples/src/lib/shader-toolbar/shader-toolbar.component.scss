@@ -1,0 +1,16 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  // Fits the tile's 2rem title row.
+  --mat-icon-button-state-layer-size: 2rem;
+
+  button {
+    padding: 0.25rem;
+  }
+}
+
+.step {
+  margin-right: 0.5rem;
+  opacity: 0.7;
+}

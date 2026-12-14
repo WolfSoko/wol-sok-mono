@@ -5,9 +5,9 @@
 //
 //   node tools/bacteria-game/check-lazy-admin.mjs dist/apps/bacteria-game-remote
 
-import { existsSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
+  assertDistFolder,
   BuildCheckError,
   eagerScripts,
   leakedSources,
@@ -48,12 +48,6 @@ function reportLeaks(dist) {
       scripts.join('\n  ')
   );
   return 0;
-}
-
-function assertDistFolder(dist) {
-  if (!existsSync(dist) || !statSync(dist).isDirectory()) {
-    throw new BuildCheckError(`No dist folder ${dist}`);
-  }
 }
 
 /**

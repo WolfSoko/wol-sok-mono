@@ -5,7 +5,8 @@ import {
   PLAY_GAMES_TOKEN_UID_KEY,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import type { DocumentSnapshot } from 'firebase/firestore';
-import { filter, firstValueFrom, from, Observable, take, timeout } from 'rxjs';
+import type { Observable } from 'rxjs';
+import { commandAnswer, writeCommand } from './command-answer';
 import { commandEnvelope } from './command-envelope';
 import type { FirebaseConnection } from './firebase-connection';
 import { signedIn } from './firestore-values';
@@ -35,30 +36,17 @@ export class FirestoreGamePlayGames implements GamePlayGames {
     try {
       const uid = await signedIn(this.playerIds, PLAY_GAMES_ANSWER_MS);
       const ref = dbSdk.doc(dbSdk.collection(db, PLAY_GAMES_SIGN_INS));
-      // Awaited: the rules let the writer read it only once it exists. An
-      // offline device holds the write until it is back, so the wait has
-      // an end; the write still goes once online, and TTL takes it then.
-      await firstValueFrom(
-        from(
-          dbSdk.setDoc(ref, {
-            ...commandEnvelope(dbSdk, uid, Date.now()),
-            code,
-          })
-        ).pipe(timeout(PLAY_GAMES_ANSWER_MS))
+      await writeCommand(
+        this.connection,
+        ref,
+        { ...commandEnvelope(dbSdk, uid, Date.now()), code },
+        PLAY_GAMES_ANSWER_MS
       );
       try {
-        const answered = await firstValueFrom(
-          new Observable<DocumentSnapshot>((subscriber) =>
-            dbSdk.onSnapshot(
-              ref,
-              (snapshot) => subscriber.next(snapshot),
-              (error) => subscriber.error(error)
-            )
-          ).pipe(
-            filter((snapshot) => snapshot.get('result') !== undefined),
-            take(1),
-            timeout(PLAY_GAMES_ANSWER_MS)
-          )
+        const answered = await commandAnswer(
+          this.connection,
+          ref,
+          PLAY_GAMES_ANSWER_MS
         );
         return answerOf(answered, uid);
       } finally {

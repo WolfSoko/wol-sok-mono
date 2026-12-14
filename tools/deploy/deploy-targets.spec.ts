@@ -42,6 +42,28 @@ function literal(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+describe('this spec', () => {
+  // The files this spec and function-install-targets.spec.ts read belong to
+  // the apps and the root project, so only these inputs make tools-deploy
+  // affected when a deploy target, a Firebase config or CI's list of affected
+  // targets changes (#3107, #3423). That holds because Nx's default (legacy)
+  // affected mode marks a project affected through its `{workspaceRoot}`
+  // inputs, as measured on Nx 23.3; `...` keeps the target defaults' inputs.
+  it('reruns when an app project.json, a root Firebase config or the CI workflow changes', () => {
+    const { targets } = workspaceJson<{
+      targets: Record<string, { inputs?: unknown[] }>;
+    }>('tools/deploy/project.json');
+
+    // exact, so no negation or narrower entry can slip in after the globs
+    expect(targets['test'].inputs).toEqual([
+      '...',
+      '{workspaceRoot}/apps/*/project.json',
+      '{workspaceRoot}/firebase.*.json',
+      '{workspaceRoot}/.github/workflows/ci-cd.yml',
+    ]);
+  });
+});
+
 describe('the Hosting deploys', () => {
   it('know the public domain of every Hosting config', () => {
     expect(HOSTING_APPS).toEqual(Object.keys(PUBLIC_URLS).sort());

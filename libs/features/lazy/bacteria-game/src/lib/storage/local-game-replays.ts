@@ -2,13 +2,13 @@ import { map, Observable, of } from 'rxjs';
 import {
   dailyLevelId,
   fromBase64,
-  isObject,
   MAX_PACKED_BYTES,
   replayFromBytes,
   replayToBytes,
   toBase64,
   utcDay,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 import {
   type CommandResult,
   type ReplayCommandType,

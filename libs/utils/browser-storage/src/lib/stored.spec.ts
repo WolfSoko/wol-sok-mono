@@ -3,6 +3,7 @@ import {
   KeyValueStorage,
   readStored,
   readStoredJson,
+  tabStorage,
   writeStored,
   writeStoredJson,
 } from './stored';
@@ -53,6 +54,33 @@ describe('deviceStorage', () => {
       },
     });
     expect(deviceStorage()).toBeUndefined();
+  });
+});
+
+describe('tabStorage', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'window');
+  });
+
+  it('is undefined without a window, as on a server', () => {
+    expect(tabStorage()).toBeUndefined();
+  });
+
+  it("is the window's sessionStorage", () => {
+    const storage = memoryStorage();
+    Object.assign(globalThis, { window: { sessionStorage: storage } });
+    expect(tabStorage()).toBe(storage);
+  });
+
+  it('is undefined where the access throws', () => {
+    Object.assign(globalThis, {
+      window: {
+        get sessionStorage(): Storage {
+          throw BLOCKED;
+        },
+      },
+    });
+    expect(tabStorage()).toBeUndefined();
   });
 });
 

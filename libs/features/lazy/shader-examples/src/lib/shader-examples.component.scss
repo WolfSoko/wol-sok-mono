@@ -52,6 +52,14 @@
     }
   }
 
+  .shader-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
   .shader-tile {
     height: calc(100vh - 270px);
     max-height: calc(100vh - 270px);

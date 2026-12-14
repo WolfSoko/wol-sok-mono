@@ -1,0 +1,25 @@
+{
+  "name": "feat-lazy-fluid-sim",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/features/lazy/fluid-sim/src",
+  "prefix": "feat-lazy-fluid-sim",
+  "projectType": "library",
+  "tags": ["feature:lazy"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
+      "options": {
+        "project": "libs/features/lazy/fluid-sim/ng-package.json",
+        "tsConfig": "libs/features/lazy/fluid-sim/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/lazy/fluid-sim/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    }
+  }
+}

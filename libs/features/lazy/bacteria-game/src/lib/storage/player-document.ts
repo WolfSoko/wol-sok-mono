@@ -10,7 +10,8 @@ import {
   tap,
 } from 'rxjs';
 import { GameAccount, PlayerSwitch } from './game-account';
-import { DeviceStorage, GameStorage } from './game-storage';
+import { GameStorage } from './game-storage';
+import { DeviceStorage } from './device-storage';
 import {
   droppedEntry,
   parseUnsaved,

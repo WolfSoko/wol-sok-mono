@@ -1,7 +1,8 @@
 import type { DocumentReference, DocumentSnapshot } from 'firebase/firestore';
 import { EMPTY, filter, firstValueFrom, Observable, of, switchMap } from 'rxjs';
 import type { FirebaseConnection } from './firebase-connection';
-import type { GameStorage, UpdateOptions } from './game-storage';
+import type { GameStorage } from './game-storage';
+import type { UpdateOptions } from './stored-values';
 import { beforeRetry, errorCode } from './retry';
 import { parseJson } from '@wolsok/utils-json';
 

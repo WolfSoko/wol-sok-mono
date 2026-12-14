@@ -46,7 +46,7 @@
             },
             {
               "type": "allScript",
-              "baseline": "567kb",
+              "baseline": "620kb",
               "maximumWarning": "5%",
               "maximumError": "10%"
             },
@@ -79,14 +79,6 @@
         "development": {
           "buildTarget": "portfolio:build:development"
         }
-      }
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "apps/portfolio/jest.config.cts",
-        "tsConfig": "apps/portfolio/tsconfig.spec.json"
       }
     },
     "serve-static": {

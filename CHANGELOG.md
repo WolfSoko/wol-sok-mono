@@ -2,6 +2,236 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.226.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.225.0...v74.226.0) (2026-12-14)
+
+### Features
+
+* **portfolio:** blog post on Angular and the TypeScript 7.1 beta ([#3460](https://github.com/WolfSoko/wol-sok-mono/issues/3460)) ([061a4f1](https://github.com/WolfSoko/wol-sok-mono/commit/061a4f145b4e2f44b9425050a05eb5621bc48eaa))
+
+### Documentation
+
+* **tools:** TypeScript 7.1 beta findings ([#3458](https://github.com/WolfSoko/wol-sok-mono/issues/3458)) ([ec5f619](https://github.com/WolfSoko/wol-sok-mono/commit/ec5f6198fec83237dadca44b3b9f9165e7d17019)), closes [#3457](https://github.com/WolfSoko/wol-sok-mono/issues/3457)
+
+## [74.225.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.224.0...v74.225.0) (2026-12-14)
+
+### Features
+
+* **bacteria-game-remote:** keep the engine barrel out of the game start ([#3456](https://github.com/WolfSoko/wol-sok-mono/issues/3456)) ([ade16cc](https://github.com/WolfSoko/wol-sok-mono/commit/ade16cc19b2e25fb69eb52c036e6936d9cc8cd4e)), closes [#3427](https://github.com/WolfSoko/wol-sok-mono/issues/3427)
+
+### Bug Fixes
+
+* **tools:** correct the nx affected claim behind the uncached CI guard steps ([#3455](https://github.com/WolfSoko/wol-sok-mono/issues/3455)) ([2d0322e](https://github.com/WolfSoko/wol-sok-mono/commit/2d0322e2840d168a73abbc643c861c58fda1a8bb)), closes [#3436](https://github.com/WolfSoko/wol-sok-mono/issues/3436), references [#3454](https://github.com/WolfSoko/wol-sok-mono/issues/3454)
+
+## [74.224.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.223.0...v74.224.0) (2026-12-14)
+
+### Features
+
+* **feat-lazy-shader-examples:** save a signed-in user's shaders with steps, reset, copy and delete ([#3453](https://github.com/WolfSoko/wol-sok-mono/issues/3453)) ([6a98e0f](https://github.com/WolfSoko/wol-sok-mono/commit/6a98e0fa886fcd3c3236e9081fe548eec77c0c21)), references [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422)
+
+## [74.223.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.222.0...v74.223.0) (2026-12-14)
+
+### Features
+
+* **tools:** run the import map check in the remotes' production builds ([#3454](https://github.com/WolfSoko/wol-sok-mono/issues/3454)) ([aa3d11f](https://github.com/WolfSoko/wol-sok-mono/commit/aa3d11f882181cad23f1a1c7add29841219adb4e)), references [#3388](https://github.com/WolfSoko/wol-sok-mono/issues/3388) [#3436](https://github.com/WolfSoko/wol-sok-mono/issues/3436)
+
+## [74.222.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.221.1...v74.222.0) (2026-12-14)
+
+### Features
+
+* **tools-deploy:** check the SSR functions' strict install in CI ([#3423](https://github.com/WolfSoko/wol-sok-mono/issues/3423)) ([#3452](https://github.com/WolfSoko/wol-sok-mono/issues/3452)) ([31ccd61](https://github.com/WolfSoko/wol-sok-mono/commit/31ccd613c7c40104e9508ae32f9877582d0e2433))
+
+### Bug Fixes
+
+* **tools:** place deleted files in the project graph at the base for the release selection ([#3451](https://github.com/WolfSoko/wol-sok-mono/issues/3451)) ([9dbd12a](https://github.com/WolfSoko/wol-sok-mono/commit/9dbd12a7ea736f7452d76cbe9d87af952d81840a)), references [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421) [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421) [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421)
+
+## [74.221.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.221.0...v74.221.1) (2026-12-14)
+
+### Refactorings
+
+* **bacteria-game-remote:** keep the legal pages off the game lib's index ([#3450](https://github.com/WolfSoko/wol-sok-mono/issues/3450)) ([1337fe0](https://github.com/WolfSoko/wol-sok-mono/commit/1337fe0aea94f93e691bad49f380104aae86cf68)), references [#3416](https://github.com/WolfSoko/wol-sok-mono/issues/3416)
+
+## [74.221.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.220.1...v74.221.0) (2026-12-14)
+
+### Features
+
+* **bacteria-wars-functions:** delete the player's own account through a command ([#3432](https://github.com/WolfSoko/wol-sok-mono/issues/3432)) ([7fbc47a](https://github.com/WolfSoko/wol-sok-mono/commit/7fbc47af1200feb7f3bc1424e34809d128bc6f1b)), references [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303)
+
+## [74.220.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.220.0...v74.220.1) (2026-12-13)
+
+### Chore
+
+* **nx:** infer the Jest targets with @nx/jest/plugin ([#3445](https://github.com/WolfSoko/wol-sok-mono/issues/3445)) ([a020a94](https://github.com/WolfSoko/wol-sok-mono/commit/a020a94075b5f4fac1143e4d370a2c88a8367c91)), closes [#3444](https://github.com/WolfSoko/wol-sok-mono/issues/3444)
+* **release:** publish ([2bbcb4b](https://github.com/WolfSoko/wol-sok-mono/commit/2bbcb4b3ae86dbed92ef59a2285e2b84abbe4976))
+
+## [74.220.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.219.1...v74.220.0) (2026-12-12)
+
+### Features
+
+* **angular-examples:** fluid simulation on WebGPU and WebGL2 ([#3443](https://github.com/WolfSoko/wol-sok-mono/issues/3443)) ([5b79fb0](https://github.com/WolfSoko/wol-sok-mono/commit/5b79fb0870d60bd08ca799783f01baed6616df58)), references [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442) [#3442](https://github.com/WolfSoko/wol-sok-mono/issues/3442)
+
+## [74.219.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.219.0...v74.219.1) (2026-12-12)
+
+### Refactorings
+
+* **utils-i18n:** one lib for the language, locale and translation helpers ([#3441](https://github.com/WolfSoko/wol-sok-mono/issues/3441)) ([b9e2da0](https://github.com/WolfSoko/wol-sok-mono/commit/b9e2da0965f9dc6e77565a6fd654ec24f3173e17)), references [#3299](https://github.com/WolfSoko/wol-sok-mono/issues/3299) [#3299](https://github.com/WolfSoko/wol-sok-mono/issues/3299) [#3299](https://github.com/WolfSoko/wol-sok-mono/issues/3299) [#3299](https://github.com/WolfSoko/wol-sok-mono/issues/3299)
+
+## [74.219.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.218.1...v74.219.0) (2026-12-12)
+
+### Features
+
+* **shared-error-reports:** derive the Sentry release from the project name ([#3439](https://github.com/WolfSoko/wol-sok-mono/issues/3439)) ([603e543](https://github.com/WolfSoko/wol-sok-mono/commit/603e54300d6c6b7d609589a2f9ad449490c741df)), closes [#3380](https://github.com/WolfSoko/wol-sok-mono/issues/3380)
+
+### Bug Fixes
+
+* **spa-cdk-stack:** ignore trailing slashes in servesFolderIndex ([#3440](https://github.com/WolfSoko/wol-sok-mono/issues/3440)) ([4d46f9a](https://github.com/WolfSoko/wol-sok-mono/commit/4d46f9a6ce59dc98b25650ef4932f1ddee2f5d36)), closes [#3201](https://github.com/WolfSoko/wol-sok-mono/issues/3201)
+* **tools-deploy:** rerun the deploy-targets spec when an app's deploy target changes ([#3438](https://github.com/WolfSoko/wol-sok-mono/issues/3438)) ([2cb6616](https://github.com/WolfSoko/wol-sok-mono/commit/2cb6616d0572c7aac8f06a93a94642117db4ce7b)), references [#3107](https://github.com/WolfSoko/wol-sok-mono/issues/3107)
+
+### Chore
+
+* **release:** publish ([e21a7cf](https://github.com/WolfSoko/wol-sok-mono/commit/e21a7cf2efd1b122ff78887d3e0e6b7dbb42996e))
+
+### Documentation
+
+* **tools:** youtube uploads take the requested privacy ([#3437](https://github.com/WolfSoko/wol-sok-mono/issues/3437)) ([6f6676c](https://github.com/WolfSoko/wol-sok-mono/commit/6f6676c10acf0dc27a7bef6bbf67daad4524ff7d)), references [#3253](https://github.com/WolfSoko/wol-sok-mono/issues/3253) [#3253](https://github.com/WolfSoko/wol-sok-mono/issues/3253) [#3253](https://github.com/WolfSoko/wol-sok-mono/issues/3253) [#3253](https://github.com/WolfSoko/wol-sok-mono/issues/3253)
+
+## [74.218.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.218.0...v74.218.1) (2026-12-12)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** training tips name the keys in force after a rebind ([#3435](https://github.com/WolfSoko/wol-sok-mono/issues/3435)) ([91650be](https://github.com/WolfSoko/wol-sok-mono/commit/91650be3617bd53ac0cca029e546c467d6a7046a)), closes [#3327](https://github.com/WolfSoko/wol-sok-mono/issues/3327)
+
+## [74.218.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.2...v74.218.0) (2026-12-12)
+
+### Features
+
+* **spa-cdk-stack:** resolveFolderIndex uploads page indexes no-cache and refuses dotted page folders ([#3433](https://github.com/WolfSoko/wol-sok-mono/issues/3433)) ([a199c2a](https://github.com/WolfSoko/wol-sok-mono/commit/a199c2a92bba0bf90b056d4e3750ab70351e532e)), closes [#3198](https://github.com/WolfSoko/wol-sok-mono/issues/3198)
+
+### Chore
+
+* **release:** publish ([8900cb1](https://github.com/WolfSoko/wol-sok-mono/commit/8900cb1f9ec38799f50b5ada2b538d6c20a6e74a))
+
+## [74.217.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.1...v74.217.2) (2026-12-10)
+
+### Bug Fixes
+
+* **angular-examples:** /webassemblyTests renders again, import map check catches missing exports ([#3430](https://github.com/WolfSoko/wol-sok-mono/issues/3430)) ([89c1732](https://github.com/WolfSoko/wol-sok-mono/commit/89c17324a7437bca38bffdee884be1c09d7c4612)), closes [#3346](https://github.com/WolfSoko/wol-sok-mono/issues/3346), references [#3346](https://github.com/WolfSoko/wol-sok-mono/issues/3346) [#3346](https://github.com/WolfSoko/wol-sok-mono/issues/3346)
+
+## [74.217.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.217.0...v74.217.1) (2026-12-10)
+
+### Chore
+
+* **deps:** remove the unused mermaid dependency ([#3429](https://github.com/WolfSoko/wol-sok-mono/issues/3429)) ([85ea9d4](https://github.com/WolfSoko/wol-sok-mono/commit/85ea9d4898a8d205a85dafdd3c0d97ecb3ea3623)), references [#3378](https://github.com/WolfSoko/wol-sok-mono/issues/3378) [#3378](https://github.com/WolfSoko/wol-sok-mono/issues/3378) [#3378](https://github.com/WolfSoko/wol-sok-mono/issues/3378)
+
+## [74.217.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.12...v74.217.0) (2026-12-10)
+
+### Features
+
+* **rollapolla-analog:** migrate rollapolla-analog and pacetrainer to Analog 3, dropping marked ([#3425](https://github.com/WolfSoko/wol-sok-mono/issues/3425)) ([09e20f9](https://github.com/WolfSoko/wol-sok-mono/commit/09e20f99d19cfdc1812a2718b4073fce9029ee2e)), references [#3250](https://github.com/WolfSoko/wol-sok-mono/issues/3250) [#3250](https://github.com/WolfSoko/wol-sok-mono/issues/3250) [#3250](https://github.com/WolfSoko/wol-sok-mono/issues/3250) [#3250](https://github.com/WolfSoko/wol-sok-mono/issues/3250)
+
+### Bug Fixes
+
+* **feat-lazy-shader-examples:** remove the dead shader saving ([#3424](https://github.com/WolfSoko/wol-sok-mono/issues/3424)) ([e0142ff](https://github.com/WolfSoko/wol-sok-mono/commit/e0142ff1de07055f461949a2ba78a9312865e779)), references [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354) [#3354](https://github.com/WolfSoko/wol-sok-mono/issues/3354)
+
+### Chore
+
+* **release:** publish ([b23cdc5](https://github.com/WolfSoko/wol-sok-mono/commit/b23cdc58f45f0b26e4917ca3f628f645e6328a14))
+
+### Performance
+
+* **bacteria-game-remote:** keep vendor chunks stable across releases ([#3428](https://github.com/WolfSoko/wol-sok-mono/issues/3428)) ([990d3ab](https://github.com/WolfSoko/wol-sok-mono/commit/990d3ab018f250f77065ad06607af035e4ce5e9f)), references [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393) [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393) [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393) [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393) [#3393](https://github.com/WolfSoko/wol-sok-mono/issues/3393)
+
+## [74.216.12](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.11...v74.216.12) (2026-12-10)
+
+### Bug Fixes
+
+* **angular-examples:** remove the dead red router-outlet rule ([#3426](https://github.com/WolfSoko/wol-sok-mono/issues/3426)) ([019e419](https://github.com/WolfSoko/wol-sok-mono/commit/019e41912104a1ed9bde5d2e510c7eba46bc657f)), closes [#3268](https://github.com/WolfSoko/wol-sok-mono/issues/3268)
+* **tools:** drop the lighthouse config $comment without a void operator ([#3414](https://github.com/WolfSoko/wol-sok-mono/issues/3414)) ([e945072](https://github.com/WolfSoko/wol-sok-mono/commit/e945072ae65f653cb6dbaf49ebab53ac274ddfa1)), references [#3255](https://github.com/WolfSoko/wol-sok-mono/issues/3255) [#3410](https://github.com/WolfSoko/wol-sok-mono/issues/3410)
+
+### Chore
+
+* **tools:** format main and check the whole workspace in CI ([#3412](https://github.com/WolfSoko/wol-sok-mono/issues/3412)) ([53ed9db](https://github.com/WolfSoko/wol-sok-mono/commit/53ed9db9316d277856cfa29f9e3deca397985903)), closes [#3408](https://github.com/WolfSoko/wol-sok-mono/issues/3408) [#3308](https://github.com/WolfSoko/wol-sok-mono/issues/3308)
+
+## [74.216.11](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.10...v74.216.11) (2026-12-07)
+
+### Refactorings
+
+* **tools:** keep published packages off unpublished libs, move the Firebase domain CDK lib to libs/infra ([#3420](https://github.com/WolfSoko/wol-sok-mono/issues/3420)) ([87c3433](https://github.com/WolfSoko/wol-sok-mono/commit/87c343368f54fc852e39d3326f4e0908d01cfbcb)), references [#3300](https://github.com/WolfSoko/wol-sok-mono/issues/3300) [#3300](https://github.com/WolfSoko/wol-sok-mono/issues/3300)
+
+### Chore
+
+* **release:** publish ([101c1c4](https://github.com/WolfSoko/wol-sok-mono/commit/101c1c4d36795683ce478018f141779b68e25e3f))
+
+## [74.216.10](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.9...v74.216.10) (2026-12-07)
+
+### Bug Fixes
+
+* **angular-examples:** reload when a [@defer](https://github.com/defer) chunk a release removed is gone ([#3419](https://github.com/WolfSoko/wol-sok-mono/issues/3419)) ([85ec86c](https://github.com/WolfSoko/wol-sok-mono/commit/85ec86c4926507eb9459bebef09919ae005f8c20)), closes [#3407](https://github.com/WolfSoko/wol-sok-mono/issues/3407)
+
+## [74.216.9](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.8...v74.216.9) (2026-12-06)
+
+### Performance
+
+* **feat-bacteria-rendering:** ⚡️ run the cell passes on the blocks that hold bacteria ([41f4a84](https://github.com/WolfSoko/wol-sok-mono/commit/41f4a84a953a254984b7ae2b6491bd1bc1da4887))
+
+## [74.216.8](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.7...v74.216.8) (2026-12-06)
+
+### Performance
+
+* **feat-bacteria-rendering:** ⚡️ run the active area while a wall shoves bacteria ([c635594](https://github.com/WolfSoko/wol-sok-mono/commit/c635594d13b45dcb1c13c340f86824322d71ba9d))
+* **feat-bacteria-rendering:** ⚡️ work a bacterium's intent out once a step ([1690143](https://github.com/WolfSoko/wol-sok-mono/commit/1690143a49500edb07afd5ec60139e280eba23b1))
+
+## [74.216.7](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.6...v74.216.7) (2026-12-06)
+
+### Bug Fixes
+
+* **bacteria-game-remote:** recover from chunks a deploy removed ([#3406](https://github.com/WolfSoko/wol-sok-mono/issues/3406)) ([66555e5](https://github.com/WolfSoko/wol-sok-mono/commit/66555e5a3c30fe9899760105b9083d8d80250509)), closes [#3405](https://github.com/WolfSoko/wol-sok-mono/issues/3405)
+
+## [74.216.6](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.5...v74.216.6) (2026-12-06)
+
+### Performance
+
+* **feat-shared-bacteria-engine:** ⚡️ play a tick on the bacteria alone ([943c61c](https://github.com/WolfSoko/wol-sok-mono/commit/943c61c23d70f7f2a1a24766827471b549c400f0))
+
+## [74.216.5](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.4...v74.216.5) (2026-12-06)
+
+### Bug Fixes
+
+* **feat-lazy-tf-examples:** learned digits dialog takes 0 to 9, labels once, training state ([#3404](https://github.com/WolfSoko/wol-sok-mono/issues/3404)) ([7d1dbe6](https://github.com/WolfSoko/wol-sok-mono/commit/7d1dbe6e6502b7f8d00673cb03b8399d22491d5b)), closes [#3397](https://github.com/WolfSoko/wol-sok-mono/issues/3397)
+
+## [74.216.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.3...v74.216.4) (2026-12-06)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** keep the main menu header clear of the title on a phone ([#3401](https://github.com/WolfSoko/wol-sok-mono/issues/3401)) ([85c5e6d](https://github.com/WolfSoko/wol-sok-mono/commit/85c5e6d926b244dabf0f4dda77cceca915fa502b)), references [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332) [#3332](https://github.com/WolfSoko/wol-sok-mono/issues/3332)
+
+## [74.216.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.2...v74.216.3) (2026-12-06)
+
+### Bug Fixes
+
+* **fourier-analysis-remote:** give the federation remotes development build its own folder ([#3399](https://github.com/WolfSoko/wol-sok-mono/issues/3399)) ([0478c75](https://github.com/WolfSoko/wol-sok-mono/commit/0478c75c65b799612b2544451c21e3e14dee7a65)), references [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235) [#3235](https://github.com/WolfSoko/wol-sok-mono/issues/3235)
+
+## [74.216.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.1...v74.216.2) (2026-12-06)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** keep the loading screen over the fullscreen stage before the intro ([#3398](https://github.com/WolfSoko/wol-sok-mono/issues/3398)) ([c32c5fa](https://github.com/WolfSoko/wol-sok-mono/commit/c32c5fa2e953a151ceff5a95573fb58ea5f05cab)), closes [#3330](https://github.com/WolfSoko/wol-sok-mono/issues/3330)
+
+## [74.216.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.216.0...v74.216.1) (2026-12-06)
+
+### Bug Fixes
+
+* **feat-lazy-tf-examples:** recognise hand-drawn digits again ([#3402](https://github.com/WolfSoko/wol-sok-mono/issues/3402)) ([9e916b6](https://github.com/WolfSoko/wol-sok-mono/commit/9e916b6c24af50b3c152c4d559096895d803f789)), closes [#3395](https://github.com/WolfSoko/wol-sok-mono/issues/3395)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** guard the menu's folder boundaries and move the screen tokens to the lib's root ([#3400](https://github.com/WolfSoko/wol-sok-mono/issues/3400)) ([c031d7a](https://github.com/WolfSoko/wol-sok-mono/commit/c031d7a554fe71a55a4fe817d692ee148a38e3c7)), references [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301) [#3301](https://github.com/WolfSoko/wol-sok-mono/issues/3301)
+
+## [74.216.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.215.0...v74.216.0) (2026-12-06)
+
+### Features
+
+* **portfolio:** link wolsok.de's legal pages from the experiment sites ([#3396](https://github.com/WolfSoko/wol-sok-mono/issues/3396)) ([cf7206d](https://github.com/WolfSoko/wol-sok-mono/commit/cf7206df6dcbd215159240b69e3be6b4caf99670)), references [#3355](https://github.com/WolfSoko/wol-sok-mono/issues/3355)
+
 ## [74.215.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.214.0...v74.215.0) (2026-12-05)
 
 ### Features

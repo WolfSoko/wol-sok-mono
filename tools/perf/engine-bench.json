@@ -8,6 +8,8 @@
   "reads": [
     "libs/features/bacteria-engine/tsconfig.json",
     "libs/features/bacteria-engine/package.json",
+    "libs/utils/i18n/tsconfig.json",
+    "libs/utils/i18n/package.json",
     ".nvmrc"
   ],
   "fixtures": [

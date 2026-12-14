@@ -6,10 +6,13 @@ import {
   removeDistFixtures,
 } from './dist-fixture.mjs';
 import {
+  assertDistFolder,
   BuildCheckError,
   eagerScripts,
   importedScripts,
   leakedSources,
+  mainScript,
+  relativeImports,
 } from './eager-sources.mjs';
 
 afterEach(removeDistFixtures);
@@ -163,5 +166,66 @@ void describe('leakedSources', () => {
         'No source map for main-M.js - build with source maps.'
       )
     );
+  });
+});
+
+void describe('relativeImports', () => {
+  void it('names the local scripts a script imports, re-exports or loads with import(), without ./', () => {
+    const code =
+      'import{a as b}from"./chunk-A.js";import"./chunk-B.js";' +
+      'export*from"./chunk-C.js";const r=()=>import("./chunk-D.js");';
+
+    assert.deepEqual(relativeImports(code), [
+      'chunk-A.js',
+      'chunk-B.js',
+      'chunk-C.js',
+      'chunk-D.js',
+    ]);
+  });
+
+  void it("names rolldown's renamed re-exports and an import right after a block comment", () => {
+    assert.deepEqual(
+      relativeImports(
+        'export{a as b}from"./chunk-A.js";/*!x*/import"./chunk-B.js";'
+      ),
+      ['chunk-A.js', 'chunk-B.js']
+    );
+  });
+
+  void it('lists the static imports before the dynamic ones', () => {
+    assert.deepEqual(
+      relativeImports(
+        'const r=()=>import("./chunk-D.js");import"./chunk-A.js";'
+      ),
+      ['chunk-A.js', 'chunk-D.js']
+    );
+  });
+
+  void it('leaves out bare specifiers', () => {
+    assert.deepEqual(
+      relativeImports('import{a}from"@angular/core";import("firebase/app");'),
+      []
+    );
+  });
+});
+
+void describe('assertDistFolder', () => {
+  void it('accepts a folder', () => {
+    assert.doesNotThrow(() => assertDistFolder(emptyDistFixture()));
+  });
+
+  void it('refuses a file and a missing path', () => {
+    for (const path of [
+      'tools/build-checks/eager-sources.mjs',
+      'tmp/no-such-dist-folder',
+    ]) {
+      assert.throws(() => assertDistFolder(path), BuildCheckError);
+    }
+  });
+});
+
+void describe('mainScript', () => {
+  void it('names the main script index.html starts', () => {
+    assert.equal(mainScript(distFixture({ 'main-M.js': '' })), 'main-M.js');
   });
 });

@@ -22,12 +22,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/libs/utils/gpu-calc"],
       "options": {
-        "jestConfig": "libs/utils/gpu-calc/jest.config.ts",
-        "codeCoverage": true,
-        "tsConfig": "libs/utils/gpu-calc/tsconfig.spec.json"
+        "coverage": true
       }
     }
   }

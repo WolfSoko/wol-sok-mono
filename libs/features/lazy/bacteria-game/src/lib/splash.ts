@@ -47,6 +47,24 @@ export function hideSplash(doc: Document): void {
 }
 
 /**
+ * Puts the loading screen where it can be seen: into whatever element the
+ * browser shows on the whole screen - the stage on a touch device - which
+ * sits in the browser's top layer, where nothing outside it is seen, and
+ * back into the page's body once none is. Its styles go by its id, so they
+ * follow it. After a move it is laid out at once, or a fade that follows
+ * would not run. Does nothing where it is already, or without one.
+ */
+export function placeSplash(doc: Document): void {
+  const splash = doc.getElementById(SPLASH_ID);
+  const host = fullscreenElementOf(doc) ?? doc.body;
+  if (splash == null || splash.parentElement === host) {
+    return;
+  }
+  host.append(splash);
+  splash.getBoundingClientRect();
+}
+
+/**
  * Brings the loading screen back as the logo page (round logo and title,
  * no loading bar) and resolves once it starts to fade out into the menu:
  * after {@link LOGO_PAGE_HOLD_MS}, or at once on a tap or Escape, Enter or
@@ -87,8 +105,8 @@ let activePage: LogoPage | null = null;
 /**
  * The loading screen shown again as the logo page, until it leaves.
  *
- * - It shows over the stage the browser shows fullscreen too: nothing
- *   outside that element is seen above it.
+ * - It shows over the stage the browser shows fullscreen too
+ *   ({@link placeSplash}).
  * - A tap, or Escape, Enter or Space, takes it away at once, but not in
  *   its first {@link FILM_SKIP_GUARD_MS}: the second tap of the double tap
  *   that skipped the film was not meant for it.
@@ -113,7 +131,7 @@ class LogoPage {
   ) {}
 
   public show(): void {
-    this.overStage();
+    placeSplash(this.doc);
     this.splash.classList.add(LOGO_PAGE_CLASS);
     this.splash.classList.remove(SPLASH_HIDDEN_CLASS);
     this.timers.push(
@@ -175,21 +193,6 @@ class LogoPage {
     this.splash.removeEventListener('click', this.onTap);
     dismissSplash(this.doc);
     this.left();
-  }
-
-  /**
-   * Moves the loading screen into the element the browser shows on the
-   * screen, where there is one - the stage on a touch device. Its styles
-   * go by its id, so they follow it. It is laid out there before it fades
-   * in, or it would not fade.
-   */
-  private overStage(): void {
-    const host = fullscreenElementOf(this.doc);
-    if (host == null || this.splash.parentElement === host) {
-      return;
-    }
-    host.append(this.splash);
-    this.splash.getBoundingClientRect();
   }
 }
 

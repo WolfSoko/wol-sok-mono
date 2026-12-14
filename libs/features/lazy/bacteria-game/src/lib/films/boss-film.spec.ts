@@ -7,7 +7,7 @@ import { stubReducedMotion } from '../../testing/media-stubs';
 import type { PlayKind } from '../flow/play-modes';
 import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import { GameSettingsService, SETTINGS_STORAGE_KEY } from '../settings.service';
-import { DeviceStorage } from '../storage/game-storage';
+import { DeviceStorage } from '../storage/device-storage';
 import { BossFilm } from './boss-film';
 import {
   BOSS_FILM_IDS,

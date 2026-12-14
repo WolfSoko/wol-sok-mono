@@ -1,4 +1,4 @@
-import { Localized } from './i18n/language';
+import { Localized } from '@wolsok/utils-i18n';
 
 /** A link of a project: where it runs, its store page, its source. */
 export interface ProjectLink {
@@ -138,11 +138,11 @@ export const EXPERIMENTS: Project[] = [
       de: 'GLSL mit Live-Editor.',
     },
     description: {
-      en: 'Write and tweak fragment shaders in a code editor and see the result instantly, rendered with three.js.',
-      de: 'Fragment-Shader in einem Code-Editor schreiben und anpassen und das Ergebnis sofort sehen, gerendert mit three.js.',
+      en: 'Write and tweak fragment shaders in a code editor and see the result instantly, rendered with three.js. Signed in, your shaders are saved with every step.',
+      de: 'Fragment-Shader in einem Code-Editor schreiben und anpassen und das Ergebnis sofort sehen, gerendert mit three.js. Angemeldet werden deine Shader mit jedem Schritt gespeichert.',
     },
     accent: '#a78bfa',
-    tech: ['GLSL', 'three.js'],
+    tech: ['GLSL', 'three.js', 'Firestore'],
     links: [{ label: 'Try it', url: `${EXAMPLES}/shaderExamples` }],
   },
   {
@@ -256,6 +256,20 @@ export const EXPERIMENTS: Project[] = [
     accent: '#818cf8',
     tech: ['WebAssembly', 'AssemblyScript'],
     links: [{ label: 'Try it', url: `${EXAMPLES}/webassemblyTests` }],
+  },
+  {
+    name: 'Fluid Simulation',
+    tagline: {
+      en: 'Stir ink on the GPU.',
+      de: 'Tinte auf der GPU umrühren.',
+    },
+    description: {
+      en: 'A real-time fluid simulation running on WebGPU compute shaders, or on WebGL2 where WebGPU is missing: stir coloured ink with mouse or fingers, pick a preset such as Aurora, Lava or Neon, and tune colours, vorticity, viscosity, fading and quality live. Its core has no framework, ready to become a live background.',
+      de: 'Eine Echtzeit-Fluidsimulation auf WebGPU-Compute-Shadern, oder auf WebGL2, wo WebGPU fehlt: Rühre farbige Tinte mit Maus oder Fingern um, wähle ein Preset wie Aurora, Lava oder Neon und stelle Farben, Wirbel, Zähigkeit, Verblassen und Qualität live ein. Ihr Kern kommt ohne Framework aus, bereit als Live-Hintergrund.',
+    },
+    accent: '#00d4ff',
+    tech: ['WebGPU', 'WGSL', 'WebGL2', 'Angular'],
+    links: [{ label: 'Try it', url: `${EXAMPLES}/fluidSim` }],
   },
   {
     name: 'Thanos Snap Playground',

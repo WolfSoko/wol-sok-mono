@@ -34,6 +34,11 @@ export class WasmTestService {
       .subscribe();
   }
 
+  /** The n the next calculation takes. */
+  public setFibN(fibN: number): void {
+    this.wasmTestStore.update({ fibOptions: { fibN } });
+  }
+
   startFibCalc(): void {
     this.wasmTestQuery
       .selectLoading()

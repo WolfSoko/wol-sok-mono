@@ -92,7 +92,9 @@ export function accountsChange(
  * provider (`tombstone`), its linked Play Games players
  * (`playGamesTombstoneOf`) and those its bans noted - so the ban survives
  * the deletion. Runs for banned accounts too: a deletion must erase the
- * player's data. Throws when a step fails, after the others ran; returns
+ * player's data. The board entries go first and alone: a failure there
+ * throws before `boardMembers` goes, so a retry finds them; any later step
+ * throws after the others ran. Returns
  * the documents it deleted.
  */
 export async function deleteAccount(
@@ -101,18 +103,21 @@ export async function deleteAccount(
 ): Promise<number> {
   const { db, realtime, tombstone, uncounted, now } = ctx;
   // What goes with `boardMembers` and `moderation` - read before them.
-  const [counted, moderation, boardRefs, playGamesIds] = await Promise.all([
-    uncount(db, uid),
+  const [moderation, boardRefs, playGamesIds] = await Promise.all([
     db.doc(`moderation/${uid}`).get(),
     boardRefsOf(db, uid),
     playGamesTombstonesOf(ctx, uid),
   ]);
+  // The entries first: `boardMembers` is the only map to them, so it stays
+  // - and with it the count's claim - until they are gone, and a retry
+  // finds what a failed delete left.
+  const boards = await deleteRefs(db, boardRefs);
+  const counted = await uncount(db, uid);
   const ids = new Set([...notedTombstones(moderation.data()), ...playGamesIds]);
   if (tombstone !== null) {
     ids.add(tombstone);
   }
-  const [boards, listed] = await settleAll([
-    deleteRefs(db, boardRefs),
+  const [listed] = await settleAll([
     eraseListed(ctx, uid, 'account'),
     scrubAudit(db, uid),
     !counted

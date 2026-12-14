@@ -1,8 +1,10 @@
 :host {
   display: grid;
-  grid-template-rows: 1fr;
+  grid-template-rows: 1fr auto;
   grid-template-columns: 1fr;
-  grid-template-areas: 'content';
+  grid-template-areas:
+    'content'
+    'legal';
   height: 100%;
 
   router-outlet {
@@ -11,8 +13,11 @@
     height: 0;
   }
 
-  router-outlet + * {
+  > :not(router-outlet, wolsok-legal-links) {
     grid-area: content;
-    background-color: red;
+  }
+
+  wolsok-legal-links {
+    grid-area: legal;
   }
 }

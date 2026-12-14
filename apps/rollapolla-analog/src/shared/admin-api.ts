@@ -1,5 +1,5 @@
 /**
- * What the admin API (src/server/routes/v1/admin) exchanges with the browser.
+ * What the admin API (src/server/routes/api/v1/admin) exchanges with the browser.
  * Dates travel as ISO strings.
  */
 

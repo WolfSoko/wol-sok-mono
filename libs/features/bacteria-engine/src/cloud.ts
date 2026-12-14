@@ -74,6 +74,13 @@ export type {
   ReplayCommandType,
 } from './lib/state/cloud/command-documents';
 export {
+  ACCOUNT_DELETION_REQUESTED_AT,
+  ACCOUNT_DELETION_TIMEOUT_S,
+  ACCOUNT_DELETION_WINDOW_MS,
+  ACCOUNT_DELETIONS,
+  isAccountDeletion,
+} from './lib/state/cloud/account-deletion';
+export {
   parsePlayGamesSignIn,
   PLAY_GAMES_CLAIM,
   PLAY_GAMES_CODE_MAX,

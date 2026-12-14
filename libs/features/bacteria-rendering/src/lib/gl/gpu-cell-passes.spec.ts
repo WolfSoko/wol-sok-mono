@@ -1,4 +1,5 @@
 import { gameBalance } from '@wolsok/feat-shared-bacteria-engine';
+import { GridTick } from '@wolsok/feat-shared-bacteria-engine/gpu';
 import { GpuCellPasses } from './gpu-cell-passes';
 import { diagnose } from './gl-diagnostics';
 import { GpuIntRules } from './gpu-rules';
@@ -59,6 +60,72 @@ describe('GpuCellPasses', () => {
     generation: [],
   };
   const sink = { take: jest.fn() };
+
+  /** The passes a tick draws, on a new arena. */
+  function drawsOf(tick: typeof FIRST_TICK): number {
+    const { fake, cellPasses } = passes();
+    cellPasses.allocate(arena);
+    cellPasses.runTick(tick, sink);
+    return fake.callsOf('drawArrays');
+  }
+
+  it('draws two passes for each step: the intents, and the state they leave', () => {
+    const still = drawsOf({ ...FIRST_TICK, mostSteps: 0 });
+
+    expect(drawsOf({ ...FIRST_TICK, mostSteps: 3 })).toBe(still + 3 * 2);
+    expect(drawsOf({ ...FIRST_TICK, mostSteps: 0, escapeSteps: 2 })).toBe(
+      still + 2 * 2
+    );
+  });
+
+  /** A report of a colony in the arena's first block, and one without bacteria. */
+  function cornerReport(): NonNullable<GridTick['report']> {
+    const blocks = arena.layout.blocksX * arena.layout.blocksY;
+    const inFirstBlock = new Uint32Array(blocks);
+    inFirstBlock[0] = 1;
+    return {
+      colonies: [],
+      eaters: [],
+      blockCounts: [inFirstBlock, new Uint32Array(blocks)],
+      poisoned: 0,
+    };
+  }
+
+  it('runs the ticks a wall shoves bacteria on the active area too', () => {
+    const { fake, cellPasses } = passes();
+    cellPasses.allocate(arena);
+    const corner = cornerReport();
+    // A wall moves every tick; the report in hand is the tick's before.
+    const shoved = (step: number): GridTick => ({
+      ...FIRST_TICK,
+      step,
+      mostSteps: 0,
+      escapeSteps: 1,
+      report: step > 1 ? corner : null,
+      reportStep: step - 1,
+    });
+    // The first ticks run the whole arena, and the next ones still cover it.
+    const WHOLE_ARENA_TICKS = 6;
+    for (let step = 1; step <= WHOLE_ARENA_TICKS; step++) {
+      cellPasses.runTick(shoved(step), sink);
+    }
+    expect(fake.callsOf('scissor')).toBe(0);
+    const drawsBefore = fake.callsOf('drawArrays');
+
+    cellPasses.runTick(shoved(WHOLE_ARENA_TICKS + 1), sink);
+
+    // Two ticks of reach - a child, a cell to spare and the shove each -
+    // around the block, rounded up to the area's lattice of half a block:
+    // the escape step, the crush, the combat, the feeding and the
+    // division, each scissored to it.
+    const reach = 2 * (2 + 1);
+    const onLattice = Math.ceil(reach / 4) * 4;
+    const side = Math.min(arena.height, 8 + onLattice);
+    const scissored = fake.callsOf('scissor', 0, 0, 8 + onLattice, side);
+    expect(scissored).toBe(2 + 3 + 2);
+    expect(fake.callsOf('scissor')).toBe(scissored);
+    expect(fake.callsOf('drawArrays') - drawsBefore).toBeGreaterThan(scissored);
+  });
 
   it('never asks for GL errors while nobody diagnoses its context', () => {
     const { fake, cellPasses } = passes();

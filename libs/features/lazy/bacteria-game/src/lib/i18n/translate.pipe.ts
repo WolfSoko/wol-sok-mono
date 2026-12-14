@@ -1,5 +1,5 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
-import { TranslationParams } from '@wolsok/feat-shared-bacteria-engine';
+import { TranslationParams } from '@wolsok/utils-i18n';
 import { I18nService } from './i18n.service';
 import type { TranslationKey } from './texts/dictionaries';
 

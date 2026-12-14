@@ -8,6 +8,8 @@ refuses keeps nothing and throws nothing.
 
 - `deviceStorage()`: the window's `localStorage`, `undefined` without a
   window or where the browser withholds it.
+- `tabStorage()`: the window's `sessionStorage`, kept for the tab only,
+  `undefined` as for `deviceStorage()`.
 - `readStored(key, storage)` / `writeStored(key, value, storage)`: text;
   `null` as the value removes the entry. A write returns its
   `StoreOutcome`: `'stored'`, `'full'` or `'refused'`.

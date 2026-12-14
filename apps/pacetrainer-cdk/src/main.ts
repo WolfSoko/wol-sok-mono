@@ -1,4 +1,4 @@
-import { addFirebaseDomain } from '@wolsok/shared-firebase-domain-cdk';
+import { addFirebaseDomain } from '@wolsok/infra-firebase-domain-cdk';
 import { envOrDie } from '@wolsok/spa-cdk-stack';
 import { App, Stack, Tags } from 'aws-cdk-lib';
 

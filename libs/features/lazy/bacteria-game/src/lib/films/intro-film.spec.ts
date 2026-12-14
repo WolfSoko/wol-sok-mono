@@ -15,7 +15,7 @@ import {
   SPLASH_HIDDEN_CLASS,
   SPLASH_ID,
 } from '../splash';
-import { DeviceStorage } from '../storage/game-storage';
+import { DeviceStorage } from '../storage/device-storage';
 import { type FilmEnding, FilmScreen, type FilmShowing } from './film-screen';
 import { INTRO_START_TIMEOUT_MS, IntroFilm } from './intro-film';
 

@@ -19,8 +19,9 @@ describe('error reports', () => {
 });
 
 describe('the environments', () => {
-  // The version changes with every release; in a file the exposed routes
-  // import, it renamed their chunks every time (#3342). release.ts adds it.
+  // The version changes with every release; in a file the lazy routes
+  // import, it renamed their chunks every time (#3342). startErrorReports
+  // adds the release in the lazy Sentry chunk (#3380).
   it('hold no release', () => {
     for (const environment of [production, development, emulator, e2e]) {
       expect(JSON.stringify(environment)).not.toContain(WORKSPACE_VERSION);

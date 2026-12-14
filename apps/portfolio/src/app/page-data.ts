@@ -1,4 +1,4 @@
-import { Localized } from './i18n/language';
+import { Localized } from '@wolsok/utils-i18n';
 
 /** Title and description of a page in every language, set by SeoService. */
 export interface PageData {

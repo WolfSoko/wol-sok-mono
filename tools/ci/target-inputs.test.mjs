@@ -11,13 +11,14 @@ import {
   ROOT,
   readJson,
   readProjects,
+  WORKSPACE_ROOT_INPUT,
 } from './workspace-projects.mjs';
 
-const WORKSPACE_ROOT = '{workspaceRoot}/';
 const PROJECT_ROOT = '{projectRoot}/';
 const PROJECT_NAME = '{projectName}';
-// A renamed file makes only its own project affected, never `tools`, so CI
-// runs this guard on every run as a step of its own, outside Nx (#3051).
+// No input of `tools:test` matches a renamed file of every type a target
+// input may name, so `nx affected` would not run this guard for the rename:
+// CI runs it on every run as a step of its own, outside Nx (#3051, #3436).
 const GUARD_STEP_NAME = '- name: Target inputs name existing files';
 const GUARD_COMMAND = 'run: node --test tools/ci/target-inputs.test.mjs';
 // A path holding one of these is a pattern, not a single file.
@@ -75,8 +76,8 @@ function namedFile({ projectRoot, input }) {
   ) {
     return null;
   }
-  if (input.startsWith(WORKSPACE_ROOT)) {
-    return input.slice(WORKSPACE_ROOT.length);
+  if (input.startsWith(WORKSPACE_ROOT_INPUT)) {
+    return input.slice(WORKSPACE_ROOT_INPUT.length);
   }
   if (input.startsWith(PROJECT_ROOT) && projectRoot !== null) {
     return join(projectRoot, input.slice(PROJECT_ROOT.length));

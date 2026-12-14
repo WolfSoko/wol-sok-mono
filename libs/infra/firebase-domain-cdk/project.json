@@ -1,0 +1,12 @@
+{
+  "name": "infra-firebase-domain-cdk",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/infra/firebase-domain-cdk/src",
+  "projectType": "library",
+  "tags": ["infra-shared"],
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals", "cdkTsconfig"],
+    "cdkTsconfig": ["{workspaceRoot}/tsconfig.cdk.json"]
+  },
+  "targets": {}
+}

@@ -23,8 +23,9 @@ text, style or bundle change.
 The issue plans four steps, each its own PR (guideline G9). Step 1 was
 merged in [#3302](https://github.com/WolfSoko/wol-sok-mono/pull/3302) and
 deployed in 74.196.1, step 2 in
-[#3312](https://github.com/WolfSoko/wol-sok-mono/pull/3312) and 74.198.1;
-step 3 is specified below. After each deployed step
+[#3312](https://github.com/WolfSoko/wol-sok-mono/pull/3312) and 74.198.1,
+step 3 in [#3370](https://github.com/WolfSoko/wol-sok-mono/pull/3370) and
+74.213.2; step 4 is specified below. After each deployed step
 but the last the issue goes back to `status:create-spec`, and the next
 end-to-end session starts the next step from this spec.
 
@@ -260,28 +261,152 @@ end-to-end session starts the next step from this spec.
    differences only in hashes, minified names, debugIds and map paths
    (Decision 6).
 
+## Decisions (step 4)
+
+20. **The guard is a spec, not an oxlint override.**
+    `src/lib/menu-boundaries.spec.ts` (at the lib's root, since `menu/`
+    keeps no file at its top level) reads every `.ts` and `.scss` file of
+    the lib's `src/`, resolves each relative specifier against the file's
+    folder and checks where it lands. Reasons:
+    - `no-restricted-imports` matches the specifier's text, not the file it
+      names. The lib has folders of the same names inside and outside
+      `menu/` (`settings/`): `../settings/…` is a screen group from
+      `menu/main/` and the lib's own `settings/` from `hud/`, which a glob
+      on the text cannot tell apart.
+    - oxlint reads only TypeScript, so SCSS `@use`, inline styles,
+      `templateUrl` and `styleUrl` would stay unchecked; the lib's specs
+      have the rule switched off (an override in `.oxlintrc.json`).
+    - An override replaces the rule's options of earlier ones, so each of
+      the eight group overrides would repeat the texts pattern (#3342), and
+      `.oxlintrc.json` is an input of every project's `lint`, while the
+      spec is an input of this lib's `test` only.
+
+    It runs in Jest's `node` environment and finds TypeScript imports with
+    `ts.preProcessFile` (static, side-effect and dynamic imports and
+    `export … from`, without comments); `jest.mock` (and `doMock`,
+    `requireActual`, `requireMock`), `templateUrl`, `styleUrl(s)` and Sass
+    `@use`/`@forward`/`@import` (in `.scss` files and inline `styles`,
+    every URL of an `@import` list) by pattern, after dropping whole-line
+    `//` comments. Sass has no load paths in this build, so a Sass URL
+    resolves against its file, as Sass does.
+
+21. **What the spec checks.** A file under `menu/` belongs to the folder
+    of its first segment: `kit` or one of the eight screen groups of
+    Decision 12 (`new-game/online/` belongs to `new-game`, `main/bacterium/`
+    to `main`).
+    1. `menu/` holds no file at its top level.
+    2. A screen group's files (specs included) reach into `menu/` only
+       within their own group or `menu/kit/`.
+    3. `menu/kit/`'s files reach no screen group.
+    4. A production file outside `menu/` reaches into `menu/` only
+       `menu/kit/` or an entry of Decision 22, and only as one of that
+       entry's importers.
+    5. No file in `flow/`, `state/`, `net/`, `storage/` or `weapon-pad/`
+       reaches into `menu/` at all (the issue's acceptance 2, now for
+       stylesheets too, after Decision 23).
+    6. Every importer Decision 22 lists still imports its entry, so the
+       list cannot outlive the code.
+
+    Each failure names the file, the specifier and the rule.
+
+22. **Outside `menu/`, the screen groups are reached through named
+    entries.** The spec holds the table; each entry names the production
+    files that may import it:
+
+    | Entry (in `menu/`)                                                                                                                                                                                                                                                                  | Importers (in `lib/`)             | Why                                                                     |
+    | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------- |
+    | `main/main-menu.component`, `new-game/new-game.component`, `colony/my-colony.component`, `colony/evolution.component`, `profile/profile.component`, `friends/friends-screen.component`, `achievements/achievements.component`, `help/help.component`, `settings/settings.component` | `bacteria-game.component.ts`      | the screens the shell mounts                                            |
+    | `profile/profile-curtain.component`                                                                                                                                                                                                                                                 | `bacteria-game.component.ts`      | the shell mounts it around the screens                                  |
+    | `profile/profile-gate`                                                                                                                                                                                                                                                              | `bacteria-game.component.ts`      | the shell injects the gate to hold the menu back until a profile exists |
+    | `new-game/online/online-room.component`                                                                                                                                                                                                                                             | `winner-info/winner.component.ts` | the rematch room after an online match                                  |
+
+    The gate is a service, not a screen, but it is the profile group's
+    public face: the curtain and the shell share it. The online room stays
+    in `new-game/online/` (Decision 14: it shows the group's level card
+    and preview, so it cannot join `menu/kit/`), and the winner card is
+    its one outside user. A new outside import of a screen is a new row,
+    reviewed as such.
+
+23. **The shared tokens move out of `menu/kit/` to the lib's root, as
+    `src/lib/_screen.scss`**, beside the lib's other shared partials
+    (`_colony.scss`, `_pad.scss`, `_menu-banner.scss`). Thirteen
+    stylesheets outside `menu/` use it (the stage, the HUD bar, the menu
+    banner, `boards/`, `boost-pad/`, `colony-colors/`, `guest/`, `rank/`,
+    `replays/`, `social/`, `weapon-pad/`, `winner-info/`): it is the
+    game's look, not a menu widget. The name stays `_screen.scss`, so
+    Sass still names the module `screen.` and no rule body changes; only
+    the `@use` URLs do (`'screen'` at the lib's root, `'../screen'` one
+    folder down, `'../../screen'` from `menu/<group>/` and `menu/kit/`,
+    `'../../../screen'` from `menu/new-game/online/`). `git mv` keeps its
+    history; its opening comment says it serves the screens, the stage
+    and the in-match widgets. Comments naming `menu/kit/_screen.scss`
+    follow (`bacteria-game.component.scss`, `winner.component.scss`, the
+    functions' `site/layout.ts`, the remote's `delete-account.html`).
+24. **Test code outside `menu/` is exempt from rule 4.** A spec, a fake
+    in `src/testing/`, `src/testing.ts` or `src/test-setup.ts` reaches
+    the file it tests or stands in for (`bacteria-game.component.spec.ts` takes the shell's screens and the
+    gate, `src/testing/fake-preview-renderer.ts` the level preview's
+    service); none of it ships. Inside `menu/` specs count (rule 2), as in
+    step 3's acceptance.
+25. **The lib's `CLAUDE.md` gets a section on the menu's folders**: the
+    eight screen groups and the kit, the direction, the entries, and that
+    `menu-boundaries.spec.ts` keeps them, so the next screen lands in a
+    folder of its own and a new outside import updates the table.
+26. **Proof of "no bundle change"**, adapted from Decision 6 after the
+    build showed why sizes cannot hold here. The global CSS stays
+    byte-identical and so does every component's inlined CSS, since the
+    tokens' text and every rule body stay. But each inlined stylesheet
+    ends with the name of its source map, `<component>-<hash>.css.map`,
+    whose hash follows the map's content, and the map names
+    `_screen.scss` by its path: moving the partial renames the maps of
+    the 34 components that use it, which changes those modules' text, and
+    the bundler then orders a few modules of the large shared chunks
+    differently and gives some locals other minified names. A
+    comment-only edit of `menu/kit/_screen.scss` on `main` shifts the
+    same chunks the same way (945,077 to 947,067 bytes), so this is the
+    build's naming, not a code or structure change. The proof is
+    therefore: CSS byte-identical, every component's inlined CSS
+    identical with the map names masked, the same number of scripts with
+    the same source files per chunk, budgets green; sizes may differ only
+    where module order and minified names follow those map names.
+    Steps 1 to 3 reported equal sizes; a move of a stylesheet cannot promise them.
+
+## Acceptance (step 4)
+
+1. `src/lib/menu-boundaries.spec.ts` checks rules 1 to 6 of Decision 21
+   with the entries of Decision 22, and passes. Each rule fails on a
+   deliberate breach (a screen importing another screen, the kit importing
+   a screen, an outside file importing a non-entry, `weapon-pad/` taking a
+   `menu/` file, a stale importer), tried once by hand and listed in the
+   PR.
+2. `src/lib/_screen.scss` holds the tokens; `menu/kit/` has no
+   `_screen.scss`, and no stylesheet or inline style anywhere names
+   `kit/screen`; no file outside `menu/` `@use`s anything in `menu/`.
+3. No source, config or doc file under `apps/`, `libs/` or `tools/`, and no
+   `CLAUDE.md`, names `menu/kit/_screen.scss` (older specs and plans keep
+   their history).
+4. `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
+   feat-lazy-bacteria-game` is green, with `main`'s tests plus the new
+   spec's.
+5. `npx nx build bacteria-game-remote` is green within its budgets, with
+   the same CSS, the same inlined component CSS (map names masked) and
+   the same scripts and source files per chunk as the build of `main`;
+   script sizes differ only by module order and minified names
+   (Decision 26).
+
 ## Acceptance (whole issue, from #3301)
 
 - `menu/` has no source file at its top level except an optional
   `index.ts` (step 3, with no `index.ts`).
 - No file in `flow/`, `state/`, `net/`, `storage/` or `weapon-pad/`
-  imports from `menu/` (step 2 for TypeScript; `weapon-pad`'s stylesheet
-  follows step 4's decision on where the tokens live).
-- No screen folder imports from another screen folder, checked by a spec or
-  lint override (step 4).
+  imports from `menu/` (step 2 for TypeScript, step 4 for `weapon-pad`'s
+  stylesheet, Decision 23, and kept by rule 5 of Decision 21).
+- No screen folder imports from another screen folder, checked by a spec
+  (step 4, Decisions 20 and 21).
 - Lint, templates, tests, spec typecheck and the game's build green with
   unchanged budgets (every step).
 
 ## Open questions
 
-- Step 4: spec or oxlint override. A spec next to the folder (as the
-  engine's `perf-inputs.spec.ts` checks its inputs) needs no workspace
-  config, while an `.oxlintrc.json` override is an input of every lint.
-  Decided in step 4's spec update.
-- Where the shared tokens live. Besides the screens, the stage, the HUD and
-  the in-match widgets (`hud-bar`, `weapon-pad/`, `boost-pad/`,
-  `winner-info/` and others) `@use` `_screen.scss`, so after step 1 those
-  folders reach `menu/kit` for styling alone. Step 1 keeps the issue's
-  destination; step 4's spec update decides whether the tokens move to a
-  lib-level stylesheet (same `screen.` namespace, no CSS change) before
-  the guard fixes what may import `menu/kit`.
+None left. Step 4 decided the two that steps 1 to 3 left open: the guard is
+a spec (Decision 20), and the tokens live at the lib's root (Decision 23).

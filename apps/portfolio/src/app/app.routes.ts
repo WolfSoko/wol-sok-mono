@@ -48,8 +48,8 @@ export const appRoutes: Route[] = [
         de: 'Datenschutzerklärung – wolsok.de',
       },
       description: {
-        en: 'Privacy policy of wolsok.de: hosting on AWS, ads through Google AdSense and your rights.',
-        de: 'Datenschutzerklärung von wolsok.de: Hosting bei AWS, Werbung mit Google AdSense und deine Rechte.',
+        en: 'Privacy policy of wolsok.de and its experiment sites fourier-analysis.wolsok.de and shader-examples.wolsok.de: hosting on AWS, ads through Google AdSense, Firebase on the shader examples and your rights.',
+        de: 'Datenschutzerklärung von wolsok.de und den Experimenten fourier-analysis.wolsok.de und shader-examples.wolsok.de: Hosting bei AWS, Werbung mit Google AdSense, Firebase in den Shader-Beispielen und deine Rechte.',
       },
     } satisfies PageData,
   },
@@ -65,8 +65,8 @@ export const appRoutes: Route[] = [
         de: 'Impressum – wolsok.de',
       },
       description: {
-        en: 'Legal notice of wolsok.de: who runs the site, postal address and contact.',
-        de: 'Impressum von wolsok.de: Anbieter, Anschrift und Kontakt.',
+        en: 'Legal notice of wolsok.de, fourier-analysis.wolsok.de and shader-examples.wolsok.de: who runs the sites, postal address and contact.',
+        de: 'Impressum von wolsok.de, fourier-analysis.wolsok.de und shader-examples.wolsok.de: Anbieter, Anschrift und Kontakt.',
       },
     } satisfies PageData,
   },

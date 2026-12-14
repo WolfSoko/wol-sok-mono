@@ -7,7 +7,7 @@ import {
   writeStored,
 } from '@wolsok/utils-browser-storage';
 import { Observable } from 'rxjs';
-import type { GameStorage } from './game-storage';
+import type { StoredValues } from './stored-values';
 
 /**
  * The game's storage in the browser's local storage, one JSON value per key.
@@ -16,7 +16,7 @@ import type { GameStorage } from './game-storage';
  * site - or holds something unreadable under a key reads as nothing stored.
  */
 @Injectable()
-export class LocalGameStorage implements GameStorage {
+export class LocalGameStorage implements StoredValues {
   public watch(key: string): Observable<unknown> {
     return new Observable<unknown>((subscriber) => {
       const emit = () => subscriber.next(readStoredJson(key, deviceStorage()));

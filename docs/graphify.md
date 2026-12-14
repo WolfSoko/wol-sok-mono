@@ -46,7 +46,7 @@ graphify update .                                                 # after code c
 - **Upstream logic gaps are patched:** invalid chunk files are set aside, `--update` after a deleted source passes the shrink guard, the query fallbacks match short terms at word starts, prefer exact labels, keep edges between seeds, print `source_location` and follow incoming edges on directed graphs, multi-repo builds get one `graphify-out/` per clone, a PDF or image counts as read when it reports any coverage, and Step 1 upgrades a graphifyy older than `.graphify_version`.
 - **Cut:** upstream's "Graphify Cloud (hosted)" section, which has the agent suggest an external sign-up.
 
-`.oxfmtrc.json` ignores the folder, since `nx format:write` would rewrite its Markdown. `tools/ci/graphify-skill.test.mjs` (`npx nx test tools`) pins the folder checksum, the version above, that ignore and both hooks; a change in `.claude/` makes only the root project affected, so `ci-cd.yml` also runs it on every run as the uncached step "Graphify skill matches speed-dev". The checksum, as the other repos compute it:
+`.oxfmtrc.json` ignores the folder, since `nx format:write` would rewrite its Markdown. `tools/ci/graphify-skill.test.mjs` (`npx nx test tools`) pins the folder checksum, the version above, that ignore and both hooks; every file it reads matches an input of `tools:test`, so in Nx's legacy affected mode, the default of Nx 23, a change to one makes `tools` affected and `nx affected -t test` runs it (the test asserts that coverage, #3436). The checksum, as the other repos compute it:
 
 ```bash
 (cd .claude/skills/graphify && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum)

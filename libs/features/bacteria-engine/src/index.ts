@@ -4,7 +4,8 @@
  * translation mechanics (ADR 0011); the game's other texts live in the
  * game lib, the documents it shares with the server in the `/cloud` entry
  * (`cloud.ts`), the GPU mirror of the simulation in the `/gpu` entry
- * (`gpu.ts`). The game's UI, its Cloud Functions and its admin area
+ * (`gpu.ts`), and what the game's start takes in `/site`, `/texts` and
+ * `/guards` (#3427). The game's UI, its Cloud Functions and its admin area
  * import it as `@wolsok/feat-shared-bacteria-engine`; nothing imports a
  * path inside it.
  *
@@ -12,39 +13,8 @@
  * an oxlint override guards the imports, Jest runs the specs in Node, and
  * `engine-bundle.spec.ts` bundles this file to prove it.
  */
-export { ENGINE_EN } from './lib/i18n/engine-texts';
 export { english, renderGameText } from './lib/i18n/game-text';
 export type { GameText } from './lib/i18n/game-text';
-export {
-  detectLanguage,
-  isLanguage,
-  LANGUAGES,
-  LOCALES,
-} from './lib/i18n/language';
-export type { Language } from './lib/i18n/language';
-export { lookUp, translate } from './lib/i18n/translation';
-export type {
-  Dictionary,
-  EntryPath,
-  Plural,
-  Translation,
-  TranslationParams,
-} from './lib/i18n/translation';
-export {
-  ADMIN_PATH,
-  GAME_SITE_URL,
-  LEGAL_NOTICE_PATH,
-  PRIVACY_POLICY_PATH,
-  PRIVACY_POLICY_URL,
-} from './lib/site/legal-links';
-export {
-  GALLERY_PATH,
-  galleryPath,
-  galleryUrl,
-  inLang,
-  WATCH_PARAM,
-  WATCH_PATH,
-} from './lib/site/watch-links';
 export {
   AVATAR_COUNT,
   cleanMotto,
@@ -234,7 +204,6 @@ export {
 export type { CellBounds, Point, SteeringVector } from './lib/state/geometry';
 export { NO_INPUT } from './lib/state/replay/ghost';
 export type { GhostInputs, SeatDriver } from './lib/state/replay/ghost';
-export { isInteger, isObject } from './lib/state/is-object';
 export {
   GENERATED_ADJECTIVES,
   generatedLevel,

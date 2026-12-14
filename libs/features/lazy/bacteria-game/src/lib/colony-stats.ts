@@ -4,12 +4,12 @@ import {
   GameBalance,
   isBoosted,
   isBoostReady,
-  isObject,
   isWeaponReady,
   Player,
   TICKS_PER_SEC,
   type WeaponId,
 } from '@wolsok/feat-shared-bacteria-engine';
+import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 import { cssColor } from '@wolsok/feat-bacteria-rendering';
 
 /** Statistics of one colony, ready to be rendered by the template. */

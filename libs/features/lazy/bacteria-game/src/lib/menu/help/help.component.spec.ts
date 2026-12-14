@@ -12,7 +12,7 @@ import {
   ADSENSE_ADS,
   GAME_SUPPORT_OPTIONS,
 } from '../../../testing/game-support-options';
-import { PRIVACY_POLICY_URL } from '@wolsok/feat-shared-bacteria-engine';
+import { PRIVACY_POLICY_URL } from '@wolsok/feat-shared-bacteria-engine/site';
 import { rebind } from '../../controls/control-bindings';
 import { ControlBindings } from '../../controls/control-bindings.service';
 import { GameSettingsService } from '../../settings.service';

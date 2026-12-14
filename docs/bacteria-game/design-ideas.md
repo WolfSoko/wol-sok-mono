@@ -292,7 +292,7 @@ not a redesign:
   `colonyCapacity` already divides the arena between _n_ colonies;
   `MAX_GPU_COLONIES` goes from 2 to 4 and the colony palette grows by a grey.
 - **One-way membranes**: a wall that blocks movement in one direction. The
-  claim pass compares the move direction with the membrane's normal.
+  intent pass compares the move direction with the membrane's normal.
 - **Rotating walls and shrinking arenas**: `createDynamicWalls` already takes
   the match time; a bar that rotates around the centre or a border that closes
   in during the last minute are new map functions, no simulation change.
@@ -728,12 +728,12 @@ about twice _Ultra_. Measures, in order of payoff:
 1. **Tick rate below frame rate**: `FramePacer` already halves the work on a
    120 Hz display; a 30 Hz simulation tick would halve it again on every
    display, once the balance is tuned to it (section 5.1).
-2. **Activity tiles** (built, coarser): instead of a tile mask from a new
-   reduction, the cell passes are scissored to the colonies' boxes from the
-   report they read back anyway, grown by the reach since, plus the last
-   three ticks' boxes. About half the cells of an _Expanse_ tick; a finer
-   tile mask would pay where colonies sprawl, a lower tick rate (1.) on
-   every map.
+2. **Activity tiles** (built): instead of a tile mask from a new
+   reduction, the cell passes run on the blocks of the report they read
+   back anyway that hold a bacterium, grown by the reach since, plus the
+   last three ticks' area (ADR 0015, steps 10 and 13). About a third of
+   the cells of an _Expanse_ tick; a lower tick rate (1.) pays on every
+   map.
 3. **Fewer move steps per tick** on big maps, with a higher `crosshairSpeed`
    to compensate.
 4. The CPU simulation gets a size cap and a "this level needs WebGL2" notice.

@@ -1,5 +1,5 @@
 import { Type } from '@angular/core';
-import { Localized } from '../i18n/language';
+import { Localized } from '@wolsok/utils-i18n';
 
 /** An article of the blog, as the index, the routes and the JSON-LD see it. */
 export interface BlogPost {

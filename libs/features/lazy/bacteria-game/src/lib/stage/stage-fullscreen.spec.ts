@@ -23,7 +23,7 @@ describe('StageFullscreen', () => {
     TestBed.configureTestingModule({ providers: [StageFullscreen] });
     fullscreen = TestBed.inject(StageFullscreen);
     const arena = stubStage(granted);
-    fullscreen.bind(() => arena as unknown as HTMLElement);
+    fullscreen.bind(() => arena);
     return arena;
   }
 
@@ -110,7 +110,7 @@ describe('StageFullscreen', () => {
   describe('leaving fullscreen', () => {
     it('puts the stage back into the page and gives the screen back', () => {
       const arena = create(true);
-      const exit = stubFullscreen(arena as unknown as Element);
+      const exit = stubFullscreen(arena);
 
       fullscreen.leave();
 
@@ -129,7 +129,7 @@ describe('StageFullscreen', () => {
 
     it('gives the screen back as the stage goes', () => {
       const arena = create(true);
-      const exit = stubFullscreen(arena as unknown as Element);
+      const exit = stubFullscreen(arena);
 
       fullscreen.release();
 
@@ -147,7 +147,7 @@ describe('StageFullscreen', () => {
 
     it('tells when the browser took the screen off the stage', () => {
       const arena = create();
-      stubFullscreen(arena as unknown as Element);
+      stubFullscreen(arena);
       expect(fullscreen.followBrowser()).toBe(false);
       expect(fullscreen.nativeFullscreen()).toBe(true);
 
@@ -178,7 +178,7 @@ describe('StageFullscreen', () => {
     it('follows the browser into a fullscreen granted after the layout was left', () => {
       const arena = create(true);
       fullscreen.leave();
-      stubFullscreen(arena as unknown as Element);
+      stubFullscreen(arena);
 
       fullscreen.followBrowser();
 

@@ -5,9 +5,10 @@ import { join } from 'node:path';
  * Firebase runs the function's `predeploy` inside `npx nx`, which hands the
  * workspace's `.npmrc` (`legacy-peer-deps=true`) on as
  * `npm_config_legacy_peer_deps`. The lock file the install writes then lacks
- * the required peers (of `@analogjs/content`: `marked-highlight`, `prismjs`),
- * and Cloud Build's plain `npm ci` refuses it. So the install turns the
- * setting off itself.
+ * any required peer of the function's dependencies, and Cloud Build's plain
+ * `npm ci` refuses it. So the install turns the setting off itself, also
+ * for peers a future dependency brings (#3250 removed `@analogjs/content`
+ * and its `marked` peers from the function).
  */
 const config = JSON.parse(
   readFileSync(

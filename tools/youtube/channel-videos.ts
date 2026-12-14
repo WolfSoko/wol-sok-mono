@@ -6,7 +6,7 @@
 /** A video on the channel. */
 export interface ChannelVideo {
   id: string;
-  /** `private` for every upload of a project YouTube has not audited. */
+  /** As YouTube reports it: `public`, `unlisted` or `private`. */
   privacy: string;
 }
 

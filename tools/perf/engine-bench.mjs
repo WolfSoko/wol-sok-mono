@@ -35,8 +35,9 @@ const CALIBRATION_RUNS = 15;
  * What the bench plays, as data, so the engine's `perf-inputs.spec.ts`
  * checks it against the `perf` target's inputs: the entry and how it is
  * bundled, the files its result depends on beside the bundle (`reads`: the
- * engine's `tsconfig.json` and `package.json`, which esbuild reads, and
- * `.nvmrc`, the Node CI runs it on), and the replays timed.
+ * `tsconfig.json` and `package.json` of the engine and of `utils-i18n`, the
+ * workspace lib it bundles, which esbuild reads, and `.nvmrc`, the Node CI
+ * runs it on), and the replays timed.
  * The fixtures are the golden replay, short and small, on both rulesets
  * (`cpu` as online matches play it, `gpu-int` on `intSimulation` as ranked
  * matches are checked), and the heavy case: the largest map with neutral

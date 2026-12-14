@@ -57,6 +57,17 @@ function namesDeclared(
     .map(([name]) => name);
 }
 
+/**
+ * The files of the narrow entries the game's start takes (#3427), each
+ * entry with its own: the main entry would put the whole engine into the
+ * start's chunks.
+ */
+const START_ENTRIES: Record<string, (file: string) => boolean> = {
+  'site.ts': (file) => file.startsWith(['lib', 'site', ''].join(sep)),
+  'texts.ts': (file) => file === ['lib', 'i18n', 'engine-texts.ts'].join(sep),
+  'guards.ts': (file) => file === ['lib', 'state', 'is-object.ts'].join(sep),
+};
+
 const inCloud = (file: string) => file.startsWith(CLOUD_FOLDER);
 const inGpu = (file: string) => GPU_PATHS.some((path) => file.startsWith(path));
 
@@ -87,4 +98,15 @@ describe('engine entries', () => {
     expect(namesDeclared(declaredFiles('cloud.ts'), inGpu)).toEqual([]);
     expect(namesDeclared(declaredFiles('gpu.ts'), inCloud)).toEqual([]);
   });
+
+  it.each(Object.entries(START_ENTRIES))(
+    'the main entry exports nothing of %s, which exports only its own',
+    (entry, isOwn) => {
+      const narrow = declaredFiles(entry);
+
+      expect(namesDeclared(declaredFiles('index.ts'), isOwn)).toEqual([]);
+      expect(narrow.size).toBeGreaterThan(0);
+      expect(namesDeclared(narrow, (file) => !isOwn(file))).toEqual([]);
+    }
+  );
 });

@@ -53,11 +53,11 @@ can also be run by hand in any session that has Drive access.
    (`app.routes.ts`) are typed by hand: update them when a new client
    belongs there.
 5. Run `npx nx format:write`, `npx nx run-many -t lint,lint-templates,test
--p portfolio` and `npx nx build portfolio`. A budget that fails because
+   -p portfolio` and `npx nx build portfolio`. A budget that fails because
    the data grew is raised in its own `perf(portfolio): ...` commit, as
    CLAUDE.md's performance rules say.
 6. Commit as `feat(portfolio): ✨ update the career from the profile of
-<date>` on a branch `career-update/<date>`, push, open a pull request
+   <date>` on a branch `career-update/<date>`, push, open a pull request
    that names the profile file and lists what changed (new engagement,
    changed bullets, new skills), and request a CodeRabbit review
    (`@coderabbitai review`).

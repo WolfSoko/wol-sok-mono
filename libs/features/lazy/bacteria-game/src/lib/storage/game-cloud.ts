@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { CloudConnection } from './cloud-connection';
 import type { FirebaseOptions } from '@angular/fire/app';
 import { DeviceAccount } from './device-account';
 import type { GameAccount } from './game-account';
@@ -62,7 +63,7 @@ export interface GameCloudOptions {
  */
 @Injectable({ providedIn: 'root' })
 export class GameCloud {
-  private connection: FirebaseConnection | null = null;
+  private readonly link = inject(CloudConnection);
   private backend: {
     account: GameAccount;
     storage: GameStorage;
@@ -78,22 +79,10 @@ export class GameCloud {
   } | null = null;
   /** The replays on this device, one for all who ask. */
   private localReplays: GameReplays | null = null;
-  /** Whether a service has asked already - a project comes too late then. */
-  private asked = false;
 
-  /**
-   * Uses the project connected to, none for this device only. The same
-   * project provided again (the admin area beside the game) is the same
-   * connection: `provideFirebase` reuses its instances.
-   */
+  /** Uses the project connected to, none for this device only. */
   public use(connection: FirebaseConnection | null): void {
-    if (this.asked && connection?.db !== this.connection?.db) {
-      console.error(
-        'The game cloud was set up after the game started - staying on this device.'
-      );
-      return;
-    }
-    this.connection = connection;
+    this.link.use(connection);
   }
 
   /**
@@ -102,7 +91,7 @@ export class GameCloud {
    * game's services it starts no backend.
    */
   public firebase(): FirebaseConnection | null {
-    return this.connection;
+    return this.link.current();
   }
 
   /** The storage of whoever plays. */
@@ -187,16 +176,14 @@ export class GameCloud {
    * connection fetches Remote Config once, whoever asks.
    */
   public toggles(): GameToggles {
-    this.asked = true;
-    const { connection } = this;
+    const connection = this.link.take();
     return connection === null
       ? new NoGameToggles()
       : new RemoteConfigGameToggles(() => connection.remoteConfig());
   }
 
   private connected() {
-    this.asked = true;
-    const { connection } = this;
+    const connection = this.link.take();
     if (connection === null) {
       return null;
     }

@@ -18,6 +18,7 @@
     "allowJs": true,
     "useDefineForClassFields": false,
     "paths": {
+      "@wolsok/feat-api-account": ["./libs/features/api/account/src/index.ts"],
       "@wolsok/feat-api-auth": ["./libs/features/api/auth/src/index.ts"],
       "@wolsok/feat-fourier-analysis": [
         "./libs/features/lazy/fourier-analysis/src/index.ts"
@@ -27,6 +28,9 @@
       ],
       "@wolsok/feat-lazy-bac-game/admin-kit": [
         "./libs/features/lazy/bacteria-game/src/admin-kit.ts"
+      ],
+      "@wolsok/feat-lazy-bac-game/legal": [
+        "./libs/features/lazy/bacteria-game/src/legal.ts"
       ],
       "@wolsok/feat-lazy-bac-game/texts": [
         "./libs/features/lazy/bacteria-game/src/texts.ts"
@@ -42,6 +46,9 @@
       ],
       "@wolsok/feat-lazy-bac-wars-admin": [
         "./libs/features/lazy/bacteria-wars-admin/src/index.ts"
+      ],
+      "@wolsok/feat-lazy-fluid-sim": [
+        "./libs/features/lazy/fluid-sim/src/index.ts"
       ],
       "@wolsok/feat-lazy-gravity-rocks": [
         "./libs/features/lazy/gravity-rocks/src/index.ts"
@@ -71,6 +78,9 @@
       "@wolsok/feat-bacteria-sound": [
         "./libs/features/bacteria-sound/src/index.ts"
       ],
+      "@wolsok/feat-shared-fluid-sim": [
+        "./libs/features/fluid-sim/src/index.ts"
+      ],
       "@wolsok/feat-shared-bacteria-art": [
         "./libs/features/bacteria-art/src/index.ts"
       ],
@@ -82,6 +92,15 @@
       ],
       "@wolsok/feat-shared-bacteria-engine/gpu": [
         "./libs/features/bacteria-engine/src/gpu.ts"
+      ],
+      "@wolsok/feat-shared-bacteria-engine/guards": [
+        "./libs/features/bacteria-engine/src/guards.ts"
+      ],
+      "@wolsok/feat-shared-bacteria-engine/site": [
+        "./libs/features/bacteria-engine/src/site.ts"
+      ],
+      "@wolsok/feat-shared-bacteria-engine/texts": [
+        "./libs/features/bacteria-engine/src/texts.ts"
       ],
       "@wolsok/feat-shared-bacteria-engine/balance": [
         "./libs/features/bacteria-engine/src/balance.ts"
@@ -97,12 +116,12 @@
       "@wolsok/headline-animation": [
         "./libs/shared/headline-animation/src/index.ts"
       ],
+      "@wolsok/infra-firebase-domain-cdk": [
+        "./libs/infra/firebase-domain-cdk/src/index.ts"
+      ],
       "@wolsok/nx-aws-cdk-v2": ["./libs/public/nx-aws-cdk-v2/src/index.ts"],
       "@wolsok/shared-analytics": ["./libs/shared/analytics/src/index.ts"],
       "@wolsok/shared-e2e-server": ["./libs/shared/e2e-server/src/index.ts"],
-      "@wolsok/shared-firebase-domain-cdk": [
-        "./libs/shared/firebase-domain-cdk/src/index.ts"
-      ],
       "@wolsok/shared-error-reports": [
         "./libs/shared/error-reports/src/index.ts"
       ],
@@ -135,6 +154,7 @@
       ],
       "@wolsok/utils-decorators": ["./libs/utils/decorators/src/index.ts"],
       "@wolsok/utils-gpu-calc": ["./libs/utils/gpu-calc/src/index.ts"],
+      "@wolsok/utils-i18n": ["./libs/utils/i18n/src/index.ts"],
       "@wolsok/utils-json": ["./libs/utils/json/src/index.ts"],
       "@wolsok/utils-math": ["./libs/utils/math/src/index.ts"],
       "@wolsok/utils-measure-fps": ["./libs/utils/measure-fps/src/index.ts"],
@@ -142,6 +162,7 @@
       "@wolsok/utils-p5-translations": [
         "./libs/utils/p5-translations/src/index.ts"
       ],
+      "@wolsok/utils-stale-bundle": ["./libs/utils/stale-bundle/src/index.ts"],
       "@wolsok/utils-time": ["./libs/utils/time/src/index.ts"],
       "@wolsok/utils-version": ["./libs/utils/version/src/index.ts"],
       "@wolsok/ws-gl": ["./libs/shared/ws-gl/src/index.ts"],

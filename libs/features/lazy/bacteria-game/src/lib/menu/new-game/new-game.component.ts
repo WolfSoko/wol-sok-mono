@@ -32,6 +32,8 @@ import {
   zoneKey,
   type TranslationKey,
 } from '../../i18n/game-texts';
+import { ControlBindings } from '../../controls/control-bindings.service';
+import { trainingTipParams } from '../../controls/training-tip-params';
 import { EvolutionService } from '../../evolution.service';
 import { I18nService } from '../../i18n/i18n.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
@@ -122,6 +124,8 @@ import type { RankedKind, RankedOffer } from '../../ranked/ranked.service';
 })
 export class NewGameComponent {
   private readonly i18n = inject(I18nService);
+  /** The keys in force, which the training's tips name. */
+  private readonly bindings = inject(ControlBindings);
   /** The steps ahead take a moment to lay out: a spinner meanwhile. */
   private readonly busy = inject(StageBusy);
   /** True where the briefing shows a picture of the level's map. */
@@ -300,6 +304,11 @@ export class NewGameComponent {
     return {
       goal,
       tip,
+      tipParams: trainingTipParams(
+        this.bindings.table(),
+        this.bindings.layout(),
+        (key) => this.i18n.t(key)
+      ),
       opponent:
         this.briefing()?.level.opponent === 'dummy'
           ? ('training.opponents.dummy' as const)
@@ -492,6 +501,11 @@ export class NewGameComponent {
   protected readonly backLabel = computed(() =>
     this.i18n.t(this.index() > 0 ? 'common.back' : 'common.menu')
   );
+
+  public constructor() {
+    // The tips name the keys as the keyboard's layout prints them.
+    this.bindings.loadLayout();
+  }
 
   /** Picks a mode and goes on to its next step. */
   protected pickKind(kind: PlayKind): void {

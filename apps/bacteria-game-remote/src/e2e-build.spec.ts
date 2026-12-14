@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 interface BuildTarget {
+  inputs: unknown[];
   options: Record<string, unknown>;
   configurations: Record<string, Record<string, unknown>>;
 }
@@ -37,6 +38,13 @@ describe('the e2e build', () => {
     expect(without(e2e.options, E2E_OWN)).toEqual(
       without(app.options, E2E_OWN)
     );
+  });
+
+  // Both name the chunk optimizer's switch (#3393), which a shell variable
+  // can set over the project's .env.
+  it("hashes what the app's build hashes", () => {
+    expect(e2e.inputs).toEqual(app.inputs);
+    expect(app.inputs).toContainEqual({ env: 'NG_BUILD_OPTIMIZE_CHUNKS' });
   });
 
   it('builds like production, against the emulators, in a folder of its own', () => {

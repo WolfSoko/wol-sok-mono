@@ -172,6 +172,10 @@
           {
             "sourceTag": "api",
             "onlyDependOnLibsWithTags": ["api"]
+          },
+          {
+            "sourceTag": "published",
+            "onlyDependOnLibsWithTags": ["published"]
           }
         ]
       }
@@ -248,9 +252,9 @@
     {
       "files": [
         "apps/bacteria-game-remote/src/main.ts",
-        "apps/bacteria-game-remote/src/release.ts",
-        "apps/bacteria-game-remote/src/app/{app.config,app.routes,app.component,pwa-updates}.ts",
+        "apps/bacteria-game-remote/src/app/{app.config,app.routes,app.component,pwa-updates,stale-bundles}.ts",
         "apps/bacteria-game-remote/src/app/analytics/*.ts",
+        "apps/bacteria-game-remote/src/app/{legal,privacy,impressum}/**/*.ts",
         "apps/bacteria-game-remote/src/environments/*.ts"
       ],
       "rules": {
@@ -261,7 +265,7 @@
               {
                 "name": "@wolsok/feat-lazy-bac-game",
                 "allowTypeImports": true,
-                "message": "The game's start takes the lib only through @wolsok/feat-lazy-bac-game/start (#3368): its index puts the game and Firebase into main.js, ahead of the first screen."
+                "message": "The game's start takes the lib only through @wolsok/feat-lazy-bac-game/start (#3368), its legal pages only through @wolsok/feat-lazy-bac-game/legal (#3416): its index puts the game and Firebase into main.js, ahead of the first screen, and into the chunks of /privacy and /impressum."
               }
             ]
           }
@@ -399,7 +403,9 @@
         "@nx/enforce-module-boundaries": [
           "error",
           {
-            "allow": ["^\\.\\./\\.\\./tools/vite/workspace-file\\.mts$"],
+            "allow": [
+              "^\\.\\./\\.\\./tools/vite/(workspace-file|firebase-ssr-nitro)\\.mts$"
+            ],
             "depConstraints": [
               {
                 "sourceTag": "*",

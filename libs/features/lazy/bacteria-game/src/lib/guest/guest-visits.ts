@@ -1,4 +1,4 @@
-import { isObject } from '@wolsok/feat-shared-bacteria-engine';
+import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -14,10 +14,11 @@ import {
   divideVariant,
   DRAIN_SHIFT,
   INT_COLONIES,
+  INT_PELLETS,
   IntFrameUniforms,
 } from './int-frame-uniforms';
 import { IntEffectUniforms, intEffectOver } from './int-effects';
-import { unitQ14 } from './int-math';
+import { unitQ14OfInts } from './int-math';
 import { INT_EFFECTS, IntMatchUniforms } from './int-uniforms';
 
 /**
@@ -117,7 +118,7 @@ const draw = drawAt;
 const effectOver = intEffectOver;
 const mulQ = mulQ14;
 const mulShift = mulShr;
-const unit14 = unitQ14;
+const unit14 = unitQ14OfInts;
 
 /** No effects at all - what a plain match has. */
 const NO_EFFECTS: IntEffectUniforms = {
@@ -136,6 +137,31 @@ const OY = Int8Array.of(0, 1, 1, 1, 0, -1, -1, -1);
 /** The eight neighbours as offsets in cells on a grid `width` wide. */
 function neighbourOffsets(width: number): Int32Array {
   return Int32Array.from(NX, (dx, i) => NY[i] * width + dx);
+}
+
+/**
+ * Sets `bit` in the entries of `mask` within `radius` of `centre` - the
+ * columns, or the rows, something reaches.
+ */
+function markReach(
+  mask: Int32Array,
+  centre: number,
+  radius: number,
+  bit: number
+): void {
+  const last = Math.min(mask.length - 1, centre + radius);
+  for (let at = Math.max(0, centre - radius); at <= last; at++) {
+    mask[at] |= bit;
+  }
+}
+
+/** How many bits of a 32 bit value are set. */
+function bitCount(value: number): number {
+  let count = 0;
+  for (let rest = value; rest !== 0; rest &= rest - 1) {
+    count++;
+  }
+  return count;
 }
 
 /** Bacteria per colony in each coarse cell, 4 per block - `INFLUENCE_FRAGMENT`. */
@@ -158,37 +184,60 @@ export function intInfluence(grid: IntGrid, cellSize: number): Uint32Array {
 
 /**
  * The hunt of every colony, x and y per colony per block, Q14 - both hunt
- * textures of `INT_HUNT_FRAGMENT` in one array.
+ * textures of `INT_HUNT_FRAGMENT` in one array: `out`, a new one unless
+ * given, every entry of it written.
  */
 export function intHunt(
   counts: Uint32Array,
   blocksX: number,
-  blocksY: number
+  blocksY: number,
+  out: Int32Array = new Int32Array(blocksX * blocksY * INT_COLONIES * 2)
 ): Int32Array {
-  const out = new Int32Array(blocksX * blocksY * INT_COLONIES * 2);
   const unit = new Int32Array(2);
   const tx = new Int32Array(INT_COLONIES);
   const ty = new Int32Array(INT_COLONIES);
+  // The bacteria of each block, inside a border of none: the blocks off
+  // the arena pull nobody.
+  const stride = blocksX + 2;
+  const totals = new Uint32Array(stride * (blocksY + 2));
   for (let cy = 0; cy < blocksY; cy++) {
     for (let cx = 0; cx < blocksX; cx++) {
+      const at = (cy * blocksX + cx) * 4;
+      totals[(cy + 1) * stride + cx + 1] =
+        counts[at] + counts[at + 1] + counts[at + 2] + counts[at + 3];
+    }
+  }
+  for (let cy = 0; cy < blocksY; cy++) {
+    for (let cx = 0; cx < blocksX; cx++) {
+      const base = (cy * blocksX + cx) * INT_COLONIES * 2;
+      const above = cy * stride + cx;
+      const here = above + stride;
+      const below = here + stride;
+      if (
+        (totals[above] |
+          totals[above + 1] |
+          totals[above + 2] |
+          totals[here] |
+          totals[here + 2] |
+          totals[below] |
+          totals[below + 1] |
+          totals[below + 2]) ===
+        0
+      ) {
+        // Nobody around pulls anybody - most blocks of an arena. Written
+        // out, as `out` may be the buffer of the tick before.
+        out.fill(0, base, base + INT_COLONIES * 2);
+        continue;
+      }
       tx.fill(0);
       ty.fill(0);
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
-          const ax = cx + dx;
-          const ay = cy + dy;
-          if (
-            (dx === 0 && dy === 0) ||
-            ax < 0 ||
-            ay < 0 ||
-            ax >= blocksX ||
-            ay >= blocksY
-          ) {
+          const total = totals[here + dy * stride + dx + 1];
+          if (total === 0 || (dx === 0 && dy === 0)) {
             continue;
           }
-          const at = (ay * blocksX + ax) * 4;
-          const total =
-            counts[at] + counts[at + 1] + counts[at + 2] + counts[at + 3];
+          const at = ((cy + dy) * blocksX + cx + dx) * 4;
           for (let i = 0; i < INT_COLONIES; i++) {
             const enemies = total - counts[at + i];
             tx[i] += dx * enemies;
@@ -196,9 +245,8 @@ export function intHunt(
           }
         }
       }
-      const base = (cy * blocksX + cx) * INT_COLONIES * 2;
       for (let i = 0; i < INT_COLONIES; i++) {
-        unitQ14(tx[i], ty[i], unit);
+        unitQ14OfInts(tx[i], ty[i], unit);
         out[base + i * 2] = unit[0];
         out[base + i * 2 + 1] = unit[1];
       }
@@ -222,6 +270,8 @@ export class IntPassScratch {
   public occupiedCount = 0;
   /** Where a cell stands in {@link occupied} - valid for occupied cells only. */
   public readonly slotOf: Int32Array;
+  /** 1 for a cell away from the arena's edges: all eight neighbours exist. */
+  public readonly inner: Uint8Array;
   /** The cells claimed this step, each once. */
   public readonly claimed: Int32Array;
   public readonly unit = new Int32Array(2);
@@ -234,6 +284,23 @@ export class IntPassScratch {
     this.occupied = new Int32Array(cells);
     this.slotOf = new Int32Array(cells);
     this.claimed = new Int32Array(cells);
+    this.inner = new Uint8Array(cells);
+    for (let y = 1; y < height - 1; y++) {
+      this.inner.fill(1, y * width + 1, (y + 1) * width - 1);
+    }
+  }
+
+  /**
+   * Takes the bacterium in `slot` of {@link occupied} out, its cell left
+   * free unless a wall of `mask` covers it. The last bacterium takes the
+   * slot: a loop that vacates as it goes walks the slots downwards.
+   */
+  public vacate(slot: number, mask: Uint8Array): void {
+    const cell = this.occupied[slot];
+    const last = this.occupied[--this.occupiedCount];
+    this.occupied[slot] = last;
+    this.slotOf[last] = slot;
+    this.free[cell] = (mask[cell] & WALL) === 0 ? 1 : 0;
   }
 }
 
@@ -304,6 +371,7 @@ export function intClaimStep(
 ): void {
   const { width, height, state, mask } = grid;
   const { claims, priorities, free, occupied, slotOf, claimed, unit } = scratch;
+  const inner = scratch.inner;
   const seed = u.seed >>> 0;
   const cellSize = u.cellSize;
   const blocksX = Math.ceil(width / cellSize);
@@ -343,23 +411,8 @@ export function intClaimStep(
     const index = (oy + 1) * 3 + ox + 1;
     return index > 4 ? index - 1 : index;
   };
-  /** True when the bacterium on a cell has a free neighbour. */
-  const anyFreeAround = (x: number, y: number, cell: number): boolean => {
-    if (x > 0 && y > 0 && x < width - 1 && y < height - 1) {
-      const up = cell - width;
-      const down = cell + width;
-      return (
-        (free[up - 1] |
-          free[up] |
-          free[up + 1] |
-          free[cell - 1] |
-          free[cell + 1] |
-          free[down - 1] |
-          free[down] |
-          free[down + 1]) !==
-        0
-      );
-    }
+  /** True when the bacterium on a cell at the arena's edge has a free neighbour. */
+  const anyFreeAtEdge = (x: number, y: number): boolean => {
     for (let i = 0; i < 8; i++) {
       if (freeAt(x + NX[i], y + NY[i])) {
         return true;
@@ -500,9 +553,25 @@ export function intClaimStep(
   const occupiedCount = scratch.occupiedCount;
   for (let j = 0; j < occupiedCount; j++) {
     const cell = occupied[j];
+    // Away from the edges the eight neighbours are read as they lie, and a
+    // bacterium packed in needs no more than that - most of a colony.
+    if (
+      inner[cell] === 1 &&
+      (free[cell - width - 1] |
+        free[cell - width] |
+        free[cell - width + 1] |
+        free[cell - 1] |
+        free[cell + 1] |
+        free[cell + width - 1] |
+        free[cell + width] |
+        free[cell + width + 1]) ===
+        0
+    ) {
+      continue;
+    }
     const y = (cell / width) | 0;
     const x = cell - y * width;
-    if (!anyFreeAround(x, y, cell)) {
+    if (inner[cell] === 0 && !anyFreeAtEdge(x, y)) {
       continue;
     }
     const owner = state[cell * 4];
@@ -641,6 +710,36 @@ export function intCombat(
   u: IntCombatUniforms,
   out: Uint16Array = new Uint16Array(grid.state.length)
 ): Uint16Array {
+  const { width, height, state } = grid;
+  // An empty cell keeps its texel as it is.
+  out.set(state);
+  const cells = new Int32Array(width * height);
+  let count = 0;
+  for (let cell = 0; cell < cells.length; cell++) {
+    if (state[cell * 4] !== 0) {
+      cells[count++] = cell;
+    }
+  }
+  intCombatCells(grid, u, cells, count, out, false);
+  return out;
+}
+
+/**
+ * {@link intCombat} for the first `count` of `cells`, each holding a
+ * bacterium, and no other cell: the texel of each into `out` - at its
+ * cell's place in a state, or `packed`, four values per bacterium in the
+ * order of `cells`, for a caller that writes them back into the state it
+ * read (see `IntSparseTick`). `out` must not be the grid's state: every
+ * bacterium reads the state as it was.
+ */
+export function intCombatCells(
+  grid: IntGrid,
+  u: IntCombatUniforms,
+  cells: Int32Array,
+  count: number,
+  out: Uint16Array,
+  packed: boolean
+): void {
   const { width, height, state, mask } = grid;
   const { match, frame } = u;
   const seed = u.seed >>> 0;
@@ -650,128 +749,138 @@ export function intCombat(
     anyEffects ? effectOver(effects, x, y, owner, weapon) : 0;
   const { attack, drain, pellets: pelletUniforms, pelletCount } = frame;
   const pelletRadius = u.pelletRadius;
+  if (pelletCount > INT_PELLETS) {
+    throw new RangeError(
+      `Combat takes ${INT_PELLETS} pellets, not ${pelletCount}`
+    );
+  }
   const around = neighbourOffsets(width);
   const strength = new Int32Array(COLONIES);
-  // An empty cell keeps its texel as it is.
-  out.set(state);
-  for (let y = 0; y < height; y++) {
-    const inner = y > 0 && y < height - 1;
-    for (let x = 0; x < width; x++) {
-      const cell = y * width + x;
-      const at = cell * 4;
-      const owner = state[at];
-      if (owner === 0) {
-        continue;
-      }
-      // An enemy's phages turn a share of the bacteria in their circle.
-      const phage = effectOwner(x, y, owner, PHAGE_STRIKE);
-      if (phage !== 0 && draw(x, y, seed, SALT_PHAGE) < PHAGE_CONVERT) {
-        texel(out, at, phage, state[at + 1], 0, phage | (owner << LOSER_SHIFT));
-        continue;
-      }
-      let own = 0;
-      let enemy = 0;
-      for (let i = 0; i < COLONIES; i++) {
-        strength[i] = 0;
-      }
-      const interior = inner && x > 0 && x < width - 1;
-      for (let i = 0; i < 8; i++) {
-        let n: number;
-        if (interior) {
-          n = (cell + around[i]) * 4;
-        } else {
-          const nx = x + NX[i];
-          const ny = y + NY[i];
-          if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
-            continue;
-          }
-          n = (ny * width + nx) * 4;
-        }
-        const other = state[n];
-        if (other === 0) {
-          continue;
-        }
-        if (other === owner) {
-          own += state[n + 1];
-        } else {
-          const hit = mulShift(attack[other - 1], state[n + 1], Q);
-          enemy += hit;
-          strength[other - 1] += hit;
-        }
-      }
-
-      let pellets = 0;
-      for (let i = 0; i < pelletCount; i++) {
-        const p = i * 3;
-        const reach = Math.max(
-          Math.abs(x - pelletUniforms[p]),
-          Math.abs(y - pelletUniforms[p + 1])
-        );
-        if (pelletUniforms[p + 2] > 0 && reach <= pelletRadius) {
-          pellets++;
-        }
-      }
-      let energy = state[at + 1] + state[at + 2] + match.nutrientStep * pellets;
-      const antibiotic = mask[cell] >>> ZONE_BITS === ZONE_ANTIBIOTIC;
-      if (antibiotic) {
-        energy -= match.antibioticStep;
-      }
-      const toxic = effectOwner(x, y, owner, TOXIN_BOMB) !== 0;
-      if (toxic) {
-        energy -= match.toxinStep;
-      }
-      const poisoned = antibiotic || toxic;
-      const frozen = effectOwner(x, y, owner, CRYO_PULSE) !== 0;
-      const pressure =
-        enemy > 0
-          ? enemy +
-            match.frontlinePressure -
-            mulShift(own, match.defenceFactor, Q)
-          : 0;
-      if (pressure > 0) {
-        energy -= mulShift(pressure, drain[owner - 1], DRAIN_BITS);
-      } else if (energy < match.maxEnergy && !poisoned && !frozen) {
-        energy = Math.min(match.maxEnergy, energy + match.regenStep);
-      }
-      if (energy > match.maxEnergy) {
-        energy = Math.min(
-          match.superMaxEnergy,
-          Math.max(match.maxEnergy, energy - match.overchargeDecayStep)
-        );
-      }
-
-      if (energy > 0) {
-        texel(out, at, owner, energy, 0, 0);
-        continue;
-      }
-      // The strongest attacker - on a tie the first.
-      let winner = 0;
-      let most = 0;
-      for (let i = 0; i < COLONIES; i++) {
-        if (strength[i] > most) {
-          winner = i + 1;
-          most = strength[i];
-        }
-      }
-      if (winner === 0 && poisoned) {
-        texel(out, at, 0, 0, 0, (owner << LOSER_SHIFT) | POISONED);
-      } else if (winner === 0 || winner === owner) {
-        texel(out, at, owner, Math.min(match.maxEnergy, match.regenStep), 0, 0);
-      } else if (draw(x, y, seed, SALT_CONSUME) < match.consumeChance) {
-        texel(out, at, 0, 0, 0, winner | (owner << LOSER_SHIFT));
-      } else {
-        texel(
-          out,
-          at,
-          winner,
-          match.captureEnergy,
-          0,
-          winner | (owner << LOSER_SHIFT)
-        );
-      }
+  // The pellets within reach of each column and of each row, a bit each: a
+  // cell is in reach of those in both - the Chebyshev distance.
+  const pelletsOverColumn = new Int32Array(width);
+  const pelletsOverRow = new Int32Array(height);
+  for (let i = 0; i < pelletCount; i++) {
+    const p = i * 3;
+    if (pelletUniforms[p + 2] > 0) {
+      markReach(pelletsOverColumn, pelletUniforms[p], pelletRadius, 1 << i);
+      markReach(pelletsOverRow, pelletUniforms[p + 1], pelletRadius, 1 << i);
     }
   }
-  return out;
+  for (let j = 0; j < count; j++) {
+    const cell = cells[j];
+    const y = (cell / width) | 0;
+    const x = cell - y * width;
+    const inner = y > 0 && y < height - 1;
+    const from = cell * 4;
+    const at = packed ? j * 4 : from;
+    const owner = state[from];
+    // An enemy's phages turn a share of the bacteria in their circle.
+    const phage = effectOwner(x, y, owner, PHAGE_STRIKE);
+    if (phage !== 0 && draw(x, y, seed, SALT_PHAGE) < PHAGE_CONVERT) {
+      texel(out, at, phage, state[from + 1], 0, phage | (owner << LOSER_SHIFT));
+      continue;
+    }
+    let own = 0;
+    let enemy = 0;
+    for (let i = 0; i < COLONIES; i++) {
+      strength[i] = 0;
+    }
+    const interior = inner && x > 0 && x < width - 1;
+    // The neighbours' energy counts in a fight only: with no enemy around
+    // there is no pressure, whatever the own colony holds - and most
+    // bacteria have none around.
+    let fight = !interior;
+    for (let i = 0; !fight && i < 8; i++) {
+      const other = state[(cell + around[i]) * 4];
+      fight = other !== 0 && other !== owner;
+    }
+    for (let i = 0; fight && i < 8; i++) {
+      let n: number;
+      if (interior) {
+        n = (cell + around[i]) * 4;
+      } else {
+        const nx = x + NX[i];
+        const ny = y + NY[i];
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
+          continue;
+        }
+        n = (ny * width + nx) * 4;
+      }
+      const other = state[n];
+      if (other === 0) {
+        continue;
+      }
+      if (other === owner) {
+        own += state[n + 1];
+      } else {
+        const hit = mulShift(attack[other - 1], state[n + 1], Q);
+        enemy += hit;
+        strength[other - 1] += hit;
+      }
+    }
+
+    const pellets = bitCount(pelletsOverColumn[x] & pelletsOverRow[y]);
+    let energy =
+      state[from + 1] + state[from + 2] + match.nutrientStep * pellets;
+    const antibiotic = mask[cell] >>> ZONE_BITS === ZONE_ANTIBIOTIC;
+    if (antibiotic) {
+      energy -= match.antibioticStep;
+    }
+    const toxic = effectOwner(x, y, owner, TOXIN_BOMB) !== 0;
+    if (toxic) {
+      energy -= match.toxinStep;
+    }
+    const poisoned = antibiotic || toxic;
+    const frozen = effectOwner(x, y, owner, CRYO_PULSE) !== 0;
+    const pressure =
+      enemy > 0
+        ? enemy +
+          match.frontlinePressure -
+          mulShift(own, match.defenceFactor, Q)
+        : 0;
+    if (pressure > 0) {
+      energy -= mulShift(pressure, drain[owner - 1], DRAIN_BITS);
+    } else if (energy < match.maxEnergy && !poisoned && !frozen) {
+      energy = Math.min(match.maxEnergy, energy + match.regenStep);
+    }
+    if (energy > match.maxEnergy) {
+      energy = Math.min(
+        match.superMaxEnergy,
+        Math.max(match.maxEnergy, energy - match.overchargeDecayStep)
+      );
+    }
+
+    if (energy > 0) {
+      texel(out, at, owner, energy, 0, 0);
+      continue;
+    }
+    // The strongest attacker - on a tie the first.
+    let winner = 0;
+    let most = 0;
+    for (let i = 0; i < COLONIES; i++) {
+      if (strength[i] > most) {
+        winner = i + 1;
+        most = strength[i];
+      }
+    }
+    if (winner === 0 && poisoned) {
+      texel(out, at, 0, 0, 0, (owner << LOSER_SHIFT) | POISONED);
+    } else if (winner === 0 || winner === owner) {
+      texel(out, at, owner, Math.min(match.maxEnergy, match.regenStep), 0, 0);
+    } else if (draw(x, y, seed, SALT_CONSUME) < match.consumeChance) {
+      texel(out, at, 0, 0, 0, winner | (owner << LOSER_SHIFT));
+    } else {
+      texel(
+        out,
+        at,
+        winner,
+        match.captureEnergy,
+        0,
+        winner | (owner << LOSER_SHIFT)
+      );
+    }
+  }
 }
 
 /**

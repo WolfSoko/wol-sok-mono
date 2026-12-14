@@ -9,7 +9,7 @@ import {
   switchMap,
   timer,
 } from 'rxjs';
-import { isObject } from '@wolsok/feat-shared-bacteria-engine';
+import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 import {
   BAN_REASONS,
   banHolds,

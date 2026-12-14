@@ -260,6 +260,25 @@ describe('BacteriaGameComponent', () => {
       expect(opening).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the loading screen over the stage the browser shows on the screen, until the profile is known', async () => {
+      createWithGate();
+      await fixture.whenStable();
+      const stage = document.createElement('div');
+      document.body.append(stage);
+
+      stubFullscreen(stage);
+      component['onFullscreenChange']();
+
+      expect(splash.parentElement).toBe(stage);
+      expect(splash.classList).not.toContain('done');
+
+      stubFullscreen(null);
+      component['onFullscreenChange']();
+
+      expect(splash.parentElement).toBe(document.body);
+      stage.remove();
+    });
+
     it('holds the menu back behind the profile curtain', async () => {
       createWithGate();
       await fixture.whenStable();
@@ -496,7 +515,7 @@ describe('BacteriaGameComponent', () => {
      * off again - the handler sees both changes, as it would in a browser.
      */
     function screenTakenOffStage(arena: StubStage): void {
-      stubFullscreen(arena as unknown as Element);
+      stubFullscreen(arena);
       component['onFullscreenChange']();
       stubFullscreen(null);
       component['onFullscreenChange']();
@@ -548,6 +567,8 @@ describe('BacteriaGameComponent', () => {
 
       it('takes the logo page after the intro away instead, and does nothing else', () => {
         const arena = create();
+        // The browser shows only an element of the page on the screen.
+        document.body.append(arena);
         const splash = document.createElement('div');
         splash.id = SPLASH_ID;
         document.body.append(splash);
@@ -558,6 +579,7 @@ describe('BacteriaGameComponent', () => {
         expect(splash.classList).toContain('done');
         expect(component['stageFullscreen'].fullscreen()).toBe(true);
         splash.remove();
+        arena.remove();
       });
 
       it('asks for the browser’s screen again with the next gesture', async () => {

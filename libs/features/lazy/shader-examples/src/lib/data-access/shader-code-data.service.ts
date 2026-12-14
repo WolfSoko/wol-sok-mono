@@ -1,75 +1,53 @@
 import { inject, Injectable } from '@angular/core';
-import { AuthFacade } from '@wolsok/feat-api-auth';
 import { DatabaseService, Repo } from '@wolsok/shared-data-access';
-import { combineLatest, Observable, of } from 'rxjs';
-import { map, shareReplay } from 'rxjs/operators';
-import { ShaderCode } from '../model/shader-code.model';
+import { Observable } from 'rxjs';
+import { shareReplay } from 'rxjs/operators';
+import { DefaultShader, SavedShader } from '../model/shader-code.model';
 
+const SHADER_EXAMPLES_PATH = '/angularExamples/shaderExamples';
+export const DEFAULT_SHADERS_PATH = `${SHADER_EXAMPLES_PATH}/defaultShaders`;
+
+/** Where a signed-in user's shaders live (`firestore.rules` of the shell). */
+export function savedShadersPath(uid: string): string {
+  return `${SHADER_EXAMPLES_PATH}/users/${uid}/shaders`;
+}
+
+/** Reads the bundled example shaders and a signed-in user's own. */
 @Injectable({ providedIn: 'root' })
 export class ShaderCodeDataService {
-  private readonly profile = inject(AuthFacade).profile;
-  private readonly db: DatabaseService = inject(DatabaseService);
+  private readonly db = inject(DatabaseService);
 
-  private shaders?: Observable<ShaderCode[]>;
-  private readonly userShaders$ = this.observeShaderCollection(
-    `angularExamples/shaderExamples/${this.userUid()}`
-  );
-  private readonly defaultShaders$ = this.observeShaderCollection(
-    '/angularExamples/shaderExamples/defaultShaders'
-  );
+  private defaults?: Observable<DefaultShader[]>;
 
-  private observeShaderCollection(
-    shaderCollectionPath: string
-  ): Observable<ShaderCode[]> {
-    const shaderColRef = this.getShaderCollection(shaderCollectionPath);
-    return shaderColRef.data$();
+  public streamDefaults(): Observable<DefaultShader[]> {
+    this.defaults ??= this.db
+      .createRepo<DefaultShader>(DEFAULT_SHADERS_PATH)
+      .data$()
+      .pipe(shareReplay(1));
+    return this.defaults;
   }
 
-  private getShaderCollection(shaderCollectionPath: string): Repo<ShaderCode> {
-    return this.db.createRepo<ShaderCode>(shaderCollectionPath);
+  public streamSaved(uid: string): Observable<SavedShader[]> {
+    return this.savedShaders(uid).data$();
   }
 
-  streamShaders(): Observable<ShaderCode[]> {
-    if (this.shaders == null) {
-      const mapDefaultAndUserShaders = map(
-        ([defaults, users]: [ShaderCode[], ShaderCode[]]) =>
-          defaults.map((defaultShader) => {
-            const shaderCode = users.find((sha) => sha.id === defaultShader.id);
-            return shaderCode != null ? shaderCode : defaultShader;
-          })
-      );
-      this.shaders = combineLatest([this.defaultShaders$, of([])]).pipe(
-        mapDefaultAndUserShaders,
-        shareReplay(1)
-      );
-    }
-    return this.shaders;
+  public async save(uid: string, shader: SavedShader): Promise<void> {
+    await this.savedShaders(uid).setDoc(shader.id, shader);
   }
 
-  async updateShader(
-    shader: ShaderCode,
-    changedShader: Partial<ShaderCode>
-  ): Promise<ShaderCode> {
-    const shaderByIdRepo = this.getShaderCollection(
-      `angularExamples/shaderExamples/${this.userUid()}`
-    );
-
-    const shaderToUpdateDocRef = await shaderByIdRepo.queryFirst(
-      'id',
-      '==',
-      shader.id
-    );
-
-    const newShader = { ...shader, ...changedShader };
-    if (shaderToUpdateDocRef == null) {
-      await shaderByIdRepo.addDoc(newShader);
-      return newShader;
-    }
-    await shaderByIdRepo.updateDoc(shaderToUpdateDocRef, newShader);
-    return newShader;
+  /** Moves only which step of a saved shader is shown. */
+  public async saveStep(uid: string, id: string, step: number): Promise<void> {
+    await this.savedShaders(uid).updateDocById(id, {
+      step,
+      updatedAt: Date.now(),
+    });
   }
 
-  private userUid() {
-    return this.profile()?.uid;
+  public async remove(uid: string, id: string): Promise<void> {
+    await this.savedShaders(uid).deleteDoc(id);
+  }
+
+  private savedShaders(uid: string): Repo<SavedShader> {
+    return this.db.createRepo<SavedShader>(savedShadersPath(uid));
   }
 }

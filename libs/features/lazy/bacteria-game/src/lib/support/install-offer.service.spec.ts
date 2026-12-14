@@ -2,7 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GAME_SUPPORT_OPTIONS } from '../../testing/game-support-options';
 import { LateGameStorage } from '../../testing/late-game-storage';
-import { DeviceStorage } from '../storage/game-storage';
+import { DeviceStorage } from '../storage/device-storage';
 import { GAME_SUPPORT, GameSupportOptions } from './game-support';
 import {
   detectInstallPlatform,

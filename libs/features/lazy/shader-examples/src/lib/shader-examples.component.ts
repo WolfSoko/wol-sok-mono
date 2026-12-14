@@ -26,6 +26,7 @@ import {
   fadeOutRight,
 } from './leftInOut.animation';
 import { ShaderExamplesOptionsComponent } from './shader-examples-options/shader-examples-options.component';
+import { ShaderToolbarComponent } from './shader-toolbar/shader-toolbar.component';
 import {
   ShaderCode,
   ShaderCodeQuery,
@@ -39,6 +40,7 @@ import {
     CommonModule,
     CodeEditorComponent,
     ShaderExamplesOptionsComponent,
+    ShaderToolbarComponent,
     RenderShaderComponent,
     MatCardModule,
     MatProgressSpinnerModule,

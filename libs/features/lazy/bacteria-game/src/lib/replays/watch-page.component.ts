@@ -15,13 +15,15 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import {
-  galleryUrl,
   getLevel,
   levelNameText,
   renderGameText,
   type Replay,
-  WATCH_PARAM,
 } from '@wolsok/feat-shared-bacteria-engine';
+import {
+  galleryUrl,
+  WATCH_PARAM,
+} from '@wolsok/feat-shared-bacteria-engine/site';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { TranslationKey } from '../i18n/game-texts';

@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { FakeGameAccount } from '../../testing/fake-game-account';
 import { LateGameStorage } from '../../testing/late-game-storage';
 import { GameAccount, PlayerProfile } from '../storage/game-account';
-import { DeviceStorage, GameStorage } from '../storage/game-storage';
+import { GameStorage } from '../storage/game-storage';
+import { DeviceStorage } from '../storage/device-storage';
 import { GuestSignInComponent } from './guest-sign-in.component';
 
 describe('GuestSignInComponent', () => {

@@ -49,7 +49,7 @@ describe('StageInput', () => {
     fullscreen = TestBed.inject(StageFullscreen);
     input = TestBed.inject(StageInput);
     const arena = stubStage(false);
-    fullscreen.bind(() => arena as unknown as HTMLElement);
+    fullscreen.bind(() => arena);
     return arena;
   }
 

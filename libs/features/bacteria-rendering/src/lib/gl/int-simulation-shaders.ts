@@ -1,8 +1,8 @@
 /**
  * The integer passes of the deterministic GPU simulation (ADR 0015, steps
- * 2 and 3): the hunt, the claim and apply pair - moving, escaping a wall
- * and dividing - and combat and feeding, with no float on the state's path,
- * so every GPU and the TypeScript reference
+ * 2 and 3): the hunt, the intent and the apply pass - moving, escaping a
+ * wall and dividing - and combat and feeding, with no float on the state's
+ * path, so every GPU and the TypeScript reference
  * (`state/simulation/gpu-int/int-reference.ts`) compute the same bits. They take the
  * place of the float passes of the same names when `gpuSimulation` runs
  * deterministic; the coarse counts, the crush and the report are integer
@@ -37,7 +37,13 @@ import {
   TARGET_SHIFT,
 } from '@wolsok/feat-shared-bacteria-engine/gpu';
 import { INT_COMMON } from './int-common';
-import { COMMON, HUNT_COLONIES, WEAPON_CODES } from './simulation-shaders';
+import {
+  COMMON,
+  HUNT_COLONIES,
+  INTENT_OUTPUT,
+  INTENT_READ,
+  WEAPON_CODES,
+} from './simulation-shaders';
 
 /**
  * The weapons' effects acting this step, as integer circles with an owner -
@@ -108,8 +114,8 @@ void main() {
 }`;
 
 /**
- * What a bacterium wants to do, in integers - shared by the claim and the
- * apply pass, so both always agree.
+ * What a bacterium wants to do, in integers - worked out once per step, by
+ * the intent pass, for the apply pass to read.
  */
 const INT_INTENTS = `${INT_COMMON}${INT_WEAPONS}
 uniform int uKind;        // 0 move, 1 escape a wall, 2 divide
@@ -123,7 +129,6 @@ uniform isampler2D uHunt;
 uniform isampler2D uHuntMore;
 uniform uint uDivideThreshold;            // Q14 energy
 uniform uint uDivideChance[${INT_COLONIES * DIVIDE_VARIANTS}]; // see DIVIDE_VARIANTS
-uniform int uParentShare;                 // Q14
 
 const uint ICE_STAY = ${INT_EFFECTS.iceStayChance}u;
 const uint CRYO_STAY = ${INT_EFFECTS.cryoStayChance}u;
@@ -263,32 +268,43 @@ int divideIntent(ivec2 cell) {
 int intentOf(ivec2 cell) {
   return uKind == 2 ? divideIntent(cell) : moveIntent(cell);
 }
+`;
+
+/**
+ * Every bacterium's intent of the step: the neighbour it wants to move - or
+ * put a child - into, 1 to 8, or 0 for none. Its own pass, so each intent is
+ * worked out once: the apply pass asks for the intents of all eight
+ * neighbours of every free cell, and for each bacterium's own.
+ */
+export const INT_INTENT_FRAGMENT = `${COMMON}${INT_INTENTS}${INTENT_OUTPUT}`;
+
+/**
+ * Settles the step's claims and carries them out. Every free cell picks one
+ * of the neighbours that want to move - or put a child - into it, the one
+ * with the highest draw; ties go to the first. It takes the bacterium that
+ * moves in, or a child with what its parent does not keep; a bacterium the
+ * cell it wants picked leaves its own, or keeps its share. A division
+ * conserves the energy exactly.
+ */
+export const INT_APPLY_FRAGMENT = `${COMMON}${INT_COMMON}${INTENT_READ}
+uniform int uKind;        // 0 move, 1 escape a wall, 2 divide
+uniform int uStep;        // which movement step of the frame
+uniform int uParentShare; // Q14
+out uvec4 outState;
 
 /** The energy a parent keeps: its share, rounded down - the child takes the rest. */
 uint parentEnergy(uint energy) {
   // energy < 2^16, the share <= 2^14: below 2^30.
   return uint(mulQ14(int(energy), uParentShare));
 }
-`;
 
-/**
- * Every free cell picks one of the neighbours that want to move - or put a
- * child - into it, the one with the highest draw; ties go to the first.
- * Stores which neighbour it picked, 1 to 8, or 0.
- */
-export const INT_CLAIM_FRAGMENT = `${COMMON}${INT_INTENTS}
-out uvec4 outClaim;
-void main() {
-  ivec2 cell = ivec2(gl_FragCoord.xy);
-  if (!freeAt(cell)) {
-    outClaim = uvec4(0u);
-    return;
-  }
+/** Which of its neighbours a free cell lets in, -1 for none. */
+int claimOf(ivec2 cell) {
   int best = -1;
   uint bestPriority = 0u;
   for (int i = 0; i < 8; i++) {
     ivec2 from = cell - NEIGHBOURS[i];
-    if (intentOf(from) == i) {
+    if (intentAt(from) == i) {
       uint priority = drawAt(from, intStepSalt(${SALT.claimPriority}u, uStep));
       if (best < 0 || priority > bestPriority) {
         best = i;
@@ -296,38 +312,33 @@ void main() {
       }
     }
   }
-  outClaim = uvec4(uint(best + 1), 0u, 0u, 0u);
-}`;
+  return best;
+}
 
-/**
- * Carries the claims out. A claimed cell takes the bacterium that moves in,
- * or a child with what its parent does not keep; a bacterium whose claim
- * was picked leaves its cell, or keeps its share. A division conserves the
- * energy exactly.
- */
-export const INT_APPLY_FRAGMENT = `${COMMON}${INT_INTENTS}
-uniform usampler2D uClaims;
-out uvec4 outState;
 void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
   uvec4 state = texelFetch(uState, cell, 0);
-  uint claim = texelFetch(uClaims, cell, 0).r;
-  if (claim != 0u) {
-    ivec2 from = cell - NEIGHBOURS[int(claim) - 1];
-    uvec4 mover = texelFetch(uState, from, 0);
-    outState = uKind == 2
-      ? uvec4(mover.r, mover.g - parentEnergy(mover.g), 0u, 0u)
-      : mover;
+  bool free = state.r == 0u && !wallAt(cell);
+  int intent = state.r != 0u ? intentAt(cell) : -1;
+  if (!free && intent < 0) {
+    outState = state;
     return;
   }
-  if (state.r != 0u) {
-    int intent = intentOf(cell);
-    if (intent >= 0 && texelFetch(uClaims, cell + NEIGHBOURS[intent], 0).r == uint(intent + 1)) {
-      if (uKind == 2) {
-        state.g = parentEnergy(state.g);
-      } else {
-        state = uvec4(0u);
-      }
+  // One claim to settle either way: a free cell's own, or - an intent
+  // always points at a free cell - that of the cell its bacterium wants.
+  int claim = claimOf(free ? cell : cell + NEIGHBOURS[intent]);
+  if (free) {
+    if (claim >= 0) {
+      uvec4 mover = texelFetch(uState, cell - NEIGHBOURS[claim], 0);
+      state = uKind == 2
+        ? uvec4(mover.r, mover.g - parentEnergy(mover.g), 0u, 0u)
+        : mover;
+    }
+  } else if (claim == intent) {
+    if (uKind == 2) {
+      state.g = parentEnergy(state.g);
+    } else {
+      state = uvec4(0u);
     }
   }
   outState = state;

@@ -72,6 +72,10 @@ const STEPS: readonly [number, number, number][] = [
   [-1, 1, Math.SQRT2],
   [-1, -1, Math.SQRT2],
 ];
+/** {@link STEPS} in columns, read in the flood's loop without destructuring. */
+const STEP_X = Int8Array.from(STEPS, ([dx]) => dx);
+const STEP_Y = Int8Array.from(STEPS, ([, dy]) => dy);
+const STEP_LENGTH = Float64Array.from(STEPS, ([, , length]) => length);
 
 /** The arena as the bot plans on it: what each grid cell costs to cross. */
 export interface NavGrid {
@@ -242,7 +246,9 @@ export function flood(grid: NavGrid, from: Point): NavField {
     }
     const column = index % columns;
     const row = Math.floor(index / columns);
-    for (const [dx, dy, length] of STEPS) {
+    for (let step = 0; step < STEPS.length; step++) {
+      const dx = STEP_X[step];
+      const dy = STEP_Y[step];
       const toColumn = column + dx;
       const toRow = row + dy;
       if (toColumn < 0 || toRow < 0 || toColumn >= columns || toRow >= rows) {
@@ -260,7 +266,7 @@ export function flood(grid: NavGrid, from: Point): NavField {
       ) {
         continue;
       }
-      const reached = travelled + length * cost[to] * grid.cell;
+      const reached = travelled + STEP_LENGTH[step] * cost[to] * grid.cell;
       if (reached < distance[to]) {
         distance[to] = reached;
         previous[to] = index;

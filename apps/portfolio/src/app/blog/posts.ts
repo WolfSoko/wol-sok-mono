@@ -3,6 +3,26 @@ import { BlogPost } from './blog-post';
 /** Every article of the blog, newest first. */
 export const BLOG_POSTS: readonly BlogPost[] = [
   {
+    slug: 'angular-typescript-7-1-beta',
+    published: '2026-12-14',
+    title: {
+      en: 'Angular on TypeScript 7.1 beta: not yet, but 5.5× faster type checks',
+      de: 'Angular mit TypeScript 7.1 Beta: noch nicht, aber 5,5-mal schnellere Typprüfungen',
+    },
+    summary: {
+      en: 'Angular, Nx and ts-jest stop at TypeScript 7.1 beta’s missing compiler API. A hybrid with @typescript/typescript6 keeps every build green and runs type checks 3.5 to 5.5 times faster.',
+      de: 'Angular, Nx und ts-jest scheitern an der fehlenden Compiler-API der TypeScript 7.1 Beta. Ein Hybrid mit @typescript/typescript6 hält jeden Build grün und prüft Typen 3,5- bis 5,5-mal schneller.',
+    },
+    callToAction: {
+      label: { en: 'Read the full findings', de: 'Den ganzen Bericht lesen' },
+      url: 'https://github.com/WolfSoko/wol-sok-mono/blob/main/docs/reports/3457-typescript-7-1-beta.md',
+    },
+    loadComponent: () =>
+      import('./posts/angular-typescript-7-1-beta/typescript-7-post.component').then(
+        (m) => m.Typescript7PostComponent
+      ),
+  },
+  {
     slug: 'bacteria-wars-turn-relay',
     published: '2026-11-20',
     title: {

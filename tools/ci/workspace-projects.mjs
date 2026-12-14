@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
+import { matchGlobPaths } from 'nx/src/native/index.js';
 
 export const ROOT = join(import.meta.dirname, '..', '..');
 
@@ -62,14 +63,40 @@ export function stepBlock(workflow, name) {
 /**
  * Asserts that the CI workflow runs a guard as the step `name` with the
  * command `command` on every run: a step outside Nx, with no `if:` or
- * `continue-on-error`. A guard needs one where the files it checks make
- * only their own project affected, never `tools`.
+ * `continue-on-error`. A guard needs one where no input of `tools:test`
+ * matches the files it checks (a renamed file of any type, a new script in
+ * any project), so `nx affected` would not run it (#3436).
  */
 export function assertRunsOnEveryCiRun(name, command) {
   const step = stepBlock(readFileSync(join(ROOT, CI_WORKFLOW), 'utf8'), name);
   assert.ok(step, `${CI_WORKFLOW} has no step "${name}"`);
   assert.ok(step.includes(command), step);
   assert.doesNotMatch(step, SKIPPING_KEYS);
+}
+
+const TOOLS_PROJECT = 'tools/project.json';
+/** The prefix of an input naming files relative to the workspace root. */
+export const WORKSPACE_ROOT_INPUT = '{workspaceRoot}/';
+const WORKSPACE_ROOT_INPUT_PATTERN = /^(!?)\{workspaceRoot\}\//;
+
+/**
+ * Asserts that every one of `paths` (relative to the root) matches the
+ * `{workspaceRoot}/…` inputs of `tools:test`, `!` exclusions included, by
+ * Nx's own glob engine (`matchGlobPaths`, the task hasher's, which lets `*`
+ * match dotfiles). In Nx's legacy affected mode, the default of Nx 23, a
+ * changed file matching a target input makes its project affected, so
+ * `nx affected -t test` runs a guard whose files all match, and it needs no
+ * CI step of its own (#3436). Narrowing those inputs fails the guard here
+ * instead of dropping it unseen.
+ */
+export function assertToolsTestReads(paths) {
+  const globs = stringInputs(readJson(TOOLS_PROJECT).targets.test.inputs)
+    .filter((input) => WORKSPACE_ROOT_INPUT_PATTERN.test(input))
+    .map((input) => input.replace(WORKSPACE_ROOT_INPUT_PATTERN, '$1'));
+  assert.ok(paths.length > 0, 'no file to check');
+  const matched = matchGlobPaths(globs, paths);
+  const unmatched = paths.filter((_, i) => !matched[i]);
+  assert.deepEqual(unmatched, [], 'no input of tools:test matches these files');
 }
 
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;

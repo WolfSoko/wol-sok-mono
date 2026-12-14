@@ -53,17 +53,12 @@
     display: grid;
     grid-template-rows: 1fr;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'content';
 
+    // keeps the outlet out of the grid: the routed page is its only cell's item
     router-outlet {
       display: none;
       width: 0;
       height: 0;
-    }
-
-    router-outlet + * {
-      grid-area: content;
-      background-color: red;
     }
   }
 

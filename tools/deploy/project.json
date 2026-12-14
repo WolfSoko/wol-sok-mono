@@ -5,10 +5,12 @@
   "tags": ["tools"],
   "targets": {
     "test": {
-      "executor": "@nx/jest:jest",
-      "options": {
-        "jestConfig": "tools/deploy/jest.config.ts"
-      }
+      "inputs": [
+        "...",
+        "{workspaceRoot}/apps/*/project.json",
+        "{workspaceRoot}/firebase.*.json",
+        "{workspaceRoot}/.github/workflows/ci-cd.yml"
+      ]
     }
   }
 }

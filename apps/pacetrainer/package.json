@@ -1,8 +1,10 @@
 {
   "type": "module",
   "peerDependencies": {
-    "@analogjs/platform": "2.9.8",
-    "@analogjs/router": "2.9.8",
+    "@analogjs/platform": "3.1.0",
+    "@analogjs/vite-plugin-angular": "3.1.0",
+    "@analogjs/vite-plugin-nitro": "3.1.0",
+    "@analogjs/router": "3.1.0",
     "@angular/common": "22.3.0",
     "@angular/core": "22.3.0",
     "@angular/material": "22.3.0",

@@ -11,28 +11,28 @@ import {
 import { createProgram, FULLSCREEN_VERTEX, Program } from './gl-utils';
 import {
   APPLY_FRAGMENT,
-  CLAIM_FRAGMENT,
   COMBAT_FRAGMENT,
   CRUSH_FRAGMENT,
   EFFECTS_FRAGMENT,
   FEED_FRAGMENT,
   HUNT_FRAGMENT,
   INFLUENCE_FRAGMENT,
+  INTENT_FRAGMENT,
   REPORT_FRAGMENT,
 } from './simulation-shaders';
 import {
   INT_APPLY_FRAGMENT,
-  INT_CLAIM_FRAGMENT,
   INT_COMBAT_FRAGMENT,
   INT_FEED_FRAGMENT,
   INT_HUNT_FRAGMENT,
+  INT_INTENT_FRAGMENT,
 } from './int-simulation-shaders';
 
 /** Every pass a tick of the GPU war runs. */
 export interface Programs {
   influence: Program;
   hunt: Program;
-  claim: Program;
+  intent: Program;
   apply: Program;
   crush: Program;
   combat: Program;
@@ -44,7 +44,7 @@ export interface Programs {
 /** The cell passes, which each kind of rules compiles its own of. */
 export type CellPrograms = Pick<
   Programs,
-  'hunt' | 'claim' | 'apply' | 'combat' | 'feed'
+  'hunt' | 'intent' | 'apply' | 'combat' | 'feed'
 >;
 
 /** The passes both kinds of rules run alike. */
@@ -79,7 +79,7 @@ export interface GpuRules {
   cellPrograms(gl: WebGL2RenderingContext): CellPrograms;
   /** The cell passes' uniforms that stay for the match. */
   setMatchUniforms(programs: Programs, set: SetUniforms): void;
-  /** Hands the frame's uniforms to the claim, apply and combat passes. */
+  /** Hands the frame's uniforms to the intent and combat passes. */
   uploadFrame(
     gl: WebGL2RenderingContext,
     programs: Programs,
@@ -117,10 +117,13 @@ export class GpuIntRules implements GpuRules {
   /** Every rate as what it comes to in one step - see `intMatchUniforms`. */
   public setMatchUniforms(programs: Programs, set: SetUniforms): void {
     const ints = intMatchUniforms(this.balance);
-    const intents = { uJitter: ints.jitter, uParentShare: ints.parentShare };
-    const threshold = { uDivideThreshold: ints.divideThreshold };
-    set(programs.claim, {}, intents, threshold);
-    set(programs.apply, {}, intents, threshold);
+    set(
+      programs.intent,
+      {},
+      { uJitter: ints.jitter },
+      { uDivideThreshold: ints.divideThreshold }
+    );
+    set(programs.apply, {}, { uParentShare: ints.parentShare });
     set(
       programs.combat,
       {},
@@ -154,14 +157,12 @@ export class GpuIntRules implements GpuRules {
       this.balance.combatDrainPerSec,
       frame.pelletCount
     );
-    for (const program of [programs.claim, programs.apply]) {
-      const at = program.uniforms;
-      gl.useProgram(program.program);
-      gl.uniform1iv(at['uSteps[0]'], u.steps);
-      gl.uniform2iv(at['uTarget[0]'], ints.targets);
-      gl.uniform1iv(at['uAggression[0]'], ints.aggression);
-      gl.uniform1uiv(at['uDivideChance[0]'], ints.divideChance);
-    }
+    const intent = programs.intent.uniforms;
+    gl.useProgram(programs.intent.program);
+    gl.uniform1iv(intent['uSteps[0]'], u.steps);
+    gl.uniform2iv(intent['uTarget[0]'], ints.targets);
+    gl.uniform1iv(intent['uAggression[0]'], ints.aggression);
+    gl.uniform1uiv(intent['uDivideChance[0]'], ints.divideChance);
     const combat = programs.combat.uniforms;
     gl.useProgram(programs.combat.program);
     gl.uniform3iv(combat['uPellets[0]'], ints.pellets);
@@ -201,13 +202,11 @@ export class GpuFloatRules implements GpuRules {
 
   public setMatchUniforms(programs: Programs, set: SetUniforms): void {
     const b = this.balance;
-    const intents = {
+    set(programs.intent, {
       uJitter: b.jitter,
       uDivideThreshold: b.divideEnergyThreshold,
-      uParentShare: b.parentEnergyShare,
-    };
-    set(programs.claim, intents);
-    set(programs.apply, intents);
+    });
+    set(programs.apply, { uParentShare: b.parentEnergyShare });
     set(programs.combat, {
       uDefenceFactor: b.defenceFactor,
       uFrontlinePressure: b.frontlinePressure,
@@ -228,15 +227,13 @@ export class GpuFloatRules implements GpuRules {
     frame: GridFrame
   ): void {
     const u = frame.uniforms;
-    for (const program of [programs.claim, programs.apply]) {
-      const at = program.uniforms;
-      gl.useProgram(program.program);
-      gl.uniform1iv(at['uSteps[0]'], u.steps);
-      gl.uniform2fv(at['uTarget[0]'], u.targets);
-      gl.uniform1fv(at['uAggression[0]'], u.aggression);
-      gl.uniform1fv(at['uDivideChance[0]'], u.divideChance);
-      gl.uniform1fv(at['uDivideBudget[0]'], u.divideBudget);
-    }
+    const intent = programs.intent.uniforms;
+    gl.useProgram(programs.intent.program);
+    gl.uniform1iv(intent['uSteps[0]'], u.steps);
+    gl.uniform2fv(intent['uTarget[0]'], u.targets);
+    gl.uniform1fv(intent['uAggression[0]'], u.aggression);
+    gl.uniform1fv(intent['uDivideChance[0]'], u.divideChance);
+    gl.uniform1fv(intent['uDivideBudget[0]'], u.divideBudget);
     const combat = programs.combat.uniforms;
     gl.useProgram(programs.combat.program);
     gl.uniform3fv(combat['uPellets[0]'], u.pellets);
@@ -288,7 +285,7 @@ export function forgetPrograms(gl: WebGL2RenderingContext): void {
 const COMMON_UNIFORMS = ['uState', 'uMask', 'uSize', 'uSeed'];
 const WEAPON_UNIFORMS = ['uEffects[0]', 'uEffectKinds[0]', 'uEffectCount'];
 const PELLET_UNIFORMS = ['uPellets[0]', 'uPelletCount', 'uPelletRadius'];
-/** The intents' uniforms both kinds of pass share; the float ones add the budget. */
+/** The intent pass's uniforms under either rules; the float ones add the budget. */
 const INTENT_UNIFORMS = [
   'uKind',
   'uStep',
@@ -301,9 +298,10 @@ const INTENT_UNIFORMS = [
   'uHuntMore',
   'uDivideThreshold',
   'uDivideChance[0]',
-  'uParentShare',
   ...WEAPON_UNIFORMS,
 ];
+/** The apply pass's: the intents it settles, by which step's draw. */
+const APPLY_UNIFORMS = ['uIntents', 'uKind', 'uStep', 'uParentShare'];
 
 /** Compiles a pass with the uniforms every pass has, and its own. */
 function programOf(gl: WebGL2RenderingContext) {
@@ -354,8 +352,8 @@ function compiledIntPrograms(gl: WebGL2RenderingContext): CellPrograms {
   const program = programOf(gl);
   const programs = {
     hunt: program(INT_HUNT_FRAGMENT, ['uInfluence', 'uPair']),
-    claim: program(INT_CLAIM_FRAGMENT, INTENT_UNIFORMS),
-    apply: program(INT_APPLY_FRAGMENT, [...INTENT_UNIFORMS, 'uClaims']),
+    intent: program(INT_INTENT_FRAGMENT, INTENT_UNIFORMS),
+    apply: program(INT_APPLY_FRAGMENT, APPLY_UNIFORMS),
     combat: program(INT_COMBAT_FRAGMENT, [
       ...WEAPON_UNIFORMS,
       'uAttack[0]',
@@ -384,12 +382,11 @@ function compiledFloatPrograms(gl: WebGL2RenderingContext): CellPrograms {
   if (cached != null) {
     return cached;
   }
-  const intents = [...INTENT_UNIFORMS, 'uDivideBudget[0]'];
   const program = programOf(gl);
   const programs: CellPrograms = {
     hunt: program(HUNT_FRAGMENT, ['uInfluence', 'uPair']),
-    claim: program(CLAIM_FRAGMENT, intents),
-    apply: program(APPLY_FRAGMENT, [...intents, 'uClaims']),
+    intent: program(INTENT_FRAGMENT, [...INTENT_UNIFORMS, 'uDivideBudget[0]']),
+    apply: program(APPLY_FRAGMENT, APPLY_UNIFORMS),
     combat: program(COMBAT_FRAGMENT, [
       ...WEAPON_UNIFORMS,
       'uDt',

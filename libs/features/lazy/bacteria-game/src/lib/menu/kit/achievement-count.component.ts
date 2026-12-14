@@ -33,7 +33,7 @@ import { AchievementTally } from '@wolsok/feat-shared-bacteria-engine';
     </span>
   `,
   styles: `
-    @use 'screen';
+    @use '../../screen';
 
     :host {
       --trophy-size: 2.25rem;

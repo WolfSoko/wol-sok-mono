@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { LateGameStorage } from '../../testing/late-game-storage';
-import { DeviceStorage } from '../storage/game-storage';
+import { DeviceStorage } from '../storage/device-storage';
 import {
   overrideFromQuery,
   parseSimulationOverride,

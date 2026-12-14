@@ -12,6 +12,10 @@ import {
   FakeFirebase,
   settleSnapshots as settle,
 } from '../../testing/fake-firebase-sdk';
+import {
+  ACCOUNT_DELETION_ANSWER_MS,
+  ACCOUNT_DELETION_WRITE_MS,
+} from './account-deletion';
 import { FirebaseGameAccount } from './firebase-game-account';
 import type { PlayerSwitch } from './game-account';
 
@@ -269,17 +273,40 @@ describe('FirebaseGameAccount', () => {
   });
 
   describe('deleting the account', () => {
-    it('re-authenticates a Google player, deletes the account and plays on as a new guest', async () => {
+    /** The deletion commands written so far. */
+    const deletions = () =>
+      firebase.writes.filter(({ path }) =>
+        path.startsWith('accountDeletions/')
+      );
+
+    /** The functions answer the one deletion written so far. */
+    async function answer(result: Record<string, unknown>): Promise<void> {
+      await settle();
+      const [{ path }] = deletions();
+      firebase.put(path, { ...firebase.docs.get(path), result });
+    }
+
+    it('re-authenticates a Google player, has the account deleted and plays on as a new guest', async () => {
       auth.become(googleUser('ada', 'Ada'));
       await settle();
 
-      expect(await account.deleteAccount()).toBe('deleted');
-      await settle();
+      const deleted = account.deleteAccount();
+      await answer({ ok: true });
 
+      expect(await deleted).toBe('deleted');
+      await settle();
       expect(auth.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
-      expect(auth.deleteUser).toHaveBeenCalledWith(
-        expect.objectContaining({ uid: 'ada' })
+      // The request goes out with the token of the new sign-in.
+      expect(auth.getIdToken.mock.invocationCallOrder[0]).toBeGreaterThan(
+        auth.reauthenticateWithPopup.mock.invocationCallOrder[0]
       );
+      expect(deletions()[0].data).toMatchObject({ uid: 'ada' });
+      expect(Object.keys(deletions()[0].data ?? {}).sort()).toEqual([
+        'createdAt',
+        'expireAt',
+        'requestedAt',
+        'uid',
+      ]);
       expect(switches.at(-1)).toEqual({
         playerId: 'guest-2',
         adoptsGuest: false,
@@ -296,26 +323,28 @@ describe('FirebaseGameAccount', () => {
 
       expect(await account.deleteAccount()).toBe('cancelled');
 
-      expect(auth.deleteUser).not.toHaveBeenCalled();
+      expect(deletions()).toEqual([]);
       expect(auth.currentUser?.uid).toBe('ada');
     });
 
-    it('deletes a guest without a popup', async () => {
-      expect(await account.deleteAccount()).toBe('deleted');
-      await settle();
+    it('asks for a guest’s deletion without a popup', async () => {
+      const deleted = account.deleteAccount();
+      await answer({ ok: true });
 
+      expect(await deleted).toBe('deleted');
+      await settle();
       expect(auth.reauthenticateWithPopup).not.toHaveBeenCalled();
-      expect(auth.deleteUser).toHaveBeenCalledWith(
-        expect.objectContaining({ uid: 'guest-1' })
-      );
+      expect(deletions()[0].data).toMatchObject({ uid: 'guest-1' });
       expect(switches.at(-1)?.playerId).toBe('guest-2');
     });
 
-    it('deletes the account of a Play Games player without a popup', async () => {
+    it('asks for a Play Games player’s deletion without a popup', async () => {
       await account.signInWithToken(playGamesToken('guest-1'), 'guest-1');
 
-      expect(await account.deleteAccount()).toBe('deleted');
+      const deleted = account.deleteAccount();
+      await answer({ ok: true });
 
+      expect(await deleted).toBe('deleted');
       expect(auth.reauthenticateWithPopup).not.toHaveBeenCalled();
     });
 
@@ -325,14 +354,14 @@ describe('FirebaseGameAccount', () => {
 
       expect(await account.deleteAccount()).toBe('cancelled');
       expect(auth.reauthenticateWithPopup).not.toHaveBeenCalled();
-      expect(auth.deleteUser).not.toHaveBeenCalled();
+      expect(deletions()).toEqual([]);
     });
 
     it('deletes nobody while nobody plays', async () => {
       auth.currentUser = null;
 
       expect(await account.deleteAccount()).toBe('cancelled');
-      expect(auth.deleteUser).not.toHaveBeenCalled();
+      expect(deletions()).toEqual([]);
     });
 
     it('deletes nothing when the player switched while the popup was open', async () => {
@@ -344,7 +373,16 @@ describe('FirebaseGameAccount', () => {
       });
 
       expect(await account.deleteAccount()).toBe('cancelled');
-      expect(auth.deleteUser).not.toHaveBeenCalled();
+      expect(deletions()).toEqual([]);
+    });
+
+    it('keeps the player another tab switched to while the deletion ran', async () => {
+      const deleted = account.deleteAccount();
+      auth.become(guestUser('guest-9'));
+      await answer({ ok: true });
+
+      expect(await deleted).toBe('deleted');
+      expect(auth.currentUser?.uid).toBe('guest-9');
     });
 
     it('tells another Google account picked in the popup', async () => {
@@ -355,21 +393,119 @@ describe('FirebaseGameAccount', () => {
       });
 
       expect(await account.deleteAccount()).toBe('wrong-account');
-      expect(auth.deleteUser).not.toHaveBeenCalled();
+      expect(deletions()).toEqual([]);
     });
 
-    it('asks to sign in again when Auth wants a recent sign-in', async () => {
-      auth.deleteUser.mockRejectedValueOnce({
-        code: 'auth/requires-recent-login',
-      });
+    it('asks a Google player to sign in again when the rules refuse the deletion', async () => {
+      auth.become(googleUser('ada', 'Ada'));
+      await settle();
+      jest
+        .spyOn(firebase.dbSdk, 'setDoc')
+        .mockRejectedValueOnce({ code: 'permission-denied' });
 
       expect(await account.deleteAccount()).toBe('sign-in-again');
+      expect(auth.currentUser?.uid).toBe('ada');
+    });
+
+    it('fails for a guest the rules refuse: no sign-in would mend it', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      jest
+        .spyOn(firebase.dbSdk, 'setDoc')
+        .mockRejectedValueOnce({ code: 'permission-denied' });
+
+      expect(await account.deleteAccount()).toBe('failed');
       expect(auth.currentUser?.uid).toBe('guest-1');
     });
 
-    it('fails on any other error', async () => {
+    it('fails and keeps the player when the functions answer an error', async () => {
       jest.spyOn(console, 'error').mockImplementation(() => undefined);
-      auth.deleteUser.mockRejectedValueOnce({
+
+      const deleted = account.deleteAccount();
+      await answer({ ok: false, error: 'internal' });
+
+      expect(await deleted).toBe('failed');
+      expect(auth.currentUser?.uid).toBe('guest-1');
+    });
+
+    it('tells an offline player nothing was deleted and keeps them signed in', async () => {
+      jest.useFakeTimers();
+      jest
+        .spyOn(firebase.dbSdk, 'setDoc')
+        .mockImplementationOnce(() => new Promise<void>(() => undefined));
+
+      const deleted = account.deleteAccount();
+      await jest.advanceTimersByTimeAsync(ACCOUNT_DELETION_WRITE_MS);
+
+      // A later delivery is past the rules' window and refused.
+      expect(await deleted).toBe('offline');
+      expect(auth.currentUser?.uid).toBe('guest-1');
+      jest.useRealTimers();
+    });
+
+    it('stamps the request in the server’s time, whatever the device’s clock says', async () => {
+      // The device's clock runs three minutes fast.
+      auth.tokens.set('guest-1', {
+        ...fakeToken({}),
+        issuedAtTime: new Date(Date.now() - 3 * 60_000).toUTCString(),
+      });
+
+      const deleted = account.deleteAccount();
+      await answer({ ok: true });
+
+      expect(await deleted).toBe('deleted');
+      expect(auth.getIdTokenResult).toHaveBeenCalledWith(
+        expect.objectContaining({ uid: 'guest-1' }),
+        true
+      );
+      const requestedAt = deletions()[0].data?.['requestedAt'] as number;
+      expect(Math.abs(Date.now() - 3 * 60_000 - requestedAt)).toBeLessThan(
+        5_000
+      );
+    });
+
+    it('tells an offline player nothing was deleted when the server time cannot be fetched', async () => {
+      auth.getIdTokenResult.mockRejectedValueOnce({
+        code: 'auth/network-request-failed',
+      });
+
+      expect(await account.deleteAccount()).toBe('offline');
+      expect(deletions()).toEqual([]);
+      expect(auth.currentUser?.uid).toBe('guest-1');
+    });
+
+    it('signs out when the answer cannot be read: the deletion may have run', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest
+        .spyOn(firebase.dbSdk, 'onSnapshot')
+        .mockImplementationOnce((_ref: unknown, ...args: unknown[]) => {
+          const onError = args[1] as (error: unknown) => void;
+          onError({ code: 'unavailable' });
+          return () => undefined;
+        });
+
+      expect(await account.deleteAccount()).toBe('pending');
+      await settle();
+      expect(switches.at(-1)?.playerId).toBe('guest-2');
+    });
+
+    it('signs out when no answer comes in time: the deletion may have run', async () => {
+      jest.useFakeTimers();
+
+      const deleted = account.deleteAccount();
+      await jest.advanceTimersByTimeAsync(ACCOUNT_DELETION_ANSWER_MS);
+
+      expect(await deleted).toBe('pending');
+      await settle();
+      expect(deletions()[0].data).toMatchObject({ uid: 'guest-1' });
+      expect(switches.at(-1)?.playerId).toBe('guest-2');
+      jest.useRealTimers();
+    });
+
+    it('fails on any other error of the popup', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      auth.become(googleUser('ada', 'Ada'));
+      await settle();
+      auth.reauthenticateWithPopup.mockRejectedValueOnce({
         code: 'auth/network-request-failed',
       });
 

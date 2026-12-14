@@ -5,8 +5,10 @@ Each step is one PR "Part of #3301" and gets its plan section when its
 session starts: step 1 (`menu/kit/`, merged in
 [#3302](https://github.com/WolfSoko/wol-sok-mono/pull/3302)), step 2
 (helpers out of `menu/`, merged in
-[#3312](https://github.com/WolfSoko/wol-sok-mono/pull/3312)) and step 3
-(one folder per screen group) below; step 4 follows.
+[#3312](https://github.com/WolfSoko/wol-sok-mono/pull/3312)), step 3
+(one folder per screen group, merged in
+[#3370](https://github.com/WolfSoko/wol-sok-mono/pull/3370)) and step 4
+(the guard) below.
 
 Paths below are relative to `libs/features/lazy/bacteria-game/src/lib/`.
 
@@ -192,3 +194,65 @@ Spec: "Decisions (step 3)" and "Acceptance (step 3)". Branch
 ### 5. PR
 
 - PR "Part of #3301" with the acceptance table and the build comparison.
+
+## Step 4: the guard
+
+Spec: "Decisions (step 4)" and "Acceptance (step 4)". Branch
+`3301-menu-guard` off `main`.
+
+### 1. Baseline
+
+- `npx nx build bacteria-game-remote` on `main`; copy
+  `dist/apps/bacteria-game-remote` to `tmp/dist-base`.
+- Count the tests of `feat-lazy-bacteria-game` on `main`.
+
+### 2. The guard, test first
+
+- Write `menu-boundaries.spec.ts` (spec Decisions 20 to 22, 24): collect
+  the lib's `src/**/*.{ts,scss}`, extract the specifiers, resolve them,
+  check rules 1 to 6. Rule 5 fails on `main` (the stylesheets of
+  `weapon-pad/` take `../menu/kit/screen`), which is the red test for the
+  token move; rules 1 to 4 and 6 pass already.
+- Breach each rule once by hand (a scratch import in a screen, the kit,
+  `hud/`, `weapon-pad/`; an importer removed from the table), see the
+  named failure, revert. Record the five results for the PR.
+
+### 3. Move the tokens
+
+- `git mv menu/kit/_screen.scss _screen.scss`; its opening comment names
+  the screens, the stage and the in-match widgets.
+- Rewrite every `@use` of it (spec Decision 23): 13 stylesheets outside
+  `menu/`, the screen groups' stylesheets, `settings/settings-page.scss`,
+  `kit/screen-header.component.scss`, and the inline styles of
+  `kit/dna-counter.component.ts` and `kit/achievement-count.component.ts`.
+  A throwaway script (in `tmp/`) resolves each `@use` of the tokens and
+  writes the new relative URL.
+- Comments: `bacteria-game.component.scss`, `winner-info/winner.component.scss`,
+  `apps/bacteria-wars-functions/src/site/layout.ts`,
+  `apps/bacteria-game-remote/src/delete-account.html`.
+- The spec is green; `grep -rn "kit/_screen\|kit/screen'"` over `apps/`,
+  `libs/`, `tools/` and the `CLAUDE.md` files is empty.
+
+### 4. Docs
+
+- The lib's `CLAUDE.md`: a section "The menu's folders (#3301)" (spec
+  Decision 25).
+
+### 5. Check
+
+- `npx nx run-many -t lint,lint-templates,test,typecheck-specs -p
+  feat-lazy-bacteria-game`; the test count is `main`'s plus the new spec's.
+- `npx nx build bacteria-game-remote`; compare with `tmp/dist-base` as in
+  step 1, as spec Decision 26 says: CSS and every inlined component
+  CSS identical (map names masked), the same scripts and source files per
+  chunk; sizes may differ only by module order and minified names.
+- `npx oxfmt` on the touched files, `npx nx affected -t lint,lint-templates`.
+- Commit: `refactor(feat-lazy-bacteria-game): guard the menu's folder
+  boundaries and move the screen tokens to the lib's root` (spec, plan,
+  guard and move together).
+
+### 6. PR
+
+- PR "Part of #3301" with the acceptance table, the five breaches and the
+  build comparison. After its deploy the issue goes to `status:done`
+  (guideline G9: the last step).

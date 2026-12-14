@@ -479,8 +479,11 @@ play each other.
   uniforms and what a report means. Change it there, once. It runs over the
   `CellPasses` port (`state/simulation/grid/cell-passes.ts`), whose adapters only run
   the cell passes and render the report: `IntReferencePasses` (the
-  TypeScript reference, `intReferenceTick` and `intReport`; built by the
-  engine's `intSimulation`) and the game's `GpuCellPasses`
+  integer passes on the CPU, built by the engine's `intSimulation`: it
+  plays `IntSparseTick`, which visits only the cells holding a bacterium
+  and lands on the states and reports of the TypeScript reference,
+  `intReferenceTick` and `intReport`, as `int-sparse-tick.spec.ts` checks)
+  and the game's `GpuCellPasses`
   (`gl/gpu-cell-passes.ts`) with `GpuIntRules` or `GpuFloatRules`
   (`gl/gpu-rules.ts`; built by `gpuSimulation`, `gl/gpu-simulation.ts`).
   What tells the integer GPU passes from the float ones lives in the rules
@@ -495,13 +498,20 @@ play each other.
   and `SELF_TEST_GOLDEN`, bumping `GPU_SELF_TEST_VERSION`, so devices test
   again.
 - `GpuCellPasses` runs its cell passes on the active area
-  (`updateArea`) in deterministic matches too (ADR 0015, step 10): it
-  must hold every cell a bacterium can reach since the report the area
-  comes from, that report's own tick included, and the cells of the last
-  `AREA_HISTORY` ticks. A change to how far a bacterium gets in a tick (a
-  new pass that moves one, a longer escape) grows `recentReach` with it;
-  the self-test and the cross-check's `roomy` scenario play on the area
-  and catch one far too small, not one a tick short.
+  (`ActiveArea`, `gl/active-area.ts` of the rendering lib) in deterministic
+  matches too (ADR 0015, step 10), and on the ticks a moving wall shoves
+  bacteria (step 12): it must hold every cell a bacterium can reach since
+  the report the area comes from, that report's own tick included, and the
+  cells of the last `AREA_HISTORY` ticks. It is built from the report's
+  blocks that hold a bacterium (`blockCounts`), not the colonies' boxes
+  (step 13), and covered by a few rects, each a scissored draw a pass: a
+  rect may take in cells the area lacks, never leave one of it out
+  (`active-area.spec.ts` checks every cell), and a rect costs `RECT_COST`
+  cells, so a small grid still gets a box or two. A change to how far a
+  bacterium gets in a tick (a new pass that moves one, a longer escape)
+  grows `recentReach` with it; the self-test and the cross-check's `roomy`
+  and `shoved` scenarios play on the area (`shoved` with a wall that moves
+  every tick) and catch one far too small, not one a tick short.
 - Two rulesets (`Ruleset`, `state/simulation/simulation.ts`): `cpu`
   (`BacteriaSimulation`) and `gpu-int` (the integer passes: `gpuSimulation`
   with `deterministic`, or `intSimulation`). A simulation names what
@@ -677,6 +687,10 @@ play each other.
   `i18n/game-texts.ts` (the engine's `GameText` widened to every key of the
   game); a text the engine builds is one too. Keeping the texts here keeps
   a copy edit out of the engine's gates and the functions' deploy ([#3103](https://github.com/WolfSoko/wol-sok-mono/issues/3103)).
+  The training missions' tips are a game-owned area, `trainingTips`, not
+  the engine's `training`: the engine builds no tip key, and the briefing
+  fills `{steerLeft}`, `{steerRight}` and `{boost}` with the keys in force
+  (`controls/training-tip-params.ts`, [#3327](https://github.com/WolfSoko/wol-sok-mono/issues/3327)).
   No literal user-facing strings in templates or notices.
 - `I18nService` imports no texts: the remote hands them over with
   `provideGameTexts(GAME_DICTIONARIES)` (from the entry
@@ -699,6 +713,31 @@ play each other.
   texts, colour names and the like are looked up by their id in the
   components; the engine renders only the English strings its state
   carries (`english()`), never another language.
+
+## The menu's folders (#3301)
+
+- `menu/` keeps no file at its top level: one folder per screen group
+  (`main/` with `bacterium/`, `new-game/` with `online/`, `colony/`,
+  `profile/`, `friends/`, `achievements/`, `help/`, `settings/`) and
+  `menu/kit/`, the widgets more than one group or a folder outside `menu/`
+  uses (`screen-header`, `dna-helix`, `dna-counter`, `achievement-icon`,
+  `achievement-count`, `swarm`). A new screen gets a folder of its own; a
+  widget a second group needs moves to the kit.
+- The direction: a screen group takes its own folder, `menu/kit/` and the
+  lib's domain folders, never another group; the kit takes no group; the
+  rest of the lib takes `menu/kit/` and the entries named in `ENTRIES` of
+  `src/lib/menu-boundaries.spec.ts` (the screens and the profile gate for
+  the shell, the online room for the winner card), each only from its
+  listed importers; `flow/`, `state/`, `net/`, `storage/` and
+  `weapon-pad/` take nothing from `menu/`. That spec resolves every
+  relative specifier (TS imports, `jest.mock`, `templateUrl`/`styleUrl`,
+  Sass `@use` in stylesheets and inline styles) and fails a breach; a new
+  outside import of a screen group is a new row there. Specs,
+  `src/testing/`, `src/testing.ts` and `src/test-setup.ts` may reach what
+  they test or fake.
+- The game's look, the tokens every screen, the stage, the HUD and the
+  in-match widgets `@use`, is the lib-level `_screen.scss` (namespace
+  `screen.`), not part of `menu/`.
 
 ## The bacterium menu (#3194)
 
@@ -957,7 +996,8 @@ play each other.
   right seat's inputs are that human's too (`humanForInput`). Settings →
   Controls (`controls/controls-settings.component.ts`) rebinds them, an
   input another action holds swaps; P, F, Escape and Tab stay the game's.
-  The help screen shows the keys in force. A play input matches
+  The help screen and the training's briefing (its tips, #3327) show the
+  keys in force. A play input matches
   `event.code` through the bindings, never `event.key`.
 - The services take the template's parts from the component through
   `bind`: `StageFullscreen.bind` the stage element, `ArenaStage.bind` an

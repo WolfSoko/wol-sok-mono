@@ -19,7 +19,7 @@ import {
   readbacksToTake,
   ReportSink,
 } from '@wolsok/feat-shared-bacteria-engine/gpu';
-import { activeRects, reachSinceReport } from './active-area';
+import { ActiveArea } from './active-area';
 import { checkGl } from './gl-diagnostics';
 import {
   bindTexture,
@@ -40,16 +40,6 @@ import {
 import { HUNT_COLONIES } from './simulation-shaders';
 
 /**
- * Ticks the cell passes keep covering a spot after the colonies left it -
- * or after the last of a colony died there - so every state texture is
- * written empty there before the passes stop at it. One tick writes all
- * three; the others are to spare.
- */
-const AREA_HISTORY = 3;
-/** Ticks of reach kept - a report further behind runs the whole arena. */
-const REACH_HISTORY = READBACK_SLOTS + 3;
-
-/**
  * How fast the glow of a fight, a meal and a push fades: the share of it
  * gone after a second is 1 - e^-rate.
  */
@@ -62,7 +52,7 @@ const EFFECT_FADE_PER_SEC = { fight: 2.5, eat: 2.5, move: 6 };
 const UNIT = {
   state: 0,
   mask: 1,
-  claims: 2,
+  intents: 2,
   events: 2,
   influence: 2,
   hunt: 3,
@@ -91,7 +81,8 @@ interface Resources {
    * after it go back and forth between the other two.
    */
   states: [Target, Target, Target];
-  claims: Target;
+  /** What every bacterium wants to do in the step that is running. */
+  intents: Target;
   mask: WebGLTexture;
   influence: Target;
   hunt: Target;
@@ -125,8 +116,8 @@ interface Resources {
  * 2. escape steps for the bacteria a moved wall covers, then crushing the
  *    ones still trapped
  * 3. combat, nutrients and captures; then the food the kills leave behind
- * 4. division, as a claim and an apply pass
- * 5. movement, a claim and an apply pass per step - as many steps as the
+ * 4. division, as an intent and an apply pass - see `claimStep`
+ * 5. movement, an intent and an apply pass per step - as many steps as the
  *    fastest colony travels cells this frame
  * 6. a small report: bacteria and energy per coarse cell, eaters per pellet
  *    and running totals of captures and losses
@@ -164,15 +155,13 @@ export class GpuCellPasses implements CellPasses {
   private renderedGeneration: readonly number[] = [];
   /** True once this match has rendered a report that can be read back. */
   private reportRendered = false;
+  /** Where each tick's cell passes run, null before an arena is set up. */
+  private activeArea: ActiveArea | null = null;
   /**
-   * Where this tick's cell passes run - see {@link activeRects}; null for
+   * The rects this tick's cell passes run on - see `updateArea`; null for
    * the whole arena.
    */
   private area: Rect[] | null = null;
-  /** The colonies' own rects of the last ticks, newest first. */
-  private readonly recentAreas: Rect[][] = [];
-  /** How far a bacterium got in each of the last ticks, newest first. */
-  private readonly recentReach: number[] = [];
   /** The frame's length - for the glow's fading. */
   private frameDeltaSec = 0;
 
@@ -242,14 +231,14 @@ export class GpuCellPasses implements CellPasses {
     this.width = arena.width;
     this.height = arena.height;
     this.layout = arena.layout;
+    this.activeArea = new ActiveArea(arena.width, arena.height, arena.layout);
     this.release();
     this.resources = this.setup();
   }
 
   public startMatch(): void {
     this.reportRendered = false;
-    this.recentAreas.length = 0;
-    this.recentReach.length = 0;
+    this.activeArea?.restart();
     this.uploadedEffects = -1;
   }
 
@@ -321,7 +310,7 @@ export class GpuCellPasses implements CellPasses {
     // none from the last frame.
     const { effectCount, pelletCount } = frame;
     if (effectCount > 0 || this.uploadedEffects !== 0) {
-      for (const program of [programs.claim, programs.apply, programs.combat]) {
+      for (const program of [programs.intent, programs.combat]) {
         gl.useProgram(program.program);
         this.rules.uploadEffects(gl, program.uniforms, frame);
         gl.uniform1i(program.uniforms['uEffectCount'], effectCount);
@@ -377,7 +366,7 @@ export class GpuCellPasses implements CellPasses {
     // 2. Out of the way of a wall that moved - one cell per step, as far
     // as a wall may shove a bacterium - or crushed.
     for (let step = 0; step < tick.escapeSteps; step++) {
-      this.claimAndApply(resources, INT_KIND.escape, step);
+      this.claimStep(resources, INT_KIND.escape, step);
     }
     this.statePass(resources, programs.crush);
 
@@ -387,9 +376,9 @@ export class GpuCellPasses implements CellPasses {
     this.statePass(resources, programs.feed);
 
     // 4. Division, 5. movement.
-    this.claimAndApply(resources, INT_KIND.divide, 0);
+    this.claimStep(resources, INT_KIND.divide, 0);
     for (let step = 0; step < tick.mostSteps; step++) {
-      this.claimAndApply(resources, INT_KIND.move, step);
+      this.claimStep(resources, INT_KIND.move, step);
     }
     this.renderEffects(resources, tick);
 
@@ -513,8 +502,8 @@ export class GpuCellPasses implements CellPasses {
       uHunt: UNIT.hunt,
       uHuntMore: UNIT.huntMore,
     };
-    set(programs.claim, {}, samplers);
-    set(programs.apply, {}, { ...samplers, uClaims: UNIT.claims });
+    set(programs.intent, {}, samplers);
+    set(programs.apply, {}, { uIntents: UNIT.intents });
     set(programs.combat, {}, { uPelletRadius: b.nutrientRadius });
     set(programs.feed, {});
     this.rules.setMatchUniforms(programs, set);
@@ -545,21 +534,22 @@ export class GpuCellPasses implements CellPasses {
     );
   }
 
-  /** One claim and apply pair - a step of moving, escaping or dividing. */
-  private claimAndApply(
-    resources: Resources,
-    kind: number,
-    step: number
-  ): void {
+  /**
+   * A step of moving, escaping or dividing, in two passes: what every
+   * bacterium wants, and the state that leaves once each free cell let one
+   * of them in. The intents are worked out once, for the apply pass to
+   * read: a free cell asks for those of its eight neighbours.
+   */
+  private claimStep(resources: Resources, kind: number, step: number): void {
     const gl = this.gl;
-    const { claim, apply } = resources.programs;
-    for (const program of [claim, apply]) {
+    const { intent, apply } = resources.programs;
+    for (const program of [intent, apply]) {
       gl.useProgram(program.program);
       gl.uniform1i(program.uniforms['uKind'], kind);
       gl.uniform1i(program.uniforms['uStep'], step);
     }
-    this.pass(resources, claim, resources.claims, this.area);
-    bindTexture(gl, UNIT.claims, resources.claims.texture, null);
+    this.pass(resources, intent, resources.intents, this.area);
+    bindTexture(gl, UNIT.intents, resources.intents.texture, null);
     this.statePass(resources, apply);
   }
 
@@ -588,7 +578,8 @@ export class GpuCellPasses implements CellPasses {
 
   /**
    * A pass that reads the current state, into a target - over all of it, or
-   * only over the rects of `area`.
+   * only over the rects of `area`. A cell two rects share is drawn twice and
+   * comes out the same: no pass reads the texture it writes.
    */
   private pass(
     resources: Resources,
@@ -614,13 +605,7 @@ export class GpuCellPasses implements CellPasses {
   }
 
   /**
-   * Works out where this tick's cell passes run: around the colonies as the
-   * report saw them, grown by how far a bacterium gets in the ticks since -
-   * a step per move, one more for a child, one to spare, and as far as a
-   * wall shoves it in a tick it escapes one. The whole arena
-   * runs while no report is in hand, for the first ticks, whose state
-   * textures still hold the last match, while a wall shoves bacteria out of
-   * the way, and when the report is further behind than the reach kept.
+   * Works out where this tick's cell passes run - see {@link ActiveArea}.
    *
    * Outside the area every state texture is empty and stays so through the
    * tick: the area holds every cell a bacterium may reach by the end of it,
@@ -630,41 +615,14 @@ export class GpuCellPasses implements CellPasses {
    * and play as the TypeScript reference, which runs the whole arena. A big
    * map, whose colonies hold a small share of it, runs a fraction of the
    * cells.
+   *
+   * The intents hold none out there either, where the apply pass asks for
+   * those around a cell on the area's edge: every tick has a step - the
+   * division - and each step writes no intent over a cell without a
+   * bacterium, so the ticks a spot is kept clear it of what a step left.
    */
   private updateArea(tick: GridTick): void {
-    const reach = this.recentReach;
-    reach.unshift(tick.mostSteps + 2 + tick.escapeSteps);
-    reach.length = Math.min(reach.length, REACH_HISTORY);
-    const whole = [{ x: 0, y: 0, width: this.width, height: this.height }];
-    const report = tick.report;
-    const margin =
-      report == null || tick.escapeSteps > 0 || tick.step <= AREA_HISTORY
-        ? null
-        : reachSinceReport(reach, tick.step - tick.reportStep);
-    const own =
-      report == null || margin === null
-        ? whole
-        : activeRects(
-            report.colonies.map((colony) => colony.bounds),
-            margin,
-            this.width,
-            this.height
-          );
-    const area = activeRects(
-      [],
-      0,
-      this.width,
-      this.height,
-      [own, ...this.recentAreas].flat()
-    );
-    this.recentAreas.unshift(own);
-    this.recentAreas.length = Math.min(this.recentAreas.length, AREA_HISTORY);
-    this.area =
-      area.length === 1 &&
-      area[0].width === this.width &&
-      area[0].height === this.height
-        ? null
-        : area;
+    this.area = this.activeArea?.next(tick) ?? null;
   }
 
   /** Lets the glow of the last frames fade and lights what happened now. */
@@ -873,7 +831,7 @@ export class GpuCellPasses implements CellPasses {
       programs,
       quad,
       states: [state(), state(), state()],
-      claims: createTarget(gl, gl.R8UI, this.width, this.height, gl.NEAREST),
+      intents: createTarget(gl, gl.R8UI, this.width, this.height, gl.NEAREST),
       mask: createTexture(gl, gl.R8UI, this.width, this.height, gl.NEAREST),
       influence: createTarget(
         gl,
@@ -939,7 +897,7 @@ function createReadback(
 function renderTargets(resources: Resources): Target[] {
   return [
     ...resources.states,
-    resources.claims,
+    resources.intents,
     resources.influence,
     resources.hunt,
     resources.huntMore,

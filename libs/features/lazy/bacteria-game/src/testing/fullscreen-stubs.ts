@@ -43,28 +43,29 @@ export function stubTouch(touch: boolean): void {
   stubMediaQuery('(pointer: coarse)', touch);
 }
 
-/** A stage element whose fullscreen request the browser grants or refuses. */
-export interface StubStage {
+/**
+ * A stage element whose fullscreen request the browser grants or refuses.
+ * A real element, so what the game moves into the stage on the screen (the
+ * site's loading screen) can go there.
+ */
+export type StubStage = HTMLElement & {
   requestFullscreen: jest.Mock<Promise<void>, []>;
-  /** Nothing sits inside the bare stage until a test puts something there. */
-  contains: (node: Node) => boolean;
-}
+};
 
 /**
  * A stage whose fullscreen request the browser grants or refuses. A granted
  * request puts the stage on the screen, as the browser would.
  */
 export function stubStage(granted: boolean): StubStage {
-  const arena: StubStage = {
+  const arena: StubStage = Object.assign(document.createElement('div'), {
     requestFullscreen: jest.fn(() => {
       if (!granted) {
         return Promise.reject(new TypeError('no gesture'));
       }
-      stubFullscreen(arena as unknown as Element);
+      stubFullscreen(arena);
       return Promise.resolve();
     }),
-    contains: () => false,
-  };
+  });
   return arena;
 }
 

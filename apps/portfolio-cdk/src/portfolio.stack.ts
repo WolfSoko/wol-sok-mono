@@ -1,6 +1,5 @@
 import { SpaStack } from '@wolsok/spa-cdk-stack';
 import { App, RemovalPolicy } from 'aws-cdk-lib';
-import { resolvablePages } from './prerendered-pages';
 
 const STACK_NAME = 'Portfolio';
 
@@ -13,16 +12,16 @@ const NOT_FOUND_PAGE = '404/index.html';
  *
  * Each prerendered page is at <page>/index.html, which CloudFront in front of
  * S3 does not resolve for /<page> by itself, so the SPA stack's viewer-request
- * function does (`resolveFolderIndex`). A trailing slash (/career/) redirects
- * to the bare path, so each page keeps one URL. Every path without a page
+ * function does (`resolveFolderIndex`); with it the stack also uploads every
+ * page's index.html no-cache and refuses a page folder with a `.` in its name
+ * at synth. A trailing slash (/career/) redirects to the bare path, so each
+ * page keeps one URL. Every path without a page
  * gets the prerendered not-found page with status 404, not the home page.
  */
 export function createPortfolioStack(
   app: App,
   buildOutputPath: string
 ): SpaStack {
-  const pages = resolvablePages(buildOutputPath);
-
   return new SpaStack(app, STACK_NAME, {
     env: {
       region: 'eu-central-1',
@@ -34,14 +33,13 @@ export function createPortfolioStack(
     resolveFolderIndex: true,
     redirectTrailingSlash: true,
     notFoundPage: NOT_FOUND_PAGE,
-    // Crawlers and AdSense read these by name; a page changes with each release.
+    // Crawlers and AdSense read these by name.
     noCacheFiles: [
       'ads.txt',
       'app-ads.txt',
       'robots.txt',
       'sitemap.xml',
       'favicon.ico',
-      ...pages.map((page) => `${page}/index.html`),
     ],
   });
 }

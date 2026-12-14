@@ -9,7 +9,7 @@ import {
   withRouterConfig,
 } from '@angular/router';
 import { GAME_SITE_REDIRECT_ROUTE } from './core/game-site-redirect';
-import { reloadOnStaleBundle } from './core/reload-on-stale-bundle';
+import { reloadOnStaleBundle } from '@wolsok/utils-stale-bundle';
 import { InfoComponent } from './feature/lazy/info/info.component';
 import { LEGAL_ROUTES } from './legal/legal.routes';
 import { loadRemoteModule } from '@angular-architects/native-federation';
@@ -87,6 +87,16 @@ export const APP_ROUTES: MainNavRoutes = [
       linkText: 'Reaction Diffusion Algorithm (gpu.js)',
       description:
         'GPU accelerated Gray-Scott reaction diffusion simulation with gpu.js: draw into the canvas and watch organic Turing patterns grow.',
+    },
+  },
+  {
+    path: 'fluidSim',
+    loadComponent: () =>
+      import('@wolsok/feat-lazy-fluid-sim').then((m) => m.FluidSimComponent),
+    data: {
+      linkText: 'Fluid simulation (WebGPU / WebGL2)',
+      description:
+        'Real-time fluid simulation on the GPU with WebGPU compute shaders or WebGL2: stir coloured ink with mouse or fingers, pick presets and tune colours, vorticity, viscosity and more live.',
     },
   },
   {

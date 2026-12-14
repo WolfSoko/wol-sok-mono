@@ -1,0 +1,5 @@
+{
+  "firestore": {
+    "rules": "apps/angular-examples/firestore.rules"
+  }
+}

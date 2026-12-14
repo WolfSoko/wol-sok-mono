@@ -16,14 +16,15 @@ import {
 } from '@wolsok/utils-browser-storage';
 import {
   detectLanguage,
+  format,
   isLanguage,
   Language,
   LOCALES,
   Localized,
-} from './language';
+  TranslationParams,
+} from '@wolsok/utils-i18n';
 import { de } from './texts.de';
 import { en } from './texts.en';
-import { fill, TranslationParams } from './translation';
 
 /** The texts of the site in one language, keyed like {@link en}. */
 export type Texts = typeof en;
@@ -80,7 +81,7 @@ export class I18nService {
 
   /** A text with its `{name}` placeholders filled, formatted for the locale. */
   public fill(text: string, params: TranslationParams): string {
-    return fill(text, this.locale(), params);
+    return format(text, this.locale(), params);
   }
 
   private stored(): Language | null {

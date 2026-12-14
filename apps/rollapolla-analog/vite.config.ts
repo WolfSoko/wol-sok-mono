@@ -1,4 +1,6 @@
 import analog from '@analogjs/platform';
+import angular from '@analogjs/vite-plugin-angular';
+import { firebaseSsrNitro } from '../../tools/vite/firebase-ssr-nitro.mts';
 import { workspaceFile } from '../../tools/vite/workspace-file.mts';
 import { ConfigEnv, defineConfig, Plugin } from 'vite';
 
@@ -33,6 +35,14 @@ export default defineConfig(({ mode }: ConfigEnv): ViteUserConfig => {
     },
     ssr: {
       noExternal: ['firebase/**', 'firebase-functions/**', 'firebase-admin/**'],
+      optimizeDeps: {
+        // Analog 3 pre-bundles @angular/core and @angular/platform-browser for
+        // the dev server's SSR, but not this subpath, which app.config.server
+        // imports. Left out, it loads a second @angular/platform-browser beside
+        // the pre-bundled one and every page fails with NG0201
+        // (DomRendererFactory2).
+        include: ['@angular/platform-browser/animations'],
+      },
     },
     optimizeDeps: {
       // Analog's auto-discover-deps plugin crawls every package with an fesm
@@ -50,25 +60,9 @@ export default defineConfig(({ mode }: ConfigEnv): ViteUserConfig => {
       entries: ['src/**/*.ts', '!src/**/*.spec.ts'],
     },
     plugins: [
-      analog({
-        vite: {
-          inlineStylesExtension: 'scss',
-        },
-        nitro: {
-          routeRules: {
-            '/': { prerender: true },
-          },
-          preset: 'firebase',
-          firebase: {
-            nodeVersion: '22',
-            gen: 2,
-            httpsOptions: {
-              region: 'europe-central2',
-              maxInstances: 100,
-            },
-          },
-        },
-      }),
+      analog(),
+      angular({ inlineStylesExtension: 'scss' }),
+      firebaseSsrNitro(),
       ...(mode === 'development' ? [useDevelopEnvironment()] : []),
     ],
     test: {

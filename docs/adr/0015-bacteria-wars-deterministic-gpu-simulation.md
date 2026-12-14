@@ -273,10 +273,27 @@ sits behind a flag; step 8 switches it on.
      once and check the neighbours of inner cells without bounds tests;
      combat and feeding loop over typed neighbour tables, and feeding skips
      empty cells;
-   - `IntSimulation` passes its states and reports through reused buffers
-     (`IntStateBuffers`, a ring of report buffers) and refills the
-     painter's bacteria objects once per tick instead of building new ones
-     every frame.
+   - `IntSimulation` passes its reports through a ring of reused buffers
+     and refills the painter's bacteria objects once per tick instead of
+     building new ones every frame.
+
+   A second round, bit for bit again (2026-12-06): an arena is 2-10 %
+   bacteria, and the reference walked every cell of it about eight times a
+   tick. A match on the CPU now plays `IntSparseTick`
+   (`gpu-int/int-sparse-tick.ts`), which keeps the list of the cells
+   holding a bacterium from pass to pass and from tick to tick and changes
+   the one state in place: the hunt's counts, crushing, combat
+   (`intCombatCells`), feeding (from the tick's records) and the report
+   (`intSparseReport`) visit the bacteria and the cells the tick before
+   left food or a record in, nothing else. Combat sums a bacterium's
+   neighbours only once one of them is an enemy, and finds the pellets in
+   reach by a bit mask per column and row; a claim step looks for a free
+   neighbour of an inner cell before it works out where the cell is.
+   `intReferenceTick` stays the port of the shaders, pass by pass over the
+   whole arena, that the GPU is checked against;
+   `int-sparse-tick.spec.ts` and `int-pinned.spec.ts` hold the two to the
+   same states and reports. The golden replay (320 x 180) plays 1.4 times
+   as fast, the bench's large map (640 x 360, the online grid) 2.1 times.
 
    `libs/features/lazy/bacteria-game/perf/int-simulation.bench.ts` prints the time per tick: in Node
    on a desktop 96 x 64 went from 3.5-4.7 ms to about 2 ms, 320 x 180 from
@@ -309,6 +326,122 @@ sits behind a flag; step 8 switches it on.
     report's boxes grown by no reach fail it (from tick 6). The cell of
     spare reach per tick and the report's 8-cell blocks hide an area one
     tick short, so the proof above, not the check, keeps the reach right.
+
+11. Work a bacterium's intent out once a step (2026-12-06), bit for bit
+    (every golden unchanged). A step of escaping, dividing or moving was a
+    claim and an apply pass, and both worked out what a bacterium wants:
+    the claim pass for all eight neighbours of every free cell, the apply
+    pass once more for each bacterium, so the unit vector, the hunt and
+    the draws of `moveIntent` ran nine times where once would do. A step
+    is now an intent pass, which writes every bacterium's intent (1 to 8,
+    0 for none) into an R8UI texture, and an apply pass that settles the
+    claims from it and writes the state: a free cell settles its own
+    claim, a bacterium that of the cell it wants, which every intent's
+    `freeAt` keeps free. The claims texture is gone, and the float passes
+    run the same way.
+
+    The apply pass asks for the intents up to two cells from a bacterium,
+    so step 10's proof has to hold for the intents too, and does: every
+    tick has a step (the division), and a step writes no intent over a
+    cell without a bacterium, so the ticks of `AREA_HISTORY` clear what a
+    step left before the area lets go of a spot.
+
+    Measured on an Intel integrated GPU (ANGLE on Direct3D 11), the old
+    and the new passes by turns in one page, a skirmish of four colonies
+    through `gpuSimulation`: 640 x 360 takes 5.8 ms a tick where it took
+    9.8, 1280 x 720 16.0 where it took 26.4 while a wall slides, and 9.4
+    where it took 15.1 while none does, with the same state hash after 60
+    to 200 ticks. SwiftShader plays the self-test in a third of the time.
+    What a tick costs there now is memory, not arithmetic: a pass over
+    1280 x 720 state texels takes about 0.7 ms whatever it computes. The
+    next gain is fewer cells, not cheaper shaders: the whole arena still
+    runs on every tick a wall shoves bacteria, which is every tick of a
+    level whose walls drift.
+
+12. Run the active area on the ticks a wall shoves bacteria too
+    (2026-12-06), bit for bit (every golden unchanged). Step 10 ran the
+    whole arena on those ticks, out of caution, not for a reason of the
+    proof: an escape step is a claim step like a move, so an empty cell
+    with no bacterium around is a fixed point of it too, it moves a
+    bacterium one cell, and `recentReach` has counted a tick's escape
+    steps since the area was first written. So a shove is reach like any
+    other, and the area of such a tick holds every cell a bacterium may
+    reach in it. On a level whose walls drift every tick ran the whole
+    arena, escape steps and all; now it runs the area, grown by the shove.
+
+    The self-test's one shove falls into the first ticks, which run the
+    whole arena anyway, so it plays as before and
+    `GPU_SELF_TEST_VERSION` stays. The cross-check gained the scenario
+    `shoved`: room to spare and a bar that slides through a colony a
+    cell every tick, 61 of its 86 shoving ticks on the area. An area
+    with no reach on the ticks a wall shoves fails it (from tick 9) and
+    no other scenario; with a bar that slides every third tick the areas
+    of the ticks between hid that. A shove left out of the reach still
+    passes, as an area one tick short does in step 10: the proof keeps
+    the reach right.
+
+    Measured as in step 11, against step 11's passes, with a bar that
+    slides every tick: 1280 x 720 takes 16.6 ms a tick where it took
+    30.9, 960 x 540 19.4 where it took 24.0, 640 x 360 6.1 where it took
+    6.5 - four colonies an eighth of the arena's height in radius, whose
+    grown boxes cover most of a small grid. The same state hash in every
+    run.
+
+13. Build the active area from the report's blocks, not the colonies'
+    boxes (2026-12-06), bit for bit (every golden unchanged). A colony
+    that reaches across the arena in a line, or left a few bacteria
+    behind, had a box around all of it, and two such colonies the whole
+    arena between them. The report already says which of its 8-cell
+    blocks hold a bacterium (`blockCounts`), so the area (`ActiveArea`,
+    `gl/active-area.ts`) is now those blocks grown by the same reach,
+    on a lattice of half a block (a whole one on a grid more than 640
+    cells wide), the reach rounded up to it, together with the lattice
+    cells of the last `AREA_HISTORY` ticks. Step 10's proof asks for
+    nothing more: the area still holds every cell a bacterium may have
+    reached, since each is within the reach of the block it was counted
+    in.
+
+    The passes draw the area as rects, a scissored draw each, as before.
+    A rect costs every pass a scissor and a draw, so the lattice cells
+    are covered by few of them: a cover starts as a run of cells in a
+    row and grows down the rows around the runs below it while that
+    wastes fewer cells than a rect costs (`RECT_COST`, 4096 cells), and
+    covers that are cheaper as one are merged, down to a dozen at most.
+    A rect may so take in cells the area lacks, which changes nothing
+    (empty over empty), and may overlap another, which changes nothing
+    either (no pass reads the texture it writes); it never leaves a cell
+    of the area out, which `active-area.spec.ts` checks cell by cell. A
+    small grid ends up with a box or two as before, a big one with the
+    shape of its colonies.
+
+    The area as one mesh of exact rects, a single draw a pass, was built
+    first and measured slower than the boxes: on an Intel integrated GPU
+    the same rects took about a fifth longer as triangles than as
+    scissored quads. The scissor stays, and with it the way the passes
+    are drawn, so `GPU_SELF_TEST_VERSION` stays too.
+
+    The cross-check's scenarios are small arenas, whose area is one rect;
+    blocks grown by no reach fail `self-test`, `roomy` and `shoved` (the
+    last two from tick 6), a cover that keeps its width as it grows down
+    or a merge that drops a cover fail the spec and the cross-check, and
+    an area without the last ticks fails the spec.
+
+    In lab matches on the CPU simulation, the share of the arena the
+    cell passes run on, boxes then blocks: Petri Dish 46 % and 46 %,
+    Corridors 53 and 48, Expanse 40 and 35, Bloodstream 43 and 38,
+    Leviathan 38 and 31, Root Network 38 and 35 on the normal grid, with
+    two rects more at most (1.2 to 3.8 a tick where there were 1.0 to
+    2.8); on the ultra grid (1280 x 720) Bloodstream 41 and 33,
+    Leviathan 38 and 25, with six rects.
+
+    Measured as in step 11, against step 12's passes, while another
+    program held half the GPU, so by the median of the runs: four small
+    colonies that stretch towards each other on 1280 x 720 take 9.2 ms a
+    tick where they took 9.8 (16 runs each, the quartiles 9.1 to 9.6
+    against 9.5 to 10.5); 960 x 540 takes 8.6 where it took 8.9, and
+    640 x 360, a wall that drifts and colonies an eighth of the arena's
+    height in radius show no difference beyond the runs' spread. The
+    same state hash in every run.
 
 The spike's code (integer movement shaders, the TypeScript reference, the
 cross-check across SwiftShader, llvmpipe and Firefox) is not part of this

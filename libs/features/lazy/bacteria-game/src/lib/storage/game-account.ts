@@ -51,14 +51,18 @@ export interface AdoptionReceipt {
 export type SignInOutcome = 'signed-in' | 'cancelled' | 'failed';
 
 /**
- * How deleting the account ended: deleted, cancelled (the
+ * How deleting the account ended (#3303): deleted; sent, but its answer
+ * not read (`pending`: it may have run, so the session ends); not sent
+ * within the window the rules take, or the server not reached at all
+ * (`offline`: nothing was deleted); cancelled (the
  * re-authentication's popup closed, or the player switched before the
- * deletion ran), another Google account picked in the popup than the one
- * signed in, Auth wanting a recent sign-in the game cannot ask for itself
- * (a guest's or a Play Games player's session), or another error.
+ * deletion ran); another Google account picked in the popup than the one
+ * signed in; a Google sign-in the rules took as too old; or another error.
  */
 export type DeleteOutcome =
   | 'deleted'
+  | 'pending'
+  | 'offline'
   | 'cancelled'
   | 'wrong-account'
   | 'sign-in-again'

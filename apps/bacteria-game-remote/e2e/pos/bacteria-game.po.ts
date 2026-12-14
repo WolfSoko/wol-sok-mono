@@ -87,6 +87,10 @@ export class BacteriaGamePo {
   public readonly resumeCta: Locator;
   public readonly quitCta: Locator;
   public readonly menuTitle: Locator;
+  /** The main menu's buttons in its top corner: account, sound, fullscreen. */
+  public readonly menuHeader: Locator;
+  /** The guest's way to sign in with Google, at the top of the main menu. */
+  public readonly signInChip: Locator;
   public readonly muteCta: Locator;
   public readonly winner: Locator;
   public readonly unmuteCta: Locator;
@@ -143,6 +147,8 @@ export class BacteriaGamePo {
     this.resumeCta = page.getByRole('button', { name: 'Resume' });
     this.quitCta = page.getByRole('button', { name: 'Quit to menu' });
     this.menuTitle = page.locator('feat-lazy-bac-game-main-menu h1');
+    this.menuHeader = page.locator('feat-lazy-bac-game-main-menu header.top');
+    this.signInChip = page.locator('feat-lazy-bac-game-account-chip .sign-in');
     this.muteCta = page.getByRole('button', { name: 'Mute', exact: true });
     this.winner = page.locator('feat-lazy-bac-game-winner');
     this.unmuteCta = page.getByRole('button', { name: 'Unmute' });

@@ -6,8 +6,10 @@ game lib's (`libs/features/lazy/bacteria-game/CLAUDE.md`), whose rules on
 determinism, replays, balance and texts hold here too.
 
 - The engine is the game without Angular: the match (`state/match/match-engine.ts`),
-  both simulations, replays, levels, progress, achievements and the
-  translation mechanics (`i18n/`). The game, its Cloud Functions
+  both simulations, replays, levels, progress, achievements, its English
+  texts and `GameText` (`i18n/`). The generic language helpers
+  (`translate`, `Dictionary`, `Language`, `LOCALES`, …) are
+  `@wolsok/utils-i18n`'s (`libs/utils/i18n`), which the engine imports. The game, its Cloud Functions
   (`apps/bacteria-wars-functions`) and the admin area play the same code.
 - **Texts:** the engine holds only the English it renders into its state
   through `english()` (`ENGINE_EN` in `i18n/engine-texts.ts`: the areas
@@ -36,10 +38,19 @@ determinism, replays, balance and texts hold here too.
   - under `state/simulation/gpu-int/`, `state/simulation/grid/` or in
     `state/simulation/grid-format.ts`: the GPU mirror of the simulation
     (ADR 0015) is `@wolsok/feat-shared-bacteria-engine/gpu` (`src/gpu.ts`)
-    only, taken by `feat-bacteria-rendering` and specs.
+    only, taken by `feat-bacteria-rendering` and specs;
+  - in `lib/site/` (`/site`, the site's paths and URLs), in
+    `lib/i18n/engine-texts.ts` (`/texts`, `ENGINE_EN`) or in
+    `lib/state/is-object.ts` (`/guards`): the game's start (`app.routes.ts`,
+    the footer, the dictionaries, the install offer) takes these, and the
+    main entry would put the whole engine into the start's chunks, so every
+    engine change renamed them ([#3427](https://github.com/WolfSoko/wol-sok-mono/issues/3427)).
+    `tools/bacteria-game/check-stable-chunks.mjs` fails the game's build when
+    the start holds other engine code.
 
-  Both are ng-packagr secondary entries (`cloud/ng-package.json`,
-  `gpu/ng-package.json`), since the game lib's and the rendering lib's
+  All are ng-packagr secondary entries (`cloud/ng-package.json`,
+  `gpu/ng-package.json`, `site/ng-package.json`, `texts/ng-package.json`,
+  `guards/ng-package.json`), since the game lib's and the rendering lib's
   `build` compile against the engine's `dist`. Each entry's `dist` holds a
   second copy of what its folder imports, so a `/cloud` or `/gpu`
   signature takes and returns plain data and interfaces, never one of the

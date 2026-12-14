@@ -22,6 +22,9 @@
       Where the intro film opens the game, the screen fades out over the film
       and comes back after it as the logo page (class logo-page: no loading
       bar, nothing loads any more) before the menu (IntroFilm, showLogoPage).
+      While the browser shows the stage fullscreen (a touch device), the game
+      moves the screen into the stage and back (placeSplash): nothing outside
+      the fullscreen element is seen. Its styles go by its id for that.
     -->
     <style>
       #bacteria-game-splash {

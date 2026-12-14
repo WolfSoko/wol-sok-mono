@@ -4,7 +4,7 @@ import { RouterModule } from '@angular/router';
 import { LoadingWaveDirective } from '@wolsok/loading-wave';
 import { Angulartics2GoogleTagManager } from 'angulartics2';
 import { AppComponent } from './app.component';
-import { ENV_TOKEN } from './core/env.token';
+import { APP_VERSION } from './core/app-version.token';
 import { ServiceWorkerLogUpdateService } from './core/service-worker-log-update.service';
 import { ServiceWorkerUpdateService } from './core/service-worker-update.service';
 import { MainToolbarComponent } from './feature/main-toolbar/main-toolbar.component';
@@ -17,7 +17,7 @@ jest.mock('@angular/fire/auth', () => ({
 }));
 jest.mock('./core/stop-headline-animation-when-not-visible');
 describe('AppComponent', () => {
-  const createComp = (version: string | null = '1.0.0') => {
+  const createComp = (version: string | undefined) => {
     TestBed.configureTestingModule({
       imports: [AppComponent, RouterModule.forRoot([])],
       providers: [
@@ -34,7 +34,7 @@ describe('AppComponent', () => {
           provide: ServiceWorkerUpdateService,
           useValue: { startLogging: jest.fn() },
         },
-        { provide: ENV_TOKEN, useValue: { version } },
+        { provide: APP_VERSION, useValue: version },
       ],
     });
     TestBed.overrideComponent(SideNavComponent, {
@@ -56,7 +56,7 @@ describe('AppComponent', () => {
   };
 
   it('should create the app', () => {
-    const { component } = createComp();
+    const { component } = createComp('1.0.0');
     expect(component).toBeTruthy();
   });
 
@@ -72,7 +72,7 @@ describe('AppComponent', () => {
   });
 
   it('should set app version to next version is not given', () => {
-    const { fixture } = createComp(null);
+    const { fixture } = createComp(undefined);
     fixture.detectChanges();
     const versionDiv = fixture.debugElement.query(By.css('.app-version'))
       .nativeElement as HTMLDivElement;
@@ -80,7 +80,7 @@ describe('AppComponent', () => {
   });
 
   it('links the privacy policy and the legal notice from the footer', () => {
-    const { fixture } = createComp();
+    const { fixture } = createComp('1.0.0');
     const links = fixture.debugElement
       .queryAll(By.css('footer a'))
       .map((link) => link.nativeElement as HTMLAnchorElement)
@@ -92,7 +92,7 @@ describe('AppComponent', () => {
   });
 
   it('lays the loading wave behind the content, idle while no page loads', () => {
-    const { fixture } = createComp();
+    const { fixture } = createComp('1.0.0');
     const wave = fixture.debugElement
       .query(By.css('.content-section'))
       .injector.get(LoadingWaveDirective);

@@ -1,0 +1,12 @@
+# Plan #3354: remove the dead shader saving
+
+Spec: `docs/specs/3354-shader-examples-a-signed-in-user-s-saved-shaders-are-written-but-never-shown.md`.
+
+Each task runs `npx nx format:write` and `npx nx affected -t lint,lint-templates` before its commit.
+
+1. **Data service reads the defaults only.** Test first: `data-access/shader-code-data.service.spec.ts` with a fake `DatabaseService` whose `createRepo` returns a repo emitting default shaders; it checks that `streamShaders` emits them, that two subscribers share one repo subscription, that only `defaultShaders` is asked for, and that the service has no `updateShader`. Then `shader-code-data.service.ts` drops `AuthFacade`, `userShaders$`, the merge and `updateShader`. Commit `fix(feat-lazy-shader-examples): read only the default shaders, write none`.
+2. **Edits stay in the store; no "Auto saving".** Test first: `state/shader-code.service.spec.ts` (`update` sets the code in the store and calls nothing on the data service) and `state/shader-examples.service.spec.ts` (fake timers: an edit reaches `ShaderCodeService.update` after 2.5 s, the same code twice only once, the state has no `savingShader`). Then `ShaderCodeService.update(shader, code)` loses `permanent` and `async`; `ShaderExamplesService` drops the two `savingShader` taps and uses `tap` in place of `switchMap`; `savingShader` leaves the store, the query and `shader-examples.component.html` (with its "Auto saving" block); `shaders-def.ts` goes. Commit `fix(feat-lazy-shader-examples): drop the auto saving that saved nothing`.
+3. **Shell: tooltip and privacy policy.** Test first: `privacy.component.spec.ts` asserts that section `de-sign-in` does not mention Shader, that `de-database` says changes stay in the tab and nothing is written, and that the English summary says the same without "today". Then `login.component.html`'s tooltip says "Login"; `privacy.component.html` sections 4, 5 and the English summary as the spec says. Commit `fix(angular-examples): stop promising to save shaders`.
+4. **Docs.** Spec and plan. Commit `docs(feat-lazy-shader-examples): spec and plan for #3354`.
+5. **Checks.** `npx nx run-many -p feat-lazy-shader-examples,angular-examples,shader-examples-remote -t test,lint,lint-templates,typecheck-specs`, `npx nx build shader-examples-remote -c production`, `npx nx build angular-examples -c production`.
+6. **Manual step for the owner** (cockpit): check the Firestore of `angularexamples-b69f4` for collections under `angularExamples/shaderExamples` other than `defaultShaders` and delete them.

@@ -28,10 +28,10 @@ if (!app) {
   console.error('Usage: node tools/perf/lighthouse-run.mjs <app>');
   process.exit(2);
 }
-const { $comment, ...collect } = JSON.parse(
+const collect = JSON.parse(
   readFileSync(join('apps', app, 'lighthouse.json'), 'utf8')
 );
-void $comment;
+delete collect.$comment;
 const config = {
   ci: {
     collect: {

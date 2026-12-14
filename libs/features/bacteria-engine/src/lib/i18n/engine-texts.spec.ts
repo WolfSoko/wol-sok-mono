@@ -1,3 +1,4 @@
+import { lookUp } from '@wolsok/utils-i18n';
 import { ACHIEVEMENT_IDS } from '../state/progress/achievement-ids';
 import { achievementTexts } from '../state/progress/achievements';
 import {
@@ -14,7 +15,6 @@ import { MEDAL_TIERS, medalText } from '../state/progress/medallions';
 import { MISSIONS } from '../state/levels/training';
 import { ENGINE_EN } from './engine-texts';
 import { english, GameText } from './game-text';
-import { lookUp } from './translation';
 
 /** Every key of a text and of its nested texts has an English entry. */
 function expectRendered(text: GameText): void {

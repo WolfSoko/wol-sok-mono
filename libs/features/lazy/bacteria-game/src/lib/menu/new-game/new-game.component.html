@@ -124,7 +124,7 @@
                           <dt>{{ "training.goalLabel" | t }}</dt>
                           <dd>{{ brief.goal | t }}</dd>
                           <dt>{{ "training.tipLabel" | t }}</dt>
-                          <dd>{{ brief.tip | t }}</dd>
+                          <dd>{{ brief.tip | t: brief.tipParams }}</dd>
                         </dl>
                       }
                     } @else {

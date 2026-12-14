@@ -1,4 +1,4 @@
-@use '../kit/screen';
+@use '../../screen';
 
 // The player's colony colour, gold where the stage has not set it.
 $colony: var(--bw-player, var(--bw-gold));
