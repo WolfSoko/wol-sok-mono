@@ -4,13 +4,7 @@
 // app affected, and so did a change to the root `.gitignore` (#3321).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  copyFileSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-} from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -24,6 +18,7 @@ import {
   selectReleaseAffected,
   tasksOf,
   tsconfigBaseChanges,
+  withWorktree,
 } from './release-affected.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -259,6 +254,29 @@ void describe('selectReleaseAffected', () => {
     assert.deepEqual(select([], ['tools/federation/workspace-federation.js']), [
       'pacetrainer',
     ]);
+  });
+
+  // `gitignoreChanges` lists them from the head's tree: a project added in
+  // the range owns them, which the base lacks.
+  void it('places files a .gitignore change ignores in the graph at the head', () => {
+    const head = {
+      ...PROJECTS,
+      'new-app': { root: 'apps/new-app', dependencies: [] },
+    };
+    const { reasons } = selectReleaseAffected({
+      candidates: ['pacetrainer', 'new-app'],
+      changedFiles: [],
+      deletedFiles: [],
+      ignoredFiles: ['apps/new-app/src/generated.json'],
+      inputsOf: (project) =>
+        new Set(project === 'new-app' ? [] : INPUTS[project]),
+      baseProjects: PROJECTS,
+      headProjects: head,
+    });
+    assert.deepEqual(reasons, {
+      pacetrainer: 'reads none of the changed files',
+      'new-app': 'apps/new-app/src/generated.json was deleted from it',
+    });
   });
 
   void it("keeps Nx's verdict where the base's project graph could not be read", () => {
@@ -622,31 +640,15 @@ function commitRemoving(dir) {
 /**
  * Hands `run` the script on `HEAD..commit`, run in a worktree of the commit:
  * CI reads the inputs at the head, where Nx leaves out what it ignores. The
- * worktree borrows the checkout's `node_modules` and runs the script under
- * test.
+ * worktree runs the script under test.
  */
 function atCommit(commit, run) {
-  const worktree = mkdtempSync(join(tmpdir(), 'release-affected-head-'));
-  try {
-    git(['worktree', 'add', '--detach', worktree, commit]);
-    symlinkSync(join(ROOT, 'node_modules'), join(worktree, 'node_modules'));
+  return withWorktree(commit, async (worktree) => {
     copyFileSync(SCRIPT, join(worktree, SCRIPT_PATH));
     return run((...args) =>
       runScriptIn(worktree, `--base=${commit}~1`, `--head=${commit}`, ...args)
     );
-  } finally {
-    removeWorktree(worktree);
-  }
-}
-
-/** Removes a test worktree; prunes Git's record of it where that fails. */
-function removeWorktree(worktree) {
-  try {
-    git(['worktree', 'remove', '--force', worktree]);
-  } catch {
-    rmSync(worktree, { recursive: true, force: true });
-    git(['worktree', 'prune']);
-  }
+  });
 }
 
 async function taskInputFiles(task) {
@@ -713,8 +715,8 @@ void describe('release-affected on the workspace', () => {
   });
 
   // See `gitignoreChanges` (#3321).
-  void it('deploys and publishes nothing for a .gitignore pattern ignoring no tracked file', () => {
-    atCommit(commitAddingToGitignore('graphify-out/'), (runAtHead) => {
+  void it('deploys and publishes nothing for a .gitignore pattern ignoring no tracked file', async () => {
+    await atCommit(commitAddingToGitignore('graphify-out/'), (runAtHead) => {
       assert.deepEqual(runAtHead('--target=deploy'), []);
       assert.deepEqual(
         runAtHead('--target=build', '--projects=tag:published'),
@@ -723,9 +725,9 @@ void describe('release-affected on the workspace', () => {
     });
   });
 
-  void it('publishes the package whose files a .gitignore change ignores', () => {
+  void it('publishes the package whose files a .gitignore change ignores', async () => {
     const head = commitAddingToGitignore('/libs/public/spa-cdk-stack/*.md');
-    atCommit(head, (runAtHead) => {
+    await atCommit(head, (runAtHead) => {
       assert.deepEqual(
         runAtHead('--target=build', '--projects=tag:published'),
         ['spa-cdk-stack']
@@ -788,8 +790,8 @@ void describe('release-affected on the workspace', () => {
 
   // At the head no project lies under the removed root: the graph at the base
   // places its files (#3421).
-  void it('deploys only the dependents of a removed lib, and publishes nothing', () => {
-    atCommit(commitRemoving('libs/shared/legal'), (runAtHead) => {
+  void it('deploys only the dependents of a removed lib, and publishes nothing', async () => {
+    await atCommit(commitRemoving('libs/shared/legal'), (runAtHead) => {
       assert.deepEqual(runAtHead('--target=deploy', NON_CDK).sort(), [
         'bacteria-game-remote',
         'rollapolla-analog',
