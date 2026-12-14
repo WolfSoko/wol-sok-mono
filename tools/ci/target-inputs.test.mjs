@@ -11,9 +11,9 @@ import {
   ROOT,
   readJson,
   readProjects,
+  WORKSPACE_ROOT_INPUT,
 } from './workspace-projects.mjs';
 
-const WORKSPACE_ROOT = '{workspaceRoot}/';
 const PROJECT_ROOT = '{projectRoot}/';
 const PROJECT_NAME = '{projectName}';
 // No input of `tools:test` matches a renamed file of every type a target
@@ -76,8 +76,8 @@ function namedFile({ projectRoot, input }) {
   ) {
     return null;
   }
-  if (input.startsWith(WORKSPACE_ROOT)) {
-    return input.slice(WORKSPACE_ROOT.length);
+  if (input.startsWith(WORKSPACE_ROOT_INPUT)) {
+    return input.slice(WORKSPACE_ROOT_INPUT.length);
   }
   if (input.startsWith(PROJECT_ROOT) && projectRoot !== null) {
     return join(projectRoot, input.slice(PROJECT_ROOT.length));
