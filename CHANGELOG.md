@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.224.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.223.0...v74.224.0) (2026-12-14)
+
+### Features
+
+* **feat-lazy-shader-examples:** save a signed-in user's shaders with steps, reset, copy and delete ([#3453](https://github.com/WolfSoko/wol-sok-mono/issues/3453)) ([6a98e0f](https://github.com/WolfSoko/wol-sok-mono/commit/6a98e0fa886fcd3c3236e9081fe548eec77c0c21)), references [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422) [#3422](https://github.com/WolfSoko/wol-sok-mono/issues/3422)
+
 ## [74.223.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.222.0...v74.223.0) (2026-12-14)
 
 ### Features
