@@ -147,32 +147,6 @@ exports[`the exported functions keep every function with its trigger, options an
     "timeoutSeconds": null,
     "vpc": null,
   },
-  "countAccount": {
-    "availableMemoryMb": null,
-    "eventTrigger": {
-      "eventFilters": {
-        "resource": "projects/<project>",
-      },
-      "eventType": "providers/firebase.auth/eventTypes/user.create",
-      "retry": false,
-    },
-    "ingressSettings": null,
-    "labels": {},
-    "maxInstances": null,
-    "minInstances": null,
-    "platform": "gcfv1",
-    "region": [
-      "europe-west1",
-    ],
-    "secretEnvironmentVariables": [
-      {
-        "key": "BAN_TOMBSTONE_KEY",
-      },
-    ],
-    "serviceAccountEmail": null,
-    "timeoutSeconds": null,
-    "vpc": null,
-  },
   "declaredMatch": {
     "availableMemoryMb": 256,
     "concurrency": null,
@@ -229,74 +203,6 @@ exports[`the exported functions keep every function with its trigger, options an
     ],
     "serviceAccountEmail": null,
     "timeoutSeconds": 300,
-    "vpc": null,
-  },
-  "deletePlayerBoards": {
-    "availableMemoryMb": null,
-    "eventTrigger": {
-      "eventFilters": {
-        "resource": "projects/<project>",
-      },
-      "eventType": "providers/firebase.auth/eventTypes/user.delete",
-      "retry": false,
-    },
-    "ingressSettings": null,
-    "labels": {},
-    "maxInstances": null,
-    "minInstances": null,
-    "platform": "gcfv1",
-    "region": [
-      "europe-west1",
-    ],
-    "secretEnvironmentVariables": [
-      {
-        "key": "BAN_TOMBSTONE_KEY",
-      },
-    ],
-    "serviceAccountEmail": null,
-    "timeoutSeconds": null,
-    "vpc": null,
-  },
-  "deletePlayerData": {
-    "availableMemoryMb": null,
-    "eventTrigger": {
-      "eventFilters": {
-        "resource": "projects/<project>",
-      },
-      "eventType": "providers/firebase.auth/eventTypes/user.delete",
-      "retry": false,
-    },
-    "ingressSettings": null,
-    "labels": {},
-    "maxInstances": null,
-    "minInstances": null,
-    "platform": "gcfv1",
-    "region": [
-      "europe-west1",
-    ],
-    "serviceAccountEmail": null,
-    "timeoutSeconds": null,
-    "vpc": null,
-  },
-  "deletePlayerReplays": {
-    "availableMemoryMb": null,
-    "eventTrigger": {
-      "eventFilters": {
-        "resource": "projects/<project>",
-      },
-      "eventType": "providers/firebase.auth/eventTypes/user.delete",
-      "retry": false,
-    },
-    "ingressSettings": null,
-    "labels": {},
-    "maxInstances": null,
-    "minInstances": null,
-    "platform": "gcfv1",
-    "region": [
-      "europe-west1",
-    ],
-    "serviceAccountEmail": null,
-    "timeoutSeconds": null,
     "vpc": null,
   },
   "featureBest": {

@@ -17,7 +17,7 @@ import type { Realtime } from './realtime';
 import { scrubAudit, tombstoneData } from './records';
 import { applyTombstone } from './tombstones';
 
-/** What `countAccount` reads from the new Auth user. */
+/** What `countAccount` reads from the Auth user. */
 export interface NewAccount {
   /** When Auth made it, null when it does not say. */
   createdAt: number | null;
@@ -29,9 +29,10 @@ export interface NewAccount {
 export const ACCOUNTS_DOC = 'stats/accounts';
 
 /**
- * A new account (ADR 0012, `countAccount`): `stats/accounts` + 1 and
- * `boardMembers/{uid}.accountCreatedAt`, in one transaction that notes
- * `accountCounted`, so an event delivered twice counts once; and for a
+ * A new account (ADR 0012, counted by `accountSweep`, #3303):
+ * `stats/accounts` + 1 and `boardMembers/{uid}.accountCreatedAt`, in one
+ * transaction that notes `accountCounted`, so a second count of it counts
+ * once; and for a
  * Google sign-up the tombstone check, noted as `googleChecked`. True when
  * the tombstone banned it.
  */

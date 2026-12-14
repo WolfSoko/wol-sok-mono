@@ -141,9 +141,9 @@ export async function refreshStats(
  * holds (`accountUids` pages through them) - once after launch, since
  * accounts older than `countAccount` were never counted, then when in
  * doubt. Each account it counts is noted as `accountCounted`, like
- * `countAccount` does, so deleting it lowers the total again and a late
- * `countAccount` event does not count it twice. Returns the old and the
- * new total.
+ * `countAccount` does, so deleting it lowers the total again and the next
+ * `accountSweep` does not count it twice. Returns the old and the new
+ * total.
  */
 export async function recountAccounts(
   db: Firestore,
