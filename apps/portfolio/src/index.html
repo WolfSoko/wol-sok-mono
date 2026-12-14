@@ -2,6 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- Ezoic (#3466): its consent platform Gatekeeper first and not delayed,
+         so nothing personal is processed before consent, then Ezoic's ads.
+         SeoService drops every data-ads script from the not-found page. -->
+    <script
+      data-cfasync="false"
+      src="https://cmp.gatekeeperconsent.com/min.js"
+      data-ads
+    ></script>
+    <script
+      data-cfasync="false"
+      src="https://the.gatekeeperconsent.com/cmp.min.js"
+      data-ads
+    ></script>
+    <script async src="https://www.ezojs.com/ezoic/sa.min.js" data-ads></script>
+    <script data-ads>
+      window.ezstandalone = window.ezstandalone || {};
+      ezstandalone.cmd = ezstandalone.cmd || [];
+    </script>
     <!-- SeoService sets each page's title, description, canonical and Open Graph tags when it is prerendered. -->
     <title>wolsok.de</title>
     <base href="/" />
@@ -36,11 +54,6 @@
         }
       } catch (e) {}
     </script>
-    <script
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6346271540341424"
-      crossorigin="anonymous"
-    ></script>
   </head>
   <body>
     <wolsok-root></wolsok-root>
