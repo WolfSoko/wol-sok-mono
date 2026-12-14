@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import {
   servesFolderIndex,
@@ -141,6 +142,86 @@ describe('viewer request', () => {
 
     it.each(ASSETS)('passes %s on unchanged', (uri) => {
       expect(uriOf(handler({ request: request(uri) }))).toBe(uri);
+    });
+  });
+
+  describe('with redirects', () => {
+    const MANAGER = 'https://srv.adstxtmanager.com/19390/wolsok.de';
+    const handler = handlerFor({
+      redirects: { '/ads.txt': MANAGER },
+      redirectTrailingSlash: true,
+      resolveFolderIndex: true,
+    });
+
+    it('redirects the exact path permanently to its target', () => {
+      expect(locationOf(handler({ request: request('/ads.txt') }))).toBe(
+        MANAGER
+      );
+    });
+
+    it('drops the query string', () => {
+      const response = handler({
+        request: request('/ads.txt', { a: { value: '1' } }),
+      });
+
+      expect(locationOf(response)).toBe(MANAGER);
+    });
+
+    it('leaves a different path to the other rules', () => {
+      expect(locationOf(handler({ request: request('/ads.txt/') }))).toBe(
+        '/ads.txt'
+      );
+      expect(uriOf(handler({ request: request('/ADS.txt') }))).toBe('/ADS.txt');
+      expect(uriOf(handler({ request: request('/app-ads.txt') }))).toBe(
+        '/app-ads.txt'
+      );
+      expect(uriOf(handler({ request: request('/career') }))).toBe(
+        '/career/index.html'
+      );
+    });
+
+    it('redirects with neither of the other options', () => {
+      const only = handlerFor({ redirects: { '/ads.txt': MANAGER } });
+
+      expect(locationOf(only({ request: request('/ads.txt') }))).toBe(MANAGER);
+      expect(uriOf(only({ request: request('/career/') }))).toBe('/career/');
+    });
+
+    it('takes no path from the prototype of its table', () => {
+      const only = handlerFor({ redirects: { '/ads.txt': MANAGER } });
+
+      expect(uriOf(only({ request: request('/toString') }))).toBe('/toString');
+      expect(uriOf(only({ request: request('constructor') }))).toBe(
+        'constructor'
+      );
+    });
+  });
+
+  describe('without redirects', () => {
+    // sha256 of the source each option set deployed before redirects existed
+    // (#3466): every app without redirects keeps its function as it was.
+    it.each<[ViewerRequestOptions, string]>([
+      [{}, '315731ace7f5d386984724adb4659dcb53c03dc9b9f64b5eb2b7fc57b445cab3'],
+      [
+        { resolveFolderIndex: true },
+        '69df13b5d63e6d6e15e2bacdd3e2ab4cff16e2a3d9fb7ca2fadfc2ad0b079dd1',
+      ],
+      [
+        { redirectTrailingSlash: true },
+        '790df1563dfafa21bcc91397a8a4d3caead7b4cbd35ab44170fb14926cb73e19',
+      ],
+      [
+        { redirectTrailingSlash: true, resolveFolderIndex: true },
+        'a00b45a59ed8649a8c12ba98adae4362cf1bd4da4844a01bae5f813a412293b4',
+      ],
+    ])('deploys the same source as before for %o', (options, sha256) => {
+      const hash = (source: string): string =>
+        createHash('sha256').update(source).digest('hex');
+
+      expect(hash(viewerRequestSource(options))).toBe(sha256);
+      expect(hash(viewerRequestSource({ ...options, redirects: {} }))).toBe(
+        sha256
+      );
     });
   });
 

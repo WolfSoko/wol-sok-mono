@@ -93,6 +93,20 @@ new SpaStack(app, 'Site', {
 Both options share one function, as a cache behaviour takes one per event; see
 their doc comments.
 
+`redirects` answers exact paths with a permanent redirect to an absolute
+`https://` URL in the same function, before the other options, say `/ads.txt`
+to an ads.txt manager:
+
+```ts
+new SpaStack(app, 'Site', {
+  // ...
+  redirects: { '/ads.txt': 'https://srv.adstxtmanager.com/19390/example.com' },
+});
+```
+
+The path is matched exactly and the query string is dropped. Without
+`redirects` the function is the same as before the option existed.
+
 With `resolveFolderIndex`, every `<page>/index.html` below `buildOutputPath`
 is uploaded with `no-cache`, like the root `index.html`, so a release reaches
 each page at once and no page needs an entry in `noCacheFiles` (a page a
