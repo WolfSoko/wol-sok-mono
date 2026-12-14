@@ -6,7 +6,7 @@
  * `games_lite` for all three calls.
  */
 
-import { isObject } from '@wolsok/feat-shared-bacteria-engine';
+import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 
 const API = 'https://games.googleapis.com/games/v1';
 /** Each call gets this long, as the code exchange does. */

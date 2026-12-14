@@ -92,6 +92,15 @@
       "@wolsok/feat-shared-bacteria-engine/gpu": [
         "./libs/features/bacteria-engine/src/gpu.ts"
       ],
+      "@wolsok/feat-shared-bacteria-engine/guards": [
+        "./libs/features/bacteria-engine/src/guards.ts"
+      ],
+      "@wolsok/feat-shared-bacteria-engine/site": [
+        "./libs/features/bacteria-engine/src/site.ts"
+      ],
+      "@wolsok/feat-shared-bacteria-engine/texts": [
+        "./libs/features/bacteria-engine/src/texts.ts"
+      ],
       "@wolsok/feat-shared-bacteria-engine/balance": [
         "./libs/features/bacteria-engine/src/balance.ts"
       ],

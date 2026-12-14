@@ -6,7 +6,7 @@ import { GAME_SUPPORT } from './game-support';
 import {
   LEGAL_NOTICE_PATH,
   PRIVACY_POLICY_PATH,
-} from '@wolsok/feat-shared-bacteria-engine';
+} from '@wolsok/feat-shared-bacteria-engine/site';
 
 /**
  * The legal lines a site owes under every page: who runs it, the privacy

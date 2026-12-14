@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { SPLASH_ID } from '@wolsok/feat-lazy-bac-game/legal';
-import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine';
+import { GAME_SITE_URL } from '@wolsok/feat-shared-bacteria-engine/site';
 
 /** What a legal page says about itself in the document head. */
 export interface LegalPageTags {

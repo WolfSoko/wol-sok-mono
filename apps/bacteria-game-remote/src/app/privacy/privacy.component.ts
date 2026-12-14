@@ -6,7 +6,7 @@ import {
   GameAds,
   StatsConsent,
 } from '@wolsok/feat-lazy-bac-game/legal';
-import { LEGAL_NOTICE_PATH } from '@wolsok/feat-shared-bacteria-engine';
+import { LEGAL_NOTICE_PATH } from '@wolsok/feat-shared-bacteria-engine/site';
 import { environment } from '../../environments/environment';
 import { setUpLegalPage } from '../legal/legal-page';
 import {

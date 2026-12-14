@@ -114,6 +114,9 @@ function workspaceFederation(config) {
       '@wolsok/feat-shared-bacteria-engine',
       '@wolsok/feat-shared-bacteria-engine/cloud',
       '@wolsok/feat-shared-bacteria-engine/gpu',
+      '@wolsok/feat-shared-bacteria-engine/guards',
+      '@wolsok/feat-shared-bacteria-engine/site',
+      '@wolsok/feat-shared-bacteria-engine/texts',
       '@wolsok/feat-shared-bacteria-engine/balance',
       '@wolsok/feat-shared-bacteria-engine/testing',
       // The language helpers the engine, the game and the admin take: no

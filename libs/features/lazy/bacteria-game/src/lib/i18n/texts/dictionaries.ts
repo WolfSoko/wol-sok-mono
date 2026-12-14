@@ -1,4 +1,4 @@
-import { ENGINE_EN } from '@wolsok/feat-shared-bacteria-engine';
+import { ENGINE_EN } from '@wolsok/feat-shared-bacteria-engine/texts';
 import {
   type Dictionary,
   type EntryPath,
