@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Firestore of angularexamples-b69f4, deployed by `angular-examples:deploy`
+// (#3422). Only the shader examples use it: the bundled example shaders,
+// readable by everyone, and each signed-in user's own shaders.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /angularExamples/shaderExamples/defaultShaders/{shaderId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /angularExamples/shaderExamples/users/{uid}/shaders/{shaderId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && isSavedShader(shaderId, request.resource.data);
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // The shape of `SavedShader` (feat-lazy-shader-examples): at most 50
+    // steps, the shown one among them, and a changed example stored as
+    // `default-<defaultId>`.
+    function isSavedShader(shaderId, shader) {
+      return shader.keys().hasOnly(['id', 'description', 'steps', 'step', 'defaultId', 'createdAt', 'updatedAt'])
+        && shader.keys().hasAll(['id', 'description', 'steps', 'step', 'defaultId', 'createdAt', 'updatedAt'])
+        && shader.id == shaderId
+        && shader.description is string
+        && shader.description.size() > 0
+        && shader.description.size() <= 100
+        && shader.steps is list
+        && shader.steps.size() > 0
+        && shader.steps.size() <= 50
+        && shader.step is int
+        && shader.step >= 0
+        && shader.step < shader.steps.size()
+        && shader.createdAt is number
+        && shader.updatedAt is number
+        && isOwnOrChangedExample(shaderId, shader.defaultId);
+    }
+
+    function isOwnOrChangedExample(shaderId, defaultId) {
+      return (defaultId == null && !shaderId.matches('default-.*'))
+        || (defaultId is string && shaderId == 'default-' + defaultId);
+    }
+  }
+}

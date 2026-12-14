@@ -145,6 +145,7 @@ void describe('deploy inputs', () => {
       .map((project) => project.json.name)
       .sort((a, b) => a.localeCompare(b));
     assert.deepEqual(checked, [
+      'angular-examples',
       'bacteria-game-remote',
       'bacteria-wars-functions',
       'pacetrainer',
