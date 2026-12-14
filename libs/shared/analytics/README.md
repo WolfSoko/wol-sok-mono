@@ -12,7 +12,9 @@ consent (Google Consent Mode, basic: nothing loads before it).
 - `ConsentPrompt` (`asking`, `choice`, `ask`, `decide`) is what the app's
   consent banner and settings use. The analytics follow the `consent` option,
   a `ConsentFactory`: `storedConsent(key)` where the app asks itself
-  (`StoredConsent`, kept in `localStorage`). `deleteCookies` clears a
+  (`StoredConsent`, kept in `localStorage`), `tcfConsent({ vendor, purposes })`
+  where the site's consent management platform asks (read through the IAB TCF
+  API; denied where the GDPR does not apply). `deleteCookies` clears a
   purpose's cookies. Events from before the choice wait in memory and are
   sent only once the visitor consents.
 
