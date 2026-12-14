@@ -9,19 +9,17 @@
 // shipping without it.
 //
 // It reads only the `project.json` files, which `tools:test` takes as inputs
-// (`{workspaceRoot}/**/*.json`), so `nx affected -t test` runs it whenever
-// one of them changes; the last test keeps that so.
+// (`{workspaceRoot}/**/*.json`), so in Nx's legacy affected mode
+// `nx affected -t test` runs it whenever one of them changes; the last test
+// keeps that so (#3436).
 import assert from 'node:assert/strict';
-import { matchesGlob } from 'node:path';
 import { describe, it } from 'node:test';
-import { readJson, readProjects } from './workspace-projects.mjs';
+import { assertToolsTestReads, readProjects } from './workspace-projects.mjs';
 
 const FEDERATION = '@angular-architects/native-federation:build';
 const APPLICATION = '@angular/build:application';
 const CHECK = 'node tools/build-checks/check-import-map.mjs';
 const PRODUCTION = 'production';
-
-const WORKSPACE_ROOT = '{workspaceRoot}/';
 
 /** A target's options merged with one of its configurations. */
 function mergedOptions(target, configuration) {
@@ -138,18 +136,8 @@ void describe('federated apps check their import map', () => {
   }
 });
 
-void describe('tools:test', () => {
-  void it('takes every file this guard reads as an input', () => {
-    const inputs = readJson('tools/project.json')
-      .targets.test.inputs.filter(
-        (input) => typeof input === 'string' && input.startsWith(WORKSPACE_ROOT)
-      )
-      .map((input) => input.slice(WORKSPACE_ROOT.length));
-    for (const { path } of projects) {
-      assert.ok(
-        inputs.some((input) => matchesGlob(path, input)),
-        `tools:test does not take ${path} as an input, so nx affected misses a change to it`
-      );
-    }
+void describe('nx affected', () => {
+  void it('runs this guard for a change to any project.json', () => {
+    assertToolsTestReads(projects.map(({ path }) => path));
   });
 });

@@ -7,9 +7,9 @@
 // nx.json registers it as the one source of the target, that a project.json
 // adds no more than a `dependsOn`, that every spec tsconfig lies in a project
 // the plugin reaches unless the plugin entry's `exclude` names it, and that
-// every inferred command names an existing spec tsconfig. Nx's `affected`
-// names only `tools` for a change of the plugin, so this test is what CI runs
-// on such a change; run `npx nx run-many -t typecheck-specs` by hand too.
+// every inferred command names an existing spec tsconfig. The plugin file is
+// an input of every target it infers, so in Nx's legacy affected mode a
+// change to it makes all of them affected and CI reruns them (#3436).
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';

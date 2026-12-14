@@ -19,8 +19,9 @@ import {
   nearestTsconfig,
 } from './workspace-projects.mjs';
 
-// A new file makes only its own project affected, never `tools`, so CI runs
-// this guard on every run as a step of its own, outside Nx.
+// No input of `tools:test` matches a new script in an app or lib (that would
+// be every source file), so `nx affected` would not run this guard for it:
+// CI runs it on every run as a step of its own, outside Nx (#3436).
 const GUARD_STEP_NAME = '- name: Scripts belong to their tsconfig';
 const GUARD_COMMAND = 'run: node --test tools/ci/script-tsconfig.test.mjs';
 
