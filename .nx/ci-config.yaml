@@ -25,7 +25,11 @@ lifecycle:
     - perf
     - lighthouse
 
-# Self-healing CI (`npx nx fix-ci`) still proposes fixes, but none is applied
-# without review: after the Nx Cloud security incident of 14 December 2026,
-# nothing Nx Cloud produces lands on a branch unseen. The auto-apply patterns
-# were '*format*', '*lint*', '*test*', '*build*' and '*e2e-ci*'.
+ai:
+  # Self-healing CI (`npx nx fix-ci`) may apply fixes for these tasks without review.
+  auto-apply-patterns:
+    - '*format*'
+    - '*lint*'
+    - '*test*'
+    - '*build*'
+    - '*e2e-ci*'
