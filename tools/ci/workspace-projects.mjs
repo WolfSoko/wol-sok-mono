@@ -76,6 +76,14 @@ export function assertRunsOnEveryCiRun(name, command) {
 const TOOLS_PROJECT = join('tools', 'project.json');
 const WORKSPACE_ROOT_INPUT = '{workspaceRoot}/';
 
+/** The `{workspaceRoot}/` patterns of `inputs` after `prefix` (`!` for exclusions). */
+function workspacePatterns(inputs, prefix) {
+  const start = prefix + WORKSPACE_ROOT_INPUT;
+  return inputs
+    .filter((input) => input.startsWith(start))
+    .map((input) => input.slice(start.length));
+}
+
 const DOT_SEGMENT = /(^|\/)\./g;
 const HIDDEN_DOT = '$1\u0001';
 
@@ -101,12 +109,14 @@ function matchesLikeNx(path, pattern) {
  * fails the guard here instead of dropping it unseen.
  */
 export function assertToolsTestReads(paths) {
-  const patterns = stringInputs(readJson(TOOLS_PROJECT).targets.test.inputs)
-    .filter((input) => input.startsWith(WORKSPACE_ROOT_INPUT))
-    .map((input) => input.slice(WORKSPACE_ROOT_INPUT.length));
+  const inputs = stringInputs(readJson(TOOLS_PROJECT).targets.test.inputs);
+  const included = workspacePatterns(inputs, '');
+  const excluded = workspacePatterns(inputs, '!');
   assert.ok(paths.length > 0, 'no file to check');
   const unmatched = paths.filter(
-    (path) => !patterns.some((pattern) => matchesLikeNx(path, pattern))
+    (path) =>
+      !included.some((pattern) => matchesLikeNx(path, pattern)) ||
+      excluded.some((pattern) => matchesLikeNx(path, pattern))
   );
   assert.deepEqual(unmatched, [], `no input of tools:test matches these files`);
 }

@@ -28,7 +28,8 @@ Five guards run as uncached `ci-cd.yml` steps because "a change makes only its o
 2. **Keep the other three, with their true reason.** `tools:test` names no input matching an arbitrary renamed file (any type, anywhere) a target input names, a new script in an app or lib, or a new root script; naming those would mean every source file, so `tools:test` would run on every PR anyway. The step runs the single file in seconds.
 3. **Replace the step assertion of the two removed guards with an input assertion.** Each test asserts that every file it reads matches an input of `tools:test` (`matchesGlob` on `{workspaceRoot}/…` patterns), so a later narrowing of those inputs fails the test instead of silently dropping the guard. A shared helper `assertToolsTestReads(paths)` goes into `tools/ci/workspace-projects.mjs`, next to `assertRunsOnEveryCiRun`.
 4. **Name the dependency on Nx's legacy affected mode** wherever a guard relies on inputs making `tools` affected (the two tests, the helper, CLAUDE.md, `docs/graphify.md`), as #3107 does.
-5. **Old specs stay as written.** `docs/specs/3051-…`, `3107-…`, `3133-…`, `3143-…` record what was believed then; they are history, not guidance.
+5. **The typecheck-specs plugin's "names only `tools`" note** (CLAUDE.md Testing, `tools/nx/typecheck-specs.mjs`, `typecheck-specs.test.mjs`) is the same wrong claim: the plugin file is an input of every target it infers. Correct it too (found in review).
+6. **Old specs stay as written.** `docs/specs/3051-…`, `3107-…`, `3133-…`, `3143-…` record what was believed then; they are history, not guidance.
 
 ## Non-goals
 

@@ -78,9 +78,10 @@ jobs:
       - name: Sync check
         run: npx nx sync:check
 
-      # Outside Nx on purpose: a target input may name any file of any type,
-      # and no input of tools:test matches a renamed or deleted one outside
-      # tools/ and the JSON files, so nx affected would not run this guard.
+      # Outside Nx on purpose: a target input may name any file of any type
+      # anywhere, while the inputs of tools:test match only some (tools/, the
+      # JSON files, a few configs), so nx affected would not run this guard
+      # for most renamed or deleted ones (#3436).
       - name: Target inputs name existing files
         run: node --test tools/ci/target-inputs.test.mjs
 
