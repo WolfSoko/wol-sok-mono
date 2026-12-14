@@ -81,16 +81,20 @@ describe('PrivacySettingsLinkComponent', () => {
     expect(cmp.opened).toBe(true);
   });
 
-  it('leads to the privacy policy where Gatekeeper is missing (blocked, renamed)', async () => {
+  it('leaves the link to the browser where Gatekeeper is missing (blocked, renamed)', async () => {
     (globalThis as GatekeeperWindow).ezCMP = {};
     const link = await render();
-    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    // jsdom cannot load pages: stop the default only after the component
+    link.addEventListener('click', (event) => {
+      expect(event.defaultPrevented).toBe(false);
+      event.preventDefault();
+    });
 
-    const event = click(link);
-    await new Promise((resolve) => setTimeout(resolve));
+    click(link);
 
-    expect(event.defaultPrevented).toBe(true);
-    expect(router.url).toBe('/privacy#choices');
+    expect(navigate).not.toHaveBeenCalled();
+    expect.assertions(2);
   });
 
   it('leaves a click with a modifier key to the browser (new tab)', async () => {

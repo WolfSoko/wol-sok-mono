@@ -1,6 +1,5 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { reopenGatekeeper } from './gatekeeper';
 
 /** Where the privacy policy explains how to change one's choices. */
@@ -9,8 +8,10 @@ const CHOICES_SECTION = '/privacy#choices';
 /**
  * "Privacy settings": opens Ezoic's consent window again, so withdrawing a
  * consent is as easy as giving it (Art. 7(3) GDPR). Where the window
- * cannot open, it leads to the privacy policy's section on changing one's
- * choices, as its `href` does without JavaScript.
+ * cannot open (blocked, renamed), the browser follows the `href` to the
+ * privacy policy's section on changing one's choices, as without
+ * JavaScript: a full load, so the browser scrolls to the server-rendered
+ * section itself.
  */
 @Component({
   selector: 'rap-privacy-settings-link',
@@ -26,15 +27,11 @@ const CHOICES_SECTION = '/privacy#choices';
 })
 export class PrivacySettingsLinkComponent {
   private readonly document = inject(DOCUMENT);
-  private readonly router = inject(Router);
   protected readonly choicesSection = CHOICES_SECTION;
 
   protected open(event: MouseEvent): void {
     if (opensElsewhere(event)) return;
-    event.preventDefault();
-    if (!reopenGatekeeper(this.document.defaultView)) {
-      void this.router.navigateByUrl(CHOICES_SECTION);
-    }
+    if (reopenGatekeeper(this.document.defaultView)) event.preventDefault();
   }
 }
 
