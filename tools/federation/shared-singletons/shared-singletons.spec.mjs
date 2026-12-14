@@ -133,4 +133,20 @@ void describe('federation-shared-singletons project', () => {
       [SHELL, ...remotesOf(MANIFEST_PATH)].sort(byName)
     );
   });
+
+  void it("reads each app's remoteEntry.json from its build-federation", () => {
+    // `dependentTasksOutputFiles` takes only direct dependencies' outputs,
+    // and each app's `build` (run by `^build`) writes nothing of its own.
+    const project = JSON.parse(
+      readFileSync(join(import.meta.dirname, 'project.json'), 'utf8')
+    );
+    const federation = project.targets.test.dependsOn.find(
+      (dependency) => dependency.target === 'build-federation'
+    );
+
+    assert.deepEqual(
+      [...(federation?.projects ?? [])].sort(byName),
+      [SHELL, ...remotesOf(MANIFEST_PATH)].sort(byName)
+    );
+  });
 });

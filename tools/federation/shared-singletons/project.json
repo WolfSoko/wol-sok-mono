@@ -16,7 +16,11 @@
       "dependsOn": [
         "^build",
         {
-          "projects": ["angular-examples"],
+          "projects": [
+            "angular-examples",
+            "fourier-analysis-remote",
+            "shader-examples-remote"
+          ],
           "target": "build-federation"
         }
       ],
