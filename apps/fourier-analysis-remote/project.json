@@ -87,7 +87,25 @@
       "defaultConfiguration": "production"
     },
     "build": {
+      "executor": "nx:run-commands",
+      "outputs": [],
+      "dependsOn": ["build-federation"],
+      "options": {
+        "command": "echo Development builds skip the import map check.",
+        "forwardAllArgs": false
+      },
+      "configurations": {
+        "production": {
+          "command": "node tools/build-checks/check-import-map.mjs dist/apps/fourier-analysis-remote"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    },
+    "build-federation": {
       "executor": "@angular-architects/native-federation:build",
+      "cache": true,
+      "inputs": ["production", "sharedGlobals", "^production"],
       "outputs": [
         "{workspaceRoot}/dist/apps/fourier-analysis-remote",
         "{workspaceRoot}/dist/apps/fourier-analysis-remote-dev"
@@ -135,7 +153,7 @@
     "extract-i18n": {
       "executor": "@angular-devkit/build-angular:extract-i18n",
       "options": {
-        "buildTarget": "fourier-analysis-remote:build"
+        "buildTarget": "fourier-analysis-remote:esbuild"
       }
     },
     "test": {

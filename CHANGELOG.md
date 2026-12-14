@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.223.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.222.0...v74.223.0) (2026-12-14)
+
+### Features
+
+* **tools:** run the import map check in the remotes' production builds ([#3454](https://github.com/WolfSoko/wol-sok-mono/issues/3454)) ([aa3d11f](https://github.com/WolfSoko/wol-sok-mono/commit/aa3d11f882181cad23f1a1c7add29841219adb4e)), references [#3388](https://github.com/WolfSoko/wol-sok-mono/issues/3388) [#3436](https://github.com/WolfSoko/wol-sok-mono/issues/3436)
+
 ## [74.222.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.221.1...v74.222.0) (2026-12-14)
 
 ### Features
