@@ -7,19 +7,20 @@ import { join } from 'node:path';
  * script of the app runs.
  */
 const html = readFileSync(join(__dirname, '../index.html'), 'utf8');
-const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
+const head = new DOMParser().parseFromString(html, 'text/html').head;
 
-/** Each `<script>` of the head: its `src`, or `inline` for one without. */
-function headScripts(): string[] {
-  return [...head.matchAll(/<script\b([^>]*)>/g)]
-    .map(([, attributes]) => attributes)
-    .filter((attributes) => !attributes.includes('application/ld+json'))
-    .map((attributes) => /\bsrc="([^"]+)"/.exec(attributes)?.[1] ?? 'inline');
+/** The scripts of the head, structured data aside. */
+function headScripts(): HTMLScriptElement[] {
+  return [...head.querySelectorAll('script')].filter(
+    (script) => script.type !== 'application/ld+json'
+  );
 }
 
 describe('index.html', () => {
   it("loads Ezoic's Gatekeeper first, then Ezoic's header script and its queue", () => {
-    expect(headScripts()).toEqual([
+    expect(
+      headScripts().map((script) => script.getAttribute('src') ?? 'inline')
+    ).toEqual([
       'https://cmp.gatekeeperconsent.com/min.js',
       'https://the.gatekeeperconsent.com/cmp.min.js',
       'https://www.ezojs.com/ezoic/sa.min.js',
@@ -28,28 +29,35 @@ describe('index.html', () => {
   });
 
   it('puts the scripts before every other tag of the head but the charset', () => {
-    const firstScript = head.indexOf('<script');
-    const beforeScripts = head.slice(0, firstScript);
-    expect(beforeScripts.match(/<(meta|link|title|base)\b/g)).toEqual([
-      '<meta',
+    const [first] = headScripts();
+    const before = [...head.children].slice(
+      0,
+      [...head.children].indexOf(first)
+    );
+
+    expect(before.map((element) => element.outerHTML)).toEqual([
+      '<meta charset="utf-8">',
     ]);
-    expect(beforeScripts).toContain('charset="utf-8"');
   });
 
   it("keeps the CMP scripts synchronous and away from Cloudflare's Rocket Loader", () => {
-    const gatekeeper = [
-      ...head.matchAll(/<script\b[^>]*gatekeeperconsent[^>]*>/g),
-    ];
+    const gatekeeper = headScripts().filter((script) =>
+      script.src.includes('gatekeeperconsent.com')
+    );
+
     expect(gatekeeper).toHaveLength(2);
-    for (const [tag] of gatekeeper) {
-      expect(tag).toContain('data-cfasync="false"');
-      expect(tag).not.toMatch(/\b(async|defer)\b/);
+    for (const script of gatekeeper) {
+      expect(script.dataset['cfasync']).toBe('false');
+      expect(script.hasAttribute('async')).toBe(false);
+      expect(script.hasAttribute('defer')).toBe(false);
     }
   });
 
   it("sets up Ezoic's command queue before anything pushes to it", () => {
-    expect(head).toContain('window.ezstandalone = window.ezstandalone || {};');
-    expect(head).toContain('ezstandalone.cmd = ezstandalone.cmd || [];');
+    const queue = headScripts().find((script) => !script.src)?.textContent;
+
+    expect(queue).toContain('window.ezstandalone = window.ezstandalone || {};');
+    expect(queue).toContain('ezstandalone.cmd = ezstandalone.cmd || [];');
   });
 
   it('loads neither Ezoic analytics nor AdSense', () => {
