@@ -454,7 +454,9 @@ export class SpaConstruct extends Construct {
     const redirectPaths = Object.keys(options.redirects ?? {});
     checkRedirects(options.redirects ?? {});
     const tasks = [
-      redirectPaths.length > 0 && `redirects ${redirectPaths.join(', ')}`,
+      // CloudFront allows 128 characters of comment: count, never list.
+      redirectPaths.length > 0 &&
+        `redirects ${redirectPaths.length} exact path${redirectPaths.length > 1 ? 's' : ''}`,
       options.redirectTrailingSlash && 'redirects /path/ to /path',
       options.resolveFolderIndex && 'serves /path from /path/index.html',
     ].filter(Boolean);

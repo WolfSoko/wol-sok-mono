@@ -149,6 +149,18 @@ describe('AdPlaceholderComponent', () => {
     expect(host(fixture).classList).not.toContain('empty');
   });
 
+  it('keeps an ad Ezoic filled without telling', () => {
+    const fixture = render();
+    host(fixture)
+      .querySelector('#ezoic-pub-ad-placeholder-101')
+      ?.appendChild(document.createElement('iframe'));
+
+    jest.advanceTimersByTime(EMPTY_SLOT_TIMEOUT_MS);
+    settle();
+
+    expect(host(fixture).classList).not.toContain('empty');
+  });
+
   it('stops listening once destroyed', () => {
     const fixture = render();
     const placeholder = host(fixture);

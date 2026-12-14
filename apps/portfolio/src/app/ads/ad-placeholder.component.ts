@@ -5,6 +5,7 @@ import {
   computed,
   DestroyRef,
   DOCUMENT,
+  ElementRef,
   inject,
   input,
   PLATFORM_ID,
@@ -22,8 +23,11 @@ export const EMPTY_SLOT_TIMEOUT_MS = 10_000;
 
 /**
  * One Ezoic ad place: Ezoic's empty placeholder div, inside a host that
- * reserves the ad's height against layout shift and hides once Ezoic leaves
- * the place empty, or says nothing in time; a later fill shows it again.
+ * reserves the ad's height against layout shift and gives it up once Ezoic
+ * leaves the place empty, or says nothing in time while the place has no
+ * ad; a later fill restores it. The host stays laid out, since Ezoic fills
+ * only a visible place (a visitor may take longer than the timeout to
+ * answer the consent dialog).
  *
  * In the browser it asks Ezoic for its placeholder after rendering and
  * destroys it once its view is gone, so a client-side navigation shows the
@@ -40,8 +44,9 @@ export const EMPTY_SLOT_TIMEOUT_MS = 10_000;
       min-height: 250px;
     }
 
+    /* Collapsed, not display: none, so Ezoic can still lay out and fill it. */
     :host(.empty) {
-      display: none;
+      min-height: 0;
     }
   `,
   host: { '[class.empty]': 'empty()' },
@@ -56,6 +61,7 @@ export class AdPlaceholderComponent {
   protected readonly empty = signal(false);
 
   private readonly document = inject(DOCUMENT);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly destroyRef = inject(DestroyRef);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -74,7 +80,7 @@ export class AdPlaceholderComponent {
     }
     const id = this.placeholderId();
     const timeout = view.setTimeout(
-      () => this.empty.set(true),
+      () => this.empty.set(!this.holdsAd()),
       EMPTY_SLOT_TIMEOUT_MS
     );
     const onComplete = (event: Event): void => {
@@ -92,5 +98,13 @@ export class AdPlaceholderComponent {
       this.document.removeEventListener(SLOT_COMPLETE_EVENT, onComplete);
       enqueueEzoic(view, (ezoic) => ezoic.destroyPlaceholders?.(id));
     });
+  }
+
+  /** Whether Ezoic put anything into the placeholder div. */
+  private holdsAd(): boolean {
+    return (
+      (this.host.querySelector(`#${this.elementId()}`)?.childElementCount ??
+        0) > 0
+    );
   }
 }

@@ -41,11 +41,18 @@ export class AppComponent {
   /**
    * Opens Gatekeeper's privacy center in place of following the link; where
    * Gatekeeper cannot (outside its GDPR regions, blocked, not loaded), the
-   * link leads to the privacy policy's ads section.
+   * link leads to the privacy policy's ads section. A click meant for a new
+   * tab or window stays the browser's.
    */
-  protected openPrivacySettings(event: Event): void {
+  protected onPrivacySettingsClick(event: MouseEvent): void {
+    const newTab =
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey;
     const view = this.document.defaultView;
-    if (view && openPrivacySettings(view)) {
+    if (!newTab && view && openPrivacySettings(view)) {
       event.preventDefault();
     }
   }

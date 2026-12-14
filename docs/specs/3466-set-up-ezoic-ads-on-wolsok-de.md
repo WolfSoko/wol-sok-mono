@@ -79,7 +79,7 @@ Places (request 2674):
 
 No ads on career, the blog list, privacy, impressum and the not-found page. The ids live in one constant (`src/app/ads/placeholder-ids.ts`). 101 and 102 are Ezoic's usual default ids, shipped by the owner's choice (request 2674); a small PR corrects them once the owner reads the real ids in the dashboard.
 
-The placeholder div gets no size, as Ezoic asks. Its host reserves 250px against layout shift (condition of the approval, request 2678) and hides once Ezoic leaves the place empty: Ezoic's documented `ezSlotComplete` event (`detail.placeholderId`, `detail.filled`) with `filled` not `true`, or no event within 10 seconds (`EMPTY_SLOT_TIMEOUT_MS`), since Ezoic sends none where it never tries a place, such as before the site is approved. A later `filled: true` shows it again.
+The placeholder div gets no size, as Ezoic asks. Its host reserves 250px against layout shift (condition of the approval, request 2678) and gives that height up (collapses to its empty content, never `display: none`, since Ezoic fills only a visible place) once Ezoic leaves the place empty: Ezoic's documented `ezSlotComplete` event (`detail.placeholderId`, `detail.filled`) with `filled` not `true`, or no event within 10 seconds (`EMPTY_SLOT_TIMEOUT_MS`) while the placeholder holds no ad, since Ezoic sends none where it never tries a place, such as before the site is approved. A later `filled: true` restores the height.
 
 ### D6: `/ads.txt` redirect option in `@wolsok/spa-cdk-stack`
 
@@ -129,8 +129,8 @@ Gatekeeper's two scripts block the parser at the top of every page, as Ezoic req
 3. The not-found page's HTML (`404/index.html`) holds no `script[data-ads]`.
 4. The home page and every blog article render exactly one `ezoic-pub-ad-placeholder-<id>` div with the ids of D5; career, blog list, privacy, impressum and not-found render none.
 5. In the browser, a placeholder pushes `showAds(<id>)` once when shown and `destroyPlaceholders(<id>)` when its page is left; during prerendering nothing is pushed.
-6. The footer's "Privacy settings" / "Datenschutz-Einstellungen" link calls `ezCMP.generateCMPFromPrivacyCenter()` and stays on the page where it works, and otherwise leads to `/privacy#ads`.
-   6a. A place reserves its height, hides on `ezSlotComplete` without fill or after 10 seconds without an event, and shows again on a later fill.
+6. The footer's "Privacy settings" / "Datenschutz-Einstellungen" link calls `ezCMP.generateCMPFromPrivacyCenter()` and stays on the page where it works, and otherwise leads to `/privacy#ads`; a click with a modifier key or another button stays the browser's (new tab).
+   6a. A place reserves its height, collapses on `ezSlotComplete` without fill or after 10 seconds without an event and without an ad inside, and regains it on a later fill.
 7. `/privacy` names Ezoic with the approved German section 3 and Ezoic's English wording, no longer AdSense as the ad network.
 8. `@wolsok/spa-cdk-stack`: with `redirects` the function answers each exact path with a 301 to its target and leaves other paths to the existing rules; without it the function source and the synthesised template equal today's; invalid keys or targets fail synth.
 9. `portfolio-cdk` synthesises without a redirect in step 1, and with the `/ads.txt` 301 when `ADS_TXT_REDIRECT_ON` is `true`.

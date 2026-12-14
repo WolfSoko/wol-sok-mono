@@ -208,6 +208,26 @@ describe('AppComponent', () => {
       expect(click(link).defaultPrevented).toBe(false);
     });
 
+    it.each([
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+      { button: 1 },
+    ])('leaves %o to the browser, for a new tab', async (init) => {
+      const generateCMPFromPrivacyCenter = jest.fn();
+      window.ezCMP = { generateCMPFromPrivacyCenter };
+      const link = await privacySettingsLink();
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      link.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(generateCMPFromPrivacyCenter).not.toHaveBeenCalled();
+    });
+
     it('is named in German too', async () => {
       TestBed.inject(I18nService).setLanguage('de');
       const link = await privacySettingsLink();
