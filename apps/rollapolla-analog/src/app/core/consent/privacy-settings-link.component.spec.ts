@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { PrivacySettingsLinkComponent } from './privacy-settings-link.component';
@@ -7,7 +7,7 @@ type GatekeeperWindow = typeof globalThis & {
   ezCMP?: { generateCMPFromPrivacyCenter?: () => void };
 };
 
-@Component({ template: '' })
+@Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class PageComponent {}
 
 describe('PrivacySettingsLinkComponent', () => {

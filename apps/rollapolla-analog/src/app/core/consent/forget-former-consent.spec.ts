@@ -26,6 +26,17 @@ describe('forgetFormerConsent', () => {
   });
 
   it('does nothing where the browser withholds storage', () => {
-    expect(() => forgetFormerConsent(undefined)).not.toThrow();
+    const withheld = vi
+      .spyOn(window, 'localStorage', 'get')
+      .mockImplementation(() => {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      });
+
+    try {
+      expect(() => forgetFormerConsent()).not.toThrow();
+      expect(withheld).toHaveBeenCalled();
+    } finally {
+      withheld.mockRestore();
+    }
   });
 });

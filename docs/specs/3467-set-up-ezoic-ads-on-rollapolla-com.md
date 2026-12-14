@@ -56,13 +56,13 @@ rollapolla.com (`apps/rollapolla-analog`) shows Ezoic ads through Ezoic's JavaSc
 
 1. `curl -sI https://rollapolla.com/ads.txt` after the deploy answers 301 with `location: https://srv.adstxtmanager.com/19390/rollapolla.com`, and following it yields Ezoic's seller list (`ezoic.ai, a036e7639b0051e491f9e5925d9ac548, DIRECT`). A spec of `firebase.rollapolla-analog.json` keeps the redirect.
 2. The server-rendered HTML of `/`, `/polls` and a poll page has the Gatekeeper, `sa.min.js` and `ezstandalone` tags as the first scripts of `<head>`, in that order, and no `ezoicanalytics`, no `adsbygoogle`, no `google-adsense-account`.
-3. No AdSense code is left in the app (`grep -ri 'adsense\|adsbygoogle\|ca-pub' apps/rollapolla-analog/src apps/rollapolla-analog/index.html` is empty), and RollaPolla's own banner is gone.
+3. No AdSense code is left in the app (`grep -ri --exclude='*.spec.ts' 'adsense\|adsbygoogle\|ca-pub' apps/rollapolla-analog/src apps/rollapolla-analog/index.html` is empty; the specs name them only to check they are gone), and RollaPolla's own banner is gone.
 4. `tcfConsent` (unit, with a fake `__tcfapi`): grants only for a final event with `gdprApplies` true, vendor 755 and purposes 1 and 8; denies for `gdprApplies` false, for a missing vendor or purpose, and on a later `useractioncomplete` that withdraws them; stays undecided while no CMP answers. `FirebaseAnalytics` loads no SDK before a grant (existing specs, rerun with `storedConsent`).
 5. The old keys `rap-ads-consent` and `rap-analytics-consent` are removed on the first browser load (unit).
 6. The footer's "Privacy settings" link calls `ezCMP.generateCMPFromPrivacyCenter()` when defined and otherwise leads to `/privacy#choices` (unit).
 7. Placements: 101 on `/`, 102 on `/polls`, 103 on a poll page, each only on its page, never inside the vote form, results or chat; `EzoicAds` calls `showAds()` once per navigation after render and `destroyPlaceholders` for a placement that leaves (unit with a fake `ezstandalone`); nothing calls Ezoic on the server.
 8. The privacy page renders the approved text (spec of `privacy.page`).
-9. Lighthouse (`rollapolla-analog:lighthouse`, report-only) for `/` and `/polls` stays within its warnings (CLS ≤ 0.1, TBT ≤ 200 ms) with the scripts blocked as in CI; the PR lists the numbers before and after and the transfer size the four tags add when loaded (measured once in a browser).
+9. Lighthouse (`rollapolla-analog:lighthouse`, report-only) for `/` and `/polls`: the PR lists the numbers before and after as CI measures them, with Ezoic's scripts loading (CI blocks nothing), and once more with Ezoic's hosts blocked (`blockedUrlPatterns` for `gatekeeperconsent.com`, `ezojs.com`, `ezoic.net`, `ezodn.com` in the runner's `settings`), where RollaPolla's own code must stay within `main`'s numbers. The cost of the third-party scripts (LCP, TBT, bytes) is listed, not gated. (Amended after review in #3470: the first draft assumed CI blocks the scripts.)
 10. `nx affected -t lint,lint-templates,test,typecheck-specs,build` and the rollapolla e2e are green.
 
 ## Manual steps for the owner
