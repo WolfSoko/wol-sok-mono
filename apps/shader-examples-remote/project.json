@@ -91,6 +91,8 @@
     },
     "build-federation": {
       "executor": "@angular-architects/native-federation:build",
+      "cache": true,
+      "inputs": ["production", "sharedGlobals", "^production"],
       "outputs": [
         "{workspaceRoot}/dist/apps/shader-examples-remote",
         "{workspaceRoot}/dist/apps/shader-examples-remote-dev"

@@ -104,6 +104,8 @@
     },
     "build-federation": {
       "executor": "@angular-architects/native-federation:build",
+      "cache": true,
+      "inputs": ["production", "sharedGlobals", "^production"],
       "outputs": [
         "{workspaceRoot}/dist/apps/fourier-analysis-remote",
         "{workspaceRoot}/dist/apps/fourier-analysis-remote-dev"

@@ -36,11 +36,15 @@ function productionFederation(project) {
       name,
       options: mergedOptions(target, PRODUCTION),
     }))
-    .find(({ options }) => options.dev !== true && options.target);
+    .find(({ options }) => options.dev !== true);
 }
 
 /** The folder the Angular build behind a federation build writes. */
 function productionFolder(project, federation) {
+  assert.ok(
+    federation.options.target,
+    `${project.name}:${federation.name}:${PRODUCTION} names no build target`
+  );
   const [ref, targetName, configuration] = federation.options.target.split(':');
   assert.equal(
     ref,
@@ -101,13 +105,30 @@ void describe('federated apps check their import map', () => {
         );
       });
 
+      void it('caches its federation build on the production inputs', () => {
+        const target = project.targets[federation.name];
+        assert.equal(
+          target.cache,
+          true,
+          `${project.name}:${federation.name} is not cached (no targetDefaults entry matches its name)`
+        );
+        assert.ok(
+          target.inputs?.includes('production') &&
+            target.inputs.includes('^production'),
+          `${project.name}:${federation.name} lacks the production inputs, so a spec change would redeploy it`
+        );
+      });
+
       void it('ends its production build with the import map check', () => {
         const folder = productionFolder(project, federation);
         assert.ok(folder, `${project.name}: no production folder`);
-        const command = mergedOptions(
-          project.targets.build,
-          PRODUCTION
-        ).command;
+        const { build } = project.targets;
+        assert.equal(
+          build.defaultConfiguration,
+          PRODUCTION,
+          `${project.name}:build defaults to ${build.defaultConfiguration}: CI's build -c=ci falls back to the default and would skip the check`
+        );
+        const command = mergedOptions(build, PRODUCTION).command;
         assert.ok(
           runsCheckOn(command, folder),
           `${project.name}:build:${PRODUCTION} does not run "${CHECK} ${folder}" (runs: ${command})`

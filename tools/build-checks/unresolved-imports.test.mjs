@@ -20,10 +20,16 @@ afterEach(() => {
 function federationDist(
   boot,
   files = {},
-  { imports = {}, shared = [], importMap = true, name = 'shell' } = {}
+  {
+    imports = {},
+    shared = [],
+    importMap = true,
+    name = 'shell',
+    exposes = [],
+  } = {}
 ) {
   return distFixture({
-    'remoteEntry.json': JSON.stringify({ name, shared, exposes: [] }),
+    'remoteEntry.json': JSON.stringify({ name, shared, exposes }),
     ...(importMap ? { 'importmap.json': JSON.stringify({ imports }) } : {}),
     'main-M.js': 'import("./chunk-BOOT.js");',
     'chunk-BOOT.js': boot,
@@ -106,6 +112,26 @@ void describe('unresolvedImports', () => {
     assert.deepEqual(
       [...(await unresolvedImports(dist)).keys()],
       ['bundle-only', 'lazy-only']
+    );
+  });
+
+  void it("follows a remote's exposed modules, which its own pages may never load", async () => {
+    const dist = federationDist(
+      'import("./chunk-PAGE.js");',
+      {
+        'chunk-PAGE.js': '',
+        'Routes-R.js': 'import("./chunk-EXPOSED.js");',
+        'chunk-EXPOSED.js': 'import{b}from"@angular/animations/browser";',
+      },
+      {
+        name: 'shader-examples-remote',
+        exposes: [{ key: './Routes', outFileName: 'Routes-R.js' }],
+      }
+    );
+
+    assert.deepEqual(
+      await unresolvedImports(dist),
+      new Map([['@angular/animations/browser', ['chunk-EXPOSED.js']]])
     );
   });
 

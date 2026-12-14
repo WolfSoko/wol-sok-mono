@@ -66,7 +66,14 @@ step caught it.
    remote (its own name in `remoteEntry.json`, no manifest) that fails on an
    unresolved specifier and passes on a shared one, so the remotes' call
    without a manifest is covered.
-7. **Docs:** `CLAUDE.md`'s Native Federation section says the production
+7. **The check follows the modules a remote exposes** (review of PR #3454):
+   `importMapGaps` also starts from every `exposes[].outFileName` of
+   `remoteEntry.json`, since the shell loads `Routes-*.js` without the
+   remote's `index.html`, and its chunks may import a shared package the
+   remote's own pages never do (the #3287 shape). The renamed
+   `build-federation` targets keep `cache: true` and the production inputs
+   the `build` target default gave them; the guard checks both.
+8. **Docs:** `CLAUDE.md`'s Native Federation section says the production
    `build` of the shell and of each remote ends with the check, and that
    every federated app has a `build-federation` with `build` after it.
 

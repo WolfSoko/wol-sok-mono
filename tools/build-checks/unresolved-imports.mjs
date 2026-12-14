@@ -6,7 +6,8 @@
 // es-module-shims throws "Unable to resolve specifier" when a chunk imports
 // it at runtime. #3287 left the same gap through `ignoreUnusedDeps`.
 //
-// Starts at index.html's scripts and every shared bundle and follows relative
+// Starts at index.html's scripts, every shared bundle and every module a
+// remote exposes in its remoteEntry.json, and follows relative
 // static and dynamic imports, so lazy chunks count as well. The scripts are
 // parsed by esbuild (already a root devDependency, so no lockfile change
 // releases every app), so an import inside a string or comment of minified
@@ -73,9 +74,11 @@ export async function importMapGaps(dist, remotes = []) {
     resolvable.has(specifier) ||
     remotes.some((remote) => specifier.startsWith(`${remote}/`));
 
-  const entries = [...indexScripts(dist), ...resolvable.values()].map((entry) =>
-    posix.normalize(entry)
-  );
+  const entries = [
+    ...indexScripts(dist),
+    ...resolvable.values(),
+    ...exposedModules(dist),
+  ].map((entry) => posix.normalize(entry));
   const graph = await moduleGraph(dist, entries, resolvable);
   if ([...graph.keys()].every((script) => entries.includes(script))) {
     throw new BuildCheckError(
@@ -96,6 +99,17 @@ export async function importMapGaps(dist, remotes = []) {
     }
   }
   return { unresolved: sortedGaps(unresolved), missing: sortedGaps(missing) };
+}
+
+/**
+ * The modules a remote exposes, which a shell loads without its index.html:
+ * their chunks may import a shared package the remote's own pages never do.
+ */
+function exposedModules(dist) {
+  const { exposes = [] } = JSON.parse(
+    readFileSync(join(dist, 'remoteEntry.json'), 'utf8')
+  );
+  return exposes.map(({ outFileName }) => outFileName);
 }
 
 function addScript(gaps, key, script) {
