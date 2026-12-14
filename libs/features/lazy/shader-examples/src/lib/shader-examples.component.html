@@ -39,8 +39,11 @@
             let isEven = $even
           ) {
             <div class="shader-tile">
-              <div class="mat-subtitle-1 shader-title">
-                {{ shader.description }}
+              <div class="shader-title">
+                <span class="mat-subtitle-1">{{ shader.description }}</span>
+                @if (vm.showCodeEditor) {
+                  <lzy-ft-shad-ex-shader-toolbar [shader]="shader" />
+                }
               </div>
               @if (vm.showCodeEditor) {
                 <div class="editor-tile">

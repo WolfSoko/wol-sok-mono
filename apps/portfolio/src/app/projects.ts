@@ -138,11 +138,11 @@ export const EXPERIMENTS: Project[] = [
       de: 'GLSL mit Live-Editor.',
     },
     description: {
-      en: 'Write and tweak fragment shaders in a code editor and see the result instantly, rendered with three.js.',
-      de: 'Fragment-Shader in einem Code-Editor schreiben und anpassen und das Ergebnis sofort sehen, gerendert mit three.js.',
+      en: 'Write and tweak fragment shaders in a code editor and see the result instantly, rendered with three.js. Signed in, your shaders are saved with every step.',
+      de: 'Fragment-Shader in einem Code-Editor schreiben und anpassen und das Ergebnis sofort sehen, gerendert mit three.js. Angemeldet werden deine Shader mit jedem Schritt gespeichert.',
     },
     accent: '#a78bfa',
-    tech: ['GLSL', 'three.js'],
+    tech: ['GLSL', 'three.js', 'Firestore'],
     links: [{ label: 'Try it', url: `${EXAMPLES}/shaderExamples` }],
   },
   {

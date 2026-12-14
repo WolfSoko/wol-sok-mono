@@ -199,7 +199,10 @@
       "continuous": true,
       "dependsOn": [
         "generate-version",
-        { "projects": ["fib-wasm"], "target": "build" }
+        {
+          "projects": ["fib-wasm"],
+          "target": "build"
+        }
       ]
     },
     "serve-all": {
@@ -263,6 +266,23 @@
       ],
       "options": {
         "command": "node tools/perf/lighthouse-run.mjs angular-examples"
+      }
+    },
+    "test-emulator": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "firebase emulators:exec --config apps/angular-examples/rules-test/firebase.json --project demo-angular-examples-rules --only firestore \"jest -c apps/angular-examples/rules-test/jest.config.ts\""
+      }
+    },
+    "deploy": {
+      "executor": "nx:run-commands",
+      "dependsOn": [],
+      "inputs": [
+        "{workspaceRoot}/firebase.angular-examples.json",
+        "{projectRoot}/firestore.rules"
+      ],
+      "options": {
+        "command": "tsx --tsconfig tools/tsconfig.tools.json tools/deploy/retry-once.ts firebase --config=firebase.angular-examples.json --project=angularexamples-b69f4 deploy --only firestore:rules --non-interactive"
       }
     }
   }
