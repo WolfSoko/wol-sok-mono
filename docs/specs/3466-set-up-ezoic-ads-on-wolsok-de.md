@@ -23,7 +23,7 @@ The work comes in two steps of this issue (G9), each its own PR with "Part of #3
 
 ## Decisions
 
-Decided with the manager and the owner in requests 2669, 2670, 2672, 2673 and 2674.
+Decided with the manager and the owner in requests 2669, 2670, 2672, 2673, 2674 and 2678 (approval with conditions), and 2677 (footer link, shared with RollaPolla #3467).
 
 ### D1: JavaScript integration, scripts in the static head
 
@@ -59,7 +59,7 @@ The AdSense script (`adsbygoogle.js`) leaves `index.html`, and with it Google's 
 ### D3: Gatekeeper is the only consent platform; footer link
 
 - Gatekeeper's dialog appears for visitors in the EU, EEA, UK and where the country is unknown (Ezoic's geo lookup); the owner enables GDPR in the dashboard.
-- The footer of every page gets a button styled as its links, "Privacy settings" / "Datenschutz-Einstellungen", that calls `window.ezCMP?.generateCMPFromPrivacyCenter?.()`, the call behind Gatekeeper's own privacy button. `ezCMP` exists only where Gatekeeper's GDPR module loaded; elsewhere there is no consent to change, and the button does nothing.
+- The footer of every page gets a link "Privacy settings" / "Datenschutz-Einstellungen" to `/privacy#ads`. A click calls `window.ezCMP.generateCMPFromPrivacyCenter()`, the call behind Gatekeeper's own privacy button, and stays on the page; where that call is missing or fails (outside Gatekeeper's GDPR regions, blocked, not loaded) the link leads to the privacy policy's ads section with a full load. The call is public but undocumented (Ezoic's setup assistant names no documented one); the owner chose it with this fallback in request 2677, for this site and RollaPolla alike. Gatekeeper's own floating privacy button stays.
 - The portfolio reads no consent itself: Ezoic reads the TC string. So movepath's pitfall (the stub reports `gdprApplies: false` before the geo lookup) does not apply here.
 
 ### D4: No ad or consent scripts on the not-found page
@@ -79,7 +79,7 @@ Places (request 2674):
 
 No ads on career, the blog list, privacy, impressum and the not-found page. The ids live in one constant (`src/app/ads/placeholder-ids.ts`). 101 and 102 are Ezoic's usual default ids, shipped by the owner's choice (request 2674); a small PR corrects them once the owner reads the real ids in the dashboard.
 
-The placeholder div gets no size, as Ezoic asks; its wrapper reserves no height either: both places sit below the first viewport, so a late ad shifts little, and an unfilled place (the approval gap, no fill) leaves no empty band.
+The placeholder div gets no size, as Ezoic asks. Its host reserves 250px against layout shift (condition of the approval, request 2678) and hides once Ezoic leaves the place empty: Ezoic's documented `ezSlotComplete` event (`detail.placeholderId`, `detail.filled`) with `filled` not `true`, or no event within 10 seconds (`EMPTY_SLOT_TIMEOUT_MS`), since Ezoic sends none where it never tries a place, such as before the site is approved. A later `filled: true` shows it again.
 
 ### D6: `/ads.txt` redirect option in `@wolsok/spa-cdk-stack`
 
@@ -129,7 +129,8 @@ Gatekeeper's two scripts block the parser at the top of every page, as Ezoic req
 3. The not-found page's HTML (`404/index.html`) holds no `script[data-ads]`.
 4. The home page and every blog article render exactly one `ezoic-pub-ad-placeholder-<id>` div with the ids of D5; career, blog list, privacy, impressum and not-found render none.
 5. In the browser, a placeholder pushes `showAds(<id>)` once when shown and `destroyPlaceholders(<id>)` when its page is left; during prerendering nothing is pushed.
-6. The footer's "Privacy settings" / "Datenschutz-Einstellungen" button calls `ezCMP.generateCMPFromPrivacyCenter()` where it exists and throws nowhere when it does not.
+6. The footer's "Privacy settings" / "Datenschutz-Einstellungen" link calls `ezCMP.generateCMPFromPrivacyCenter()` and stays on the page where it works, and otherwise leads to `/privacy#ads`.
+   6a. A place reserves its height, hides on `ezSlotComplete` without fill or after 10 seconds without an event, and shows again on a later fill.
 7. `/privacy` names Ezoic with the approved German section 3 and Ezoic's English wording, no longer AdSense as the ad network.
 8. `@wolsok/spa-cdk-stack`: with `redirects` the function answers each exact path with a 301 to its target and leaves other paths to the existing rules; without it the function source and the synthesised template equal today's; invalid keys or targets fail synth.
 9. `portfolio-cdk` synthesises without a redirect in step 1, and with the `/ads.txt` 301 when `ADS_TXT_REDIRECT_ON` is `true`.
