@@ -321,6 +321,26 @@ describe('provideFirebaseAnalytics', () => {
       expect(initializeAnalytics).not.toHaveBeenCalled();
     });
 
+    it('starts the SDK once for a grant the source repeats', async () => {
+      const source = await renderExternal();
+
+      source.settle('granted');
+      await settle();
+      source.settle('granted');
+      await settle();
+
+      expect(initializeAnalytics).toHaveBeenCalledOnce();
+    });
+
+    it('takes a grant the factory applies while it builds its source', async () => {
+      await render(undefined, (apply) => {
+        apply('granted');
+        return new ExternalConsent(apply);
+      });
+
+      expect(initializeAnalytics).toHaveBeenCalledOnce();
+    });
+
     it("starts on the source's grant and stops, removing the GA cookies, on its withdrawal", async () => {
       const source = await renderExternal();
       await track('share', { method: 'copy' });

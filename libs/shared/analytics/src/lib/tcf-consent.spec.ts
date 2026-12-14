@@ -137,13 +137,22 @@ describe('tcfConsent', () => {
     expect(applied).toEqual(['granted', 'denied']);
   });
 
-  it('applies a choice only when it changes', () => {
+  it('passes a repeated consent on, so a failed start of the SDK tries again', () => {
     restored();
 
     report({ ...CONSENTED, eventStatus: 'tcloaded' });
     report(CONSENTED);
 
-    expect(applied).toEqual(['granted']);
+    expect(applied).toEqual(['granted', 'granted']);
+  });
+
+  it('applies a repeated refusal only once', () => {
+    restored();
+
+    report({ ...CONSENTED, gdprApplies: false, eventStatus: 'tcloaded' });
+    report({ ...CONSENTED, gdprApplies: false });
+
+    expect(applied).toEqual(['denied']);
   });
 
   it('ignores a failed or empty answer of the CMP', () => {

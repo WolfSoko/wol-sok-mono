@@ -82,12 +82,13 @@ interface PageContext extends GaParams {
 export class FirebaseAnalytics implements ConsentPrompt, Analytics {
   private readonly options = inject(FIREBASE_ANALYTICS_OPTIONS);
   private readonly injector = inject(Injector);
-  private readonly consent: ConsentSource = this.options.consent((choice) =>
-    this.apply(choice)
-  );
+  // before `consent`: a factory may apply a choice while it builds it
   private pending: Command[] = [];
   /** Null when the SDK can't run here (blocked, offline, no IndexedDB). */
   private started?: Promise<StartedSdk | null>;
+  private readonly consent: ConsentSource = this.options.consent((choice) =>
+    this.apply(choice)
+  );
   private page?: PageContext;
 
   public readonly asking = this.consent.asking;

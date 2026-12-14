@@ -79,7 +79,8 @@ class TcfConsent implements ConsentSource {
     if (!success || !tcData?.eventStatus) return;
     if (!FINAL_EVENTS.has(tcData.eventStatus)) return;
     const choice = this.consented(tcData) ? 'granted' : 'denied';
-    if (choice === this.choice()) return;
+    // a repeated grant goes on: it retries a start of the SDK that failed
+    if (choice === 'denied' && this.choice() === 'denied') return;
     this.choiceState.set(choice);
     this.apply(choice);
   }
