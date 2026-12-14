@@ -19,8 +19,9 @@ import {
 const ROOT_PROJECT = 'project.json';
 const LINT_EXECUTOR = '@nx/oxlint:lint';
 const PROJECT_ROOT_PREFIX = '{projectRoot}/';
-// A new root script makes only the root project affected, never `tools`, so
-// CI runs this guard on every run as a step of its own, outside Nx.
+// No input of `tools:test` matches a new root script, so `nx affected` would
+// not run this guard for it: CI runs it on every run as a step of its own,
+// outside Nx (#3436).
 const GUARD_STEP_NAME = '- name: Root scripts are linted';
 const GUARD_COMMAND = 'run: node --test tools/ci/root-lint.test.mjs';
 

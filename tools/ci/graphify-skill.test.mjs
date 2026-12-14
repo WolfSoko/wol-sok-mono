@@ -3,18 +3,16 @@
 // (#3322): one hardened skill for all three repos, so a fix lands once and is
 // copied. This guard pins the folder's checksum, keeps oxfmt from rewriting
 // it, and keeps the hooks' guard and GRAPHIFY_OUT prefix (request 2107).
-// A change in `.claude/` makes only the root project affected, never `tools`,
-// so CI runs this guard on every run as a step of its own, outside Nx.
+// Every file it reads matches an input of `tools:test`, so in Nx's legacy
+// affected mode a change to one makes `tools` affected and
+// `nx affected -t test` runs this guard; it needs no CI step of its own
+// (#3436).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, it } from 'node:test';
-import {
-  assertRunsOnEveryCiRun,
-  readJson,
-  ROOT,
-} from './workspace-projects.mjs';
+import { assertToolsTestReads, readJson, ROOT } from './workspace-projects.mjs';
 
 const SKILL_DIR = join(ROOT, '.claude', 'skills', 'graphify');
 // speed-dev commit ad29ab50472838332b3e2aed00fb82612959afb4 (merge of its
@@ -27,8 +25,6 @@ const DOCS = join(ROOT, 'docs', 'graphify.md');
 const PINNED_VERSION = /graphifyy==(\d[\w.]*)/g;
 const HOOK_GUARD = 'command -v graphify >/dev/null 2>&1 && ';
 const HOOK_OUT = 'GRAPHIFY_OUT="$CLAUDE_PROJECT_DIR/graphify-out" ';
-const GUARD_STEP_NAME = '- name: Graphify skill matches speed-dev';
-const GUARD_COMMAND = 'run: node --test tools/ci/graphify-skill.test.mjs';
 
 /** The regular files below `dir`, skipping symlinks as `find -type f` does. */
 function filesBelow(dir) {
@@ -93,7 +89,12 @@ void describe('vendored graphify skill', () => {
     }
   });
 
-  void it('runs on every CI run, outside the affected tasks', () => {
-    assertRunsOnEveryCiRun(GUARD_STEP_NAME, GUARD_COMMAND);
+  void it('is run by nx affected for a change to any file it reads', () => {
+    assertToolsTestReads([
+      ...filesBelow(SKILL_DIR).map((path) => relative(ROOT, path)),
+      relative(ROOT, DOCS),
+      '.claude/settings.json',
+      '.oxfmtrc.json',
+    ]);
   });
 });

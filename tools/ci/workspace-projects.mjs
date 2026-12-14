@@ -62,14 +62,53 @@ export function stepBlock(workflow, name) {
 /**
  * Asserts that the CI workflow runs a guard as the step `name` with the
  * command `command` on every run: a step outside Nx, with no `if:` or
- * `continue-on-error`. A guard needs one where the files it checks make
- * only their own project affected, never `tools`.
+ * `continue-on-error`. A guard needs one where no input of `tools:test`
+ * matches the files it checks (a renamed file of any type, a new script in
+ * any project), so `nx affected` would not run it (#3436).
  */
 export function assertRunsOnEveryCiRun(name, command) {
   const step = stepBlock(readFileSync(join(ROOT, CI_WORKFLOW), 'utf8'), name);
   assert.ok(step, `${CI_WORKFLOW} has no step "${name}"`);
   assert.ok(step.includes(command), step);
   assert.doesNotMatch(step, SKIPPING_KEYS);
+}
+
+const TOOLS_PROJECT = join('tools', 'project.json');
+const WORKSPACE_ROOT_INPUT = '{workspaceRoot}/';
+
+const DOT_SEGMENT = /(^|\/)\./g;
+const HIDDEN_DOT = '$1\u0001';
+
+/**
+ * `matchesGlob` as Nx matches a target input: Nx lets `*` and `**` match
+ * names starting with a dot (`.oxfmtrc.json` for `**\/*.json`), Node's
+ * `matchesGlob` does not, so a leading dot of every path and pattern segment
+ * is swapped for a character no name holds first.
+ */
+function matchesLikeNx(path, pattern) {
+  return matchesGlob(
+    path.replace(DOT_SEGMENT, HIDDEN_DOT),
+    pattern.replace(DOT_SEGMENT, HIDDEN_DOT)
+  );
+}
+
+/**
+ * Asserts that every one of `paths` (relative to the root) matches a
+ * `{workspaceRoot}/…` input of `tools:test`. In Nx's legacy affected mode,
+ * the default of Nx 23, a changed file matching a target input makes its
+ * project affected, so `nx affected -t test` runs a guard whose files all
+ * match, and it needs no CI step of its own (#3436). Narrowing those inputs
+ * fails the guard here instead of dropping it unseen.
+ */
+export function assertToolsTestReads(paths) {
+  const patterns = stringInputs(readJson(TOOLS_PROJECT).targets.test.inputs)
+    .filter((input) => input.startsWith(WORKSPACE_ROOT_INPUT))
+    .map((input) => input.slice(WORKSPACE_ROOT_INPUT.length));
+  assert.ok(paths.length > 0, 'no file to check');
+  const unmatched = paths.filter(
+    (path) => !patterns.some((pattern) => matchesLikeNx(path, pattern))
+  );
+  assert.deepEqual(unmatched, [], `no input of tools:test matches these files`);
 }
 
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;

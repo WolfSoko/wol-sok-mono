@@ -10,20 +10,18 @@
 // each federation build and the Angular build behind it name the folder they
 // write in their `outputs`, so Nx caches and restores it.
 //
-// A change to an app's `project.json` makes only that app affected, never
-// `tools`, so `ci-cd.yml` runs this check on every run, outside Nx.
+// Every `project.json` it reads matches an input of `tools:test`, so in Nx's
+// legacy affected mode a change to one makes `tools` affected and
+// `nx affected -t test` runs this check; it needs no CI step of its own
+// (#3436).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { assertRunsOnEveryCiRun, readProjects } from './workspace-projects.mjs';
+import { assertToolsTestReads, readProjects } from './workspace-projects.mjs';
 
 const FEDERATION = '@angular-architects/native-federation:build';
 const DEV_SERVER = '@angular/build:dev-server';
 const APPLICATION = '@angular/build:application';
 const OPTIONS_OUTPUT = '{options.outputPath.base}';
-
-const GUARD_STEP_NAME = '- name: Federated apps keep their dev output apart';
-const GUARD_COMMAND =
-  'run: node --test tools/ci/federation-dev-output.test.mjs';
 
 /** A target's options merged with one configuration (default if unnamed). */
 function mergedOptions(target, configuration) {
@@ -117,7 +115,8 @@ function label({ name, configuration }) {
   return configuration ? `${name}:${configuration}` : name;
 }
 
-const federatedProjects = readProjects()
+const projects = readProjects();
+const federatedProjects = projects
   .map(({ json }) => json)
   .filter((project) => federationRuns(project).length > 0);
 
@@ -172,8 +171,8 @@ void describe('federated apps keep their development output apart', () => {
   }
 });
 
-void describe('the CI workflow', () => {
-  void it('runs this guard on every run, outside the affected tasks', () => {
-    assertRunsOnEveryCiRun(GUARD_STEP_NAME, GUARD_COMMAND);
+void describe('nx affected', () => {
+  void it('runs this guard for a change to any project.json', () => {
+    assertToolsTestReads(projects.map(({ path }) => path));
   });
 });

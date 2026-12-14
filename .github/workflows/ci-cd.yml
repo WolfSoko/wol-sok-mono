@@ -78,32 +78,23 @@ jobs:
       - name: Sync check
         run: npx nx sync:check
 
-      # Outside Nx on purpose: renaming a file a target input names makes only
-      # that file's project affected, never tools, so tools:test would miss it.
+      # Outside Nx on purpose: a target input may name any file of any type,
+      # and no input of tools:test matches a renamed or deleted one outside
+      # tools/ and the JSON files, so nx affected would not run this guard.
       - name: Target inputs name existing files
         run: node --test tools/ci/target-inputs.test.mjs
 
-      # Outside Nx too: a new script makes only its own project affected, so
-      # tools:test would miss one that no tsconfig owns (#3133).
+      # Outside Nx too: no input of tools:test matches a new script in an app
+      # or lib (that would be every source file), so nx affected would miss
+      # one that no tsconfig owns (#3133).
       - name: Scripts belong to their tsconfig
         run: node --test tools/ci/script-tsconfig.test.mjs
 
-      # Outside Nx too: a new root script makes only the root project affected,
-      # so tools:test would miss one its lint target leaves out (#3140).
+      # Outside Nx too: no input of tools:test matches a new root script or
+      # one in .agents/, .github/ or __checks__/, so nx affected would miss
+      # one the root lint target leaves out (#3140).
       - name: Root scripts are linted
         run: node --test tools/ci/root-lint.test.mjs
-
-      # Outside Nx too: a change to an app's project.json makes only that app
-      # affected, so tools:test would miss a development build writing the
-      # production folder again (#3235).
-      - name: Federated apps keep their dev output apart
-        run: node --test tools/ci/federation-dev-output.test.mjs
-
-      # Outside Nx too: a change to the vendored graphify skill, its hooks or
-      # docs makes only the root project affected, so tools:test would miss a
-      # copy that drifted from speed-dev's (#3322).
-      - name: Graphify skill matches speed-dev
-        run: node --test tools/ci/graphify-skill.test.mjs
 
       - name: run-checks in parallel on nx cloud workers
         run: |
