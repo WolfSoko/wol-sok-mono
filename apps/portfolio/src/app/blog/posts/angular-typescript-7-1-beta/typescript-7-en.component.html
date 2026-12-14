@@ -1,0 +1,159 @@
+<p>
+  TypeScript 7 is the compiler ported to Go: the same language, a native binary,
+  and type checks several times faster. 7.0 shipped in July 2026 without a
+  JavaScript API, so everything that drives the compiler from code had to stay
+  on TypeScript 6. The
+  <a
+    href="https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/"
+    >7.1 beta</a
+  >
+  brings a new API back. So I tried it on my monorepo: Angular 22.3, Nx 23,
+  about 65 projects with a type check of their own, from a WebGL game to AWS CDK
+  stacks. Does it build?
+</p>
+<p>
+  <strong>Short answer: not yet.</strong> Angular does not build on TypeScript
+  7.1 beta. But a hybrid setup that keeps the old API for the tools runs every
+  type check on the new compiler, and that part is
+  <strong>3.5 to 5.5 times faster</strong>, with one line of code to change.
+</p>
+
+<h2>One line explains every failure</h2>
+<p>
+  The new package no longer hands out the TypeScript 5/6 API from its main
+  entry. The new API lives in entry points of its own
+  (<code>typescript/sync</code>, <code>typescript/async</code>,
+  <code>typescript/ast</code>, …) and looks different. Whatever still calls
+  <code>require('typescript').createProgram</code> finds nothing:
+</p>
+<pre><code>{{ code.probe }}</code></pre>
+<p>That is the whole list of what broke, and each for the same reason:</p>
+<ul>
+  <li>
+    <strong>The Angular compiler</strong> (<code>ngc</code>,
+    <code>&#64;angular/build</code>, ng-packagr): it is built on the TypeScript
+    program and its transformers. Angular 22
+    <a href="https://angular.dev/reference/versions">supports TypeScript</a>
+    <code>&gt;=6.0 &lt;6.1</code> only.
+  </li>
+  <li>
+    <strong>Nx itself.</strong> No <code>nx</code> command gets as far as the
+    project graph: Nx loads every <code>.ts</code> config file
+    (<code>playwright.config.ts</code>, <code>jest.config.ts</code>) through the
+    TypeScript API, and the Storybook plugin parses with it too.
+  </li>
+  <li>
+    <strong>ts-jest</strong>, and with it every Jest suite. Its error message is
+    the most helpful thing in this experiment: it recommends keeping
+    <code>&#64;typescript/typescript6</code> as <code>typescript</code> for the
+    tools.
+  </li>
+  <li>
+    <strong>Analog and Vite</strong> (two of the apps): their Angular plugin
+    calls the Angular compiler.
+  </li>
+  <li>
+    <strong>Nx’s module-boundary rule</strong> in oxlint, which reads types
+    through the API. <code>oxlint-tsgolint</code> itself is fine: it brings its
+    own Go compiler.
+  </li>
+  <li>
+    <strong>My own tests</strong>: three specs, a test helper and a tools test
+    use the compiler API directly.
+  </li>
+</ul>
+<p>
+  What runs untouched: the <code>tsc</code> binary, <code>tsx</code>, esbuild
+  and Vitest’s own transform. None of them loads the compiler API.
+</p>
+
+<h2>The hybrid: old API for the tools, new compiler for the checks</h2>
+<p>
+  TypeScript publishes the 6.0 API as a package of its own,
+  <code>&#64;typescript/typescript6</code>, for exactly this transition. Aliased
+  as <code>typescript</code>, it keeps Angular, Nx and ts-jest where they are;
+  the 7.1 beta goes in beside it under a second name:
+</p>
+<pre><code>{{ code.hybrid }}</code></pre>
+<p>
+  With that, the project graph builds again, and every project’s build, tests
+  and lint pass: 75 projects. The portfolio you are reading comes out with the
+  same scripts and styles, byte for byte. The Angular build itself gains
+  nothing: <code>ngc</code> still compiles through the 6.0 API. The gain is in
+  every target that only runs <code>tsc</code>, and in a monorepo there are
+  many: each project has a type check of its specs, and CI runs them on every
+  change.
+</p>
+<pre><code>{{ code.typecheck }}</code></pre>
+<wolsok-blog-figure [figure]="figures.times" [eager]="true" />
+<p>
+  Over all 131 project tsconfigs, one after the other,
+  <code>tsc --noEmit</code> took 208.9 seconds on TypeScript 6.0.3 and 38.0 on
+  7.1 beta: <strong>5.5 times faster</strong>, between 3.7 and 8.2 times per
+  config. Through Nx, with four checks at a time, the 65
+  <code>typecheck-specs</code> tasks went from 61.8 to 17.7 seconds,
+  <strong>3.5 times faster</strong>: there, starting the processes and Nx’s own
+  work take a larger share. Single runs on a four-core cloud container, so read
+  the ratios, not the seconds.
+</p>
+
+<h2>One real error in 131 configs</h2>
+<p>
+  The new compiler agreed with the old one everywhere but in one line, and that
+  one was a fair catch: TypeScript 7.1’s DOM types narrow
+  <code>HTMLImageElement.crossOrigin</code> to the values the HTML spec defines.
+</p>
+<pre><code>{{ code.crossOrigin }}</code></pre>
+
+<h2>When will Angular build on TypeScript 7?</h2>
+<p>
+  The Angular team is on it, without a date. The
+  <a href="https://angular.dev/roadmap">roadmap</a> lists a compiler that is
+  compatible with the Go port, which needs bigger architectural changes, and
+  roadmap items are not tied to a version. In
+  <a href="https://github.com/angular/angular/issues/69719"
+    >angular/angular#69719</a
+  >
+  the team explained in July that TypeScript 7 lacks the APIs Angular needs to
+  emit its code. In September it published
+  <a
+    href="https://blog.angular.dev/an-update-on-angulars-typescript-7-powered-compiler-9619a35e2b0a"
+    >an update on its TypeScript 7-powered compiler</a
+  >;
+  <a href="https://www.infoq.com/news/2026/11/angular-compiler-rust-typescript/"
+    >InfoQ reports</a
+  >
+  that its new preprocessor, written in Rust on Oxc, is in beta and expected in
+  a minor release of Angular 22 once TypeScript 7.1 brings the API back. Until
+  then, production builds stay on <code>ngc</code> and TypeScript 6.
+</p>
+
+<h2>What I take from it</h2>
+<ul>
+  <li>
+    <strong>Angular apps:</strong> keep <code>typescript</code> on 6.0 for the
+    build. TypeScript 7 does not reach the Angular compiler before Angular ships
+    one for it.
+  </li>
+  <li>
+    <strong>Type checks:</strong> the hybrid works today and pays off most where
+    many projects check their types separately. I will switch once 7.1 is
+    stable, not on a beta: a new compiler in the lockfile rebuilds every app.
+  </li>
+  <li>
+    <strong>Your own tools:</strong> anything that imports
+    <code>typescript</code> for its API needs <code>typescript/sync</code> or
+    the 6.0 package. Look for it before you bump.
+  </li>
+</ul>
+<p>
+  The whole experiment, with every error line and the timing of each config, is
+  in the repository:
+  <a
+    href="https://github.com/WolfSoko/wol-sok-mono/blob/main/docs/reports/3457-typescript-7-1-beta.md"
+    >the findings report</a
+  >
+  and
+  <a href="https://github.com/WolfSoko/wol-sok-mono/issues/3457">issue #3457</a
+  >.
+</p>
