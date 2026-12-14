@@ -25,7 +25,7 @@ describe('ShaderExamplesService', () => {
     const shaderCodeService = {
       get: jest.fn(),
       edit: jest.fn(),
-      create: jest.fn(async () => undefined),
+      create: jest.fn(async () => true),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -78,7 +78,7 @@ describe('ShaderExamplesService', () => {
     ]);
   });
 
-  it('applies the same code of the same shader only once', () => {
+  it('applies an edit again after a step went back, even with the same code', () => {
     const { service, shaderCodeService } = setup();
 
     service.updateShaderCode(shader, 'void main() { }');
@@ -86,7 +86,8 @@ describe('ShaderExamplesService', () => {
     service.updateShaderCode(shader, 'void main() { }');
     jest.advanceTimersByTime(EDIT_DEBOUNCE_MS);
 
-    expect(shaderCodeService.edit).toHaveBeenCalledTimes(1);
+    // The service ignores the code already shown; after a step back it is not.
+    expect(shaderCodeService.edit).toHaveBeenCalledTimes(2);
   });
 
   it('applies an edit without setting any UI state of its own (no "saving")', () => {
@@ -113,5 +114,17 @@ describe('ShaderExamplesService', () => {
 
     expect(shaderCodeService.create).toHaveBeenCalledTimes(1);
     expect(uiStore.getValue().currentPage.pageIndex).toBe(2);
+  });
+
+  it('stays on the page when no shader was created', async () => {
+    const { service, uiStore, shaderCodeService } = setup();
+    uiStore.update({
+      currentPage: { length: 5, pageIndex: 0, pageSize: 2 },
+    });
+    shaderCodeService.create.mockResolvedValueOnce(false);
+
+    await service.createShader();
+
+    expect(uiStore.getValue().currentPage.pageIndex).toBe(0);
   });
 });

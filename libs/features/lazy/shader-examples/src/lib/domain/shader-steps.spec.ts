@@ -2,6 +2,7 @@ import {
   canStepBack,
   canStepForward,
   MAX_STEPS,
+  MAX_STEPS_LENGTH,
   recordStep,
   stepBack,
   stepForward,
@@ -49,5 +50,21 @@ describe('shader steps', () => {
     expect(canStepForward(start)).toBe(false);
     expect(stepBack(start)).toBe(start);
     expect(stepForward(start)).toBe(start);
+  });
+
+  it(`keeps the steps' code under ${MAX_STEPS_LENGTH} characters, dropping the oldest`, () => {
+    const big = 'x'.repeat(MAX_STEPS_LENGTH / 4);
+    const four = { steps: [big, big, big, big], step: 3 };
+
+    const next = recordStep(four, 'y');
+
+    expect(next.steps).toEqual([big, big, big, 'y']);
+    expect(next.step).toBe(3);
+  });
+
+  it('keeps the newest step even when it alone is over the limit', () => {
+    const huge = 'x'.repeat(MAX_STEPS_LENGTH + 1);
+
+    expect(recordStep(start, huge)).toEqual({ steps: [huge], step: 0 });
   });
 });

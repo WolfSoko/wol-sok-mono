@@ -33,6 +33,8 @@ service cloud.firestore {
         && shader.steps is list
         && shader.steps.size() > 0
         && shader.steps.size() <= 50
+        && shader.steps[0] is string
+        && shader.steps[shader.steps.size() - 1] is string
         && shader.step is int
         && shader.step >= 0
         && shader.step < shader.steps.size()

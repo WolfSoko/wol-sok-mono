@@ -5,7 +5,6 @@ import { EMPTY, Subject, throwError, TimeoutError } from 'rxjs';
 import {
   catchError,
   debounceTime,
-  distinctUntilChanged,
   filter,
   take,
   timeout,
@@ -42,12 +41,9 @@ export class ShaderExamplesService {
     this.shaderCodeService.get();
     // Recompile once the typing pauses, not on every key.
     this.updateShaderSubject
-      .pipe(
-        debounceTime(EDIT_DEBOUNCE_MS),
-        distinctUntilChanged(
-          (x1, x2) => x1.shader.id === x2.shader.id && x1.code === x2.code
-        )
-      )
+      // No distinctUntilChanged: after a step back the same code is an
+      // edit again, and the store ignores the code already shown.
+      .pipe(debounceTime(EDIT_DEBOUNCE_MS))
       .subscribe(({ shader, code }) =>
         this.shaderCodeService.edit(shader, code)
       );
@@ -108,8 +104,9 @@ export class ShaderExamplesService {
 
   /** Creates a shader of the user's own and pages to it. */
   public async createShader(): Promise<void> {
-    await this.shaderCodeService.create();
-    this.showLastPage();
+    if (await this.shaderCodeService.create()) {
+      this.showLastPage();
+    }
   }
 
   private showLastPage(): void {

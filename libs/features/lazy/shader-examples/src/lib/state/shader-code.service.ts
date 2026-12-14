@@ -4,7 +4,13 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { guid } from '@datorama/akita';
 import { ACCOUNT } from '@wolsok/feat-api-account';
 import { combineLatest, Observable, of } from 'rxjs';
-import { distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
+import {
+  catchError,
+  distinctUntilChanged,
+  map,
+  switchMap,
+  tap,
+} from 'rxjs/operators';
 import { ShaderCodeDataService } from '../data-access/shader-code-data.service';
 import { fromDefault, mergeShaders } from '../domain/merge-shaders';
 import { NEW_SHADER_CODE } from '../domain/new-shader';
@@ -17,6 +23,7 @@ import {
 import {
   DefaultShader,
   isOwnShader,
+  MAX_DESCRIPTION_LENGTH,
   SavedShader,
   savedShaderId,
   ShaderCode,
@@ -25,6 +32,8 @@ import { ShaderCodeQuery } from './shader-code.query';
 import { ShaderCodeStore } from './shader-code.store';
 
 const SAVE_FAILED = 'Could not save the shader. Please try again.';
+const LOAD_FAILED = 'Could not load your saved shaders.';
+const SNACK_BAR_MS = 6000;
 
 /**
  * The shown shaders and what a visitor does with them. Edits, steps and
@@ -89,12 +98,13 @@ export class ShaderCodeService {
     }
   }
 
-  public create(): Promise<void> {
+  /** Resolves `true` once a new shader was saved. */
+  public create(): Promise<boolean> {
     const count = this.query.getAll().filter(isOwnShader).length;
     return this.saveOwn(`New shader ${count + 1}`, NEW_SHADER_CODE);
   }
 
-  public copy(shader: ShaderCode): Promise<void> {
+  public copy(shader: ShaderCode): Promise<boolean> {
     return this.saveOwn(
       `Copy of ${shader.description}`,
       this.current(shader).code
@@ -111,12 +121,25 @@ export class ShaderCodeService {
   }
 
   private shownShaders(uid: string | null): Observable<ShaderCode[]> {
-    const saved$ = uid ? this.data.streamSaved(uid) : of([]);
+    const saved$ = uid ? this.savedOrNone(uid) : of([]);
     const defaults$ = this.data
       .streamDefaults()
       .pipe(tap((defaults) => (this.defaults = defaults)));
     return combineLatest([defaults$, saved$]).pipe(
       map(([defaults, saved]) => mergeShaders(defaults, saved))
+    );
+  }
+
+  /**
+   * The user's saved shaders; a failed listener (say, refused after
+   * sign-out) ends only itself, and the defaults stay shown.
+   */
+  private savedOrNone(uid: string): Observable<SavedShader[]> {
+    return this.data.streamSaved(uid).pipe(
+      catchError((error: unknown) => {
+        this.report(LOAD_FAILED, error);
+        return of([]);
+      })
     );
   }
 
@@ -141,23 +164,23 @@ export class ShaderCodeService {
     }
   }
 
-  private async saveOwn(description: string, code: string): Promise<void> {
+  private async saveOwn(description: string, code: string): Promise<boolean> {
     const uid = this.uid();
     if (!uid) {
       await this.account?.signIn();
-      return;
+      return false;
     }
     const now = Date.now();
     const shader: SavedShader = {
       id: guid(),
-      description,
+      description: description.slice(0, MAX_DESCRIPTION_LENGTH),
       steps: [code],
       step: 0,
       defaultId: null,
       createdAt: now,
       updatedAt: now,
     };
-    await this.guarded(this.data.save(uid, shader));
+    return this.guarded(this.data.save(uid, shader));
   }
 
   private toSaved(shader: ShaderCode): SavedShader {
@@ -182,12 +205,19 @@ export class ShaderCodeService {
     return this.account?.uid() ?? null;
   }
 
-  private async guarded(write: Promise<void>): Promise<void> {
+  /** Resolves `false` and tells the visitor when the write failed. */
+  private async guarded(write: Promise<void>): Promise<boolean> {
     try {
       await write;
+      return true;
     } catch (error) {
-      console.error(SAVE_FAILED, error);
-      this.snackBar.open(SAVE_FAILED, undefined, { duration: 6000 });
+      this.report(SAVE_FAILED, error);
+      return false;
     }
+  }
+
+  private report(message: string, error: unknown): void {
+    console.error(message, error);
+    this.snackBar.open(message, undefined, { duration: SNACK_BAR_MS });
   }
 }

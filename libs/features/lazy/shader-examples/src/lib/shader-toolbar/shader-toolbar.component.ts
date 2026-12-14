@@ -56,8 +56,8 @@ export class ShaderToolbarComponent {
     return this.shaders.reset(this.shader());
   }
 
-  protected copy(): Promise<void> {
-    return this.shaders.copy(this.shader());
+  protected async copy(): Promise<void> {
+    await this.shaders.copy(this.shader());
   }
 
   protected async remove(): Promise<void> {

@@ -1,5 +1,8 @@
 import { ShaderSteps } from '../domain/shader-steps';
 
+/** The longest description `firestore.rules` of the shell accepts. */
+export const MAX_DESCRIPTION_LENGTH = 100;
+
 /** A bundled example shader, as the `defaultShaders` collection holds it. */
 export interface DefaultShader {
   id: string;

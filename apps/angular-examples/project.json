@@ -276,10 +276,10 @@
     },
     "deploy": {
       "executor": "nx:run-commands",
+      "dependsOn": [],
       "inputs": [
         "{workspaceRoot}/firebase.angular-examples.json",
-        "{projectRoot}/firestore.rules",
-        "{workspaceRoot}/.firebaserc"
+        "{projectRoot}/firestore.rules"
       ],
       "options": {
         "command": "tsx --tsconfig tools/tsconfig.tools.json tools/deploy/retry-once.ts firebase --config=firebase.angular-examples.json --project=angularexamples-b69f4 deploy --only firestore:rules --non-interactive"

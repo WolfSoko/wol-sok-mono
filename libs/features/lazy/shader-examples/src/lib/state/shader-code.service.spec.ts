@@ -2,9 +2,10 @@ import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Account, ACCOUNT } from '@wolsok/feat-api-account';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { ShaderCodeDataService } from '../data-access/shader-code-data.service';
 import { NEW_SHADER_CODE } from '../domain/new-shader';
+import { MAX_DESCRIPTION_LENGTH } from '../model/shader-code.model';
 import { DefaultShader, SavedShader } from '../model/shader-code.model';
 import { ShaderCodeQuery } from './shader-code.query';
 import { ShaderCodeService } from './shader-code.service';
@@ -182,6 +183,45 @@ describe('ShaderCodeService', () => {
       expect(created.id).not.toEqual(copied.id);
     });
 
+    it('clamps the description of a copy to what the rules allow', async () => {
+      const { service, query, data, saved } = setup();
+      saved.next([
+        { ...ownShader, description: 'x'.repeat(MAX_DESCRIPTION_LENGTH) },
+      ]);
+
+      await service.copy(query.getEntity('own')!);
+
+      const [, copied] = data.save.mock.calls[0];
+      expect(copied.description).toHaveLength(MAX_DESCRIPTION_LENGTH);
+      expect(copied.description.startsWith('Copy of ')).toBe(true);
+    });
+
+    it('says whether a new shader was saved', async () => {
+      const { service, data } = setup();
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      expect(await service.create()).toBe(true);
+      data.save.mockRejectedValueOnce(new Error('offline'));
+      expect(await service.create()).toBe(false);
+    });
+
+    it("keeps showing the shaders when the user's listener fails, and the defaults after sign-out", () => {
+      const { query, uid, data, snackBar } = setup({ uid: null });
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      data.streamSaved.mockReturnValueOnce(
+        throwError(() => new Error('permission-denied'))
+      );
+
+      uid.set('u1');
+      TestBed.tick();
+      expect(shown(query)).toEqual(['0:zero', '1:one']);
+      expect(snackBar.open).toHaveBeenCalled();
+
+      uid.set(null);
+      TestBed.tick();
+      expect(shown(query)).toEqual(['0:zero', '1:one']);
+    });
+
     it('deletes an own shader but never a default', async () => {
       const { service, query, data, saved } = setup();
       saved.next([ownShader]);
@@ -226,7 +266,7 @@ describe('ShaderCodeService', () => {
     it('asks to sign in to create or copy a shader', async () => {
       const { service, query, data, account } = setup({ uid: null });
 
-      await service.create();
+      expect(await service.create()).toBe(false);
       await service.copy(query.getEntity('0')!);
 
       expect(account.signIn).toHaveBeenCalledTimes(2);

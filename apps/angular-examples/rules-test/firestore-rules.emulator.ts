@@ -120,6 +120,7 @@ describe("a user's shaders", () => {
     ['an id other than the document id', 'own', { ...own, id: 'other' }],
     ['no steps', 'own', { ...own, steps: [] }],
     ['more than 50 steps', 'own', { ...own, steps: Array(51).fill('x') }],
+    ['a step that is no code', 'own', { ...own, steps: [42] }],
     ['a shown step past the last', 'own', { ...own, step: 1 }],
     ['a fractional step', 'own', { ...own, steps: ['a', 'b'], step: 0.5 }],
     ['an empty description', 'own', { ...own, description: '' }],
