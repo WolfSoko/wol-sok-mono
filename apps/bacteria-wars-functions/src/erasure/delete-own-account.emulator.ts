@@ -1,6 +1,9 @@
+import { Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/logger';
+import { reportCaughtErrorsTo } from '../caught-errors';
 import { useEmulatorDb } from '../testing/emulator';
 import { erasureAt } from '../testing/erasure';
+import { fakeRealtime } from '../testing/fake-realtime';
 import {
   type AccountDeletionPorts,
   runAccountDeletion,
@@ -9,12 +12,14 @@ import { erasePlayer } from './erase';
 
 /**
  * The player's own account deletion (#3303) against the Firestore
- * emulator (`test-emulator`): the erasure first, the Auth account after
- * it, and the result back on the command. What each part erases is
+ * emulator (`test-emulator`): the erasure first, keeping the ban, the Auth
+ * account after it, then the second erasure that lifts the ban, and the
+ * result back on the command. What each part erases is
  * `erasure.emulator.ts`'.
  */
 const db = useEmulatorDb();
 
+const DAY = 24 * 3_600_000;
 const NOW = Date.UTC(2026, 11, 12, 12);
 const ID = 'd1';
 const PATH = `accountDeletions/${ID}`;
@@ -23,16 +28,23 @@ const COMMAND = { uid: 'ada', createdAt: 1, expireAt: 2, requestedAt: 3 };
 const exists = async (path: string) => (await db.doc(path).get()).exists;
 const result = async () => (await db.doc(PATH).get()).get('result');
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  reportCaughtErrorsTo(null);
+});
 
 beforeEach(async () => {
   await db.doc(PATH).set(COMMAND);
 });
 
 /** Ports that erase for real, on a guest's account, and record the rest. */
-function portsOf(overrides: Partial<AccountDeletionPorts> = {}) {
-  const erase = jest.fn((uid: string, tombstone: string | null) =>
-    erasePlayer({ ...erasureAt(db, NOW), tombstone }, uid)
+function portsOf(
+  overrides: Partial<AccountDeletionPorts> = {},
+  realtime = fakeRealtime()
+) {
+  const erase = jest.fn(
+    (uid: string, tombstone: string | null, keepBans: boolean) =>
+      erasePlayer({ ...erasureAt(db, NOW, realtime), tombstone, keepBans }, uid)
   );
   const deleteUser = jest.fn(async (_uid: string) => undefined);
   return {
@@ -79,8 +91,8 @@ describe('runAccountDeletion', () => {
         return 't-ada';
       },
     });
-    ports.erase.mockImplementation(async (_uid, tombstone) => {
-      order.push(`erase ${tombstone}`);
+    ports.erase.mockImplementation(async (_uid, tombstone, keepBans) => {
+      order.push(`erase ${tombstone}${keepBans ? ', keeping the ban' : ''}`);
     });
     ports.deleteUser.mockImplementation(async () => {
       order.push('delete');
@@ -88,7 +100,12 @@ describe('runAccountDeletion', () => {
 
     await runAccountDeletion(db, ID, COMMAND, 'ada', ports);
 
-    expect(order).toEqual(['tombstone', 'erase t-ada', 'delete']);
+    expect(order).toEqual([
+      'tombstone',
+      'erase t-ada, keeping the ban',
+      'delete',
+      'erase t-ada',
+    ]);
   });
 
   it('keeps the account when the erasure fails, answers internal and throws on', async () => {
@@ -102,7 +119,85 @@ describe('runAccountDeletion', () => {
     ).rejects.toBe(boom);
 
     expect(ports.deleteUser).not.toHaveBeenCalled();
+    expect(ports.erase).toHaveBeenCalledTimes(1);
     expect(await result()).toMatchObject({ ok: false, error: 'internal' });
+  });
+
+  it('erases once more after the deletion what the game wrote meanwhile', async () => {
+    const ports = portsOf();
+    // The game, still signed in while the first erasure ran, writes again.
+    ports.deleteUser.mockImplementation(async () => {
+      await db.doc('profiles/ada').set({ name: 'Ada' });
+      await db.doc('boardMembers/ada').set({ activeAt: Timestamp.now() });
+    });
+
+    expect(await runAccountDeletion(db, ID, COMMAND, 'ada', ports)).toEqual({
+      ok: true,
+    });
+
+    expect(await exists('profiles/ada')).toBe(false);
+    expect(await exists('boardMembers/ada')).toBe(false);
+  });
+
+  it('answers ok and reports it when only the second erasure fails', async () => {
+    jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const reported: string[] = [];
+    reportCaughtErrorsTo((_error, message) => reported.push(message));
+    const ports = portsOf();
+    ports.erase
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('boom'));
+
+    expect(await runAccountDeletion(db, ID, COMMAND, 'ada', ports)).toEqual({
+      ok: true,
+    });
+
+    expect(ports.deleteUser).toHaveBeenCalledWith('ada');
+    expect(reported).toEqual(['Could not erase a deleted account once more']);
+    expect(await result()).toMatchObject({ ok: true });
+  });
+
+  describe('of a banned account', () => {
+    const until = NOW + 30 * DAY;
+    const realtime = () => fakeRealtime({ bans: { ada: until } });
+    beforeEach(() =>
+      db.doc('bans/ada').set({
+        since: Timestamp.fromMillis(NOW - DAY),
+        until: Timestamp.fromMillis(until),
+        reason: 'cheating',
+      })
+    );
+    const tombstoneOf = async () => 't-ada';
+
+    it('lifts the ban once the account is deleted, its tombstone stays', async () => {
+      const mirror = realtime();
+      const ports = portsOf({ tombstoneOf }, mirror);
+
+      await runAccountDeletion(db, ID, COMMAND, 'ada', ports);
+
+      expect(await exists('bans/ada')).toBe(false);
+      expect(mirror.peek('bans/ada')).toBe(null);
+      expect((await db.doc('banTombstones/t-ada').get()).get('reason')).toBe(
+        'cheating'
+      );
+    });
+
+    it('keeps the ban when the account cannot be deleted', async () => {
+      jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+      const mirror = realtime();
+      const ports = portsOf({ tombstoneOf }, mirror);
+      const boom = new Error('boom');
+      ports.deleteUser.mockRejectedValue(boom);
+
+      await expect(
+        runAccountDeletion(db, ID, COMMAND, 'ada', ports)
+      ).rejects.toBe(boom);
+
+      expect((await db.doc('bans/ada').get()).get('reason')).toBe('cheating');
+      expect(mirror.peek('bans/ada')).toBe(until);
+      expect(ports.erase).toHaveBeenCalledTimes(1);
+      expect(await result()).toMatchObject({ ok: false, error: 'internal' });
+    });
   });
 
   it('deletes nobody for another writer', async () => {

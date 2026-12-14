@@ -34,6 +34,33 @@ exports[`the exported functions keep every function with its trigger, options an
     "timeoutSeconds": null,
     "vpc": null,
   },
+  "accountSweep": {
+    "availableMemoryMb": 512,
+    "concurrency": null,
+    "ingressSettings": null,
+    "labels": {},
+    "maxInstances": 1,
+    "minInstances": null,
+    "platform": "gcfv2",
+    "region": [
+      "europe-west1",
+    ],
+    "scheduleTrigger": {
+      "retryConfig": {
+        "retryCount": 0,
+      },
+      "schedule": "11 3 * * *",
+      "timeZone": "UTC",
+    },
+    "secretEnvironmentVariables": [
+      {
+        "key": "BAN_TOMBSTONE_KEY",
+      },
+    ],
+    "serviceAccountEmail": null,
+    "timeoutSeconds": 1800,
+    "vpc": null,
+  },
   "adminCommand": {
     "availableMemoryMb": 256,
     "concurrency": null,

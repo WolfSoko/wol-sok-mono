@@ -81,8 +81,7 @@ export function accountsChange(
 }
 
 /**
- * The `account` part of the erasure (ADR 0012, the `deletePlayerBoards`
- * trigger, through `erasePart`): what `PLAYER_DATA` lists of it -
+ * The `account` part of the erasure (ADR 0012, through `erasePart`): what `PLAYER_DATA` lists of it -
  * `boardMembers`, `limits`, `moderation`, `endlessRuns`, `pairs`, the
  * owner's `adminCommands` about it - and its board entries and `dailyRuns`
  * (`boardRefsOf`); scrubs the audit entries about it and lowers `stats/accounts` if `countAccount` counted it - once, as
@@ -91,7 +90,8 @@ export function accountsChange(
  * once a banned account's tombstone is written - by the id of its Google
  * provider (`tombstone`), its linked Play Games players
  * (`playGamesTombstoneOf`) and those its bans noted - so the ban survives
- * the deletion. Runs for banned accounts too: a deletion must erase the
+ * the deletion; with `keepBans` the ban documents stay, for a caller that
+ * lifts them once the Auth account is gone. Runs for banned accounts too: a deletion must erase the
  * player's data. The board entries go first and alone: a failure there
  * throws before `boardMembers` goes, so a retry finds them; any later step
  * throws after the others ran. Returns
@@ -101,7 +101,7 @@ export async function deleteAccount(
   ctx: ErasureContext,
   uid: string
 ): Promise<number> {
-  const { db, realtime, tombstone, uncounted, now } = ctx;
+  const { db, realtime, tombstone, uncounted, keepBans, now } = ctx;
   // What goes with `boardMembers` and `moderation` - read before them.
   const [moderation, boardRefs, playGamesIds] = await Promise.all([
     db.doc(`moderation/${uid}`).get(),
@@ -126,10 +126,12 @@ export async function deleteAccount(
         ? db.doc(ACCOUNTS_DOC).set(accountsChange(-1, now), { merge: true })
         : uncounted(),
     keepAsTombstones(db, uid, [...ids], now).then(() =>
-      Promise.all([
-        db.doc(`bans/${uid}`).delete(),
-        realtime.remove(`bans/${uid}`),
-      ])
+      keepBans === true
+        ? undefined
+        : Promise.all([
+            db.doc(`bans/${uid}`).delete(),
+            realtime.remove(`bans/${uid}`),
+          ])
     ),
   ]);
   return boards + listed;

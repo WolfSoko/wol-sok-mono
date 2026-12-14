@@ -203,6 +203,22 @@ describe('the account part', () => {
       expect(realtime.tree).toEqual({});
     });
 
+    it('keeps the ban itself, beside its tombstones, while the caller keeps it', async () => {
+      await seedBan(until, ['t-old']);
+      const realtime = fakeRealtime({ bans: { ada: until } });
+      await erasePart(
+        'account',
+        { ...erasureAt(db, NOW, realtime), tombstone: 't-ada', keepBans: true },
+        'ada'
+      );
+      for (const id of ['t-ada', 't-old']) {
+        expect((await tombstone(id)).get('reason')).toBe('cheating');
+      }
+      expect((await db.doc('bans/ada').get()).get('reason')).toBe('cheating');
+      expect(realtime.peek('bans/ada')).toBe(until);
+      expect(await exists('moderation/ada')).toBe(false);
+    });
+
     it('keeps it by the ids the ban noted, once Google is unlinked', async () => {
       await seedBan(null, ['t-old']);
       await erasePart('account', erasureAt(db, NOW), 'ada');

@@ -125,6 +125,7 @@ describe('the exported functions', () => {
   it('never retry the scheduled runs', () => {
     const scheduled = [
       'hourly',
+      'accountSweep',
       ...(GUEST_CLEANUP_ON ? ['guestCleanup'] : []),
       ...(RELAY_ON ? ['refreshRelay'] : []),
     ];
