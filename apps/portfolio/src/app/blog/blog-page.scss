@@ -85,6 +85,12 @@ h1 {
   }
 }
 
+// Ezoic's place after the article text (#3466); it sizes itself.
+.ad {
+  max-width: 46rem;
+  margin: 1rem 0 2rem;
+}
+
 .article-foot {
   display: flex;
   flex-wrap: wrap;

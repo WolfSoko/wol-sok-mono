@@ -5,6 +5,7 @@ import { provideTheme } from '@wolsok/shared-theme';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AD_SCRIPTS_SELECTOR } from './ad-script';
+import { PLACEHOLDER_IDS } from './ads/placeholder-ids';
 import { AppComponent } from './app.component';
 import { appRoutes, HOME_PAGE } from './app.routes';
 import { BLOG_POSTS } from './blog/posts';
@@ -138,6 +139,34 @@ describe('AppComponent', () => {
     expect(
       head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href
     ).toBe('https://wolsok.de/career');
+  });
+
+  it.each([
+    ['/', PLACEHOLDER_IDS.home],
+    [`/blog/${BLOG_POSTS[0].slug}`, PLACEHOLDER_IDS.article],
+    [
+      `/blog/${BLOG_POSTS[BLOG_POSTS.length - 1].slug}`,
+      PLACEHOLDER_IDS.article,
+    ],
+    ['/career', null],
+    ['/blog', null],
+    ['/privacy', null],
+    ['/impressum', null],
+    ['/nope', null],
+  ])('shows the Ezoic place of %s (#3466)', async (url, placeholderId) => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    const ids = [
+      ...(harness.routeNativeElement as HTMLElement).querySelectorAll(
+        '[id^="ezoic-pub-ad-placeholder-"]'
+      ),
+    ].map((placeholder) => placeholder.id);
+
+    expect(ids).toEqual(
+      placeholderId === null
+        ? []
+        : [`ezoic-pub-ad-placeholder-${placeholderId}`]
+    );
   });
 
   it('switches the language and the theme from the header', async () => {

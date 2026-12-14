@@ -6,6 +6,8 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { AdPlaceholderComponent } from '../ads/ad-placeholder.component';
+import { PLACEHOLDER_IDS } from '../ads/placeholder-ids';
 import { blogPostPath } from '../blog/blog-post';
 import { BLOG_POSTS } from '../blog/posts';
 import { CAREER_SINCE } from '../career/career-since';
@@ -24,6 +26,7 @@ import { HeroDotsComponent } from './hero-dots.component';
     MatButtonModule,
     RevealDirective,
     HeroDotsComponent,
+    AdPlaceholderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
@@ -33,6 +36,8 @@ export class HomeComponent {
   protected readonly apps = APPS;
   protected readonly experiments = EXPERIMENTS;
   protected readonly packages = PACKAGES;
+  /** Ezoic's place below the project lists (#3466). */
+  protected readonly adPlaceholderId = PLACEHOLDER_IDS.home;
   /** The newest article, teased above the career. */
   protected readonly latestPost = BLOG_POSTS[0];
   protected readonly latestPostPath = blogPostPath(this.latestPost);
