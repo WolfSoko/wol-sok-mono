@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AdNetworkName, GameAds } from '@wolsok/feat-lazy-bac-game';
+import { AdNetworkName, GameAds } from '@wolsok/feat-lazy-bac-game/legal';
 import { ConsentPrompt } from '@wolsok/shared-analytics';
 import { PrivacyComponent } from './privacy.component';
 

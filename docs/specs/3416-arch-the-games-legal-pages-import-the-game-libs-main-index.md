@@ -68,3 +68,14 @@ the game again.
 ## Open questions
 
 None.
+
+## Outcome of the build (fallback of decision 2 taken)
+
+Exporting the five names from `/start` grew the scripts loaded at start from
+924 to 928 kB (19 to 23 scripts): `main` imports `/start`, and esbuild puts
+every module it re-exports into a chunk `main` imports statically, whether a
+start file uses the name or not. So they come from an entry of their own,
+`@wolsok/feat-lazy-bac-game/legal` (`src/legal.ts`, a path alias like
+`/start` and `/watch`, which have no `ng-package.json` of their own either),
+which `main` never imports: the start stays at 924 kB, and the lint override
+and its message name `/legal` for the legal pages.

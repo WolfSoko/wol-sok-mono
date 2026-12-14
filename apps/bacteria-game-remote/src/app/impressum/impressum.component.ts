@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { GAME_SITE_URL, PRIVACY_POLICY_PATH } from '@wolsok/feat-lazy-bac-game';
+import {
+  GAME_SITE_URL,
+  PRIVACY_POLICY_PATH,
+} from '@wolsok/feat-shared-bacteria-engine';
 import { setUpLegalPage } from '../legal/legal-page';
 import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
 
