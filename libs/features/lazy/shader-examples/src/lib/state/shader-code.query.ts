@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Order, QueryEntity } from '@datorama/akita';
+import { QueryEntity } from '@datorama/akita';
 import { ShaderCode } from '../model/shader-code.model';
 import { ShaderCodeState, ShaderCodeStore } from './shader-code.store';
 
@@ -11,9 +11,5 @@ export class ShaderCodeQuery extends QueryEntity<ShaderCodeState, ShaderCode> {
     const store = inject(ShaderCodeStore);
 
     super(store);
-  }
-
-  public getAllSortedById(): ShaderCode[] {
-    return this.getAll({ sortBy: 'id', sortByOrder: Order.DESC });
   }
 }

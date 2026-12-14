@@ -14,10 +14,15 @@ describe('ShaderExamplesService', () => {
     id: 'a',
     code: 'void main() {}',
     description: 'First',
+    steps: ['void main() {}'],
+    step: 0,
+    defaultId: 'a',
+    changed: false,
+    createdAt: 0,
   };
 
   function setup() {
-    const shaderCodeService = { get: jest.fn(), update: jest.fn() };
+    const shaderCodeService = { get: jest.fn(), edit: jest.fn() };
     TestBed.configureTestingModule({
       providers: [
         { provide: ShaderCodeService, useValue: shaderCodeService },
@@ -48,10 +53,10 @@ describe('ShaderExamplesService', () => {
 
     service.updateShaderCode(shader, 'void main() { }');
     jest.advanceTimersByTime(EDIT_DEBOUNCE_MS - 1);
-    expect(shaderCodeService.update).not.toHaveBeenCalled();
+    expect(shaderCodeService.edit).not.toHaveBeenCalled();
 
     jest.advanceTimersByTime(1);
-    expect(shaderCodeService.update).toHaveBeenCalledWith(
+    expect(shaderCodeService.edit).toHaveBeenCalledWith(
       shader,
       'void main() { }'
     );
@@ -64,7 +69,7 @@ describe('ShaderExamplesService', () => {
     service.updateShaderCode(shader, 'void main() { 12 }');
     jest.advanceTimersByTime(EDIT_DEBOUNCE_MS);
 
-    expect(shaderCodeService.update.mock.calls).toEqual([
+    expect(shaderCodeService.edit.mock.calls).toEqual([
       [shader, 'void main() { 12 }'],
     ]);
   });
@@ -77,7 +82,7 @@ describe('ShaderExamplesService', () => {
     service.updateShaderCode(shader, 'void main() { }');
     jest.advanceTimersByTime(EDIT_DEBOUNCE_MS);
 
-    expect(shaderCodeService.update).toHaveBeenCalledTimes(1);
+    expect(shaderCodeService.edit).toHaveBeenCalledTimes(1);
   });
 
   it('applies an edit without setting any UI state of its own (no "saving")', () => {
@@ -89,7 +94,7 @@ describe('ShaderExamplesService', () => {
     service.updateShaderCode(shader, 'void main() { }');
     jest.advanceTimersByTime(EDIT_DEBOUNCE_MS);
 
-    expect(shaderCodeService.update).toHaveBeenCalledTimes(1);
+    expect(shaderCodeService.edit).toHaveBeenCalledTimes(1);
     expect(shaderCodeService.get).toHaveBeenCalledTimes(loads);
     expect(uiUpdate).not.toHaveBeenCalled();
   });

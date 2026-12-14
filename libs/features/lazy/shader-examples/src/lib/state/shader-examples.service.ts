@@ -49,7 +49,7 @@ export class ShaderExamplesService {
         )
       )
       .subscribe(({ shader, code }) =>
-        this.shaderCodeService.update(shader, code)
+        this.shaderCodeService.edit(shader, code)
       );
 
     this.breakpointObserver
@@ -111,7 +111,7 @@ export class ShaderExamplesService {
   }
 
   private updatePagedShaders(
-    shaderCodes: ShaderCode[] = this.shaderCodeQuery.getAllSortedById()
+    shaderCodes: ShaderCode[] = this.shaderCodeQuery.getAll()
   ) {
     this.shaderExamplesQuery.animationState
       .pipe(

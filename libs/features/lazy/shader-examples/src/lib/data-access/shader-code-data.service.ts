@@ -1,26 +1,45 @@
 import { inject, Injectable } from '@angular/core';
-import { DatabaseService } from '@wolsok/shared-data-access';
+import { DatabaseService, Repo } from '@wolsok/shared-data-access';
 import { Observable } from 'rxjs';
 import { shareReplay } from 'rxjs/operators';
-import { ShaderCode } from '../model/shader-code.model';
+import { DefaultShader, SavedShader } from '../model/shader-code.model';
 
-const DEFAULT_SHADERS_PATH = '/angularExamples/shaderExamples/defaultShaders';
+const SHADER_EXAMPLES_PATH = '/angularExamples/shaderExamples';
+export const DEFAULT_SHADERS_PATH = `${SHADER_EXAMPLES_PATH}/defaultShaders`;
 
-/**
- * Reads the bundled example shaders. Edits stay in the tab: nothing is
- * written back (#3354).
- */
+/** Where a signed-in user's shaders live (`firestore.rules` of the shell). */
+export function savedShadersPath(uid: string): string {
+  return `${SHADER_EXAMPLES_PATH}/users/${uid}/shaders`;
+}
+
+/** Reads the bundled example shaders and a signed-in user's own. */
 @Injectable({ providedIn: 'root' })
 export class ShaderCodeDataService {
   private readonly db = inject(DatabaseService);
 
-  private shaders?: Observable<ShaderCode[]>;
+  private defaults?: Observable<DefaultShader[]>;
 
-  public streamShaders(): Observable<ShaderCode[]> {
-    this.shaders ??= this.db
-      .createRepo<ShaderCode>(DEFAULT_SHADERS_PATH)
+  public streamDefaults(): Observable<DefaultShader[]> {
+    this.defaults ??= this.db
+      .createRepo<DefaultShader>(DEFAULT_SHADERS_PATH)
       .data$()
       .pipe(shareReplay(1));
-    return this.shaders;
+    return this.defaults;
+  }
+
+  public streamSaved(uid: string): Observable<SavedShader[]> {
+    return this.savedShaders(uid).data$();
+  }
+
+  public async save(uid: string, shader: SavedShader): Promise<void> {
+    await this.savedShaders(uid).setDoc(shader.id, shader);
+  }
+
+  public async remove(uid: string, id: string): Promise<void> {
+    await this.savedShaders(uid).deleteDoc(id);
+  }
+
+  private savedShaders(uid: string): Repo<SavedShader> {
+    return this.db.createRepo<SavedShader>(savedShadersPath(uid));
   }
 }
