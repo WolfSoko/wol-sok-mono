@@ -16,7 +16,7 @@ import { keepPicked } from './keep-picked';
  * the chips. `color` is the CSS colour the picked chip sets.
  */
 @Component({
-  selector: 'app-wave-color-picker',
+  selector: 'feat-lazy-loading-wave-playground-color-picker',
   templateUrl: './wave-color-picker.component.html',
   styleUrls: ['./wave-color-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

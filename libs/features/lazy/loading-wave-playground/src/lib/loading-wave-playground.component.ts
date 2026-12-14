@@ -60,7 +60,7 @@ const EDITOR_LINES = 30;
 
 /** try every option of @wolsok/loading-wave on the GPU and on a 2D canvas side by side */
 @Component({
-  selector: 'app-loading-wave-playground',
+  selector: 'feat-lazy-loading-wave-playground-page',
   templateUrl: './loading-wave-playground.component.html',
   styleUrls: ['./loading-wave-playground.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

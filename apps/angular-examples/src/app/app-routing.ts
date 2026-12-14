@@ -10,7 +10,7 @@ import {
 } from '@angular/router';
 import { GAME_SITE_REDIRECT_ROUTE } from './core/game-site-redirect';
 import { reloadOnStaleBundle } from '@wolsok/utils-stale-bundle';
-import { InfoComponent } from './feature/lazy/info/info.component';
+import { InfoComponent } from './feature/info/info.component';
 import { LEGAL_ROUTES } from './legal/legal.routes';
 import { loadRemoteModule } from '@angular-architects/native-federation';
 
@@ -156,9 +156,7 @@ export const APP_ROUTES: MainNavRoutes = [
   {
     path: 'performanceTests',
     loadChildren: () =>
-      import('./feature/lazy/performance-test/performance-test.routes').then(
-        (m) => m.routes
-      ),
+      import('@wolsok/feat-lazy-performance-test').then((m) => m.routes),
     data: {
       linkText: 'Performance Tests',
       description:
@@ -168,9 +166,7 @@ export const APP_ROUTES: MainNavRoutes = [
   {
     path: 'loadingWavePlayground',
     loadChildren: () =>
-      import('./feature/lazy/loading-wave-playground/loading-wave-playground.routes').then(
-        (m) => m.routes
-      ),
+      import('@wolsok/feat-lazy-loading-wave-playground').then((m) => m.routes),
     data: {
       linkText: 'Loading wave playground (@wolsok/loading-wave)',
       description:
@@ -180,9 +176,7 @@ export const APP_ROUTES: MainNavRoutes = [
   {
     path: 'thanosPlayground',
     loadChildren: () =>
-      import('./feature/lazy/thanos-playground/thanos-playground.routes').then(
-        (m) => m.routes
-      ),
+      import('@wolsok/feat-lazy-thanos-playground').then((m) => m.routes),
     data: {
       linkText: 'Thanos snap playground (@wolsok/thanos)',
       description:

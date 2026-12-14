@@ -33,9 +33,17 @@ const selectorPrefixes = {
   'libs/features/lazy/fluid-sim': ['featLazyFluidSim', 'feat-lazy-fluid-sim'],
   'libs/features/lazy/fourier-analysis': ['lazyFeatFanal', 'lazy-feat-fanal'],
   'libs/features/lazy/gravity-rocks': ['featLazyGravity', 'feat-lazy-gravity'],
+  'libs/features/lazy/loading-wave-playground': [
+    'featLazyLoadingWavePlayground',
+    'feat-lazy-loading-wave-playground',
+  ],
   'libs/features/lazy/neural-networks': [
     'featLazyNeuralNetworks',
     'feat-lazy-neural-networks',
+  ],
+  'libs/features/lazy/performance-test': [
+    'featLazyPerformanceTest',
+    'feat-lazy-performance-test',
   ],
   'libs/features/lazy/poisson': ['lazyFeatPoisson', 'lazy-feat-poisson'],
   'libs/features/lazy/reaction-diffusion': [
@@ -50,6 +58,10 @@ const selectorPrefixes = {
   'libs/features/lazy/tensorflow-examples': [
     'featLazyTensor',
     'feat-lazy-tensor',
+  ],
+  'libs/features/lazy/thanos-playground': [
+    'featLazyThanosPlayground',
+    'feat-lazy-thanos-playground',
   ],
   'libs/features/lazy/web-gl': ['featLazyWebGl', 'feat-lazy-web-gl'],
   'libs/features/lazy/wasm-test': ['lazyFeatWasmTest', 'lazy-feat-wasm-test'],

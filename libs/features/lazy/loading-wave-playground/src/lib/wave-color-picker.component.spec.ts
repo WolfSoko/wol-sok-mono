@@ -16,7 +16,7 @@ import { WaveColorPickerComponent } from './wave-color-picker.component';
 
 @Component({
   imports: [WaveColorPickerComponent],
-  template: `<app-wave-color-picker
+  template: `<feat-lazy-loading-wave-playground-color-picker
     label="dot colour"
     [choices]="choices"
     [customStart]="customStart"

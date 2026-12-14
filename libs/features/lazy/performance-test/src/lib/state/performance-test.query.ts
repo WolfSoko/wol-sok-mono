@@ -13,13 +13,7 @@ export class PerformanceTestQuery extends QueryEntity<
   PerformanceTestState,
   PerformanceTest
 > {
-  protected store: PerformanceTestStore;
-
   constructor() {
-    const store = inject(PerformanceTestStore);
-
-    super(store);
-
-    this.store = store;
+    super(inject(PerformanceTestStore));
   }
 }

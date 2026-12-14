@@ -16,7 +16,7 @@ import {
 } from './state/performance-test.service';
 
 @Component({
-  selector: 'app-performance-test',
+  selector: 'feat-lazy-performance-test-page',
   templateUrl: './performance-test.component.html',
   styleUrls: ['./performance-test.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

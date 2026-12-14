@@ -46,7 +46,7 @@ const particleLabel = (count: number): string =>
 
 /** try out every option of @wolsok/thanos on a card that comes back after each snap */
 @Component({
-  selector: 'app-thanos-playground',
+  selector: 'feat-lazy-thanos-playground-page',
   templateUrl: './thanos-playground.component.html',
   styleUrls: ['./thanos-playground.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
