@@ -41,19 +41,21 @@ eleven, loaded through `@wolsok/feat-lazy-*` aliases:
    exports only `routes` (as `feat-lazy-poisson` and `feat-lazy-web-gl` do),
    since the shell needs nothing else.
 3. **Selectors take the lib's prefix**: `app-loading-wave-playground` →
-   `feat-lazy-loading-wave-playground`, `app-wave-color-picker` →
+   `feat-lazy-loading-wave-playground-page`, `app-wave-color-picker` →
    `feat-lazy-loading-wave-playground-color-picker`, `app-performance-test` →
-   `feat-lazy-performance-test`, `app-thanos-playground` →
-   `feat-lazy-thanos-playground`. No e2e or stylesheet names them (checked).
-   Reason: `lint-templates` enforces the per-project prefix.
+   `feat-lazy-performance-test-page`, `app-thanos-playground` →
+   `feat-lazy-thanos-playground-page`. No e2e or stylesheet names them
+   (checked). Reason: `lint-templates` enforces the per-project prefix and a
+   name after it (`-page`, as `feat-lazy-fluid-sim-page`).
 4. **The Jest setup of the playground and performance test keeps what their
    specs need from the shell's**: Akita is ESM-only, so the performance-test
    lib's `transformIgnorePatterns` lets `@datorama/akita` through (as
    `feat-lazy-shader-examples` does).
 5. **`info/` leaves the misleading `feature/lazy/` folder**: the home page is
-   imported eagerly by `app-routing.ts`, so it moves to `src/app/info/` and
-   `src/app/feature/` disappears. Reason: the issue allows it, and the folder
-   name "lazy" is wrong for it.
+   imported eagerly by `app-routing.ts`, so it moves to `src/app/feature/info/`,
+   beside the shell's other features (`navigation/`, `main-toolbar/`), and
+   `src/app/feature/lazy/` disappears. Reason: the issue allows it, and the
+   folder name "lazy" is wrong for it.
 6. **The architecture report is regenerated** (`npm run arch:diagrams`) in
    the same PR, so it lists the three libs.
 7. **Federation**: no `workspace-federation.js` change. The new aliases are
@@ -62,8 +64,8 @@ eleven, loaded through `@wolsok/feat-lazy-*` aliases:
 
 ## Acceptance
 
-1. `apps/angular-examples/src/app/feature/` no longer exists; the home page
-   lives in `src/app/info/`.
+1. `apps/angular-examples/src/app/feature/lazy/` no longer exists; the home
+   page lives in `src/app/feature/info/`.
 2. Every lazy route in `app-routing.ts` loads a `@wolsok/feat-lazy-*` (or
    other `@wolsok/feat-*`) alias or a remote; no relative `import()` is left.
 3. `npx nx show projects --projects 'feat-lazy-*'` lists the three new
