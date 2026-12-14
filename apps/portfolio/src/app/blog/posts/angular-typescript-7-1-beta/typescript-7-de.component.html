@@ -74,7 +74,7 @@
 <p>
   TypeScript veröffentlicht die 6.0-API als eigenes Paket,
   <code>&#64;typescript/typescript6</code>, genau für diesen Übergang. Als
-  <code>typescript</code> eingebunden, bleiben Angular, Nx und ts-jest, wo sie
+  <code>typescript</code> eingebunden, hält es Angular, Nx und ts-jest, wo sie
   sind; die 7.1 Beta kommt unter einem zweiten Namen daneben:
 </p>
 <pre><code>{{ code.hybrid }}</code></pre>
@@ -127,29 +127,29 @@
   >;
   <a href="https://www.infoq.com/news/2026/11/angular-compiler-rust-typescript/"
     >InfoQ berichtet</a
-  >, dass sein neuer Präprozessor, in Rust auf Oxc geschrieben, in der Beta ist
-  und in einem Minor-Release von Angular 22 erwartet wird, sobald TypeScript 7.1
-  die API zurückbringt. Bis dahin bleiben Produktions-Builds bei
+  >, dass Angulars neuer Präprozessor, in Rust auf Oxc geschrieben, in der Beta
+  ist und in einem Minor-Release von Angular 22 erwartet wird, sobald TypeScript
+  7.1 die API zurückbringt. Bis dahin bleiben Produktions-Builds bei
   <code>ngc</code> und TypeScript 6.
 </p>
 
 <h2>Was ich mitnehme</h2>
 <ul>
   <li>
-    <strong>Angular-Apps:</strong> <code>typescript</code> für den Build auf 6.0
-    lassen. TypeScript 7 erreicht den Angular-Compiler erst, wenn Angular einen
+    <strong>Angular-Apps:</strong> Lass <code>typescript</code> für den Build
+    auf 6.0. TypeScript 7 erreicht den Angular-Compiler erst, wenn Angular einen
     dafür liefert.
   </li>
   <li>
     <strong>Typprüfungen:</strong> Der Hybrid funktioniert heute und lohnt sich
     am meisten, wo viele Projekte ihre Typen einzeln prüfen. Ich stelle um,
-    sobald 7.1 stabil ist, nicht auf eine Beta: Ein neuer Compiler in der
-    Lockfile baut jede App neu.
+    sobald 7.1 stabil ist, nicht auf eine Beta: Ein neuer Compiler im Lockfile
+    baut jede App neu.
   </li>
   <li>
     <strong>Eigene Werkzeuge:</strong> Alles, was <code>typescript</code> für
     seine API importiert, braucht <code>typescript/sync</code> oder das
-    6.0-Paket. Danach suchen, bevor man umstellt.
+    6.0-Paket. Such danach, bevor du umstellst.
   </li>
 </ul>
 <p>

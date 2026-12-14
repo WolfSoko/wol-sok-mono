@@ -10,8 +10,8 @@ export const BLOG_POSTS: readonly BlogPost[] = [
       de: 'Angular mit TypeScript 7.1 Beta: noch nicht, aber 5,5-mal schnellere Typprüfungen',
     },
     summary: {
-      en: 'I tried the TypeScript 7.1 beta on an Angular 22 and Nx monorepo. The Angular compiler, Nx and ts-jest stop at the missing compiler API, but a hybrid with @typescript/typescript6 keeps every build green and runs each type check on the native compiler.',
-      de: 'Ich habe die TypeScript 7.1 Beta an einem Monorepo mit Angular 22 und Nx ausprobiert. Angular-Compiler, Nx und ts-jest scheitern an der fehlenden Compiler-API, aber ein Hybrid mit @typescript/typescript6 hält jeden Build grün und führt jede Typprüfung mit dem nativen Compiler aus.',
+      en: 'Angular, Nx and ts-jest stop at TypeScript 7.1 beta’s missing compiler API. A hybrid with @typescript/typescript6 keeps every build green and runs type checks 3.5 to 5.5 times faster.',
+      de: 'Angular, Nx und ts-jest scheitern an der fehlenden Compiler-API der TypeScript 7.1 Beta. Ein Hybrid mit @typescript/typescript6 hält jeden Build grün und prüft Typen 3,5- bis 5,5-mal schneller.',
     },
     callToAction: {
       label: { en: 'Read the full findings', de: 'Den ganzen Bericht lesen' },
