@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { functionPredeploys, runsNpmInstall } from './function-predeploy';
+import { functionPredeploys } from './function-predeploy';
+import { runsNpmInstall } from './npm-install-command';
 
 /**
  * Keeps the strict install of every function deploy checked in CI (#3423):
@@ -24,11 +25,20 @@ const EXEMPT: Record<string, string> = {
     "out of #3423's scope, which names only the SSR functions of rollapolla-analog and pacetrainer (decided when its spec was approved)",
 };
 
-interface Target {
+/** A command line of `nx:run-commands`: a string or `{ command }`. */
+type CommandEntry = string | { command?: string };
+
+interface CommandOptions {
+  command?: string;
+  commands?: CommandEntry[];
+}
+
+interface Target extends CommandOptions {
   dependsOn?: unknown[];
   cache?: boolean;
   inputs?: unknown[];
-  options?: { command?: string; commands?: string[] };
+  options?: CommandOptions;
+  configurations?: Record<string, CommandOptions>;
 }
 
 function workspaceText(path: string): string {
@@ -42,11 +52,20 @@ function targetsOf(app: string): Record<string, Target> {
   return project.targets ?? {};
 }
 
+function linesOf({ command, commands }: CommandOptions = {}): string[] {
+  return [command, ...(commands ?? [])]
+    .map((entry) => (typeof entry === 'string' ? entry : entry?.command))
+    .filter((line): line is string => line !== undefined);
+}
+
+/** Every command line of `target`: its own, its options' and each configuration's. */
 function commandsOf(target: Target | undefined): string[] {
-  const { command, commands } = target?.options ?? {};
-  return [command, ...(commands ?? [])].filter(
-    (line): line is string => line !== undefined
-  );
+  if (target === undefined) return [];
+  return [
+    target,
+    target.options,
+    ...Object.values(target.configurations ?? {}),
+  ].flatMap(linesOf);
 }
 
 /** Whether a `firebase deploy` command deploys functions: no `--only`, or one naming them. */
@@ -60,8 +79,8 @@ function deploysFunctions(command: string): boolean {
 
 /** A Firebase CLI deploy, wherever it sits in a command line. */
 const FIREBASE_DEPLOY = /\bfirebase\b.*\sdeploy(\s|$)/;
-/** `--config=x`, `--config x`, quoted or with `./`; the CLI's default is `firebase.json`. */
-const CONFIG_FLAG = /--config[= ]+["']?(?:\.\/)?([^\s"']+)/;
+/** `--config=x`, `--config x`, `-c x`, quoted or with `./`; the CLI's default is `firebase.json`. */
+const CONFIG_FLAG = /(?:^|\s)(?:--config|-c)[= ]+["']?(?:\.\/)?([^\s"']+)/;
 const DEFAULT_CONFIG = 'firebase.json';
 
 /** The config a `firebase deploy` command passes. */

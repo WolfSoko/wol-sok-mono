@@ -17,24 +17,17 @@ export interface CheckOptions {
   log: (line: string) => void;
 }
 
-export type CheckResult =
-  | { ok: true; ran: number }
-  | {
-      ok: false;
-      config: string;
-      source: string;
-      command: string;
-      /** The command's exit code; 128 + the signal's number when one killed it. */
-      exitCode: number;
-      /** The signal that killed the command, if one did. */
-      signal: NodeJS.Signals | null;
-    };
-
 /** How a command ended. */
 interface Ending {
+  /** The command's exit code; 128 + the signal's number when one killed it. */
   exitCode: number;
+  /** The signal that killed the command, if one did. */
   signal: NodeJS.Signals | null;
 }
+
+export type CheckResult =
+  | { ok: true; ran: number }
+  | ({ ok: false; source: string; command: string } & Ending);
 
 /** A shell reports a command killed by a signal with 128 + its number. */
 const SIGNAL_EXIT_BASE = 128;
@@ -93,16 +86,9 @@ export function checkFunctionInstall(
       log(`${configFile}: copied ${source} without node_modules`);
       for (const command of commands) {
         log(`${configFile}: $ ${command}`);
-        const { exitCode, signal } = run(command, copy, workspace);
-        if (exitCode !== 0) {
-          return {
-            ok: false,
-            config: configFile,
-            source,
-            command,
-            exitCode,
-            signal,
-          };
+        const ending = run(command, copy, workspace);
+        if (ending.exitCode !== 0) {
+          return { ok: false, source, command, ...ending };
         }
         ran++;
       }

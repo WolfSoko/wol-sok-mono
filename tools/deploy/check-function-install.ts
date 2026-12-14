@@ -22,7 +22,7 @@ function main(): number {
   });
   if (!result.ok) {
     console.log(
-      `::error::${result.config}: the predeploy of ${result.source} failed (${result.signal ? `killed by ${result.signal}` : `exit ${result.exitCode}`}) at: ${result.command}`
+      `::error::${configFile}: the predeploy of ${result.source} failed (${result.signal ? `killed by ${result.signal}` : `exit ${result.exitCode}`}) at: ${result.command}`
     );
     return result.exitCode;
   }

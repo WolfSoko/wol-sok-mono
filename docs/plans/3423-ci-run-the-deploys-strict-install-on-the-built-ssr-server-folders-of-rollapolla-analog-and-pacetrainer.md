@@ -15,7 +15,9 @@ Before every commit: `npx nx format:write`, `npx nx affected -t lint,lint-templa
 
 - New `tools/deploy/function-predeploy.ts`: `functionPredeploys(config)`
   returns `{ source, commands }` for every `functions` entry (object or
-  array) that has a `predeploy`; `runsNpmInstall(command)`.
+  array) that has a `predeploy`; `runsNpmInstall(command)` (moved to
+  `npm-install-command.ts` in review: only the guard uses it, and the
+  check's own files are inputs of the apps' targets).
 - New `tools/deploy/function-predeploy.spec.ts`: object and array
   `functions`, entries without `predeploy` skipped, commands kept verbatim
   and in order, the two real app configs read as their predeploy lists.

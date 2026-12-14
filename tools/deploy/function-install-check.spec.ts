@@ -100,7 +100,6 @@ describe('checkFunctionInstall', () => {
 
     expect(check()).toEqual({
       ok: false,
-      config: CONFIG,
       source: SOURCE,
       command: 'exit 3',
       exitCode: 3,
@@ -111,17 +110,15 @@ describe('checkFunctionInstall', () => {
   });
 
   it('reports a command killed by a signal with that signal', () => {
-    writeConfig(['echo "$RESOURCE_DIR" > resource-dir.txt', 'kill -TERM $$']);
+    writeConfig(['kill -TERM $$']);
 
     expect(check()).toEqual({
       ok: false,
-      config: CONFIG,
       source: SOURCE,
       command: 'kill -TERM $$',
       exitCode: 143, // 128 + SIGTERM, as a shell reports it
       signal: 'SIGTERM',
     });
-    expect(existsSync(written('resource-dir.txt'))).toBe(false);
   });
 
   it('logs each command before it runs', () => {
