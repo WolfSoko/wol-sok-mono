@@ -68,6 +68,14 @@ describe('PrivacyPageComponent', () => {
     expect(policy).not.toContain('fonts.googleapis.com');
   });
 
+  it('says what to do when a blocker stops the consent window', async () => {
+    const policy = text(await render());
+
+    expect(policy).toContain(
+      "If the consent window cannot open, for example because a blocker stops it, allow gatekeeperconsent.com in the blocker and reload the page. To start over with your choices, clear the stored data of rollapolla.com in your browser's site settings: the window then asks again on your next visit."
+    );
+  });
+
   it('names Ezoic, its consent window and the transfer to the USA', async () => {
     const page = await render();
     const policy = text(page);
