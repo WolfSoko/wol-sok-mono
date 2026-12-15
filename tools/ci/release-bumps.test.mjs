@@ -4,6 +4,7 @@
 // root file as a patch of every package.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { copyFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -11,14 +12,20 @@ import { describe, it } from 'node:test';
 import {
   TYPE_LEVELS,
   commitLevel,
+  headPaths,
   packageBumps,
   readersOf,
 } from './release-bumps.mjs';
-import { commitChanging, commitRemoving, textAt } from './test-commits.mjs';
+import { withWorktree } from './release-affected.mjs';
+import {
+  commitChanging,
+  commitRemoving,
+  git,
+  textAt,
+} from './test-commits.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(import.meta.dirname, '..', '..');
-const SCRIPT = join(ROOT, 'tools', 'ci', 'release-bumps.mjs');
 const PACKAGES = 'ws-loading-wave,nx-aws-cdk-v2,spa-cdk-stack,ws-thanos';
 
 void describe('commitLevel', () => {
@@ -148,17 +155,47 @@ const PROJECTS = {
   'infra-shared-util': { root: 'libs/infra/util', dependencies: [] },
 };
 
-function readers(changedFiles, deletedFiles = [], inputsOf, goneFiles = []) {
+function readers(changedFiles, deletedFiles = [], inputsOf) {
   return readersOf({
     packages: Object.keys(INPUTS),
     changedFiles,
     deletedFiles,
-    goneFiles,
     inputsOf: inputsOf ?? ((project) => new Set(INPUTS[project])),
     parentProjects: PROJECTS,
     commitProjects: PROJECTS,
   }).readers;
 }
+
+void describe('headPaths', () => {
+  const head = new Set(['libs/public/b/src/u.ts', 'libs/public/a/src/v.ts']);
+
+  void it('keeps a file still at the head, follows a moved one and drops a deleted one', () => {
+    assert.deepEqual(
+      headPaths(
+        [
+          'libs/public/a/src/v.ts',
+          'libs/public/a/src/u.ts',
+          'libs/public/a/src/w.ts',
+        ],
+        head,
+        new Map([['libs/public/a/src/u.ts', 'libs/public/b/src/u.ts']])
+      ),
+      ['libs/public/a/src/v.ts', 'libs/public/b/src/u.ts']
+    );
+  });
+
+  // Renamed once more, or deleted after the rename.
+  void it('drops a file whose rename target is not at the head', () => {
+    assert.deepEqual(
+      headPaths(
+        ['libs/public/a/src/u.ts'],
+        head,
+        new Map([['libs/public/a/src/u.ts', 'libs/public/c/src/u.ts']])
+      ),
+      []
+    );
+  });
+});
 
 void describe('readersOf', () => {
   void it('counts a commit for the packages whose build reads a file it changes', () => {
@@ -217,16 +254,6 @@ void describe('readersOf', () => {
     assert.deepEqual(readers([], ['tsconfig.legacy.json']), []);
   });
 
-  // The head's inputs no longer list a file a later commit of the range
-  // moved or deleted: it counts where it lay at the commit.
-  void it('counts a changed file gone by the head for the project it lay in at the commit', () => {
-    assert.deepEqual(
-      readers([], [], undefined, ['libs/public/ws-thanos/src/lib/dust.ts']),
-      ['ws-thanos']
-    );
-    assert.deepEqual(readers([], [], undefined, ['nx.json']), []);
-  });
-
   // A needless patch costs less than a fix that never ships.
   void it('counts a commit it cannot judge for every package', () => {
     assert.deepEqual(readers([], ['docs/old.md']), Object.keys(INPUTS));
@@ -250,13 +277,18 @@ void describe('readersOf', () => {
   });
 });
 
-/** The script's bumps for `base..head`, run on the checkout's inputs. */
-function bumps(base, head, projects = PACKAGES) {
+/** The script's bumps for `base..head`, run on the inputs of `root`. */
+function bumps(base, head, projects = PACKAGES, root = ROOT) {
   return execFileSync(
     'node',
-    [SCRIPT, `--base=${base}`, `--head=${head}`, `--projects=${projects}`],
+    [
+      join(root, 'tools', 'ci', 'release-bumps.mjs'),
+      `--base=${base}`,
+      `--head=${head}`,
+      `--projects=${projects}`,
+    ],
     {
-      cwd: ROOT,
+      cwd: root,
       encoding: 'utf8',
       env: { ...process.env, NX_DAEMON: 'false' },
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -264,6 +296,25 @@ function bumps(base, head, projects = PACKAGES) {
   )
     .split('\n')
     .filter((line) => line !== '');
+}
+
+/**
+ * The script's bumps for `base..head`, run in a worktree of `head`, as CI
+ * runs it on a checkout of the range's head: there the inputs list the files
+ * a commit of the range moved. The worktree runs the scripts under test.
+ */
+function bumpsAtHead(base, head) {
+  // In the worktree, `HEAD` is the range's head.
+  const baseCommit = git(['rev-parse', base]).trim();
+  return withWorktree(head, async (worktree) => {
+    for (const script of ['release-bumps.mjs', 'release-affected.mjs']) {
+      copyFileSync(
+        join(ROOT, 'tools', 'ci', script),
+        join(worktree, 'tools', 'ci', script)
+      );
+    }
+    return bumps(baseCommit, head, PACKAGES, worktree);
+  });
 }
 
 /** A commit on top of `parent` appending a line to each file. */
@@ -342,7 +393,7 @@ void describe('release-bumps on the workspace', () => {
   });
 
   // The head's inputs no longer list the fixed file (#3474 review).
-  void it('counts a fix whose file a later commit of the range moves away', () => {
+  void it('counts a fix whose file a later commit of the range moves away', async () => {
     const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
     const fix = commitChanging(
       { [dust]: 'export const dust = 1;\n' },
@@ -357,7 +408,43 @@ void describe('release-bumps on the workspace', () => {
       'refactor(ws-thanos): move the dust',
       fix
     );
-    assert.deepEqual(bumps('HEAD', move), ['ws-thanos:patch']);
+    assert.deepEqual(await bumpsAtHead('HEAD', move), ['ws-thanos:patch']);
+  });
+
+  // The fix travels with the file into the package that ships it now.
+  void it('counts a fix for the package its file moved into', async () => {
+    const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
+    const fix = commitChanging(
+      { [dust]: 'export const dust = 1;\n' },
+      'fix(ws-thanos): keep the dust'
+    );
+    const move = commitChanging(
+      {
+        [dust]: null,
+        'libs/public/ws-loading-wave/core/src/dust.ts':
+          'export const dust = 1;\n',
+      },
+      'refactor(ws-loading-wave): take over the dust',
+      fix
+    );
+    assert.deepEqual(await bumpsAtHead('HEAD', move), [
+      'ws-loading-wave:patch',
+    ]);
+  });
+
+  // What a later commit deleted ships nowhere (#3474 review).
+  void it('counts no fix whose file a later commit of the range deletes', () => {
+    const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
+    const fix = commitChanging(
+      { [dust]: 'export const dust = 1;\n' },
+      'fix(ws-thanos): keep the dust'
+    );
+    const drop = commitChanging(
+      { [dust]: null },
+      'refactor(ws-thanos): drop the dust',
+      fix
+    );
+    assert.deepEqual(bumps('HEAD', drop), []);
   });
 
   // The deletion is placed in the graph at the commit's parent.
