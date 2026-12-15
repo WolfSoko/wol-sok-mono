@@ -6,18 +6,31 @@
   --muted: #b7c3d0;
   --gold: #e9b949;
   --orange: #ff7a2e;
+  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  // The reading column, `<wolsok-legal-page>` from @wolsok/shared-legal,
+  // inside the page's own <main>, which sets its width.
+  --legal-page-max-width: none;
+  --legal-page-padding: 0;
+  --legal-page-margin-inline: 0;
+  --legal-page-line-height: 1.6;
+  --legal-page-link-color: var(--gold);
+  --legal-page-muted-color: var(--muted);
+  --legal-page-h1-font: 700 1.6rem/1.2 var(--font-text);
+  --legal-page-h2-font: 700 1.15rem/1.6 var(--font-text);
+  --legal-page-h2-color: var(--gold);
+  --legal-page-h3-font: 700 1rem/1.6 var(--font-text);
+  --legal-page-block-margin: 0.5rem;
+  --legal-page-article-gap: 4rem;
+  --legal-page-article-divider: 1px solid var(--line);
+  --legal-page-article-divider-space: 2rem;
 
   display: block;
   min-height: 100vh;
   color-scheme: dark;
   background: var(--bg);
   color: var(--text);
-  font:
-    1rem/1.6 system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font: 1rem/1.6 var(--font-text);
 }
 
 main {
@@ -61,51 +74,13 @@ a {
   color: var(--gold);
 }
 
+// The owner's address as a card.
 wolsok-site-owner {
-  --site-owner-link-color: var(--gold);
-
   line-height: 1.7;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--card);
-}
-
-h1 {
-  font-size: 1.6rem;
-  line-height: 1.2;
-  margin: 0 0 0.25rem;
-}
-
-h2 {
-  font-size: 1.15rem;
-  margin: 2rem 0 0.5rem;
-  color: var(--gold);
-}
-
-h3 {
-  font-size: 1rem;
-  margin: 1.25rem 0 0.25rem;
-}
-
-p,
-ul {
-  margin: 0.5rem 0;
-}
-
-ul {
-  padding-left: 1.25rem;
-}
-
-.stand {
-  color: var(--muted);
-  margin-top: 0;
-}
-
-article + article {
-  margin-top: 4rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--line);
 }
 
 footer {
