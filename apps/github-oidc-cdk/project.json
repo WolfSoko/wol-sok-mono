@@ -1,0 +1,29 @@
+{
+  "name": "github-oidc-cdk",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/github-oidc-cdk/src",
+  "tags": ["infra", "cdk"],
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals", "cdkTsconfig"],
+    "cdkTsconfig": ["{workspaceRoot}/tsconfig.cdk.json"]
+  },
+  "targets": {
+    "deploy": {
+      "inputs": ["production", "^production"],
+      "executor": "@wolsok/nx-aws-cdk-v2:deploy",
+      "options": {
+        "output": "{workspaceRoot}/dist/{projectRoot}",
+        "require-approval": "never"
+      }
+    },
+    "destroy": {
+      "executor": "@wolsok/nx-aws-cdk-v2:destroy",
+      "options": {}
+    },
+    "bootstrap": {
+      "executor": "@wolsok/nx-aws-cdk-v2:bootstrap",
+      "options": {}
+    }
+  }
+}
