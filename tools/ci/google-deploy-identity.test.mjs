@@ -52,8 +52,11 @@ void describe('the Google deploy identity', () => {
       .map((run) => run[3]);
     assert.deepEqual(
       actAs,
-      PROJECTS.filter((project) => project.parts.includes('functions')).map(
-        (project) => `${project.number}-compute@developer.gserviceaccount.com`
+      PROJECTS.filter((project) => project.parts.includes('functions')).flatMap(
+        (project) => [
+          `${project.number}-compute@developer.gserviceaccount.com`,
+          `${project.id}@appspot.gserviceaccount.com`,
+        ]
       )
     );
   });

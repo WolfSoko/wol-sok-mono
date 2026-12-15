@@ -44,8 +44,27 @@ const PART_ROLES = {
   ],
   schedules: ['roles/cloudscheduler.admin'],
 };
-/** The CLI reads the project, its enabled APIs and its IAM policy. */
-const BASE_ROLES = ['roles/firebase.viewer'];
+/**
+ * The CLI reads the project and its IAM policy, and checks each API it needs
+ * is enabled, which takes `serviceusage.services.use`.
+ */
+const BASE_ROLES = [
+  'roles/firebase.viewer',
+  'roles/serviceusage.serviceUsageConsumer',
+];
+
+/**
+ * The service accounts a functions deploy must act as: the 2nd-gen functions
+ * run as the default compute one, and the CLI also checks the App Engine
+ * default one before every functions deploy.
+ */
+export function runtimeServiceAccounts(project) {
+  if (!project.parts.includes('functions')) return [];
+  return [
+    `${project.number}-compute@developer.gserviceaccount.com`,
+    `${project.id}@appspot.gserviceaccount.com`,
+  ];
+}
 
 /** The Firebase projects deploy.yml deploys, with what each deploy holds. */
 export const PROJECTS = [
@@ -176,14 +195,13 @@ export function setupSteps() {
         ],
       });
     }
-    if (project.parts.includes('functions')) {
-      // The functions run as the project's default compute service account.
+    for (const runtime of runtimeServiceAccounts(project)) {
       steps.push({
         run: [
           'iam',
           'service-accounts',
           'add-iam-policy-binding',
-          `${project.number}-compute@developer.gserviceaccount.com`,
+          runtime,
           `--member=serviceAccount:${SERVICE_ACCOUNT}`,
           '--role=roles/iam.serviceAccountUser',
           '--project',
