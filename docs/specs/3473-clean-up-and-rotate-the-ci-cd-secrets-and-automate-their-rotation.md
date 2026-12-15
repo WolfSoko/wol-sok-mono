@@ -33,6 +33,22 @@ Names only, never values. "Used by" is every reference in `.github/workflows/**`
 
 No name above is unused: each is read by a workflow that still runs. The repository and environment secret lists may hold names that no workflow references (left over from removed workflows). This session cannot read those lists (the session's GitHub proxy refuses `actions/secrets` and `environments`), so the owner supplies the names; every name not in the table above is unused and goes onto the deletion list, which the owner confirms before anything is deleted. After the OIDC switch is green on `main`, the replaced secrets join that list: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `FIREBASE_TOKEN`, `PLAY_SERVICE_ACCOUNT_JSON`, `CODECOV_TOKEN`.
 
+## Exposure in the Nx Cloud incident of 2026-12-14
+
+Which secrets must be rotated (or retired) now, and which only on their normal schedule. Nx Cloud reported that the attacker read, on its workers, the Nx Cloud workspace token, the CI run definition and a short-lived GitHub token (expired). The workers' launch template (`.nx/workflows/workers.yml`) passes them no GitHub secret, so nothing else was read there.
+
+The second path is the cache: with the read-write Nx Cloud token the attacker could write cache entries, and every deploy job restores cached build outputs and then runs code from them. Firebase's `predeploy` runs `npm install` in the built functions folders (`firebase.bacteria-game-remote.json`, `firebase.pacetrainer.json`, `firebase.rollapolla-analog.json`), whose `package.json` comes from the cache; lifecycle scripts there run with the deploy job's whole environment. Every leg of `deploy.yml` holds `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `FIREBASE_TOKEN` and `PAT_TOKEN` at workflow level; the Android leg also holds the Android, Play and YouTube secrets. Deploys of all four legs ran on 2026-12-14 at 09:50, 10:25, 11:03, 12:11, 12:48 and 13:54 UTC, on the old read-write token, and cache entries written then stay restorable after the token's replacement.
+
+| Priority                                  | Secrets                                                                                   | Why                                                                                                                                                    |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Done                                      | `NX_CLOUD_ACCESS_TOKEN`                                                                   | Read by the attacker; replaced in #3468. The old token and the read-only one from commit `4f00463d6` still need revoking in Nx Cloud.                  |
+| Rotate now (or retire through OIDC first) | `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, `FIREBASE_TOKEN`, `PAT_TOKEN`                | In the environment of every deploy leg that ran on the incident day after restoring cached outputs.                                                    |
+| Rotate now                                | `PLAY_SERVICE_ACCOUNT_JSON`, `YOUTUBE_OAUTH_CLIENT_SECRET`, `YOUTUBE_OAUTH_REFRESH_TOKEN` | In the Android leg on the same runs. Lower risk (the Android deploy runs its scripts from source through tsx), but cheap to replace.                   |
+| Rotate on suspicion only                  | `ANDROID_KEYSTORE_*`, `ANDROID_KEY_*`                                                     | Same leg, but a reset costs about two days without Android releases, and the upload key alone cannot replace the app's signing key (Play app signing). |
+| Normal schedule                           | `SENTRY_AUTH_TOKEN`, `CODECOV_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`                           | Only in `release.yml`'s Sentry step, `ci-cd.yml`'s Codecov step and the Claude workflows; none of them runs code from the Nx cache in the same step.   |
+
+The Play service account has one user key (created 2026-10-22). Neither GitHub's logs (checked in #3468) nor Google's audit log of `bacteria-wars` show use outside the owner and CI; Play API calls do not reach the project's audit log, so this does not rule out use.
+
 ## Decisions
 
 1. **Keyless before rotation.** A rotated key still leaks; OIDC leaves nothing to leak and nothing to rotate. Five secrets go keyless; rotating them now would be work thrown away a step later.
