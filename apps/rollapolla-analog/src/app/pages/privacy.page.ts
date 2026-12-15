@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   EmailForwardingComponent,
-  LegalPageComponent,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 import { ConsentSettingsComponent } from '../core/consent/consent-settings.component';
 import { SITE_TAGS, usePageTags } from './site-tags';
 

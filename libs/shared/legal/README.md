@@ -13,6 +13,9 @@ What the sites' legal pages share:
   as the privacy policies say it, in German or English. Inline text: the page
   puts it into a paragraph of its own. The services it names are
   `EMAIL_FORWARDING` (`lib/email-forwarding.ts`).
+  The legal pages themselves come from the entry `@wolsok/shared-legal/pages`,
+  so a site that takes only the links or the owner's data does not bundle them:
+
 - `LegalNoticeComponent` (`<wolsok-legal-notice [sites]="['wolsok.de']"
   linkedThirdParties="Seiten Dritter wie GitHub" privacyPath="/privacy" />`): the legal
   notice (Impressum, § 5 DDG, § 18 Abs. 1 MStV), German (binding) and an

@@ -6,11 +6,8 @@ import {
   PRIVACY_POLICY_PATH,
 } from '@wolsok/feat-shared-bacteria-engine/site';
 import { setUpLegalPage } from '../legal/legal-page';
-import {
-  SITE_OWNER,
-  LegalPageComponent,
-  SiteOwnerComponent,
-} from '@wolsok/shared-legal';
+import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 
 /**
  * The legal notice (Impressum) the game's site owes under § 5 DDG, in

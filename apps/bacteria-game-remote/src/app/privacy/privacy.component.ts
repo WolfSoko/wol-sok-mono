@@ -12,9 +12,9 @@ import { setUpLegalPage } from '../legal/legal-page';
 import {
   EmailForwardingComponent,
   SITE_OWNER,
-  LegalPageComponent,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 
 function buyMeACoffeeLink(handle: string): { url: string; label: string } {
   const url = buyMeACoffeeUrl(handle);
