@@ -6,6 +6,7 @@ Issue: [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473). Follows [#
 
 - **AWS: done.** `deploy.yml`'s CDK leg signs in by GitHub OIDC as `wol-sok-mono-deploy` (stack `GithubOidc`, `apps/github-oidc-cdk`, #3476), green on main. Deleted: the key `AKIARJIXB7N7RJLQGLMC`, the IAM user `cdkRunner` (with its console password) and its group `cdk-runner` (AdministratorAccess), the three unused keys of `cdkRunner` and `awsTool`, and both `AWS_*` secrets of the `aws-cdk` environment.
 - **Firebase: done.** The Workload Identity pool, provider and service account `github-deploy` exist (`tools/ci/google-deploy-identity.mjs`, run by the owner's session); `deploy.yml`'s non-cdk leg signs in with them. A dispatch of the five Firebase projects with `skip-cache` (run 49673548767) deployed all of them from a clean build, after the first run had found two missing permissions. `FIREBASE_TOKEN` is deleted; the owner still revokes the token itself (`firebase logout --token`).
+- **Unused secrets: deleted** (2026-12-16, owner-confirmed; no file outside `docs/` read them): `FIREBASE_SERVICE_ACCOUNT_ROLLAPOLLA_V1` together with its key and its service account `github-action-428965855@rollapolla-v1` (left by `firebase init hosting:github` in 2024; roles removed first), `NPM_TOKEN` (npm publishes by trusted publishing), `CYPRESS_DASHBOARD_KEY`, `RELEASE_GH_TOKEN`, `RENOVATE_SELF_HOSTED_TOKEN`. What stays at repository level is read by a workflow: `ANDROID_*`, `CLAUDE_CODE_OAUTH_TOKEN`, `CODECOV_TOKEN`, `NX_CLOUD_ACCESS_TOKEN`, `PAT_TOKEN`, `PLAY_SERVICE_ACCOUNT_JSON`, `SENTRY_AUTH_TOKEN`, `YOUTUBE_*`; the `aws-cdk` and `nx-protected` environments hold no secret besides `NX_CLOUD_ACCESS_TOKEN`.
 - **Open:** the Play deploy on the pool, Codecov OIDC, the PAT, the health check, the manual rotations.
 
 ## Goal
@@ -92,5 +93,5 @@ A second session checked the six runs' logs and the AWS account, which corrects 
 
 ## Open questions
 
-- Which secret names exist at repository and environment level beyond the table? (The owner lists them; the session cannot.)
+- ~~Which secret names exist beyond the table?~~ Answered: five, all deleted (see Status).
 - Rotate the Android upload key now (Play upload key reset, about two days of no Android release) or only on suspicion of a leak? Recommended: only on suspicion; it never left the `aws-cdk` environment and `android.yml`'s dispatch step.
