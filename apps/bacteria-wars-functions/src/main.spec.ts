@@ -31,6 +31,7 @@ jest.mock('firebase-admin/firestore', () => ({
 
 /** The part of a function's manifest entry the specs read. */
 interface Endpoint {
+  platform?: string;
   eventTrigger?: { retry?: boolean };
   scheduleTrigger?: { retryConfig?: { retryCount?: number } };
 }
@@ -63,27 +64,31 @@ describe('the exported functions', () => {
   >;
 
   beforeAll(async () => {
-    // A v1 Auth trigger names its project when it is read.
-    process.env['GCLOUD_PROJECT'] ??= 'demo-bacteria-functions';
     functions = (await import('./main')) as unknown as typeof functions;
   });
 
   it('keep every function with its trigger, options and secrets', () => {
     // A renamed function is deleted and deployed anew (`--force`), and a
     // changed option changes production: update the snapshot only on
-    // purpose. Toggled-off functions show as null. The Auth triggers name
-    // the project they run in, which differs between machines.
+    // purpose. Toggled-off functions show as null.
     const endpoints = Object.fromEntries(
       Object.keys(functions)
         .sort()
         .map((name) => [name, functions[name]?.__endpoint ?? null])
     );
-    const project = `projects/${process.env['GCLOUD_PROJECT']}`;
-    expect(
-      JSON.parse(
-        JSON.stringify(endpoints).replaceAll(project, 'projects/<project>')
+    // As JSON: the manifest leaves unset options undefined.
+    expect(JSON.parse(JSON.stringify(endpoints))).toMatchSnapshot();
+  });
+
+  it('are all 2nd gen, the only generation newer Node runtimes run', () => {
+    // 1st gen runs no Node above 22, and Firebase deploys the codebase on
+    // one runtime (#3286, #3303).
+    const firstGen = Object.entries(functions)
+      .filter(
+        ([, fn]) => fn !== undefined && fn.__endpoint.platform !== 'gcfv2'
       )
-    ).toMatchSnapshot();
+      .map(([name]) => name);
+    expect(firstGen).toEqual([]);
   });
 
   it('retry only where a lost event would lose a count, or is safe', () => {
@@ -125,6 +130,7 @@ describe('the exported functions', () => {
   it('never retry the scheduled runs', () => {
     const scheduled = [
       'hourly',
+      'accountSweep',
       ...(GUEST_CLEANUP_ON ? ['guestCleanup'] : []),
       ...(RELAY_ON ? ['refreshRelay'] : []),
     ];

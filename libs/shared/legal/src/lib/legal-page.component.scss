@@ -1,0 +1,42 @@
+// Every rule is scoped to the element: the component is not encapsulated.
+// Element and class together, so its rules (0,1,2) win over an app's
+// global ones like portfolio's `main h2` (0,0,2) whatever order the
+// stylesheets load in.
+wolsok-legal-page.wolsok-legal-page {
+  --site-owner-link-color: var(--legal-page-link-color, LinkText);
+
+  display: block;
+  max-width: 70ch;
+  margin-inline: var(--legal-page-margin-inline, auto);
+  padding: var(--legal-page-padding, 2rem 1rem 3rem);
+  line-height: 1.65;
+  color: var(--legal-page-color, inherit);
+
+  h1 {
+    margin: 0 0 0.25rem;
+    font: var(--legal-page-h1-font, 700 2rem/1.25 system-ui, sans-serif);
+  }
+
+  h2 {
+    margin: 2rem 0 0.5rem;
+    font: var(--legal-page-h2-font, 700 1.25rem/1.4 system-ui, sans-serif);
+  }
+
+  p,
+  li,
+  wolsok-site-owner {
+    color: var(--legal-page-text-color, inherit);
+  }
+
+  wolsok-site-owner {
+    margin: 1em 0;
+  }
+
+  a {
+    color: var(--legal-page-link-color, LinkText);
+  }
+
+  article + article {
+    margin-top: 3rem;
+  }
+}

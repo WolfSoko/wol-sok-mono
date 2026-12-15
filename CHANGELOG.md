@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.227.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.226.0...v74.227.0) (2026-12-15)
+
+### Features
+
+* **bacteria-wars-functions:** sweep accounts daily, drop the 1st-gen Auth triggers and run on Node 24 ([#3463](https://github.com/WolfSoko/wol-sok-mono/issues/3463)) ([3fcef22](https://github.com/WolfSoko/wol-sok-mono/commit/3fcef22726d903f65127f6283cfc0c7015ddb749)), references [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3432](https://github.com/WolfSoko/wol-sok-mono/issues/3432) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3286](https://github.com/WolfSoko/wol-sok-mono/issues/3286) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303)
+
+### Bug Fixes
+
+* **tools:** format .claude/settings.json so main passes the format check ([#3472](https://github.com/WolfSoko/wol-sok-mono/issues/3472)) ([41ccf81](https://github.com/WolfSoko/wol-sok-mono/commit/41ccf814ac656a0e4f0565b43f9c52f015496c26)), closes [#3471](https://github.com/WolfSoko/wol-sok-mono/issues/3471) [#3297](https://github.com/WolfSoko/wol-sok-mono/issues/3297)
+
+### Refactorings
+
+* **angular-examples:** move the shell's three in-app experiments into feature:lazy libs ([#3449](https://github.com/WolfSoko/wol-sok-mono/issues/3449)) ([#3465](https://github.com/WolfSoko/wol-sok-mono/issues/3465)) ([548d81b](https://github.com/WolfSoko/wol-sok-mono/commit/548d81b35cce1eede3326cde5a1f8b7bf9b8f21a))
+* **shared-legal:** share the legal notice and the legal page layout ([#3464](https://github.com/WolfSoko/wol-sok-mono/issues/3464)) ([dc222f9](https://github.com/WolfSoko/wol-sok-mono/commit/dc222f9c470c38d457150fb466eb992a6e2ab588)), references [#3418](https://github.com/WolfSoko/wol-sok-mono/issues/3418)
+* **ui-kit:** delete the dead render-shader-2 folder ([#3461](https://github.com/WolfSoko/wol-sok-mono/issues/3461)) ([421451e](https://github.com/WolfSoko/wol-sok-mono/commit/421451e951e6592f611e426bc7af4d195c2b79db)), closes [#3448](https://github.com/WolfSoko/wol-sok-mono/issues/3448), references [#3448](https://github.com/WolfSoko/wol-sok-mono/issues/3448)
+
+### Chore
+
+* **ci:** 🔒 harden CI after the Nx Cloud security incident ([#3468](https://github.com/WolfSoko/wol-sok-mono/issues/3468)) ([f8f4eba](https://github.com/WolfSoko/wol-sok-mono/commit/f8f4ebab8647990e7a46c2cefecb38e67c170759))
+
+### Documentation
+
+* **tools:** refresh architecture diagrams ([#3446](https://github.com/WolfSoko/wol-sok-mono/issues/3446)) ([f39278b](https://github.com/WolfSoko/wol-sok-mono/commit/f39278b619098b1bc36f1683a69babe58f7199e4))
+
 ## [74.226.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.225.0...v74.226.0) (2026-12-14)
 
 ### Features

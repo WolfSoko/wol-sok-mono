@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
+import { LegalNoticeComponent, LegalPageComponent } from '@wolsok/shared-legal';
 
 /**
  * The legal notice (Impressum) angularexamples.wolsok.de owes under § 5 DDG,
@@ -8,12 +7,11 @@ import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
  */
 @Component({
   selector: 'app-impressum',
-  imports: [RouterLink, SiteOwnerComponent],
+  imports: [LegalNoticeComponent, LegalPageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './impressum.component.html',
   styleUrl: '../legal-page.scss',
 })
 export class ImpressumComponent {
-  /** For the email in the contact paragraph and the VAT ID. */
-  protected readonly owner = SITE_OWNER;
+  protected readonly sites = ['angularexamples.wolsok.de'] as const;
 }

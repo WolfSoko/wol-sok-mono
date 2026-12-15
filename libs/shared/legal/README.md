@@ -13,5 +13,18 @@ What the sites' legal pages share:
   as the privacy policies say it, in German or English. Inline text: the page
   puts it into a paragraph of its own. The services it names are
   `EMAIL_FORWARDING` (`lib/email-forwarding.ts`).
+- `LegalNoticeComponent` (`<wolsok-legal-notice [sites]="['wolsok.de']"
+  linkedThirdParties="Seiten Dritter wie GitHub" privacyPath="/privacy" />`): the legal
+  notice (Impressum, § 5 DDG, § 18 Abs. 1 MStV), German (binding) and an
+  English summary, with the sections every site shares (provider, contact,
+  VAT ID, dispute resolution, liability, copyright). The inputs hold what
+  differs: the sites it covers (written as running text, `a, b und c`),
+  what the site links to (the liability sentence's object) and the privacy
+  policy's router path. Change the wording here, once.
+- `LegalPageComponent` (`<wolsok-legal-page>`): the reading column the
+  legal pages put their content into. Not encapsulated, every rule scoped
+  to the element; colours and type come from `--legal-page-*` custom
+  properties the page sets on its host (listed in the component's doc
+  comment; the headings take a `font` shorthand each), so an app's stylesheet for its legal pages sets only those.
 
 `npx nx test shared-legal` runs its specs (Jest).

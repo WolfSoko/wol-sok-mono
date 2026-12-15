@@ -1,0 +1,25 @@
+{
+  "name": "feat-lazy-loading-wave-playground",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/features/lazy/loading-wave-playground/src",
+  "prefix": "feat-lazy-loading-wave-playground",
+  "projectType": "library",
+  "tags": ["feature:lazy"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
+      "options": {
+        "project": "libs/features/lazy/loading-wave-playground/ng-package.json",
+        "tsConfig": "libs/features/lazy/loading-wave-playground/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/lazy/loading-wave-playground/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    }
+  }
+}

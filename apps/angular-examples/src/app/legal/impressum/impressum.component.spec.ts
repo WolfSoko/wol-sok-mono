@@ -48,4 +48,12 @@ describe('ImpressumComponent', () => {
 
     expect(page.querySelector('a[href="/privacy"]')).not.toBeNull();
   });
+
+  it('names the third parties the site links to in the liability section', async () => {
+    const page = await render();
+
+    expect(text(page.querySelector('article[lang="de"]'))).toContain(
+      'Die Seite verlinkt auf Seiten Dritter, etwa Dokumentationen von Bibliotheken und GitHub; für deren Inhalte'
+    );
+  });
 });

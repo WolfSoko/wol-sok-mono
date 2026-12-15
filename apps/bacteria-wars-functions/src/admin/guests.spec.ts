@@ -163,7 +163,7 @@ describe('sweepGuests', () => {
     });
     expect(p.erased).toEqual(['a', 'c', 'd']);
     expect(p.deleted).toEqual([['a', 'c', 'd']]);
-    // The data first: a bulk deletion fires no onDelete trigger.
+    // The data first: no function learns of an Auth deletion.
     expect(p.order.at(-1)).toBe('delete 3');
   });
 
