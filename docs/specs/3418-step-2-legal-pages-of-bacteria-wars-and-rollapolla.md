@@ -127,6 +127,9 @@ as they are. Portfolio's multi-site notice reads correctly in the plural.
   `LegalPageComponent` now come from `@wolsok/shared-legal/pages`; the
   remotes are back under their warnings.
 - **Spacing unified by the column**: RollaPolla's section headings get 2rem
-  above them instead of 2.5rem, the game's `h3` 1.5rem instead of 1.25rem,
-  and the shell's one list on `/privacy` the column's `1.25rem` indent
-  instead of the browser's 40px.
+  above them instead of 2.5rem and the game's `h3` 1.5rem instead of
+  1.25rem. The lists' indent (`--legal-page-list-indent`, default the
+  browser's 40px) and the owner's address's margin
+  (`--legal-page-owner-margin`, default the block margin) got tokens of
+  their own, so the shell's list and RollaPolla's gap under "Provider" stay
+  as they were.

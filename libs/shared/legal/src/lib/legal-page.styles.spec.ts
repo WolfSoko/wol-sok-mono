@@ -24,6 +24,8 @@ describe('legal-page.component.scss', () => {
       'line-height: var(--legal-page-line-height, 1.65)',
       'font: var(--legal-page-font, inherit)',
       'margin-block: var(--legal-page-block-margin, 1em)',
+      'margin-block: var(--legal-page-owner-margin, var(--legal-page-block-margin, 1em))',
+      'padding-inline-start: var(--legal-page-list-indent, 40px)',
       'color: var(--legal-page-h2-color, inherit)',
       'margin-top: var(--legal-page-article-gap, 3rem)',
       'padding-top: var(--legal-page-article-divider-space, 0)',

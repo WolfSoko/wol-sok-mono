@@ -19,7 +19,8 @@ import {
  *   margin (`auto` centres it);
  * - `--legal-page-font`, `--legal-page-line-height`: the body text;
  *   `--legal-page-block-margin`: the space above and below paragraphs,
- *   lists and the owner's address;
+ *   lists and the owner's address (`--legal-page-owner-margin` for the
+ *   address alone); `--legal-page-list-indent`: the lists' indent;
  * - `--legal-page-h1-font`, `--legal-page-h2-font`, `--legal-page-h3-font`:
  *   the headings, each a `font` shorthand (`var(--mat-sys-headline-medium)`
  *   on a Material theme); `--legal-page-h2-color`;

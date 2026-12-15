@@ -1,6 +1,6 @@
 # shared-legal
 
-What the sites' legal pages share:
+What the sites' legal pages share, from the main entry `@wolsok/shared-legal`:
 
 - `SITE_OWNER`: who runs them (name, email, postal address, VAT ID), the provider of
   the legal notices (Impressum) of Bacteria Wars, RollaPolla and wolsok.de
@@ -13,8 +13,14 @@ What the sites' legal pages share:
   as the privacy policies say it, in German or English. Inline text: the page
   puts it into a paragraph of its own. The services it names are
   `EMAIL_FORWARDING` (`lib/email-forwarding.ts`).
-  The legal pages themselves come from the entry `@wolsok/shared-legal/pages`,
-  so a site that takes only the links or the owner's data does not bundle them:
+- `LegalLinksComponent` (`<wolsok-legal-links />`) and `OWNER_LEGAL_PAGES`:
+  a footer line linking the owner's privacy policy and legal notice on
+  wolsok.de, for the experiment sites without legal pages of their own.
+
+The legal pages themselves come from the entry `@wolsok/shared-legal/pages`,
+so a site that takes only the links or the owner's data from the main entry
+does not bundle them (tree-shaking keeps every component of an entry an app
+imports):
 
 - `LegalNoticeComponent` (`<wolsok-legal-notice [sites]="['wolsok.de']"
   linkedThirdParties="Seiten Dritter wie GitHub" privacyPath="/privacy" />`): the legal

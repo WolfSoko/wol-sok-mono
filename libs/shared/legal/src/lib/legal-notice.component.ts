@@ -61,7 +61,8 @@ export class LegalNoticeComponent {
   public readonly sites = input.required<NoticeSites>();
   /**
    * What the site links to, as the liability section's German sentence
-   * goes on after "Die Seite verlinkt auf": `Seiten Dritter wie GitHub`.
+   * goes on after "Die Seite verlinkt auf" (several sites: "Die Seiten
+   * verlinken auf"): `Seiten Dritter wie GitHub`.
    */
   public readonly linkedThirdParties = input.required<string>();
   /** The router path of the site's privacy policy, linked in both languages. */

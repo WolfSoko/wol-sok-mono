@@ -30,9 +30,15 @@ wolsok-legal-page.wolsok-legal-page {
   }
 
   p,
-  ul,
-  wolsok-site-owner {
+  ul {
     margin-block: var(--legal-page-block-margin, 1em);
+  }
+
+  wolsok-site-owner {
+    margin-block: var(
+      --legal-page-owner-margin,
+      var(--legal-page-block-margin, 1em)
+    );
   }
 
   p,
@@ -42,7 +48,7 @@ wolsok-legal-page.wolsok-legal-page {
   }
 
   ul {
-    padding-inline-start: 1.25rem;
+    padding-inline-start: var(--legal-page-list-indent, 40px);
   }
 
   // The line under the title with the date of the text ("Stand: …").
