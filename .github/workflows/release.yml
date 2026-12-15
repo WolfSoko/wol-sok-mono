@@ -21,6 +21,8 @@ jobs:
   version:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Read-write Nx Cloud token, main and v* tags only (see ci-cd.yml).
+    environment: nx-protected
     permissions:
       contents: write
     # One release at a time: the version bump commits to main.
@@ -131,6 +133,7 @@ jobs:
     if: needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: nx-protected
     permissions:
       contents: write
     steps:
