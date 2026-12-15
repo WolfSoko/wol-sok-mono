@@ -191,7 +191,7 @@ CDK stacks are automatically deployed when:
 The workflow:
 
 - Runs `nx affected --target=deploy --projects='tag:cdk'`
-- Authenticates with AWS using `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
+- Authenticates with AWS by GitHub OIDC: the job takes the role `wol-sok-mono-deploy` (stack `GithubOidc` in `apps/github-oidc-cdk`), which only the `aws-cdk` environment of this repo may take and which may only assume the CDK bootstrap roles. No AWS key is stored (#3473)
 - Deploys stacks using CDK
 - Tags the deployment as `{version}-cdk-deployed`
 
@@ -258,8 +258,6 @@ Configure these secrets in GitHub repository settings:
 
 - `NPM_TOKEN` - npm authentication token for publishing packages
 - `FIREBASE_TOKEN` - Firebase authentication token for deploying apps
-- `AWS_ACCESS_KEY_ID` - AWS access key for CDK deployments
-- `AWS_SECRET_ACCESS_KEY` - AWS secret key for CDK deployments
 - `NX_CLOUD_ACCESS_TOKEN` - Nx Cloud token for caching (optional)
 
 ## Adding Deploy Target to New Projects
@@ -760,8 +758,6 @@ Access token is in `nx.json`:
 Set these secrets in GitHub repository settings:
 
 - `FIREBASE_TOKEN`: Firebase CI token
-- `AWS_ACCESS_KEY_ID`: AWS credentials
-- `AWS_SECRET_ACCESS_KEY`: AWS credentials
 - `CODECOV_TOKEN`: Codecov upload token
 
 Get Firebase token:

@@ -38,8 +38,6 @@ env:
   HUSKY: 0
   RELEASE_VERSION: ${{ inputs.version }}
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
   GITHUB_TOKEN: ${{ secrets.PAT_TOKEN }}
   # Dispatch only: release.yml's call passes neither.
@@ -170,6 +168,17 @@ jobs:
       - name: Publish npm packages
         if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'npm-packages'
         run: npx nx release publish --projects="$RELEASE_PROJECTS" --output-style=static
+
+      # No stored AWS key (#3473): the job's OIDC token buys an hour of the role
+      # `wol-sok-mono-deploy` (apps/github-oidc-cdk), which may only assume the
+      # CDK bootstrap roles and trusts only this repo's `aws-cdk` environment.
+      # Only the CDK leg gets it.
+      - name: Sign in to AWS for the CDK stacks
+        if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'cdk'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::088632064895:role/wol-sok-mono-deploy
+          aws-region: eu-central-1
 
       - name: Deploy Apps
         if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type != 'npm-packages'
