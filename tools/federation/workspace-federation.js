@@ -10,24 +10,35 @@ const {
  * `./internal/*`, from which Native Federation builds no bundle by itself,
  * while esbuild keeps every subpath of the shared `rxjs` external: without
  * these entries the import map cannot resolve them and every app loading
- * `@angular/fire` fails at runtime. `includeSecondaries: { keepAll: true }`
- * keeps them through `ignoreUnusedDeps`, which drops a shared entry that only
- * a shared bundle imports; it keeps them only where the app uses rxjs.
+ * `@angular/fire` fails at runtime.
  */
-const RXJS_INTERNALS_OF_SHARED_BUNDLES = Object.fromEntries(
-  [
-    'rxjs/internal/scheduler/AsapAction',
-    'rxjs/internal/scheduler/AsapScheduler',
-  ].map((name) => [
-    name,
-    {
-      singleton: true,
-      strictVersion: true,
-      requiredVersion: 'auto',
-      includeSecondaries: { keepAll: true },
-    },
-  ])
-);
+const RXJS_INTERNALS_OF_SHARED_BUNDLES = [
+  'rxjs/internal/scheduler/AsapAction',
+  'rxjs/internal/scheduler/AsapScheduler',
+];
+
+/**
+ * Shares each rxjs internal on the terms of the `rxjs` entry itself, whose
+ * `requiredVersion` `fromPackageJson` has resolved: a raw `shared` entry
+ * would keep `'auto'` as a literal range. `includeSecondaries: { keepAll:
+ * true }` keeps them through `ignoreUnusedDeps`, which drops a shared entry
+ * that only a shared bundle imports; it keeps them only where the app uses
+ * rxjs.
+ */
+function shareRxjsInternals(rxjs) {
+  const { singleton, strictVersion, requiredVersion } = rxjs;
+  return Object.fromEntries(
+    RXJS_INTERNALS_OF_SHARED_BUNDLES.map((name) => [
+      name,
+      {
+        singleton,
+        strictVersion,
+        requiredVersion,
+        includeSecondaries: { keepAll: true },
+      },
+    ])
+  );
+}
 
 /**
  * Shared Native Federation setup for the shell and all remotes.
@@ -37,6 +48,32 @@ const RXJS_INTERNALS_OF_SHARED_BUNDLES = Object.fromEntries(
  * them, otherwise the shell and a remote disagree about the import map.
  */
 function workspaceFederation(config) {
+  // fromPackageJson() returns a plain config object; the array form of its
+  // `Config` type is only produced by share().
+  const packageShared = fromPackageJson({
+    singleton: true,
+    strictVersion: true,
+    requiredVersion: 'auto',
+  })
+    // `ignoreUnusedDeps` prunes the import map down to what the *exposed*
+    // module imports, but esbuild keeps every subpath of an external
+    // package external. The remotes only reach
+    // '@angular/platform-browser/animations' from their standalone
+    // bootstrap, so the secondary was pruned while its import survived and
+    // a remote served on its own port failed to bootstrap. Keeping the
+    // secondaries of @angular/platform-browser restores it.
+    // The same holds for a secondary only a shared bundle imports: the
+    // '@angular/platform-browser/animations' bundle imports
+    // '@angular/animations/browser', which the remote's own code never
+    // imports, so in a remote that shares '@angular/animations'
+    // (shader-examples-remote, for its animation triggers) it was pruned
+    // too (#3287). Where an app does not use a package at all, keepAll
+    // adds none of its secondaries.
+    .patch(['@angular/platform-browser', '@angular/animations'], {
+      includeSecondaries: { keepAll: true },
+    })
+    .get();
+
   return withNativeFederation({
     ...config,
 
@@ -51,37 +88,13 @@ function workspaceFederation(config) {
     platform: config.platform ?? 'browser',
 
     shared: {
-      // fromPackageJson() returns a plain config object; the array form of its
-      // `Config` type is only produced by share().
       // oxlint-disable-next-line typescript/no-misused-spread
-      ...fromPackageJson({
-        singleton: true,
-        strictVersion: true,
-        requiredVersion: 'auto',
-      })
-        // `ignoreUnusedDeps` prunes the import map down to what the *exposed*
-        // module imports, but esbuild keeps every subpath of an external
-        // package external. The remotes only reach
-        // '@angular/platform-browser/animations' from their standalone
-        // bootstrap, so the secondary was pruned while its import survived and
-        // a remote served on its own port failed to bootstrap. Keeping the
-        // secondaries of @angular/platform-browser restores it.
-        // The same holds for a secondary only a shared bundle imports: the
-        // '@angular/platform-browser/animations' bundle imports
-        // '@angular/animations/browser', which the remote's own code never
-        // imports, so in a remote that shares '@angular/animations'
-        // (shader-examples-remote, for its animation triggers) it was pruned
-        // too (#3287). Where an app does not use a package at all, keepAll
-        // adds none of its secondaries.
-        .patch(['@angular/platform-browser', '@angular/animations'], {
-          includeSecondaries: { keepAll: true },
-        })
-        .get(),
+      ...packageShared,
       // p5 keeps global state per instance and breaks when two sketches share
       // one copy, so every federated app brings its own - the same exception
       // the webpack module federation config carried.
       p5: { singleton: false, strictVersion: false, requiredVersion: false },
-      ...RXJS_INTERNALS_OF_SHARED_BUNDLES,
+      ...shareRxjsInternals(packageShared.rxjs),
       ...config.shared,
     },
 
