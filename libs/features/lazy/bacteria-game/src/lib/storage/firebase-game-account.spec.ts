@@ -501,7 +501,7 @@ describe('FirebaseGameAccount', () => {
       jest.useRealTimers();
     });
 
-    it('still tells a done deletion when signing out fails afterwards (#3431)', async () => {
+    it('still tells a done deletion and ends the session when signing out fails afterwards (#3431)', async () => {
       const logged = jest
         .spyOn(console, 'error')
         .mockImplementation(() => undefined);
@@ -516,6 +516,11 @@ describe('FirebaseGameAccount', () => {
         'Could not sign out after the account deletion',
         { code: 'auth/internal-error' }
       );
+      // Auth still holds the deleted user, but nobody plays as it: nothing
+      // is stored for it, and no guest comes until Auth signs out after all.
+      expect(auth.currentUser?.uid).toBe('guest-1');
+      expect(switches.at(-1)?.playerId).toBeNull();
+      expect(account.profile()).toBeNull();
     });
 
     it('fails on any other error of the popup', async () => {
