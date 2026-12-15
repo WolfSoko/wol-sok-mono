@@ -107,14 +107,6 @@ jobs:
         if: always()
         run: npx nx fix-ci
 
-      - name: Report Codecov
-        if: success() && github.ref_name == 'main' && hashFiles('coverage/**/*') != ''
-        uses: codecov/codecov-action@v7
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          flags: unittests
-          fail_ci_if_error: true
-          verbose: true
       # Counted since the last release tag, not since the last run: a run whose
       # release stood down because main had moved on (release.yml) leaves its
       # changes to the next run, which must see them. On main the last release

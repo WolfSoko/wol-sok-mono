@@ -10,8 +10,7 @@
         "default",
         "^production",
         "{workspaceRoot}/jest.preset.cjs",
-        "{workspaceRoot}/jest.config.ts",
-        "{workspaceRoot}/.codecov.yml"
+        "{workspaceRoot}/jest.config.ts"
       ],
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "dependsOn": ["nx-aws-cdk-v2:build"],

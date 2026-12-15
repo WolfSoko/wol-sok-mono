@@ -40,7 +40,6 @@
         "^production",
         "{workspaceRoot}/jest.preset.cjs",
         "{workspaceRoot}/jest.config.ts",
-        "{workspaceRoot}/.codecov.yml",
         "{workspaceRoot}/apps/bacteria-game-remote/firestore.indexes.json",
         "{workspaceRoot}/apps/bacteria-game-remote/firestore.rules",
         "{workspaceRoot}/apps/bacteria-game-remote/database.rules.json",

@@ -733,8 +733,7 @@ Runs on every push and pull request:
 4. **Lint** affected projects
 5. **Test** affected projects
 6. **Build** affected projects
-7. **Upload coverage** to Codecov
-8. **Deploy** (on main branch only)
+7. **Deploy** (on main branch only)
 
 #### Nx Cloud Integration
 
@@ -751,12 +750,6 @@ Access token is in `nx.json`:
   "nxCloudAccessToken": "READ_ONLY_TOKEN"
 }
 ```
-
-### Environment Variables in CI
-
-Set these secrets in GitHub repository settings:
-
-- `CODECOV_TOKEN`: Codecov upload token
 
 ## Environment Configuration
 

@@ -279,7 +279,6 @@
         "^production",
         "{workspaceRoot}/jest.preset.cjs",
         "{workspaceRoot}/jest.config.ts",
-        "{workspaceRoot}/.codecov.yml",
         "{workspaceRoot}/apps/bacteria-wars-functions/src/firestore-queries.json"
       ],
       "options": {
