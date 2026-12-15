@@ -1,5 +1,5 @@
+import { compileProgram } from '@wolsok/utils-webgl';
 import { FragCode, VertCode } from './glsl-code.types';
-import { createProgram } from './glsl-helper/create-program';
 import {
   Disposable,
   Renderable,
@@ -46,7 +46,7 @@ export abstract class Material implements Updateable, Renderable, Disposable {
     if (!this.vertexShader || !this.fragmentShader) {
       throw Error('Shaders must be initialized');
     }
-    return createProgram(ctx.gl, this.vertexShader, this.fragmentShader);
+    return compileProgram(ctx.gl, this.vertexShader, this.fragmentShader);
   }
 
   public needsUpdate(): boolean {

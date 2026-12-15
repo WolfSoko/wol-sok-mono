@@ -1,3 +1,5 @@
+import { compileProgram } from '@wolsok/utils-webgl';
+
 /**
  * Small WebGL2 helpers shared by the arena painter and the GPU simulation,
  * which draw into the same context.
@@ -22,39 +24,13 @@ export function createProgram(
   fragmentSource: string,
   uniforms: readonly string[]
 ): Program {
-  const program = gl.createProgram();
-  gl.attachShader(program, createShader(gl, gl.VERTEX_SHADER, vertexSource));
-  gl.attachShader(
-    program,
-    createShader(gl, gl.FRAGMENT_SHADER, fragmentSource)
-  );
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(`Shader did not link: ${gl.getProgramInfoLog(program)}`);
-  }
+  const program = compileProgram(gl, vertexSource, fragmentSource);
   return {
     program,
     uniforms: Object.fromEntries(
       uniforms.map((name) => [name, gl.getUniformLocation(program, name)])
     ),
   };
-}
-
-function createShader(
-  gl: WebGL2RenderingContext,
-  type: number,
-  source: string
-): WebGLShader {
-  const shader = gl.createShader(type);
-  if (shader == null) {
-    throw new Error('Could not create a shader');
-  }
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    throw new Error(`Shader did not compile: ${gl.getShaderInfoLog(shader)}`);
-  }
-  return shader;
 }
 
 /** An immutable 2D texture, clamped at the edges. */
