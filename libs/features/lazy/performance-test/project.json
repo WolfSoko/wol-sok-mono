@@ -1,0 +1,25 @@
+{
+  "name": "feat-lazy-performance-test",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/features/lazy/performance-test/src",
+  "prefix": "feat-lazy-performance-test",
+  "projectType": "library",
+  "tags": ["feature:lazy"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
+      "options": {
+        "project": "libs/features/lazy/performance-test/ng-package.json",
+        "tsConfig": "libs/features/lazy/performance-test/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/lazy/performance-test/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    }
+  }
+}
