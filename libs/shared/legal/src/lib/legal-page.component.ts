@@ -16,10 +16,8 @@ import {
  * - `--legal-page-link-color`: links, the owner's email included;
  * - `--legal-page-padding`, `--legal-page-margin-inline`: the column's
  *   padding and its inline margin (`auto` centres it);
- * - `--legal-page-heading-font-family` (both headings, unless
- *   `--legal-page-h1-font-family` or `--legal-page-h2-font-family` sets
- *   one) and `--legal-page-h1-size|weight|line-height`,
- *   `--legal-page-h2-size|weight|line-height`: the headings.
+ * - `--legal-page-h1-font`, `--legal-page-h2-font`: the headings, each a
+ *   `font` shorthand (`var(--mat-sys-headline-medium)` on a Material theme).
  *
  * Not encapsulated, since the content it styles is the page's (projected
  * nodes carry the page's encapsulation): every rule is scoped to this

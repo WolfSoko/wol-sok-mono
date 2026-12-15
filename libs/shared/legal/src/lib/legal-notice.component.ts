@@ -31,11 +31,17 @@ export class LegalNoticeComponent {
    * goes on after "Die Seite verlinkt auf": `Seiten Dritter wie GitHub`.
    */
   public readonly linkedThirdParties = input.required<string>();
-  /** The router path of the site's privacy policy; without it no link. */
-  public readonly privacyPath = input<string>();
+  /** The router path of the site's privacy policy, linked in both languages. */
+  public readonly privacyPath = input.required<string>();
 
   protected readonly owner = SITE_OWNER;
-  protected readonly sitesDe = computed(() => joinSites(this.sites(), 'de'));
-  protected readonly sitesEn = computed(() => joinSites(this.sites(), 'en'));
-  protected readonly severalSites = computed(() => this.sites().length > 1);
+  /** The sites as running text per language, and whether there are several. */
+  protected readonly covered = computed(() => {
+    const sites = this.sites();
+    return {
+      de: joinSites(sites, 'de'),
+      en: joinSites(sites, 'en'),
+      several: sites.length > 1,
+    };
+  });
 }

@@ -2,7 +2,7 @@
   <h1>Impressum</h1>
   <p>
     Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV für
-    {{ severalSites() ? "die Seiten" : "die Seite" }} {{ sitesDe() }}.
+    {{ covered().several ? "die Seiten" : "die Seite" }} {{ covered().de }}.
   </p>
 
   <h2>Anbieter</h2>
@@ -11,11 +11,9 @@
   <h2>Kontakt</h2>
   <p>
     Am schnellsten erreichst du mich per E-Mail an
-    <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>.
-    @if (privacyPath(); as privacy) {
-      Wie die Seite mit deinen Daten umgeht, steht in der
-      <a [routerLink]="privacy">Datenschutzerklärung</a>.
-    }
+    <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>. Wie die Seite mit
+    deinen Daten umgeht, steht in der
+    <a [routerLink]="privacyPath()">Datenschutzerklärung</a>.
   </p>
 
   <h2>Umsatzsteuer-ID</h2>
@@ -52,15 +50,12 @@
 <article lang="en">
   <h2>Legal notice in short (English)</h2>
   <p>
-    {{ sitesEn() }} {{ severalSites() ? "are" : "is" }} run by the provider
-    below, under § 5 of the German Digital Services Act (DDG). Email is the
-    fastest way to reach me.
-    @if (privacyPath(); as privacy) {
-      How the site handles your data is in the
-      <a [routerLink]="privacy">privacy policy</a>.
-    }
-    The German version above is the binding one. VAT identification number under
-    § 27a of the German VAT Act (UStG): {{ owner.vatId }}.
+    {{ covered().en }} {{ covered().several ? "are" : "is" }} run by the
+    provider below, under § 5 of the German Digital Services Act (DDG). Email is
+    the fastest way to reach me. How the site handles your data is in the
+    <a [routerLink]="privacyPath()">privacy policy</a>. The German version above
+    is the binding one. VAT identification number under § 27a of the German VAT
+    Act (UStG): {{ owner.vatId }}.
   </p>
   <wolsok-site-owner data-testid="impressum-provider-en" emailLabel="Email" />
 </article>

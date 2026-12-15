@@ -11,24 +11,19 @@ import { SITE_OWNER } from './site-owner';
     <wolsok-legal-notice
       [sites]="sites()"
       linkedThirdParties="Seiten Dritter wie GitHub"
-      [privacyPath]="privacyPath()"
+      privacyPath="/privacy"
     />
   `,
 })
 class HostComponent {
   public readonly sites = signal<NoticeSites>(['a.wolsok.de']);
-  public readonly privacyPath = signal<string | undefined>('/privacy');
 }
 
 describe('LegalNoticeComponent', () => {
-  async function render(
-    sites: NoticeSites,
-    privacyPath: string | undefined
-  ): Promise<HTMLElement> {
+  async function render(sites: NoticeSites): Promise<HTMLElement> {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.sites.set(sites);
-    fixture.componentInstance.privacyPath.set(privacyPath);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -42,7 +37,7 @@ describe('LegalNoticeComponent', () => {
   }
 
   it('gives the binding German notice and the English summary, each with the provider and the VAT ID', async () => {
-    const page = await render(['a.wolsok.de'], '/privacy');
+    const page = await render(['a.wolsok.de']);
 
     expect(page.querySelectorAll('article')).toHaveLength(2);
     for (const [lang, emailLabel] of [
@@ -61,7 +56,7 @@ describe('LegalNoticeComponent', () => {
   });
 
   it('has the common German sections', async () => {
-    const page = await render(['a.wolsok.de'], '/privacy');
+    const page = await render(['a.wolsok.de']);
 
     const headings = Array.from(
       article(page, 'de').querySelectorAll('h1, h2')
@@ -82,7 +77,7 @@ describe('LegalNoticeComponent', () => {
   });
 
   it('names one site in the singular', async () => {
-    const page = await render(['a.wolsok.de'], '/privacy');
+    const page = await render(['a.wolsok.de']);
 
     expect(text(article(page, 'de'))).toContain(
       'MStV für die Seite a.wolsok.de.'
@@ -93,7 +88,7 @@ describe('LegalNoticeComponent', () => {
   });
 
   it('names several sites in the plural', async () => {
-    const page = await render(['a.wolsok.de', 'b.wolsok.de'], '/privacy');
+    const page = await render(['a.wolsok.de', 'b.wolsok.de']);
 
     expect(text(article(page, 'de'))).toContain(
       'MStV für die Seiten a.wolsok.de und b.wolsok.de.'
@@ -104,20 +99,12 @@ describe('LegalNoticeComponent', () => {
   });
 
   it('links the privacy policy in both languages', async () => {
-    const page = await render(['a.wolsok.de'], '/privacy');
+    const page = await render(['a.wolsok.de']);
 
     for (const lang of ['de', 'en'] as const) {
       expect(
         article(page, lang).querySelector('a[href="/privacy"]')
       ).not.toBeNull();
     }
-  });
-
-  it('drops the privacy sentence without a privacy path', async () => {
-    const page = await render(['a.wolsok.de'], undefined);
-
-    expect(page.querySelector('a[href="/privacy"]')).toBeNull();
-    expect(text(page)).not.toContain('Datenschutzerklärung');
-    expect(text(page)).not.toContain('privacy policy');
   });
 });

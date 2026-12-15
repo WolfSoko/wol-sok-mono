@@ -3,14 +3,8 @@
 :host {
   --legal-page-color: var(--mat-sys-on-surface);
   --legal-page-link-color: var(--mat-sys-primary);
-  --legal-page-h1-font-family: var(--mat-sys-headline-medium-font);
-  --legal-page-h2-font-family: var(--mat-sys-title-large-font);
-  --legal-page-h1-size: var(--mat-sys-headline-medium-size);
-  --legal-page-h1-weight: var(--mat-sys-headline-medium-weight);
-  --legal-page-h1-line-height: var(--mat-sys-headline-medium-line-height);
-  --legal-page-h2-size: var(--mat-sys-title-large-size);
-  --legal-page-h2-weight: var(--mat-sys-title-large-weight);
-  --legal-page-h2-line-height: var(--mat-sys-title-large-line-height);
+  --legal-page-h1-font: var(--mat-sys-headline-medium);
+  --legal-page-h2-font: var(--mat-sys-title-large);
 
   display: block;
 }

@@ -18,13 +18,13 @@ What the sites' legal pages share:
   notice (Impressum, § 5 DDG, § 18 Abs. 1 MStV), German (binding) and an
   English summary, with the sections every site shares (provider, contact,
   VAT ID, dispute resolution, liability, copyright). The inputs hold what
-  differs: the sites it covers (`joinSites` writes them as running text),
-  what the site links to (the liability sentence's object) and the privacy policy's router path
-  (no link without it). Change the wording here, once.
+  differs: the sites it covers (written as running text, `a, b und c`),
+  what the site links to (the liability sentence's object) and the privacy
+  policy's router path. Change the wording here, once.
 - `LegalPageComponent` (`<wolsok-legal-page>`): the reading column the
   legal pages put their content into. Not encapsulated, every rule scoped
   to the element; colours and type come from `--legal-page-*` custom
   properties the page sets on its host (listed in the component's doc
-  comment), so an app's stylesheet for its legal pages sets only those.
+  comment; the headings take a `font` shorthand each), so an app's stylesheet for its legal pages sets only those.
 
 `npx nx test shared-legal` runs its specs (Jest).

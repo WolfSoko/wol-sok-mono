@@ -13,7 +13,7 @@ import { LegalPageComponent } from './legal-page.component';
 class HostComponent {}
 
 describe('LegalPageComponent', () => {
-  it('puts the page content into the column', async () => {
+  it('puts the page content into the column, which carries the class its stylesheet is scoped to', async () => {
     const fixture = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
@@ -21,13 +21,6 @@ describe('LegalPageComponent', () => {
     expect(
       page.querySelector('wolsok-legal-page article h1')?.textContent
     ).toBe('Title');
-  });
-
-  it('carries the class its stylesheet is scoped to', async () => {
-    const fixture = TestBed.createComponent(HostComponent);
-    await fixture.whenStable();
-    const page = fixture.nativeElement as HTMLElement;
-
     expect(
       page
         .querySelector('wolsok-legal-page')

@@ -1,10 +1,9 @@
-/** The languages a legal notice is written in: German (binding) and English. */
-export type LegalNoticeLanguage = 'de' | 'en';
+import type { Language, Localized } from '@wolsok/utils-i18n';
 
 /** The sites a legal notice covers: at least one, by host name. */
 export type NoticeSites = readonly [string, ...string[]];
 
-const LAST_SEPARATOR: Record<LegalNoticeLanguage, string> = {
+const LAST_SEPARATOR: Localized = {
   de: ' und ',
   en: ' and ',
 };
@@ -15,10 +14,7 @@ const LAST_SEPARATOR: Record<LegalNoticeLanguage, string> = {
  * notices read as they did before they shared their text
  * (`Intl.ListFormat` would add the serial comma in English).
  */
-export function joinSites(
-  sites: NoticeSites,
-  language: LegalNoticeLanguage
-): string {
+export function joinSites(sites: NoticeSites, language: Language): string {
   if (sites.length === 1) {
     return sites[0];
   }

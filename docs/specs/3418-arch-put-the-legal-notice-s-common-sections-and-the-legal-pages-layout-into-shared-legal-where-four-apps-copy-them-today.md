@@ -35,9 +35,9 @@ whose wording and page chrome differ) follows in a PR of its own, `Part of
      wie GitHub, npm und Google Play", "Seiten Dritter, etwa …"), so each
      app keeps its punctuation. A string input, not content projection: it
      sits in the middle of a sentence.
-   - `privacyPath?: string`: router path of the privacy policy. When set,
-     the German contact section and the English summary link it; when not,
-     both drop that sentence.
+   - `privacyPath: string` (required): router path of the privacy policy,
+     which the German contact section and the English summary link. Every
+     owner's site has one, so the input is not optional.
      Reason: one component per fact, like `SiteOwnerComponent`; the inputs
      are exactly the three places the two notices differ.
 2. **One wording.** The shared text is the current one of both apps. The
@@ -53,10 +53,9 @@ whose wording and page chrome differ) follows in a PR of its own, `Part of
    spacing and reads everything else from custom properties with
    neutral defaults (`--legal-page-color`, `--legal-page-text-color`,
    `--legal-page-link-color`, `--legal-page-padding`,
-   `--legal-page-margin-inline`, `--legal-page-heading-font-family` (or
-   `--legal-page-h1-font-family` and `--legal-page-h2-font-family` each),
-   `--legal-page-h1-size|weight|line-height`,
-   `--legal-page-h2-size|weight|line-height`). It also feeds
+   `--legal-page-margin-inline`, and `--legal-page-h1-font`,
+   `--legal-page-h2-font` as `font` shorthands, so a Material app sets
+   `var(--mat-sys-headline-medium)` as it is). It also feeds
    `--site-owner-link-color` from the link token.
    Reason over a Sass partial: an import of a lib's `.scss` needs a
    relative path into the lib or `includePaths` per app (Vite and esbuild
