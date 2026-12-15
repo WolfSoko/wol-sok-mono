@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.227.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.1...v74.227.2) (2026-12-15)
+
+### Refactorings
+
+* **shared-legal:** put the game and RollaPolla legal pages into the shared column ([#3475](https://github.com/WolfSoko/wol-sok-mono/issues/3475)) ([e6e5568](https://github.com/WolfSoko/wol-sok-mono/commit/e6e55687e46c04e7312a946f1012d2fe040d48f3)), references [#3418](https://github.com/WolfSoko/wol-sok-mono/issues/3418)
+
 ## [74.227.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.0...v74.227.1) (2026-12-15)
 
 ### Bug Fixes
