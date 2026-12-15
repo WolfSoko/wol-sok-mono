@@ -38,7 +38,6 @@ env:
   HUSKY: 0
   RELEASE_VERSION: ${{ inputs.version }}
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
-  FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
   GITHUB_TOKEN: ${{ secrets.PAT_TOKEN }}
   # Dispatch only: release.yml's call passes neither.
   DEPLOY_PROJECTS: ${{ inputs.projects }}
@@ -173,6 +172,19 @@ jobs:
       # `wol-sok-mono-deploy` (apps/github-oidc-cdk), which may only assume the
       # CDK bootstrap roles and trusts only this repo's `aws-cdk` environment.
       # Only the CDK leg gets it.
+      # No stored Firebase token either (#3473): the job's OIDC token buys the
+      # service account github-deploy through the Workload Identity pool
+      # `github` of bacteria-wars (tools/ci/google-deploy-identity.mjs), which
+      # holds only the deploy roles in the four Firebase projects. The action
+      # writes a credentials file that the Firebase CLI reads as Application
+      # Default Credentials. Only the non-cdk leg gets it.
+      - name: Sign in to Google Cloud for the Firebase deploys
+        if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'non-cdk'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/156895060649/locations/global/workloadIdentityPools/github/providers/wol-sok-mono
+          service_account: github-deploy@bacteria-wars.iam.gserviceaccount.com
+
       - name: Sign in to AWS for the CDK stacks
         if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'cdk'
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2

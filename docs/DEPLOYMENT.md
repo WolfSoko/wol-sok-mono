@@ -159,7 +159,7 @@ Firebase apps are automatically deployed when:
 The workflow:
 
 - Runs `nx affected --target=deploy --exclude='tag:cdk,tag:published'`
-- Authenticates with Firebase using `FIREBASE_TOKEN` secret
+- Authenticates with Google Cloud by GitHub OIDC (Workload Identity Federation): the job takes the service account `github-deploy@bacteria-wars.iam.gserviceaccount.com` through the pool `github` of `bacteria-wars`, which only the `aws-cdk` environment of this repo may use. It holds only the deploy roles in the four Firebase projects, set up by `tools/ci/google-deploy-identity.mjs`. No Firebase token is stored (#3473)
 - Deploys apps to Firebase Hosting
 - Tags the deployment as `{version}-non-cdk-deployed`
 
@@ -257,7 +257,6 @@ The workflow runs four parallel jobs:
 Configure these secrets in GitHub repository settings:
 
 - `NPM_TOKEN` - npm authentication token for publishing packages
-- `FIREBASE_TOKEN` - Firebase authentication token for deploying apps
 - `NX_CLOUD_ACCESS_TOKEN` - Nx Cloud token for caching (optional)
 
 ## Adding Deploy Target to New Projects
@@ -391,8 +390,8 @@ ls -la dist/libs/my-package/package.json
 
 Check:
 
-1. Is `FIREBASE_TOKEN` secret configured in GitHub?
-2. Does the Firebase project exist and have correct permissions?
+1. Did the step "Sign in to Google Cloud for the Firebase deploys" run? A permission error names the missing permission: add its role to `PART_ROLES` in `tools/ci/google-deploy-identity.mjs` and run the script again (needs owner rights in the projects).
+2. Does the Firebase project exist?
 3. Is the `firebase.{projectName}.json` file configured correctly?
 
 ### CDK Deploy Fails
@@ -757,14 +756,7 @@ Access token is in `nx.json`:
 
 Set these secrets in GitHub repository settings:
 
-- `FIREBASE_TOKEN`: Firebase CI token
 - `CODECOV_TOKEN`: Codecov upload token
-
-Get Firebase token:
-
-```bash
-firebase login:ci
-```
 
 ## Environment Configuration
 
