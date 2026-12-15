@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.227.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.0...v74.227.1) (2026-12-15)
+
+### Bug Fixes
+
+* **tools:** derive each npm package's version bump from the release range ([#3474](https://github.com/WolfSoko/wol-sok-mono/issues/3474)) ([663843c](https://github.com/WolfSoko/wol-sok-mono/commit/663843c46fde91c9cebef7fb508dcc7137e1e770)), references [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421) [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421)
+
+### Refactorings
+
+* **utils-webgl:** one lib compiles shaders and links programs for ws-gl, the bacteria rendering and the fluid sim ([#3462](https://github.com/WolfSoko/wol-sok-mono/issues/3462)) ([686ed07](https://github.com/WolfSoko/wol-sok-mono/commit/686ed07dff2d42875687e93914157123239958fc)), references [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447) [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447) [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447) [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447) [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447)
+
 ## [74.227.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.226.0...v74.227.0) (2026-12-15)
 
 ### Features
