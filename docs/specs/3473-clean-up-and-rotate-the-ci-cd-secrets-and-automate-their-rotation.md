@@ -47,7 +47,7 @@ The second path is the cache: with the read-write Nx Cloud token the attacker co
 | Rotate on suspicion only                  | `ANDROID_KEYSTORE_*`, `ANDROID_KEY_*`                                                     | Same leg, but a reset costs about two days without Android releases, and the upload key alone cannot replace the app's signing key (Play app signing). |
 | Normal schedule                           | `SENTRY_AUTH_TOKEN`, `CODECOV_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`                           | Only in `release.yml`'s Sentry step, `ci-cd.yml`'s Codecov step and the Claude workflows; none of them runs code from the Nx cache in the same step.   |
 
-The Play service account has one user key (created 2026-10-22). Neither GitHub's logs (checked in #3468) nor Google's audit log of `bacteria-wars` show use outside the owner and CI; Play API calls do not reach the project's audit log, so this does not rule out use.
+The Play service account has one user key (created 2026-10-22), and the audit log of `bacteria-wars` has no entry for that account since 2026-12-10. Play API calls do not reach that log, so this rules nothing out. The AWS key and `FIREBASE_TOKEN` (the owner's own Firebase login) were not checked: this session has no AWS access, and the token's calls show as the owner.
 
 ## Decisions
 
