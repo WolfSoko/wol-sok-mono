@@ -147,7 +147,8 @@ export function readersOf({
  * later commit of the range in turn: a moved file counts at its new path, so
  * a fix travels with it into whichever package ships it now. Each step
  * compares neighbouring versions, so a move followed by a rewrite is still
- * found. A file followed to no head path is lost (see `readersOf`).
+ * found, and a new file at the old path is another file. A file followed to
+ * no head path is lost (see `readersOf`).
  *
  * @param {string[]} files the files the commit changed, at the commit
  * @param {Map<string, string>[]} laterRenames new path by old path, one map
@@ -288,10 +289,11 @@ async function judgeCommit(commit, range) {
     head: commit,
     target: 'build',
   });
-  const gone = changedFiles.some((file) => !range.headFiles.has(file));
+  // Every changed file follows the later renames, also one whose old path a
+  // later commit fills again with another file.
   const { atHead, lost } = pathsAtHead(
     changedFiles,
-    gone ? await range.renamesAfter(commit) : [],
+    await range.renamesAfter(commit),
     range.headFiles
   );
   for (const file of lost) {

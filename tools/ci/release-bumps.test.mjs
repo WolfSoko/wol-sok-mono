@@ -204,6 +204,17 @@ void describe('pathsAtHead', () => {
     );
   });
 
+  void it('follows a file a later commit moved, though its old path is at the head again', () => {
+    assert.deepEqual(
+      pathsAtHead(
+        ['libs/public/a/src/v.ts'],
+        [new Map([['libs/public/a/src/v.ts', 'libs/public/b/src/u.ts']])],
+        head
+      ),
+      { atHead: ['libs/public/b/src/u.ts'], lost: [] }
+    );
+  });
+
   void it('loses a file whose last rename target is not at the head', () => {
     assert.deepEqual(
       pathsAtHead(
@@ -491,6 +502,33 @@ void describe('release-bumps on the workspace', () => {
     );
     assert.deepEqual(await bumpsAtHead('HEAD', move), [
       'ws-loading-wave:patch',
+    ]);
+  });
+
+  // The new file at the old path is another file: the fix went with the
+  // move (CodeRabbit on #3474).
+  void it('follows a moved file whose old path a later commit fills again', async () => {
+    const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
+    const fix = commitChanging(
+      { [dust]: 'export const dust = [1, 2, 3];\n' },
+      'feat(ws-thanos): more dust'
+    );
+    const move = commitChanging(
+      {
+        [dust]: null,
+        'libs/public/ws-loading-wave/core/src/dust.ts':
+          'export const dust = [1, 2, 3];\n',
+      },
+      'refactor(ws-loading-wave): take over the dust',
+      fix
+    );
+    const refill = commitChanging(
+      { [dust]: 'export const ash = () => "grey";\n' },
+      'chore(ws-thanos): ash where the dust was',
+      move
+    );
+    assert.deepEqual(await bumpsAtHead('HEAD', refill), [
+      'ws-loading-wave:minor',
     ]);
   });
 
