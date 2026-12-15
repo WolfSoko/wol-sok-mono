@@ -112,3 +112,21 @@ as they are. Portfolio's multi-site notice reads correctly in the plural.
    no (decision 1); #3418 is then done with this step.
 2. Decision 4 changes portfolio's legal text in four places. Recommended:
    yes, the singular is wrong for a notice covering three sites.
+
+## Changes during the build
+
+- **A fifth plural place.** The German contact sentence "Wie die Seite mit
+  deinen Daten umgeht" is the German twin of "How the site handles your
+  data" (decision 4) and was singular too; it follows the site count as
+  well ("Wie die Seiten mit deinen Daten umgehen").
+- **The legal pages moved into the entry `@wolsok/shared-legal/pages`.**
+  The production builds showed the experiment remotes, which import only
+  `LegalLinksComponent`, bundling the whole lib (tree-shaking keeps every
+  component of an entry an app imports), and `shader-examples-remote` passed
+  its script budget's warning. `LegalNoticeComponent` and
+  `LegalPageComponent` now come from `@wolsok/shared-legal/pages`; the
+  remotes are back under their warnings.
+- **Spacing unified by the column**: RollaPolla's section headings get 2rem
+  above them instead of 2.5rem, the game's `h3` 1.5rem instead of 1.25rem,
+  and the shell's one list on `/privacy` the column's `1.25rem` indent
+  instead of the browser's 40px.
