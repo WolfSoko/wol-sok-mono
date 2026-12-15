@@ -90,13 +90,24 @@ export class AdminAccessService {
     return true;
   }
 
-  public async signOut(): Promise<void> {
+  /**
+   * Signs out. False when Auth refused (Firebase 13.5 rejects while
+   * IndexedDB stays blocked, #3431): the user is still signed in then, so
+   * the access stays as it was.
+   */
+  public async signOut(): Promise<boolean> {
     const connection = this.cloud.firebase();
     if (connection !== null) {
-      await connection.authSdk.signOut(connection.auth);
+      try {
+        await connection.authSdk.signOut(connection.auth);
+      } catch (error) {
+        console.error('Could not sign out', error);
+        return false;
+      }
     }
     this.signedInAt.set(null);
     this.state.set('signed-out');
+    return true;
   }
 
   private settle(access: AdminAccess): AdminAccess {

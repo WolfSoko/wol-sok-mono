@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AdminAccessService } from './access/admin-access.service';
 import { AdminShellComponent } from './admin-shell.component';
 
-function render(access: string) {
+function render(access: string, signedOut = true) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -13,7 +13,7 @@ function render(access: string) {
         provide: AdminAccessService,
         useValue: {
           access: signal(access),
-          signOut: jest.fn(async () => undefined),
+          signOut: jest.fn(async () => signedOut),
         },
       },
     ],
@@ -61,6 +61,19 @@ describe('AdminShellComponent', () => {
     expect(navigate).toHaveBeenCalledWith('/', {
       onSameUrlNavigation: 'reload',
     });
+  });
+
+  it('stays and tells the owner when signing out fails (#3431)', async () => {
+    const fixture = render('granted', false);
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
+    fixture.nativeElement.querySelector('mat-toolbar button').click();
+    await fixture.whenStable();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(
+      fixture.nativeElement.querySelector('[role="alert"]')?.textContent
+    ).toContain('Signing out did not work');
   });
 
   it('links back to the game for everybody', () => {

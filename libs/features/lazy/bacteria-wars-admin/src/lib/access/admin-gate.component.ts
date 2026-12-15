@@ -91,7 +91,12 @@ export class AdminGateComponent {
   }
 
   protected async switchAccount(): Promise<void> {
-    await this.access.signOut();
+    this.failed.set(false);
+    // A refused sign-out keeps the old account signed in: say so, no popup.
+    if (!(await this.access.signOut())) {
+      this.failed.set(true);
+      return;
+    }
     await this.signIn();
   }
 }

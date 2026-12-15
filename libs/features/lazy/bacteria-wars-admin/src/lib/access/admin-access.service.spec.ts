@@ -92,9 +92,28 @@ describe('AdminAccessService', () => {
     expect(auth.signInWithPopup).toHaveBeenCalled();
     expect(access.access()).toBe('granted');
 
-    await access.signOut();
+    expect(await access.signOut()).toBe(true);
     expect(access.access()).toBe('signed-out');
     expect(access.signedInLately(NOW)).toBe(false);
+  });
+
+  it('stays signed in and says so when the sign-out fails (#3431)', async () => {
+    const logged = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const auth = connect(googleUser('owner', 'Owner'), OWNER);
+    const access = TestBed.inject(AdminAccessService);
+    await access.check();
+    // Firebase 13.5 rejects signOut() while IndexedDB stays blocked, and
+    // keeps the user signed in.
+    auth.signOut.mockRejectedValueOnce({ code: 'auth/internal-error' });
+
+    expect(await access.signOut()).toBe(false);
+    expect(access.access()).toBe('granted');
+    expect(access.signedInLately(NOW)).toBe(true);
+    expect(logged).toHaveBeenCalledWith('Could not sign out', {
+      code: 'auth/internal-error',
+    });
   });
 
   it('says so when the sign-in fails', async () => {
