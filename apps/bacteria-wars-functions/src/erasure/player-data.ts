@@ -8,7 +8,7 @@
  * write gets its entry by hand.
  */
 
-/** The parts of the erasure, one `onDelete` trigger each (`erasePart`). */
+/** The parts of the erasure (`erasePart`), all of them run by `erasePlayer`. */
 export const ERASURE_PARTS = ['account', 'replays', 'social'] as const;
 export type ErasurePart = (typeof ERASURE_PARTS)[number];
 

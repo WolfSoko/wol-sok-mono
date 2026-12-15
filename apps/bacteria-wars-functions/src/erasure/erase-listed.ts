@@ -8,16 +8,22 @@ import { type ByField, type ErasurePart, plainEntriesOf } from './player-data';
  * (`doc`, `tree`, `field`, `node`). The part's own code does its `custom`
  * entries and calls this where its order needs it; Realtime Database
  * paths it finds itself go as `alsoRemove`, in the same all-or-none update
- * as the listed nodes. Every delete runs, then the first failure is thrown. The number of documents it deleted, the
- * trees' not counted.
+ * as the listed nodes; the entries whose paths `keep` names stay. Every
+ * delete runs, then the first failure is thrown. The number of documents
+ * it deleted, the trees' not counted.
  */
 export async function eraseListed(
   { db, realtime }: Stores,
   uid: string,
   part: ErasurePart,
-  { alsoRemove = [] }: { alsoRemove?: readonly string[] } = {}
+  {
+    alsoRemove = [],
+    keep = [],
+  }: { alsoRemove?: readonly string[]; keep?: readonly string[] } = {}
 ): Promise<number> {
-  const entries = plainEntriesOf(part);
+  const entries = plainEntriesOf(part).filter(
+    ({ path }) => !keep.includes(path)
+  );
   const at = (path: string) => path.replace('{uid}', uid);
   const pathsOf = (kind: 'doc' | 'tree' | 'node') =>
     entries.filter((entry) => entry.erase === kind).map(({ path }) => at(path));
