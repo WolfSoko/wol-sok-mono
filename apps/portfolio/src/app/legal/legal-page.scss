@@ -1,32 +1,12 @@
+// The legal pages' tokens for `<wolsok-legal-page>` (@wolsok/shared-legal),
+// on the portfolio's palette. The pages sit in the content column, left-aligned.
 :host {
+  --legal-page-text-color: var(--muted);
+  --legal-page-link-color: var(--text);
+  --legal-page-padding: 3rem 0;
+  --legal-page-margin-inline: 0;
+  --legal-page-h1-font: 700 2.2rem/1.65 var(--font-display);
+  --legal-page-h2-font: 700 1.25rem/1.65 var(--font-display);
+
   display: block;
-  max-width: 70ch;
-  padding: 3rem 0;
-  line-height: 1.65;
-}
-
-h1 {
-  font-size: 2.2rem;
-  margin: 0 0 0.25rem;
-}
-
-h2 {
-  font-size: 1.25rem;
-  margin: 2rem 0 0.5rem;
-}
-
-p,
-li,
-wolsok-site-owner {
-  color: var(--muted);
-}
-
-wolsok-site-owner {
-  --site-owner-link-color: var(--text);
-
-  margin: 1em 0;
-}
-
-a {
-  color: var(--text);
 }

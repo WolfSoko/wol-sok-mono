@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import {
   EmailForwardingComponent,
+  LegalPageComponent,
   SITE_OWNER,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
@@ -12,7 +13,7 @@ import {
  */
 @Component({
   selector: 'app-privacy',
-  imports: [EmailForwardingComponent, SiteOwnerComponent],
+  imports: [EmailForwardingComponent, LegalPageComponent, SiteOwnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './privacy.component.html',
   styleUrl: '../legal-page.scss',
