@@ -79,6 +79,7 @@ describe('AdminGateComponent', () => {
     await fixture.whenStable();
 
     expect(service.signIn).not.toHaveBeenCalled();
-    expect(text()).toContain('Signing in did not work');
+    expect(text()).toContain('Signing out did not work');
+    expect(text()).not.toContain('Signing in did not work');
   });
 });

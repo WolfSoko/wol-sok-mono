@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   signal,
@@ -121,7 +122,11 @@ const TABS: readonly { path: string; label: AdminTextKey }[] = [
 export class AdminShellComponent {
   protected readonly access = inject(AdminAccessService);
   protected readonly tabs = TABS;
-  protected readonly signOutFailed = signal(false);
+  /** The access a sign-out failed in; the alert goes once the access changes. */
+  private readonly signOutFailedIn = signal<string | null>(null);
+  protected readonly signOutFailed = computed(
+    () => this.signOutFailedIn() === this.access.access()
+  );
   private readonly router = inject(Router);
 
   /**
@@ -129,9 +134,9 @@ export class AdminShellComponent {
    * A refused sign-out keeps the view and says so.
    */
   protected async signOut(): Promise<void> {
-    this.signOutFailed.set(false);
+    this.signOutFailedIn.set(null);
     if (!(await this.access.signOut())) {
-      this.signOutFailed.set(true);
+      this.signOutFailedIn.set(this.access.access());
       return;
     }
     await this.router.navigateByUrl(this.router.url, {

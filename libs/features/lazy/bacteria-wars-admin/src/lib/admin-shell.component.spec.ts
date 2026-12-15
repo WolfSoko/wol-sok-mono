@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
@@ -66,6 +66,7 @@ describe('AdminShellComponent', () => {
   it('stays and tells the owner when signing out fails (#3431)', async () => {
     const fixture = render('granted', false);
     const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    const access = TestBed.inject(AdminAccessService);
 
     fixture.nativeElement.querySelector('mat-toolbar button').click();
     await fixture.whenStable();
@@ -74,6 +75,11 @@ describe('AdminShellComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[role="alert"]')?.textContent
     ).toContain('Signing out did not work');
+
+    // Once the access changes (say the gate switched the account), it goes.
+    (access.access as WritableSignal<string>).set('signed-out');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('links back to the game for everybody', () => {
