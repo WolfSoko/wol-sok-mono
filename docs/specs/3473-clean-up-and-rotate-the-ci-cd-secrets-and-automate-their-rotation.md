@@ -5,7 +5,7 @@ Issue: [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473). Follows [#
 ## Status (2026-12-16)
 
 - **AWS: done.** `deploy.yml`'s CDK leg signs in by GitHub OIDC as `wol-sok-mono-deploy` (stack `GithubOidc`, `apps/github-oidc-cdk`, #3476), green on main. Deleted: the key `AKIARJIXB7N7RJLQGLMC`, the IAM user `cdkRunner` (with its console password) and its group `cdk-runner` (AdministratorAccess), the three unused keys of `cdkRunner` and `awsTool`, and both `AWS_*` secrets of the `aws-cdk` environment.
-- **Firebase: switched, being verified.** The Workload Identity pool, provider and service account `github-deploy` exist (`tools/ci/google-deploy-identity.mjs`, run once by the owner's session); `deploy.yml`'s non-cdk leg signs in with them and no longer reads `FIREBASE_TOKEN`. The first deploy on it (a dispatch of the five Firebase projects with `skip-cache`) found two missing permissions, now granted; `FIREBASE_TOKEN` is deleted once a deploy of every project is green, and the owner revokes it (`firebase logout --token`).
+- **Firebase: done.** The Workload Identity pool, provider and service account `github-deploy` exist (`tools/ci/google-deploy-identity.mjs`, run by the owner's session); `deploy.yml`'s non-cdk leg signs in with them. A dispatch of the five Firebase projects with `skip-cache` (run 49673548767) deployed all of them from a clean build, after the first run had found two missing permissions. `FIREBASE_TOKEN` is deleted; the owner still revokes the token itself (`firebase logout --token`).
 - **Open:** the Play deploy on the pool, Codecov OIDC, the PAT, the health check, the manual rotations.
 
 ## Goal
