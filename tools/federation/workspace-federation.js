@@ -130,6 +130,12 @@ function workspaceFederation(config) {
       // And its pictures (the achievements' icons).
       '@wolsok/feat-shared-bacteria-art',
       '@wolsok/feat-shader-examples',
+      // The owner's legal data and pages: constants and components without
+      // state. Shared, it is one bundle, and the remotes, which take only
+      // the footer's `LegalLinksComponent`, loaded the shell's legal notice
+      // and page layout with it (#3418). Skipped, each app bundles what it
+      // imports.
+      '@wolsok/shared-legal',
       ...(config.skip ?? []),
     ],
 
