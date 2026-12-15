@@ -6,7 +6,12 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { PLAN_DIR, parseBumps, versionPlan } from './version-packages.mjs';
+import {
+  PLAN_DIR,
+  PLAN_FILE,
+  parseBumps,
+  versionPlan,
+} from './version-packages.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SCRIPT = join(ROOT, 'tools', 'release', 'version-packages.mjs');
@@ -82,6 +87,7 @@ void describe('version-packages on the workspace', () => {
       new RegExp(`spa-cdk-stack ${next(version('spa-cdk-stack'), 'minor')}`)
     );
     assert.doesNotMatch(output, /ws-loading-wave \d|nx-aws-cdk-v2 \d/);
-    assert.equal(existsSync(join(ROOT, PLAN_DIR)), false);
+    // The folder itself may exist before the run, as a checkout keeps it.
+    assert.equal(existsSync(join(ROOT, PLAN_DIR, PLAN_FILE)), false);
   });
 });

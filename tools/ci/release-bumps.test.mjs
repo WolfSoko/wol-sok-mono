@@ -12,8 +12,8 @@ import { describe, it } from 'node:test';
 import {
   TYPE_LEVELS,
   commitLevel,
-  headPaths,
   packageBumps,
+  pathsAtHead,
   readersOf,
 } from './release-bumps.mjs';
 import { withWorktree } from './release-affected.mjs';
@@ -166,33 +166,52 @@ function readers(changedFiles, deletedFiles = [], inputsOf) {
   }).readers;
 }
 
-void describe('headPaths', () => {
+void describe('pathsAtHead', () => {
   const head = new Set(['libs/public/b/src/u.ts', 'libs/public/a/src/v.ts']);
 
-  void it('keeps a file still at the head, follows a moved one and drops a deleted one', () => {
+  void it('keeps a file still at the head, follows a moved one and loses a deleted one', () => {
     assert.deepEqual(
-      headPaths(
+      pathsAtHead(
         [
           'libs/public/a/src/v.ts',
           'libs/public/a/src/u.ts',
           'libs/public/a/src/w.ts',
         ],
-        head,
-        new Map([['libs/public/a/src/u.ts', 'libs/public/b/src/u.ts']])
+        [new Map([['libs/public/a/src/u.ts', 'libs/public/b/src/u.ts']])],
+        head
       ),
-      ['libs/public/a/src/v.ts', 'libs/public/b/src/u.ts']
+      {
+        atHead: ['libs/public/a/src/v.ts', 'libs/public/b/src/u.ts'],
+        lost: ['libs/public/a/src/w.ts'],
+      }
     );
   });
 
-  // Renamed once more, or deleted after the rename.
-  void it('drops a file whose rename target is not at the head', () => {
+  // Each later commit's renames in turn, so a move followed by a rewrite or
+  // a second move is still found.
+  void it('follows a file through the renames of every later commit', () => {
     assert.deepEqual(
-      headPaths(
-        ['libs/public/a/src/u.ts'],
-        head,
-        new Map([['libs/public/a/src/u.ts', 'libs/public/c/src/u.ts']])
+      pathsAtHead(
+        ['libs/public/a/src/t.ts'],
+        [
+          new Map([['libs/public/a/src/t.ts', 'libs/public/a/src/x.ts']]),
+          new Map(),
+          new Map([['libs/public/a/src/x.ts', 'libs/public/b/src/u.ts']]),
+        ],
+        head
       ),
-      []
+      { atHead: ['libs/public/b/src/u.ts'], lost: [] }
+    );
+  });
+
+  void it('loses a file whose last rename target is not at the head', () => {
+    assert.deepEqual(
+      pathsAtHead(
+        ['libs/public/a/src/u.ts'],
+        [new Map([['libs/public/a/src/u.ts', 'libs/public/c/src/u.ts']])],
+        head
+      ),
+      { atHead: [], lost: ['libs/public/a/src/u.ts'] }
     );
   });
 });
@@ -252,6 +271,25 @@ void describe('readersOf', () => {
 
   void it("never counts a deleted root file that keeps Nx's verdict", () => {
     assert.deepEqual(readers([], ['tsconfig.legacy.json']), []);
+  });
+
+  // It may ship folded into another file of the project.
+  void it('counts a lost file for the project whose root holds it at the head', () => {
+    const lost = (file) =>
+      readersOf({
+        packages: Object.keys(INPUTS),
+        changedFiles: [],
+        deletedFiles: [],
+        lostFiles: [file],
+        inputsOf: (project) => new Set(INPUTS[project]),
+        headProjects: PROJECTS,
+      }).readers;
+    assert.deepEqual(lost('libs/public/ws-thanos/src/lib/dust.ts'), [
+      'ws-thanos',
+    ]);
+    assert.deepEqual(lost('libs/infra/util/src/gone.ts'), ['spa-cdk-stack']);
+    assert.deepEqual(lost('docs/old.md'), []);
+    assert.deepEqual(lost('tsconfig.legacy.json'), []);
   });
 
   // A needless patch costs less than a fix that never ships.
@@ -411,6 +449,30 @@ void describe('release-bumps on the workspace', () => {
     assert.deepEqual(await bumpsAtHead('HEAD', move), ['ws-thanos:patch']);
   });
 
+  // Git pairs neighbouring versions: the move, then the rewrite.
+  void it('follows a moved file through a later rewrite', async () => {
+    const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
+    const sand = 'libs/public/ws-loading-wave/core/src/sand.ts';
+    const content = 'export const dust = [1, 2, 3];\nexport const grain = 4;\n';
+    const fix = commitChanging(
+      { [dust]: content },
+      'fix(ws-thanos): keep the dust'
+    );
+    const move = commitChanging(
+      { [dust]: null, [sand]: content },
+      'refactor(ws-loading-wave): take over the dust',
+      fix
+    );
+    const rewrite = commitChanging(
+      { [sand]: 'export const sand = () => "fine";\n' },
+      'refactor(ws-loading-wave): sand, not dust',
+      move
+    );
+    assert.deepEqual(await bumpsAtHead('HEAD', rewrite), [
+      'ws-loading-wave:patch',
+    ]);
+  });
+
   // The fix travels with the file into the package that ships it now.
   void it('counts a fix for the package its file moved into', async () => {
     const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
@@ -432,8 +494,9 @@ void describe('release-bumps on the workspace', () => {
     ]);
   });
 
-  // What a later commit deleted ships nowhere (#3474 review).
-  void it('counts no fix whose file a later commit of the range deletes', () => {
+  // Git cannot tell a deletion from a fold into another file of the
+  // project, so the fix counts for the project that held the file.
+  void it('counts a fix whose file a later commit of the range deletes for its project', () => {
     const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
     const fix = commitChanging(
       { [dust]: 'export const dust = 1;\n' },
@@ -444,7 +507,7 @@ void describe('release-bumps on the workspace', () => {
       'refactor(ws-thanos): drop the dust',
       fix
     );
-    assert.deepEqual(bumps('HEAD', drop), []);
+    assert.deepEqual(bumps('HEAD', drop), ['ws-thanos:patch']);
   });
 
   // The deletion is placed in the graph at the commit's parent.

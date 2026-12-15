@@ -19,6 +19,7 @@ import { parseArgs, promisify } from 'node:util';
 import {
   changesOf,
   keepsNxVerdict,
+  ownerRoot,
   readInputs,
   readProjects,
   selectReleaseAffected,
@@ -92,60 +93,80 @@ export function packageBumps(commits) {
  * judge (inputs or graph unreadable, a file deleted outside every project)
  * the commit counts: a needless patch costs less than a fix that never ships.
  *
+ * A changed file Git follows to no path at the range's head (`lostFiles`:
+ * deleted later, or folded into or split across other files) may still ship
+ * in what replaced it, so it counts for the project whose root holds its old
+ * path at the head, that project's dependents and the packages reading files
+ * under that root; one outside every project at the head counts for nothing.
+ *
  * @param {object} commit
  * @param {string[]} commit.packages the packages the selection kept
  * @param {string[]} commit.changedFiles the files it changed, by their path
- *   at the range's head (`headPaths`), where the inputs are read
+ *   at the range's head (`pathsAtHead`), where the inputs are read
  * @param {string[]} commit.deletedFiles
+ * @param {string[]} [commit.lostFiles] changed, followed to no head path
  * @param {string[]} [commit.ignoredFiles] newly ignored by a `.gitignore`
  *   change
  * @param {(project: string) => Set<string> | undefined} commit.inputsOf
  * @param {Record<string, import('./release-affected.mjs').ProjectNode>} [commit.parentProjects]
  *   the graph at the commit's parent, where its deletions lay
- * @param {Record<string, import('./release-affected.mjs').ProjectNode>} [commit.commitProjects]
- *   the graph at the commit, where the files it newly ignores lie
+ * @param {Record<string, import('./release-affected.mjs').ProjectNode>} [commit.headProjects]
+ *   the graph at the range's head, where lost and ignored files are placed
  * @returns {{ readers: string[], reasons: Record<string, string> }}
  */
 export function readersOf({
   packages,
   changedFiles,
   deletedFiles,
+  lostFiles = [],
   ignoredFiles = [],
   inputsOf,
   parentProjects,
-  commitProjects,
+  headProjects,
 }) {
   const counted = (files) => files.filter((file) => !keepsNxVerdict(file));
+  const headRoots = Object.values(headProjects ?? {}).map(({ root }) => root);
+  const placed = headProjects
+    ? lostFiles.filter((file) => ownerRoot(file, headRoots))
+    : lostFiles;
   const { selected, reasons } = selectReleaseAffected({
     candidates: packages,
     changedFiles: counted(changedFiles),
     deletedFiles: counted(deletedFiles),
-    ignoredFiles: counted(ignoredFiles),
+    ignoredFiles: counted([...placed, ...ignoredFiles]),
     inputsOf,
     baseProjects: parentProjects,
-    headProjects: commitProjects,
+    headProjects,
   });
   return { readers: selected, reasons };
 }
 
 /**
  * A commit's changed files by their path at the range's head, where the
- * packages' inputs are read: a file a later commit of the range moved counts
- * at its new path, so a fix travels with it into whichever package ships it
- * now; a file a later commit deleted ships nowhere and counts for nothing.
+ * packages' inputs are read, following each through the renames of every
+ * later commit of the range in turn: a moved file counts at its new path, so
+ * a fix travels with it into whichever package ships it now. Each step
+ * compares neighbouring versions, so a move followed by a rewrite is still
+ * found. A file followed to no head path is lost (see `readersOf`).
  *
  * @param {string[]} files the files the commit changed, at the commit
+ * @param {Map<string, string>[]} laterRenames new path by old path, one map
+ *   for each later commit of the range, oldest first
  * @param {Set<string>} headFiles the files of the range's head
- * @param {Map<string, string>} renames new path by old path, from the commit
- *   to the range's head
- * @returns {string[]}
+ * @returns {{ atHead: string[], lost: string[] }}
  */
-export function headPaths(files, headFiles, renames) {
-  return files.flatMap((file) => {
-    if (headFiles.has(file)) return [file];
-    const moved = renames.get(file);
-    return moved && headFiles.has(moved) ? [moved] : [];
-  });
+export function pathsAtHead(files, laterRenames, headFiles) {
+  const atHead = [];
+  const lost = [];
+  for (const file of files) {
+    const path = laterRenames.reduce(
+      (current, renames) => renames.get(current) ?? current,
+      file
+    );
+    if (headFiles.has(path)) atHead.push(path);
+    else lost.push(file);
+  }
+  return { atHead, lost };
 }
 
 // --- CLI --------------------------------------------------------------------
@@ -198,17 +219,21 @@ async function filesAt(ref) {
   return new Set(list.split('\0').filter((file) => file !== ''));
 }
 
-/** New path by old path of every file Git sees renamed from `from` to `to`. */
-async function renamesBetween(from, to) {
+/**
+ * New path by old path of every file Git sees renamed by one commit, with no
+ * limit on rename detection, which Git otherwise skips on a large diff.
+ */
+async function renamesOf(commit) {
   const fields = (
     await git([
       'diff',
       '-z',
       '-M',
+      '-l0',
       '--name-status',
       '--diff-filter=R',
-      from,
-      to,
+      `${commit}~1`,
+      commit,
     ])
   )
     .split('\0')
@@ -220,8 +245,36 @@ async function renamesBetween(from, to) {
   return renames;
 }
 
+/**
+ * The range's commits and what is read of them at most once: each commit's
+ * renames, and the project graph at the head.
+ */
+function rangeReader({ base, head, packages, commits, inputsOf, headFiles }) {
+  const renames = new Map();
+  let headProjects;
+  return {
+    base,
+    head,
+    packages,
+    commits,
+    inputsOf,
+    headFiles,
+    async renamesAfter(commit) {
+      const later = commits.slice(commits.indexOf(commit) + 1);
+      for (const each of later) {
+        if (!renames.has(each)) renames.set(each, await renamesOf(each));
+      }
+      return later.map((each) => renames.get(each));
+    },
+    async headProjects() {
+      headProjects ??= await readProjects();
+      return headProjects;
+    },
+  };
+}
+
 /** One commit with the packages it counts for, its reasons on stderr. */
-async function judgeCommit(commit, { packages, inputsOf, head, headFiles }) {
+async function judgeCommit(commit, range) {
   const message = await git(['log', '-1', '--format=%B', commit]);
   const title = `${commit.slice(0, 9)} ${message.split('\n')[0]}`;
   const level = commitLevel(message);
@@ -235,23 +288,30 @@ async function judgeCommit(commit, { packages, inputsOf, head, headFiles }) {
     head: commit,
     target: 'build',
   });
-  const gone = changedFiles.some((file) => !headFiles.has(file));
+  const gone = changedFiles.some((file) => !range.headFiles.has(file));
+  const { atHead, lost } = pathsAtHead(
+    changedFiles,
+    gone ? await range.renamesAfter(commit) : [],
+    range.headFiles
+  );
+  for (const file of lost) {
+    console.error(`${title}: ${file} is followed to no file at the head`);
+  }
   const { readers, reasons } = readersOf({
-    packages,
-    changedFiles: headPaths(
-      changedFiles,
-      headFiles,
-      gone ? await renamesBetween(commit, head) : new Map()
-    ),
+    packages: range.packages,
+    changedFiles: atHead,
     deletedFiles,
+    lostFiles: lost,
     ignoredFiles,
-    inputsOf,
+    inputsOf: range.inputsOf,
     parentProjects:
       deletedFiles.length > 0 ? await readProjects(parent) : undefined,
-    commitProjects:
-      ignoredFiles.length > 0 ? await readProjects(commit) : undefined,
+    headProjects:
+      lost.length + ignoredFiles.length > 0
+        ? await range.headProjects()
+        : undefined,
   });
-  for (const project of packages) {
+  for (const project of range.packages) {
     const verdict = readers.includes(project) ? `${level} for` : 'nothing for';
     console.error(`${title}: ${verdict} ${project}: ${reasons[project]}`);
   }
@@ -261,14 +321,16 @@ async function judgeCommit(commit, { packages, inputsOf, head, headFiles }) {
 async function main() {
   const { base, head, packages } = readOptions();
   if (packages.length === 0) return;
-  const range = {
-    packages,
-    inputsOf: await readInputs(packages, 'build'),
+  const range = rangeReader({
+    base,
     head,
+    packages,
+    commits: await rangeCommits(base, head),
+    inputsOf: await readInputs(packages, 'build'),
     headFiles: await filesAt(head),
-  };
+  });
   const commits = [];
-  for (const commit of await rangeCommits(base, head)) {
+  for (const commit of range.commits) {
     commits.push(await judgeCommit(commit, range));
   }
   const bumps = packageBumps(commits);

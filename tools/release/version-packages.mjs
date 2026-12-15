@@ -23,7 +23,7 @@ import { parseArgs } from 'node:util';
 import { ReleaseClient } from 'nx/release';
 
 export const PLAN_DIR = join('.nx', 'version-plans');
-const PLAN_FILE = 'release-range.md';
+export const PLAN_FILE = 'release-range.md';
 const LEVELS = new Set(['patch', 'minor', 'major']);
 
 const ROOT = join(import.meta.dirname, '..', '..');
