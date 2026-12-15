@@ -1,5 +1,7 @@
 /** What the viewer-request CloudFront Function of a SPA does. */
 export interface ViewerRequestOptions {
+  /** See `SpaProps.redirects`. */
+  redirects?: Record<string, string>;
   /** See `SpaProps.redirectTrailingSlash`. */
   redirectTrailingSlash?: boolean;
   /** See `SpaProps.resolveFolderIndex`. */
@@ -29,6 +31,13 @@ function withoutTrailingSlashes(path: string): string {
   return path.slice(0, end);
 }
 
+/** The call into `exactRedirect` at the top of `handler`. */
+const EXACT_REDIRECT_CALL = `
+  var redirect = exactRedirect(uri);
+  if (redirect) {
+    return redirect;
+  }`;
+
 /**
  * The source of the CloudFront Function behind `SpaProps.redirectTrailingSlash`
  * and `SpaProps.resolveFolderIndex`, for runtime `cloudfront-js-2.0` (plain
@@ -40,18 +49,25 @@ function withoutTrailingSlashes(path: string): string {
  * or, without that option, served from its `index.html`; an extension-less
  * path (no `.` in its last segment) is served from `<path>/index.html`. The
  * redirect keeps a single leading slash, so it never leaves the site.
+ *
+ * `redirects` adds a table of exact paths, checked before everything else
+ * and answered with a 301 to their absolute target, query string dropped.
+ * Without it (or empty) the source is exactly what it was before the option
+ * existed, so a site without redirects keeps its deployed function.
  */
 export function viewerRequestSource({
+  redirects = {},
   redirectTrailingSlash = false,
   resolveFolderIndex = false,
 }: ViewerRequestOptions): string {
-  return `
+  const hasRedirects = Object.keys(redirects).length > 0;
+  return `${hasRedirects ? exactRedirectsSource(redirects) : ''}
 var REDIRECT_TRAILING_SLASH = ${redirectTrailingSlash};
 var RESOLVE_FOLDER_INDEX = ${resolveFolderIndex};
 
 function handler(event) {
   var request = event.request;
-  var uri = request.uri;
+  var uri = request.uri;${hasRedirects ? EXACT_REDIRECT_CALL : ''}
   if (uri.length < 2) {
     return request;
   }
@@ -87,6 +103,27 @@ function redirectToBarePath(request) {
     headers: {
       location: { value: query.length ? path + '?' + query.join('&') : path },
     },
+  };
+}
+`;
+}
+
+/**
+ * The table of `redirects` and its lookup, in ES5. Own keys only, so
+ * `/toString` is no redirect.
+ */
+function exactRedirectsSource(redirects: Record<string, string>): string {
+  return `
+var EXACT_REDIRECTS = ${JSON.stringify(redirects)};
+
+function exactRedirect(uri) {
+  if (!Object.prototype.hasOwnProperty.call(EXACT_REDIRECTS, uri)) {
+    return null;
+  }
+  return {
+    statusCode: 301,
+    statusDescription: 'Moved Permanently',
+    headers: { location: { value: EXACT_REDIRECTS[uri] } },
   };
 }
 `;

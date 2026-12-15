@@ -3,7 +3,11 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createPortfolioStack } from './portfolio.stack';
+import {
+  ADS_TXT_MANAGER_URL,
+  ADS_TXT_REDIRECT_ON,
+  createPortfolioStack,
+} from './portfolio.stack';
 
 describe('createPortfolioStack', () => {
   let buildOutput: string;
@@ -13,8 +17,10 @@ describe('createPortfolioStack', () => {
     writeFileSync(join(buildOutput, path), `<html>${path}</html>`);
   }
 
-  function synthesize(): Template {
-    return Template.fromStack(createPortfolioStack(new App(), buildOutput));
+  function synthesize(adsTxtRedirect?: boolean): Template {
+    return Template.fromStack(
+      createPortfolioStack(new App(), buildOutput, { adsTxtRedirect })
+    );
   }
 
   beforeEach(() => {
@@ -88,6 +94,29 @@ describe('createPortfolioStack', () => {
           ],
         }),
       }),
+    });
+  });
+
+  describe('ads.txt (#3466)', () => {
+    function functionCode(template: Template): string {
+      const [viewerRequest] = Object.values(
+        template.findResources('AWS::CloudFront::Function')
+      );
+      return viewerRequest['Properties'].FunctionCode;
+    }
+
+    it("keeps serving the static ads.txt until step 2 points it to Ezoic's manager", () => {
+      expect(ADS_TXT_REDIRECT_ON).toBe(false);
+      expect(functionCode(synthesize())).not.toContain('EXACT_REDIRECTS');
+    });
+
+    it("redirects /ads.txt to Ezoic's ads.txt manager when switched on", () => {
+      expect(ADS_TXT_MANAGER_URL).toBe(
+        'https://srv.adstxtmanager.com/19390/wolsok.de'
+      );
+      expect(functionCode(synthesize(true))).toContain(
+        `var EXACT_REDIRECTS = {"/ads.txt":"${ADS_TXT_MANAGER_URL}"};`
+      );
     });
   });
 });

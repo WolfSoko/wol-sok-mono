@@ -257,6 +257,56 @@ describe('SpaCdkStack', () => {
       }
     );
 
+    it('should add the function for redirects alone, named in its comment', () => {
+      const options = {
+        redirects: { '/ads.txt': 'https://ads.example/site.txt' },
+      };
+      const { template } = testStackFactory(options);
+
+      template().resourceCountIs('AWS::CloudFront::Function', 1);
+      template().hasResourceProperties('AWS::CloudFront::Function', {
+        FunctionConfig: Match.objectLike({
+          Comment: Match.stringLikeRegexp('redirects 1 exact path'),
+        }),
+        FunctionCode: viewerRequestSource(options),
+      });
+    });
+
+    it("should keep the function comment within CloudFront's 128 characters", () => {
+      const redirects = Object.fromEntries(
+        Array.from({ length: 20 }, (_, i) => [
+          `/a-rather-long-path-${i}.txt`,
+          'https://ads.example/site.txt',
+        ])
+      );
+      const { template } = testStackFactory({
+        redirects,
+        redirectTrailingSlash: true,
+        resolveFolderIndex: true,
+      });
+      const [viewerRequest] = Object.values(
+        template().findResources('AWS::CloudFront::Function')
+      );
+
+      expect(
+        viewerRequest['Properties'].FunctionConfig.Comment.length
+      ).toBeLessThanOrEqual(128);
+    });
+
+    it('should add no function for empty redirects', () => {
+      const { template } = testStackFactory({ redirects: {} });
+
+      template().resourceCountIs('AWS::CloudFront::Function', 0);
+    });
+
+    it.each([
+      [{ 'ads.txt': 'https://ads.example/site.txt' }, /"ads.txt"/],
+      [{ '/ads.txt': 'http://ads.example/site.txt' }, /https/],
+      [{ '/ads.txt': '/elsewhere.txt' }, /https/],
+    ])('should refuse the redirects %o at synth', (redirects, message) => {
+      expect(() => testStackFactory({ redirects })).toThrow(message);
+    });
+
     it('should add no function by default', () => {
       const { template } = testStackFactory();
 

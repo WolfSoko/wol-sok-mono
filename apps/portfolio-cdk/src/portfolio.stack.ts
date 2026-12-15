@@ -3,6 +3,17 @@ import { App, RemovalPolicy } from 'aws-cdk-lib';
 
 const STACK_NAME = 'Portfolio';
 
+/** Ezoic's ads.txt manager for wolsok.de, which keeps its seller lines current. */
+export const ADS_TXT_MANAGER_URL =
+  'https://srv.adstxtmanager.com/19390/wolsok.de';
+
+/**
+ * Step 2 of #3466 switches this on (and drops `public/ads.txt`), once
+ * ADS_TXT_MANAGER_URL answers 200 and lists the google.com line of today's
+ * `public/ads.txt`; until wolsok.de is registered with Ezoic it answers 404.
+ */
+export const ADS_TXT_REDIRECT_ON = false;
+
 /** The portfolio's prerendered not-found page (`NOT_FOUND_PAGE_PATH`). */
 const NOT_FOUND_PAGE = '404/index.html';
 
@@ -17,10 +28,13 @@ const NOT_FOUND_PAGE = '404/index.html';
  * at synth. A trailing slash (/career/) redirects to the bare path, so each
  * page keeps one URL. Every path without a page
  * gets the prerendered not-found page with status 404, not the home page.
+ * With `adsTxtRedirect` (ADS_TXT_REDIRECT_ON by default) `/ads.txt`
+ * redirects to Ezoic's ads.txt manager.
  */
 export function createPortfolioStack(
   app: App,
-  buildOutputPath: string
+  buildOutputPath: string,
+  { adsTxtRedirect = ADS_TXT_REDIRECT_ON }: { adsTxtRedirect?: boolean } = {}
 ): SpaStack {
   return new SpaStack(app, STACK_NAME, {
     env: {
@@ -32,6 +46,7 @@ export function createPortfolioStack(
     bucketRemovalPolicy: RemovalPolicy.DESTROY,
     resolveFolderIndex: true,
     redirectTrailingSlash: true,
+    redirects: adsTxtRedirect ? { '/ads.txt': ADS_TXT_MANAGER_URL } : undefined,
     notFoundPage: NOT_FOUND_PAGE,
     // Crawlers and AdSense read these by name.
     noCacheFiles: [

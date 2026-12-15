@@ -77,6 +77,16 @@ export interface SpaProps {
    */
   redirectTrailingSlash?: boolean;
   /**
+   * Exact request paths answered with a permanent redirect to an absolute
+   * `https://` URL, query string dropped, such as `/ads.txt` to an ads.txt
+   * manager. Checked before redirectTrailingSlash and resolveFolderIndex, in
+   * the default behaviour's viewer-request function they share. A key must
+   * start with `/` and is matched exactly (`/ads.txt/` is not `/ads.txt`).
+   * Synth fails for another key or a target that is not `https://`.
+   * @default no redirects
+   */
+  redirects?: Record<string, string>;
+  /**
    * Serve an extension-less path (no `.` in its last segment) from its folder
    * index, `/about` from `about/index.html`, as CloudFront with an S3 origin
    * resolves none itself; the browser keeps the URL. A path ending in `/` is
@@ -378,6 +388,7 @@ export class SpaConstruct extends Construct {
     {
       buildOutputPath,
       extraAllowedOrigins = [],
+      redirects,
       redirectTrailingSlash,
       resolveFolderIndex,
       notFoundPage,
@@ -385,6 +396,7 @@ export class SpaConstruct extends Construct {
       SpaProps,
       | 'buildOutputPath'
       | 'extraAllowedOrigins'
+      | 'redirects'
       | 'redirectTrailingSlash'
       | 'resolveFolderIndex'
       | 'notFoundPage'
@@ -423,6 +435,7 @@ export class SpaConstruct extends Construct {
         allowedMethods: AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         functionAssociations: this.viewerRequestAssociations({
+          redirects,
           redirectTrailingSlash,
           resolveFolderIndex,
         }),
@@ -434,11 +447,16 @@ export class SpaConstruct extends Construct {
     return distribution;
   }
 
-  /** The viewer-request function both options share, or none without them. */
+  /** The viewer-request function the options share, or none without them. */
   private viewerRequestAssociations(
     options: ViewerRequestOptions
   ): FunctionAssociation[] | undefined {
+    const redirectPaths = Object.keys(options.redirects ?? {});
+    checkRedirects(options.redirects ?? {});
     const tasks = [
+      // CloudFront allows 128 characters of comment: count, never list.
+      redirectPaths.length > 0 &&
+        `redirects ${redirectPaths.length} exact path${redirectPaths.length > 1 ? 's' : ''}`,
       options.redirectTrailingSlash && 'redirects /path/ to /path',
       options.resolveFolderIndex && 'serves /path from /path/index.html',
     ].filter(Boolean);
@@ -512,5 +530,21 @@ export class SpaConstruct extends Construct {
       );
     }
     return { siteDomain, mainDomain, subDomainWildcard };
+  }
+}
+
+/** Refuses a `redirects` key that is no absolute path, or a target off https. */
+function checkRedirects(redirects: Record<string, string>): void {
+  for (const [path, target] of Object.entries(redirects)) {
+    if (!path.startsWith('/')) {
+      throw new Error(
+        `redirects: the path "${path}" must start with "/" (it is matched exactly).`
+      );
+    }
+    if (!target.startsWith('https://')) {
+      throw new Error(
+        `redirects: the target of "${path}" must be an absolute https:// URL, not "${target}".`
+      );
+    }
   }
 }

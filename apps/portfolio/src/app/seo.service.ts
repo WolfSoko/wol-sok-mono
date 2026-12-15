@@ -2,7 +2,7 @@ import { DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
-import { removeAdScript } from './ad-script';
+import { removeAdScripts } from './ad-script';
 import { PageData } from './page-data';
 import { I18nService } from './i18n/i18n.service';
 
@@ -64,7 +64,7 @@ export class SeoService {
       this.meta.updateTag({ name: 'robots', content: 'noindex' });
       this.meta.removeTag('property="og:url"');
       this.canonicalLink()?.remove();
-      removeAdScript(this.document);
+      removeAdScripts(this.document);
     } else {
       this.meta.removeTag('name="robots"');
       this.meta.updateTag({ property: 'og:url', content: url });

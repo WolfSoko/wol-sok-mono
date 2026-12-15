@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { AdPlaceholderComponent } from '../ads/ad-placeholder.component';
+import { PLACEHOLDER_IDS } from '../ads/placeholder-ids';
 import { I18nService } from '../i18n/i18n.service';
 import { SITE_URL } from '../seo.service';
 import { BlogPost } from './blog-post';
@@ -21,11 +23,12 @@ const JSON_LD_ID = 'blog-post-json-ld';
 /**
  * The frame every article shares: date, title and lead from its
  * {@link BlogPost}, its `BlogPosting` data in the head while it is open,
- * the article's own text projected in, and the links at its end.
+ * the article's own text projected in, Ezoic's ad place after it (#3466),
+ * and the links at its end.
  */
 @Component({
   selector: 'wolsok-blog-article',
-  imports: [RouterLink, MatButtonModule],
+  imports: [RouterLink, MatButtonModule, AdPlaceholderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="article-head">
@@ -38,6 +41,7 @@ const JSON_LD_ID = 'blog-post-json-ld';
       <p class="lead">{{ i18n.pick(post().summary) }}</p>
     </header>
     <ng-content />
+    <wolsok-ad-placeholder class="ad" [placeholderId]="adPlaceholderId" />
     <footer class="article-foot">
       <a matButton="outlined" routerLink="/blog">← {{ t().blog.back }}</a>
       @if (post().callToAction; as action) {
@@ -54,6 +58,7 @@ export class BlogArticleComponent implements OnInit {
 
   protected readonly i18n = inject(I18nService);
   protected readonly t = this.i18n.texts;
+  protected readonly adPlaceholderId = PLACEHOLDER_IDS.article;
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 

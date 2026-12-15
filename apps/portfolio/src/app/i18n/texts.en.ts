@@ -20,6 +20,7 @@ export const en = {
   },
   footer: {
     privacy: 'Privacy',
+    privacySettings: 'Privacy settings',
     legalNotice: 'Legal notice',
     source: 'Source',
   },

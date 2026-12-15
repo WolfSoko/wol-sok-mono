@@ -4,7 +4,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTheme } from '@wolsok/shared-theme';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AD_SCRIPT_SELECTOR } from './ad-script';
+import { AD_SCRIPTS_SELECTOR } from './ad-script';
+import { PLACEHOLDER_IDS } from './ads/placeholder-ids';
 import { AppComponent } from './app.component';
 import { appRoutes, HOME_PAGE } from './app.routes';
 import { BLOG_POSTS } from './blog/posts';
@@ -91,25 +92,31 @@ describe('AppComponent', () => {
     );
   });
 
-  /** Puts the AdSense script tag of the real index.html into the head. */
-  function addIndexAdScript(): void {
-    const scripts = readIndexHtml().querySelectorAll(AD_SCRIPT_SELECTOR);
-    expect(scripts).toHaveLength(1);
-    document.head.appendChild(document.importNode(scripts[0], true));
+  /** Puts the ad and consent scripts of the real index.html into the head. */
+  function addIndexAdScripts(): void {
+    const scripts = readIndexHtml().querySelectorAll(AD_SCRIPTS_SELECTOR);
+    expect(scripts).toHaveLength(AD_SCRIPT_SOURCES.length + 1);
+    for (const script of scripts) {
+      document.head.appendChild(document.importNode(script, true));
+    }
   }
 
-  it('keeps the AdSense script of index.html on an indexable page', async () => {
-    addIndexAdScript();
+  it('keeps the ad and consent scripts of index.html on an indexable page', async () => {
+    addIndexAdScripts();
     TestBed.inject(SeoService).init();
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/privacy');
 
-    expect(document.head.querySelectorAll(AD_SCRIPT_SELECTOR)).toHaveLength(1);
-    document.head.querySelector(AD_SCRIPT_SELECTOR)?.remove();
+    expect(document.head.querySelectorAll(AD_SCRIPTS_SELECTOR)).toHaveLength(
+      AD_SCRIPT_SOURCES.length + 1
+    );
+    document.head
+      .querySelectorAll(AD_SCRIPTS_SELECTOR)
+      .forEach((script) => script.remove());
   });
 
-  it('shows the not-found page under an unknown path, noindex, without canonical and AdSense script', async () => {
-    addIndexAdScript();
+  it('shows the not-found page under an unknown path, noindex, without canonical and ad scripts', async () => {
+    addIndexAdScripts();
     TestBed.inject(SeoService).init();
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/nope/deeper');
@@ -122,7 +129,7 @@ describe('AppComponent', () => {
     expect(metaContent(head, 'meta[name="robots"]')).toBe('noindex');
     expect(head.querySelector('link[rel="canonical"]')).toBeNull();
     expect(head.querySelector('meta[property="og:url"]')).toBeNull();
-    expect(head.querySelector(AD_SCRIPT_SELECTOR)).toBeNull();
+    expect(head.querySelector(AD_SCRIPTS_SELECTOR)).toBeNull();
 
     await harness.navigateByUrl('/career');
     expect(head.querySelector('meta[name="robots"]')).toBeNull();
@@ -132,6 +139,102 @@ describe('AppComponent', () => {
     expect(
       head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href
     ).toBe('https://wolsok.de/career');
+  });
+
+  it.each([
+    ['/', PLACEHOLDER_IDS.home],
+    [`/blog/${BLOG_POSTS[0].slug}`, PLACEHOLDER_IDS.article],
+    [
+      `/blog/${BLOG_POSTS[BLOG_POSTS.length - 1].slug}`,
+      PLACEHOLDER_IDS.article,
+    ],
+    ['/career', null],
+    ['/blog', null],
+    ['/privacy', null],
+    ['/impressum', null],
+    ['/nope', null],
+  ])('shows the Ezoic place of %s (#3466)', async (url, placeholderId) => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    const ids = [
+      ...(harness.routeNativeElement as HTMLElement).querySelectorAll(
+        '[id^="ezoic-pub-ad-placeholder-"]'
+      ),
+    ].map((placeholder) => placeholder.id);
+
+    expect(ids).toEqual(
+      placeholderId === null
+        ? []
+        : [`ezoic-pub-ad-placeholder-${placeholderId}`]
+    );
+  });
+
+  describe('privacy settings in the footer (#3466)', () => {
+    afterEach(() => delete window.ezCMP);
+
+    async function privacySettingsLink(): Promise<HTMLAnchorElement> {
+      const fixture = TestBed.createComponent(AppComponent);
+      await fixture.whenStable();
+      const link = (
+        fixture.nativeElement as HTMLElement
+      ).querySelector<HTMLAnchorElement>('footer a.privacy-settings');
+      expect(link).not.toBeNull();
+      return link as HTMLAnchorElement;
+    }
+
+    function click(link: HTMLAnchorElement): MouseEvent {
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+      });
+      link.dispatchEvent(event);
+      return event;
+    }
+
+    it("reopens Gatekeeper's privacy center and stays on the page", async () => {
+      const generateCMPFromPrivacyCenter = jest.fn();
+      window.ezCMP = { generateCMPFromPrivacyCenter };
+      const link = await privacySettingsLink();
+
+      expect(link.textContent?.trim()).toBe('Privacy settings');
+      expect(click(link).defaultPrevented).toBe(true);
+      expect(generateCMPFromPrivacyCenter).toHaveBeenCalledTimes(1);
+    });
+
+    it("falls back to the privacy policy's ad section without Gatekeeper", async () => {
+      const link = await privacySettingsLink();
+
+      expect(link.getAttribute('href')).toBe('/privacy#ads');
+      expect(click(link).defaultPrevented).toBe(false);
+    });
+
+    it.each([
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { button: 1 },
+    ])('leaves %o to the browser, for a new tab', async (init) => {
+      const generateCMPFromPrivacyCenter = jest.fn();
+      window.ezCMP = { generateCMPFromPrivacyCenter };
+      const link = await privacySettingsLink();
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      link.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(generateCMPFromPrivacyCenter).not.toHaveBeenCalled();
+    });
+
+    it('is named in German too', async () => {
+      TestBed.inject(I18nService).setLanguage('de');
+      const link = await privacySettingsLink();
+
+      expect(link.textContent?.trim()).toBe('Datenschutz-Einstellungen');
+    });
   });
 
   it('switches the language and the theme from the header', async () => {
@@ -218,7 +321,54 @@ function readIndexHtml(): Document {
   );
 }
 
+/** Ezoic's scripts in the order Ezoic asks for: its consent platform first (#3466). */
+const AD_SCRIPT_SOURCES = [
+  'https://cmp.gatekeeperconsent.com/min.js',
+  'https://the.gatekeeperconsent.com/cmp.min.js',
+  'https://www.ezojs.com/ezoic/sa.min.js',
+];
+
 describe('index.html', () => {
+  it("starts the head's scripts with Gatekeeper's consent, then Ezoic (#3466)", () => {
+    const scripts = [...readIndexHtml().head.querySelectorAll('script')];
+
+    expect(
+      scripts.slice(0, 3).map((script) => script.getAttribute('src'))
+    ).toEqual(AD_SCRIPT_SOURCES);
+    expect(scripts.slice(0, 4).every((s) => s.hasAttribute('data-ads'))).toBe(
+      true
+    );
+    expect(scripts[2].hasAttribute('async')).toBe(true);
+    expect(scripts[3].textContent).toContain(
+      'ezstandalone.cmd = ezstandalone.cmd || []'
+    );
+  });
+
+  it("puts data-cfasync before src on Gatekeeper's scripts, as Ezoic asks", () => {
+    const html = readFileSync(join(__dirname, '../index.html'), 'utf8');
+    const openingTags = html.split('<script').slice(1);
+
+    for (const src of AD_SCRIPT_SOURCES.slice(0, 2)) {
+      const tag = openingTags.find((opening) =>
+        opening.includes(`src="${src}"`)
+      );
+      expect(tag).toBeDefined();
+      expect(tag?.indexOf('data-cfasync="false"')).toBeGreaterThanOrEqual(0);
+      expect(tag?.indexOf('data-cfasync="false"')).toBeLessThan(
+        tag?.indexOf('src=') ?? -1
+      );
+    }
+  });
+
+  it('loads no AdSense script and keeps the AdSense account tag (#3466)', () => {
+    const head = readIndexHtml().head;
+
+    expect(head.innerHTML).not.toContain('adsbygoogle');
+    expect(metaContent(head, 'meta[name="google-adsense-account"]')).toBe(
+      'ca-pub-6346271540341424'
+    );
+  });
+
   it("leaves each page's title and tags to SeoService", () => {
     const head = readIndexHtml().head;
     for (const selector of PAGE_TAGS) {

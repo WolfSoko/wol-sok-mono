@@ -8,8 +8,8 @@ import { I18nService } from '../i18n/i18n.service';
  * (`notFoundPage` in portfolio-cdk); the router shows it for unknown paths
  * too, so it stays after hydration under the URL the visitor typed.
  *
- * It carries no AdSense script (`removeAdScript`), so its link home is a
- * plain `href`, not a router link: a full page load brings the script back
+ * It carries no ad or consent scripts (`removeAdScripts`), so its link home
+ * is a plain `href`, not a router link: a full page load brings them back
  * for the rest of the visit.
  */
 @Component({
