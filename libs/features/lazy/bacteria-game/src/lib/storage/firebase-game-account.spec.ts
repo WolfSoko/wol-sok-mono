@@ -501,6 +501,23 @@ describe('FirebaseGameAccount', () => {
       jest.useRealTimers();
     });
 
+    it('still tells a done deletion when signing out fails afterwards (#3431)', async () => {
+      const logged = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      // Firebase 13.5 rejects signOut() while IndexedDB stays blocked.
+      auth.signOut.mockRejectedValueOnce({ code: 'auth/internal-error' });
+
+      const deleted = account.deleteAccount();
+      await answer({ ok: true });
+
+      expect(await deleted).toBe('deleted');
+      expect(logged).toHaveBeenCalledWith(
+        'Could not sign out after the account deletion',
+        { code: 'auth/internal-error' }
+      );
+    });
+
     it('fails on any other error of the popup', async () => {
       jest.spyOn(console, 'error').mockImplementation(() => undefined);
       auth.become(googleUser('ada', 'Ada'));

@@ -40,7 +40,7 @@ The release candidate's peer range excludes Firebase 13. Leaving it would keep a
 The Firebase 13.0.0 breaking changes all sit in AI Logic (`TemplateGenerativeModel`, `VertexAIBackend`, `Part`, `ChatSession`), which the repo does not import. The 13.x notes for the modules we use list fixes and additions. Two behaviour notes were checked:
 
 - Analytics 13.4.0 loads `gtag` through a Trusted Types policy (`firebase-js-sdk-policy`). No app sends a `require-trusted-types-for` CSP, so nothing has to allow it.
-- Auth 13.5.0: `signOut()` rejects with `auth/internal-error` while IndexedDB stays blocked. This edge case only shows in a browser whose IndexedDB is blocked, and no code here depends on it.
+- Auth 13.5.0: `signOut()` rejects with `auth/internal-error` while IndexedDB stays blocked. One caller depends on it (CodeRabbit on #3477): the game's `FirebaseGameAccount.deleteAccount` signs out after the deletion, and a rejection there skipped `return outcome`, so the player read `failed` for an account the functions had deleted. The sign-out now has its own `catch`, which logs the error and returns the deletion's outcome. A spec covers it. The menu's own "Sign out" already reports a failure through `SignIn`.
 
 If lint, typecheck or a test fails on the new types, the fix goes in this PR. If a fix needs more than a type adjustment, that is an open question for the manager.
 

@@ -222,9 +222,15 @@ export class FirebaseGameAccount implements GameAccount {
     });
     // The account is gone, or may be (sent, answer not read); its session
     // ends here, so nothing writes as it afterwards - unless another tab
-    // switched the player meanwhile, who stays.
+    // switched the player meanwhile, who stays. A failed sign-out (Firebase
+    // 13.5 rejects it while IndexedDB stays blocked) changes nothing about
+    // the deletion, so the player still learns how that went.
     if (ENDS_SESSION.has(outcome) && auth.currentUser?.uid === user.uid) {
-      await authSdk.signOut(auth);
+      try {
+        await authSdk.signOut(auth);
+      } catch (error) {
+        console.error('Could not sign out after the account deletion', error);
+      }
     }
     return outcome;
   }
