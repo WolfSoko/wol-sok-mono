@@ -16,8 +16,8 @@
     "@wolsok/utils-json": "0.0.1",
     "@wolsok/utils-measure-fps": "0.0.1",
     "@angular/cdk": "22.3.0",
-    "@angular/fire": "22.0.0-rc.0",
-    "firebase": "12.19.0"
+    "@angular/fire": "22.0.0",
+    "firebase": "13.5.1"
   },
   "devDependencies": {
     "tslib": "2.5.2"
