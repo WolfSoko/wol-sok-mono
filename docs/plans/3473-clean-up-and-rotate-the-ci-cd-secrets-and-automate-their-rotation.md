@@ -18,7 +18,7 @@ Delivered as steps of the same issue (`Part of #3473`), since each switch must b
 ## PR 2: switch the workflows (needs the owner's grants from PR 1)
 
 5. **Done for AWS and Firebase, Play open.** `deploy.yml`: `aws-actions/configure-aws-credentials` with `role-to-assume` (as built: the ARN inline, CDK leg only), `google-github-actions/auth` with `workload_identity_provider` and `service_account` (as built: inline, non-cdk leg only; both actions pinned to a commit), `id-token: write` (already set); drop `AWS_*`, `FIREBASE_TOKEN` and `PLAY_SERVICE_ACCOUNT_JSON`. Move those names into `RETIRED`.
-6. `ci-cd.yml`: Codecov `use_oidc: true`, `id-token: write` on that job; drop `CODECOV_TOKEN`.
+6. **Done differently:** Codecov removed altogether (owner no longer uses it), `CODECOV_TOKEN` deleted.
 7. `release.yml`: failure issue with `GITHUB_TOKEN` (`issues: write`).
 8. Remove the fallback of task 4.
    Commit per workflow, `chore(github): ...`. If the session's push of `.github/workflows/**` is refused, the branch carries tasks 5 to 7 as a patch file for the owner.
