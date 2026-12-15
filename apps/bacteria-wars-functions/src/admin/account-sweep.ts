@@ -11,8 +11,12 @@ import type { ProviderInfo } from './tombstones';
  * did on an account's creation and deletion, a day late at most. It counts
  * every account `countAccount` has not counted yet and erases the data of
  * every account Auth no longer holds - one the owner deleted in the
- * console, or any other deletion outside the game. The logic is pure; the
- * ports hold Auth, Firestore and the erasure.
+ * console, or any other deletion outside the game. It finds those by
+ * `boardMembers/{uid}`, which every account gets at its first sweep or its
+ * first board write: an account deleted outside the game before either
+ * (within a day of its creation, with no progress saved) is not found, and
+ * its data stays (spec #3303 D2, accepted). The logic is pure; the ports
+ * hold Auth, Firestore and the erasure.
  */
 
 /** Accounts whose `boardMembers` one read takes, and members a page lists. */
