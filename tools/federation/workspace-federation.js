@@ -4,6 +4,32 @@ const {
 } = require('@angular-architects/native-federation/config');
 
 /**
+ * rxjs files that a shared bundle imports by deep path: `@angular/fire` 22
+ * builds its microtask scheduler from `rxjs/internal/scheduler/AsapAction`
+ * and `AsapScheduler` (#3431). rxjs exports them only through its wildcard
+ * `./internal/*`, from which Native Federation builds no bundle by itself,
+ * while esbuild keeps every subpath of the shared `rxjs` external: without
+ * these entries the import map cannot resolve them and every app loading
+ * `@angular/fire` fails at runtime. `includeSecondaries: { keepAll: true }`
+ * keeps them through `ignoreUnusedDeps`, which drops a shared entry that only
+ * a shared bundle imports; it keeps them only where the app uses rxjs.
+ */
+const RXJS_INTERNALS_OF_SHARED_BUNDLES = Object.fromEntries(
+  [
+    'rxjs/internal/scheduler/AsapAction',
+    'rxjs/internal/scheduler/AsapScheduler',
+  ].map((name) => [
+    name,
+    {
+      singleton: true,
+      strictVersion: true,
+      requiredVersion: 'auto',
+      includeSecondaries: { keepAll: true },
+    },
+  ])
+);
+
+/**
  * Shared Native Federation setup for the shell and all remotes.
  *
  * Keeping this in one place stops the four configs from drifting apart - a
@@ -55,6 +81,7 @@ function workspaceFederation(config) {
       // one copy, so every federated app brings its own - the same exception
       // the webpack module federation config carried.
       p5: { singleton: false, strictVersion: false, requiredVersion: false },
+      ...RXJS_INTERNALS_OF_SHARED_BUNDLES,
       ...config.shared,
     },
 
