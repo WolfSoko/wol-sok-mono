@@ -4,8 +4,7 @@
 // app affected, and so did a change to the root `.gitignore` (#3321).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -20,6 +19,7 @@ import {
   tsconfigBaseChanges,
   withWorktree,
 } from './release-affected.mjs';
+import { commitChanging, commitRemoving, textAt } from './test-commits.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SCRIPT_PATH = 'tools/ci/release-affected.mjs';
@@ -568,73 +568,15 @@ function runScriptIn(root, ...args) {
     .filter((line) => line !== '');
 }
 
-function git(args, input, env = {}) {
-  return execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    input,
-    env: {
-      ...process.env,
-      ...env,
-      GIT_AUTHOR_NAME: 'release-affected test',
-      GIT_AUTHOR_EMAIL: 'release-affected@localhost',
-      GIT_COMMITTER_NAME: 'release-affected test',
-      GIT_COMMITTER_EMAIL: 'release-affected@localhost',
-      // A worktree needs the paths only: never fetch Git LFS content.
-      GIT_LFS_SKIP_SMUDGE: '1',
-    },
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
-}
-
 /**
  * A commit on top of HEAD whose tree differs only in the root `.gitignore`,
- * which gains `pattern`: written to the object store, never checked out.
+ * which gains `pattern`.
  */
 function commitAddingToGitignore(pattern) {
-  const gitignore = `${git(['show', 'HEAD:.gitignore'])}${pattern}\n`;
-  const blob = git(['hash-object', '-w', '--stdin'], gitignore).trim();
-  const entries = git(['ls-tree', 'HEAD']);
-  const changed = entries.replace(
-    /^(100644 blob )[0-9a-f]+(\t\.gitignore)$/m,
-    `$1${blob}$2`
+  return commitChanging(
+    { '.gitignore': `${textAt('HEAD', '.gitignore')}${pattern}\n` },
+    'test: change the root .gitignore only'
   );
-  assert.notEqual(changed, entries, 'HEAD has no root .gitignore to change');
-  const tree = git(['mktree'], changed).trim();
-  return git([
-    'commit-tree',
-    '--no-gpg-sign',
-    tree,
-    '-p',
-    'HEAD',
-    '-m',
-    'test: change the root .gitignore only',
-  ]).trim();
-}
-
-/**
- * A commit on top of HEAD whose tree lacks the folder `dir`, and differs in
- * nothing else: built in an index of its own, never checked out.
- */
-function commitRemoving(dir) {
-  const scratch = mkdtempSync(join(tmpdir(), 'release-affected-index-'));
-  const env = { GIT_INDEX_FILE: join(scratch, 'index') };
-  try {
-    git(['read-tree', 'HEAD'], undefined, env);
-    git(['rm', '-r', '-q', '--cached', dir], undefined, env);
-    const tree = git(['write-tree'], undefined, env).trim();
-    return git([
-      'commit-tree',
-      '--no-gpg-sign',
-      tree,
-      '-p',
-      'HEAD',
-      '-m',
-      `test: remove ${dir}`,
-    ]).trim();
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
 }
 
 /**
@@ -856,30 +798,50 @@ void describe('deploy.yml', () => {
 });
 
 // nx release counts every target's inputs too, so on its own it bumped, and
-// the npm leg published, every package on a lint-only commit (#3020).
+// the npm leg published, every package on a lint-only commit (#3020); and it
+// took each bump from every commit since the package's own tag, a feat or fix
+// on a root file included (#3421).
 void describe('release.yml', () => {
   const version = stepsOf('release.yml').find((step) =>
     step.includes('name: Version')
   );
 
-  void it('versions only the packages whose build reads a change of this release', () => {
+  void it('selects and bumps over the range of the release', () => {
     assert.match(
       version,
-      /release-affected\.mjs --base="v\$\(node -p "require\('\.\/version\.json'\)\.version"\)" --head=HEAD --target=build --projects='tag:published'/
+      /range_base="v\$\(node -p "require\('\.\/version\.json'\)\.version"\)"/
     );
-    assert.match(version, /npx nx release version --projects="\$packages"/);
-    assert.doesNotMatch(version, /npx nx release version\s*\n/);
+    assert.match(
+      version,
+      /release-affected\.mjs --base="\$range_base" --head=HEAD --target=build --projects='tag:published'/
+    );
+    assert.match(
+      version,
+      /release-bumps\.mjs --base="\$range_base" --head=HEAD --projects="\$packages"/
+    );
+  });
+
+  // A specifier-less nx release version derives each bump from the
+  // package's own tag; a specifier applies to every package of the call.
+  void it('versions through the bumps only, never nx release version itself', () => {
+    assert.doesNotMatch(version, /nx release version/);
+    assert.match(
+      version,
+      /node tools\/release\/version-packages\.mjs "\$\{bump_args\[@\]\}"/
+    );
   });
 
   // Up to the substitution's end, so a pipe on a continuation line counts.
-  void it('never pipes the selection, which would hide its failure', () => {
+  void it('never pipes the selection or the bumps, which would hide a failure', () => {
     assert.doesNotMatch(version, /release-affected\.mjs[^)]*\|/);
+    assert.doesNotMatch(version, /release-bumps\.mjs[^)]*\|/);
     assert.match(version, /packages=\$\(paste -sd, - <<< "\$selected"\)/);
   });
 
   // nx release reads each commit's files; for a package without a release
   // tag it walks the whole history, which a treeless clone fetches tree by
-  // tree until the job times out (#3265).
+  // tree until the job times out (#3265). The bumps read each commit's
+  // files too.
   void it('checks out the history with its trees for nx release', () => {
     const checkout = stepsOf('release.yml').find((step) =>
       step.includes("name: 'Checkout the validated commit'")
@@ -891,10 +853,14 @@ void describe('release.yml', () => {
   });
 
   // An empty --projects can mean every package.
-  void it('skips nx release version when the selection is empty', () => {
+  void it('skips the bumps without packages and the versioning without bumps', () => {
     assert.match(
       version,
-      /if \[\[ -n "\$packages" \]\]; then\s+npx nx release version --projects="\$packages"/
+      /if \[\[ -n "\$packages" \]\]; then\s+bumps=\$\(node tools\/ci\/release-bumps\.mjs/
+    );
+    assert.match(
+      version,
+      /if \[\[ -n "\$bumps" \]\]; then[^]*?node tools\/release\/version-packages\.mjs[^]*?else\s+echo "No npm package to version\."/
     );
   });
 });
