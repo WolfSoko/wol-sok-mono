@@ -63,7 +63,7 @@ describe('ImpressumComponent', () => {
     const page = await render();
 
     expect(text(page.querySelector('article[lang="de"]'))).toContain(
-      'Die Seite verlinkt auf Seiten Dritter wie GitHub, npm und Google Play; für deren Inhalte'
+      'Die Seiten verlinken auf Seiten Dritter wie GitHub, npm und Google Play; für deren Inhalte'
     );
   });
 });
