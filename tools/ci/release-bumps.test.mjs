@@ -14,7 +14,7 @@ import {
   packageBumps,
   readersOf,
 } from './release-bumps.mjs';
-import { commitChanging, textAt } from './test-commits.mjs';
+import { commitChanging, commitRemoving, textAt } from './test-commits.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -64,6 +64,16 @@ void describe('commitLevel', () => {
     assert.equal(commitLevel('feat snap faster'), undefined);
     assert.equal(
       commitLevel('Snap faster\n\nBREAKING CHANGE: snap() is gone'),
+      'major'
+    );
+  });
+
+  // Nx makes a commit whose body names the reverted commit a `revert`.
+  void it('gives no level to a revert, unless it breaks', () => {
+    const reverts = `This reverts commit ${'a1'.repeat(20)}.`;
+    assert.equal(commitLevel(`fix(ws-thanos): undo\n\n${reverts}`), undefined);
+    assert.equal(
+      commitLevel(`fix(ws-thanos): undo\n\n${reverts}\n\nBREAKING CHANGE: x`),
       'major'
     );
   });
@@ -138,13 +148,15 @@ const PROJECTS = {
   'infra-shared-util': { root: 'libs/infra/util', dependencies: [] },
 };
 
-function readers(changedFiles, deletedFiles = [], inputsOf) {
+function readers(changedFiles, deletedFiles = [], inputsOf, goneFiles = []) {
   return readersOf({
     packages: Object.keys(INPUTS),
     changedFiles,
     deletedFiles,
+    goneFiles,
     inputsOf: inputsOf ?? ((project) => new Set(INPUTS[project])),
-    baseProjects: PROJECTS,
+    parentProjects: PROJECTS,
+    commitProjects: PROJECTS,
   }).readers;
 }
 
@@ -199,6 +211,20 @@ void describe('readersOf', () => {
     assert.deepEqual(readers([], ['libs/public/ws-thanos/src/old.ts']), [
       'ws-thanos',
     ]);
+  });
+
+  void it("never counts a deleted root file that keeps Nx's verdict", () => {
+    assert.deepEqual(readers([], ['tsconfig.legacy.json']), []);
+  });
+
+  // The head's inputs no longer list a file a later commit of the range
+  // moved or deleted: it counts where it lay at the commit.
+  void it('counts a changed file gone by the head for the project it lay in at the commit', () => {
+    assert.deepEqual(
+      readers([], [], undefined, ['libs/public/ws-thanos/src/lib/dust.ts']),
+      ['ws-thanos']
+    );
+    assert.deepEqual(readers([], [], undefined, ['nx.json']), []);
   });
 
   // A needless patch costs less than a fix that never ships.
@@ -313,6 +339,48 @@ void describe('release-bumps on the workspace', () => {
       lockfile
     );
     assert.deepEqual(bumps(lockfile, manifest), ['ws-thanos:patch']);
+  });
+
+  // The head's inputs no longer list the fixed file (#3474 review).
+  void it('counts a fix whose file a later commit of the range moves away', () => {
+    const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
+    const fix = commitChanging(
+      { [dust]: 'export const dust = 1;\n' },
+      'fix(ws-thanos): keep the dust'
+    );
+    const move = commitChanging(
+      {
+        [dust]: null,
+        'libs/public/ws-thanos/src/lib/core/dust.ts':
+          'export const dust = 1;\n',
+      },
+      'refactor(ws-thanos): move the dust',
+      fix
+    );
+    assert.deepEqual(bumps('HEAD', move), ['ws-thanos:patch']);
+  });
+
+  // The deletion is placed in the graph at the commit's parent.
+  void it('counts a fix that deletes a file of the package', () => {
+    const fix = commitRemoving(
+      'libs/public/ws-thanos/src/assets/how-to-be-funny.png.ts',
+      'HEAD',
+      'fix(ws-thanos): drop the funny asset'
+    );
+    assert.deepEqual(bumps('HEAD', fix), ['ws-thanos:patch']);
+  });
+
+  // Counts as the files its alias points to, old and new.
+  void it('counts a paths-only change of tsconfig.base.json for the package its alias points into', () => {
+    const fix = commitChanging(
+      withJson('HEAD', 'tsconfig.base.json', (json) => {
+        json.compilerOptions.paths['@wolsok/thanos'] = [
+          'libs/public/ws-thanos/src/lib/animation.state.ts',
+        ];
+      }),
+      'fix(ws-thanos): point the alias elsewhere'
+    );
+    assert.deepEqual(bumps('HEAD', fix), ['ws-thanos:patch']);
   });
 
   void it('bumps only the package whose build reads the feat', () => {

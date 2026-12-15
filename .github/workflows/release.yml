@@ -35,10 +35,10 @@ jobs:
     steps:
       # The commit CI just validated, not the branch tip, which may have moved on
       # by now. The PAT pushes the release commit to the protected main branch.
-      # Blobless, not treeless: nx release reads each commit's changed files,
-      # and for a package without a release tag yet it walks the whole history,
-      # which a treeless clone fetches tree by tree until the job times out
-      # (#3265: the first version of @wolsok/loading-wave hung 15 minutes).
+      # Blobless, not treeless: the version bumps read each commit's changed
+      # files (#3421), and a treeless clone fetches tree by tree until the job
+      # times out (#3265: nx release, which walked the whole history for the
+      # first version of @wolsok/loading-wave, hung 15 minutes).
       - uses: actions/checkout@v7
         name: 'Checkout the validated commit'
         with:

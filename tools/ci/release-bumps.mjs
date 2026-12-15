@@ -33,14 +33,18 @@ export const TYPE_LEVELS = { feat: 'minor', fix: 'patch' };
 
 const LEVELS = ['patch', 'minor', 'major'];
 
-/** Nx's header pattern (`nx/src/command-line/release/utils/git.js`). */
+/** Nx's patterns (`nx/src/command-line/release/utils/git.js`). */
+const REVERTED_COMMIT = /This reverts commit [\da-f]{40}./;
 const CONVENTIONAL_HEADER =
   /^(?<type>[^\s():!]+)(?:\s*\((?<scope>.+)\))?(?<breaking>!)?: (?<description>.+)$/u;
 
 /**
  * The level a commit message asks for, as Nx reads it: a breaking change
  * (`!` after the type, or `BREAKING CHANGE:` in the body, even below a header
- * that is no Conventional Commit) is `major`, otherwise the type's level.
+ * that is no Conventional Commit) is `major`, a revert (its body names the
+ * reverted commit) nothing, otherwise the type's level. Unlike Nx's
+ * `useCommitScope`, the scope never caps the level at a patch: a commit
+ * counts for a package by the files it changes, whatever its scope names.
  *
  * @param {string} message the whole commit message
  * @returns {'major' | 'minor' | 'patch' | undefined}
@@ -48,9 +52,9 @@ const CONVENTIONAL_HEADER =
 export function commitLevel(message) {
   const [header, ...body] = message.split('\n');
   const parsed = header.match(CONVENTIONAL_HEADER)?.groups;
-  if (parsed?.breaking || body.join('\n').includes('BREAKING CHANGE:')) {
-    return 'major';
-  }
+  const text = body.join('\n');
+  if (parsed?.breaking || text.includes('BREAKING CHANGE:')) return 'major';
+  if (REVERTED_COMMIT.test(text)) return undefined;
   return parsed && Object.hasOwn(TYPE_LEVELS, parsed.type)
     ? TYPE_LEVELS[parsed.type]
     : undefined;
@@ -82,29 +86,51 @@ export function packageBumps(commits) {
  * The packages a commit counts for, with each package's reason: the
  * selection's own judgement of the commit's files (`selectReleaseAffected`),
  * except that the root files keeping Nx's verdict there never count by
- * themselves. Nx relates them to every project, while a package's published
- * output does not change with them; a dependency change counts through the
- * package's own `package.json`. Where the selection cannot judge (inputs or
- * graph unreadable, a file deleted outside every project) the commit counts:
- * a needless patch costs less than a fix that never ships.
+ * themselves, changed or deleted. Nx relates them to every project, while a
+ * package's published output does not change with them; a dependency change
+ * counts through the package's own `package.json`. Where the selection cannot
+ * judge (inputs or graph unreadable, a file deleted outside every project)
+ * the commit counts: a needless patch costs less than a fix that never ships.
+ *
+ * The packages' inputs are read once, at the range's head, so a file the
+ * commit changed that a later commit of the range moved or deleted is in
+ * none of them (`goneFiles`): it counts, as a file a `.gitignore` change
+ * newly ignores does, for the project it lies in at the commit, that
+ * project's dependents there and the packages reading files of it.
  *
  * @param {object} commit
  * @param {string[]} commit.packages the packages the selection kept
- * @param {string[]} commit.changedFiles as `selectReleaseAffected` takes them
+ * @param {string[]} commit.changedFiles changed and still at the range's head
  * @param {string[]} commit.deletedFiles
- * @param {string[]} [commit.ignoredFiles]
+ * @param {string[]} [commit.goneFiles] changed, but gone by the range's head
+ * @param {string[]} [commit.ignoredFiles] newly ignored by a `.gitignore`
+ *   change
  * @param {(project: string) => Set<string> | undefined} commit.inputsOf
- * @param {Record<string, import('./release-affected.mjs').ProjectNode>} [commit.baseProjects]
+ * @param {Record<string, import('./release-affected.mjs').ProjectNode>} [commit.parentProjects]
  *   the graph at the commit's parent, where its deletions lay
- * @param {Record<string, import('./release-affected.mjs').ProjectNode>} [commit.headProjects]
- *   the graph at the commit, where the files it newly ignores lie
+ * @param {Record<string, import('./release-affected.mjs').ProjectNode>} [commit.commitProjects]
+ *   the graph at the commit, where its gone and ignored files lie
  * @returns {{ readers: string[], reasons: Record<string, string> }}
  */
-export function readersOf({ packages, changedFiles, ...commit }) {
+export function readersOf({
+  packages,
+  changedFiles,
+  deletedFiles,
+  goneFiles = [],
+  ignoredFiles = [],
+  inputsOf,
+  parentProjects,
+  commitProjects,
+}) {
+  const counted = (files) => files.filter((file) => !keepsNxVerdict(file));
   const { selected, reasons } = selectReleaseAffected({
-    ...commit,
     candidates: packages,
-    changedFiles: changedFiles.filter((file) => !keepsNxVerdict(file)),
+    changedFiles: counted(changedFiles),
+    deletedFiles: counted(deletedFiles),
+    ignoredFiles: counted([...goneFiles, ...ignoredFiles]),
+    inputsOf,
+    baseProjects: parentProjects,
+    headProjects: commitProjects,
   });
   return { readers: selected, reasons };
 }
@@ -153,8 +179,14 @@ async function rangeCommits(base, head) {
   return list.split('\n').filter((commit) => commit !== '');
 }
 
+/** The files of a ref's tree. */
+async function filesAt(ref) {
+  const list = await git(['ls-tree', '-r', '-z', '--name-only', ref]);
+  return new Set(list.split('\0').filter((file) => file !== ''));
+}
+
 /** One commit with the packages it counts for, its reasons on stderr. */
-async function judgeCommit(commit, packages, inputsOf) {
+async function judgeCommit(commit, { packages, inputsOf, headFiles }) {
   const message = await git(['log', '-1', '--format=%B', commit]);
   const title = `${commit.slice(0, 9)} ${message.split('\n')[0]}`;
   const level = commitLevel(message);
@@ -163,19 +195,25 @@ async function judgeCommit(commit, packages, inputsOf) {
     return { level, readers: [] };
   }
   const parent = `${commit}~1`;
-  const changes = await changesOf({
+  const { changedFiles, deletedFiles, ignoredFiles } = await changesOf({
     base: parent,
     head: commit,
     target: 'build',
   });
+  const goneFiles = changedFiles.filter((file) => !headFiles.has(file));
   const { readers, reasons } = readersOf({
     packages,
-    ...changes,
+    changedFiles: changedFiles.filter((file) => headFiles.has(file)),
+    deletedFiles,
+    goneFiles,
+    ignoredFiles,
     inputsOf,
-    baseProjects:
-      changes.deletedFiles.length > 0 ? await readProjects(parent) : undefined,
-    headProjects:
-      changes.ignoredFiles.length > 0 ? await readProjects(commit) : undefined,
+    parentProjects:
+      deletedFiles.length > 0 ? await readProjects(parent) : undefined,
+    commitProjects:
+      goneFiles.length + ignoredFiles.length > 0
+        ? await readProjects(commit)
+        : undefined,
   });
   for (const project of packages) {
     const verdict = readers.includes(project) ? `${level} for` : 'nothing for';
@@ -187,10 +225,14 @@ async function judgeCommit(commit, packages, inputsOf) {
 async function main() {
   const { base, head, packages } = readOptions();
   if (packages.length === 0) return;
-  const inputsOf = await readInputs(packages, 'build');
+  const range = {
+    packages,
+    inputsOf: await readInputs(packages, 'build'),
+    headFiles: await filesAt(head),
+  };
   const commits = [];
   for (const commit of await rangeCommits(base, head)) {
-    commits.push(await judgeCommit(commit, packages, inputsOf));
+    commits.push(await judgeCommit(commit, range));
   }
   const bumps = packageBumps(commits);
   for (const project of packages.filter((project) => !bumps[project])) {

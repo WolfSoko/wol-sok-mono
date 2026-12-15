@@ -72,15 +72,20 @@ async function withPlan(bumps, work) {
   if (!created && readdirSync(dir).length > 0) {
     throw new Error(`${PLAN_DIR} already holds a version plan`);
   }
-  mkdirSync(dir, { recursive: true });
-  try {
-    writeFileSync(join(dir, PLAN_FILE), versionPlan(bumps));
-    return await work();
-  } finally {
+  const removePlan = () =>
     rmSync(created ? dir : join(dir, PLAN_FILE), {
       recursive: true,
       force: true,
     });
+  mkdirSync(dir, { recursive: true });
+  // Nx calls `process.exit` on some errors, which skips the `finally`.
+  process.once('exit', removePlan);
+  try {
+    writeFileSync(join(dir, PLAN_FILE), versionPlan(bumps));
+    return await work();
+  } finally {
+    removePlan();
+    process.removeListener('exit', removePlan);
   }
 }
 

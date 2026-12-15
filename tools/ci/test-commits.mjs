@@ -61,15 +61,21 @@ function commitOnIndex(parent, message, change) {
 
 /**
  * A commit on top of `parent` that writes each file of `files` with its new
- * content, and changes nothing else.
+ * content, or removes it where the content is `null`, and changes nothing
+ * else.
  *
- * @param {Record<string, string>} files content by workspace-relative path
+ * @param {Record<string, string | null>} files content by workspace-relative
+ *   path
  * @param {string} message the commit message
  * @param {string} [parent]
  */
 export function commitChanging(files, message, parent = 'HEAD') {
   return commitOnIndex(parent, message, (env) => {
     for (const [file, content] of Object.entries(files)) {
+      if (content === null) {
+        git(['update-index', '--force-remove', file], undefined, env);
+        continue;
+      }
       const blob = git(['hash-object', '-w', '--stdin'], content).trim();
       git(
         ['update-index', '--add', '--cacheinfo', `100644,${blob},${file}`],
@@ -80,10 +86,14 @@ export function commitChanging(files, message, parent = 'HEAD') {
   });
 }
 
-/** A commit on top of `parent` whose tree lacks the folder `dir`. */
-export function commitRemoving(dir, parent = 'HEAD') {
-  return commitOnIndex(parent, `test: remove ${dir}`, (env) => {
-    git(['rm', '-r', '-q', '--cached', dir], undefined, env);
+/** A commit on top of `parent` whose tree lacks the file or folder `path`. */
+export function commitRemoving(
+  path,
+  parent = 'HEAD',
+  message = `test: remove ${path}`
+) {
+  return commitOnIndex(parent, message, (env) => {
+    git(['rm', '-r', '-q', '--cached', path], undefined, env);
   });
 }
 
