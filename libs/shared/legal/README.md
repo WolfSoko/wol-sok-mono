@@ -25,6 +25,8 @@ What the sites' legal pages share:
   legal pages put their content into. Not encapsulated, every rule scoped
   to the element; colours and type come from `--legal-page-*` custom
   properties the page sets on its host (listed in the component's doc
-  comment; the headings take a `font` shorthand each), so an app's stylesheet for its legal pages sets only those.
+  comment: column, body text, spacing, colours, the headings as `font`
+  shorthands and the space between the articles; the date line under a title
+  is `<p class="legal-page-note">`), so an app's stylesheet for its legal pages sets only those.
 
 `npx nx test shared-legal` runs its specs (Jest).
