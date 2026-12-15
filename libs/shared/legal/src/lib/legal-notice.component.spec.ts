@@ -87,6 +87,19 @@ describe('LegalNoticeComponent', () => {
     );
   });
 
+  it('speaks of the site in the singular everywhere for one site', async () => {
+    const page = await render(['a.wolsok.de']);
+
+    const german = text(article(page, 'de'));
+    expect(german).toContain('Wie die Seite mit deinen Daten umgeht');
+    expect(german).toContain('Die Inhalte dieser Seite wurden');
+    expect(german).toContain('Die Seite verlinkt auf');
+    expect(german).toContain('Texte und Grafiken dieser Seite unterliegen');
+    expect(text(article(page, 'en'))).toContain(
+      'How the site handles your data'
+    );
+  });
+
   it('names several sites in the plural', async () => {
     const page = await render(['a.wolsok.de', 'b.wolsok.de']);
 
@@ -95,6 +108,20 @@ describe('LegalNoticeComponent', () => {
     );
     expect(text(article(page, 'en'))).toContain(
       'a.wolsok.de and b.wolsok.de are run by the provider below'
+    );
+  });
+
+  it('speaks of the sites in the plural everywhere for several sites', async () => {
+    const page = await render(['a.wolsok.de', 'b.wolsok.de']);
+
+    const german = text(article(page, 'de'));
+    expect(german).toContain('Wie die Seiten mit deinen Daten umgehen');
+    expect(german).toContain('Die Inhalte dieser Seiten wurden');
+    expect(german).toContain('Die Seiten verlinken auf');
+    expect(german).toContain('Texte und Grafiken dieser Seiten unterliegen');
+    expect(german).not.toMatch(/dieser Seite\b|Die Seite verlinkt/);
+    expect(text(article(page, 'en'))).toContain(
+      'How the sites handle your data'
     );
   });
 
