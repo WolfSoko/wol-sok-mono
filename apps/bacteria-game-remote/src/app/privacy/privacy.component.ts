@@ -14,6 +14,7 @@ import {
   SITE_OWNER,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 
 function buyMeACoffeeLink(handle: string): { url: string; label: string } {
   const url = buyMeACoffeeUrl(handle);
@@ -30,6 +31,7 @@ function buyMeACoffeeLink(handle: string): { url: string; label: string } {
     EmailForwardingComponent,
     MatButtonModule,
     RouterLink,
+    LegalPageComponent,
     SiteOwnerComponent,
   ],
   templateUrl: './privacy.component.html',

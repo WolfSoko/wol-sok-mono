@@ -7,6 +7,7 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine/site';
 import { setUpLegalPage } from '../legal/legal-page';
 import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 
 /**
  * The legal notice (Impressum) the game's site owes under § 5 DDG, in
@@ -14,7 +15,12 @@ import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
  */
 @Component({
   selector: 'wolsok-impressum',
-  imports: [MatButtonModule, RouterLink, SiteOwnerComponent],
+  imports: [
+    MatButtonModule,
+    RouterLink,
+    LegalPageComponent,
+    SiteOwnerComponent,
+  ],
   templateUrl: './impressum.component.html',
   styleUrl: './impressum.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

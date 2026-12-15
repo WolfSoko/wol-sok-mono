@@ -6,10 +6,11 @@ wolsok-legal-page.wolsok-legal-page {
   --site-owner-link-color: var(--legal-page-link-color, LinkText);
 
   display: block;
-  max-width: 70ch;
+  max-width: var(--legal-page-max-width, 70ch);
   margin-inline: var(--legal-page-margin-inline, auto);
   padding: var(--legal-page-padding, 2rem 1rem 3rem);
-  line-height: 1.65;
+  font: var(--legal-page-font, inherit);
+  line-height: var(--legal-page-line-height, 1.65);
   color: var(--legal-page-color, inherit);
 
   h1 {
@@ -20,6 +21,24 @@ wolsok-legal-page.wolsok-legal-page {
   h2 {
     margin: 2rem 0 0.5rem;
     font: var(--legal-page-h2-font, 700 1.25rem/1.4 system-ui, sans-serif);
+    color: var(--legal-page-h2-color, inherit);
+  }
+
+  h3 {
+    margin: 1.5rem 0 0.25rem;
+    font: var(--legal-page-h3-font, 700 1rem/1.5 system-ui, sans-serif);
+  }
+
+  p,
+  ul {
+    margin-block: var(--legal-page-block-margin, 1em);
+  }
+
+  wolsok-site-owner {
+    margin-block: var(
+      --legal-page-owner-margin,
+      var(--legal-page-block-margin, 1em)
+    );
   }
 
   p,
@@ -28,8 +47,14 @@ wolsok-legal-page.wolsok-legal-page {
     color: var(--legal-page-text-color, inherit);
   }
 
-  wolsok-site-owner {
-    margin: 1em 0;
+  ul {
+    padding-inline-start: var(--legal-page-list-indent, 40px);
+  }
+
+  // The line under the title with the date of the text ("Stand: …").
+  p.legal-page-note {
+    margin-top: 0;
+    color: var(--legal-page-muted-color, inherit);
   }
 
   a {
@@ -37,6 +62,8 @@ wolsok-legal-page.wolsok-legal-page {
   }
 
   article + article {
-    margin-top: 3rem;
+    margin-top: var(--legal-page-article-gap, 3rem);
+    padding-top: var(--legal-page-article-divider-space, 0);
+    border-top: var(--legal-page-article-divider, none);
   }
 }

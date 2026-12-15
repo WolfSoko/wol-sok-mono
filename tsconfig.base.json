@@ -141,6 +141,7 @@
         "./libs/shared/firebase-emulator/src/rules.ts"
       ],
       "@wolsok/shared-legal": ["./libs/shared/legal/src/index.ts"],
+      "@wolsok/shared-legal/pages": ["./libs/shared/legal/src/pages.ts"],
       "@wolsok/shared-theme": ["./libs/shared/theme/src/index.ts"],
       "@wolsok/shared-analytics/testing": [
         "./libs/shared/analytics/src/testing.ts"

@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { LegalNoticeComponent, LegalPageComponent } from '@wolsok/shared-legal';
+import {
+  LegalNoticeComponent,
+  LegalPageComponent,
+} from '@wolsok/shared-legal/pages';
 
 /**
  * The legal notice (Impressum) angularexamples.wolsok.de owes under § 5 DDG,

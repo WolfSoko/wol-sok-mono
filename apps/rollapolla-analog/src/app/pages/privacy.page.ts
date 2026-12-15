@@ -4,6 +4,7 @@ import {
   EmailForwardingComponent,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 import { ConsentSettingsComponent } from '../core/consent/consent-settings.component';
 import { SITE_TAGS, usePageTags } from './site-tags';
 
@@ -19,6 +20,7 @@ import { SITE_TAGS, usePageTags } from './site-tags';
   imports: [
     ConsentSettingsComponent,
     EmailForwardingComponent,
+    LegalPageComponent,
     RouterLink,
     SiteOwnerComponent,
   ],

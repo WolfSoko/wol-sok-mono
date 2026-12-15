@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import {
   EmailForwardingComponent,
-  LegalPageComponent,
   SITE_OWNER,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 
 @Component({
   selector: 'wolsok-privacy',
