@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.228.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.2...v74.228.0) (2026-12-15)
+
+### Features
+
+* **github-oidc-cdk:** ✨ add a GitHub OIDC role for the CDK deploys ([c341f72](https://github.com/WolfSoko/wol-sok-mono/commit/c341f72d3e851cd05b3eb1757d5884f69f8ef5c5)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Chore
+
+* **github:** 🔧 sign the CDK deploys in to AWS by OIDC, without a stored key ([b69ad35](https://github.com/WolfSoko/wol-sok-mono/commit/b69ad35d6504f2f12741e813996ced6150d4da71)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
 ## [74.227.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.1...v74.227.2) (2026-12-15)
 
 ### Refactorings
