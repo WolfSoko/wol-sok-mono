@@ -47,9 +47,9 @@ Why a worktree: Nx builds its graph from the files on disk; there is no supporte
 
 ### D2 (step 2): derive each package's bump from the release range, by the files the package's build reads
 
-The version step stops letting Nx choose the bump. For each package the selection kept, it computes the bump from the commits of the release range (`v<version.json>..HEAD`), and passes it to `nx release version` as an explicit specifier, one call per bump level (`major`, `minor`, `patch`), each with `--projects` of that level. A package without a bumping commit is left out.
+The version step stops letting Nx choose the bump. For each package the selection kept, it computes the bump from the commits of the release range (`v<version.json>..HEAD`), and hands it to Nx as an explicit bump per package: a version plan (`.nx/version-plans/`, never committed) that Nx's `ReleaseClient` applies with `versionPlans` on and `conventionalCommits` off, in one call, so the release keeps one `chore(release): publish` commit and one tag per package. A package without a bumping commit is left out.
 
-A commit counts for a package only when it changes a file the package's `build` reads, judged as the selection judges the range: the file is in the inputs of the package's `build` task closure, or it is deleted inside a project the package is or depends on at the commit's parent. The root files that only keep Nx's verdict (`keepsNxVerdict`: the lockfile, root `package.json`, `nx.json`, a root `tsconfig*.json`) never count by themselves: Nx relates them to every project, and a package's published output does not change with them. A paths-only `tsconfig.base.json` change counts as the files its aliases point to, as in the selection. Its conventional type then gives the level, as Nx's default `conventionalCommits` types do: `feat` minor, `fix` and `perf` patch, a breaking change (`!` or `BREAKING CHANGE:`) major, every other type nothing. The 0.x adjustment Nx applies stays Nx's, as the specifier goes through it unchanged.
+A commit counts for a package only when it changes a file the package's `build` reads, judged as the selection judges the range: the file is in the inputs of the package's `build` task closure, or it is deleted inside a project the package is or depends on at the commit's parent. The root files that only keep Nx's verdict (`keepsNxVerdict`: the lockfile, root `package.json`, `nx.json`, a root `tsconfig*.json`) never count by themselves: Nx relates them to every project, and a package's published output does not change with them. A paths-only `tsconfig.base.json` change counts as the files its aliases point to, as in the selection. Its conventional type then gives the level, as Nx 23's default `conventionalCommits` types do: `feat` minor, `fix` patch, a breaking change (`!` or `BREAKING CHANGE:`) major, every other type nothing (`perf` included, which Nx 23 maps to `none`). The 0.x adjustment Nx applies stays Nx's, as the specifier goes through it unchanged.
 
 Why this and not the issue's alternatives:
 
@@ -57,7 +57,7 @@ Why this and not the issue's alternatives:
 - Dropping a package whose own sources did not change since its tag still bumps a package whose sources did change by a `chore` or `refactor`, from an unrelated older `fix`, and the tag range is the very range that lags.
 - Configuring `conventionalCommits` cannot do it: in Nx 23.3.3 the only way to stop an indirect bump is a type mapped to `none`, which stops the direct bump of that type too.
 
-The step 2 plan settles the mechanics (where the per-commit judgement lives, how the specifier calls keep one release commit and one tag per package, and how the changelog keeps the commits it lists). It keeps acceptance 3 and 5.
+The step 2 plan settles the mechanics (where the per-commit judgement lives, the version plan, and why the changelog is untouched: the version step runs no `nx release changelog`). One `nx release version <specifier>` call per level, as first planned, would commit and tag once per level. It keeps acceptance 3 and 5.
 
 ## Acceptance
 
