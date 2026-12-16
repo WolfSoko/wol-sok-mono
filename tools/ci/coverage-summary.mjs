@@ -6,7 +6,7 @@
 //
 //   node tools/ci/coverage-summary.mjs [--coverage-dir=coverage]
 //
-// Appends to $GITHUB_STEP_SUMMARY where it is set, else prints. Finds no
+// Prints the table, and appends it to $GITHUB_STEP_SUMMARY where set. Finds no
 // report: says so and exits 0, as a run may test nothing.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -212,8 +212,10 @@ function main() {
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary) {
     appendFileSync(summary, markdown);
+    // The table in the log too: the job summary is not in the API.
     console.log(summaryLine(reported));
-  } else console.log(markdown);
+  }
+  console.log(markdown);
 }
 
 if (import.meta.filename === process.argv[1]) main();
