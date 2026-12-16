@@ -21,7 +21,10 @@ One rule set, one spec, and `rel = 'canonical'` written in one file.
 - The server-rendered public replay pages of `bacteria-wars-functions`
   (`site/render.ts`, `site/layout.ts`): they write HTML strings, no Angular.
 - What each app decides: route data, languages, site texts, sitemaps.
-- `twitter:*` tags: angular-examples keeps setting its own beside the lib's.
+- `twitter:*` tags: angular-examples drops its `twitter:title` and
+  `twitter:description` (step 2's cleanup review), since X falls back to
+  `og:title` and `og:description`; `twitter:card` and `twitter:image` stay
+  static in its `index.html`.
 - Other Open Graph tags (`og:image`, `og:site_name`, `og:locale`) stay in
   `index.html`.
 
@@ -83,7 +86,7 @@ back what was there before the page.
   Indexable pages now carry robots `index, follow` rather than no robots tag
   (same meaning).
 - **angular-examples**: `SeoService` keeps route data, site name, default
-  description and its `twitter:title`/`twitter:description`; title,
+  description; title,
   description, `og:*` and canonical go through `PageTags.set`.
 - **rollapolla-analog**: `site-tags.ts` keeps `SITE_TAGS`, `usePageTags`,
   `useNoindexPage`, `injectSetNotFoundStatus`; `injectApplyPageTags` maps its

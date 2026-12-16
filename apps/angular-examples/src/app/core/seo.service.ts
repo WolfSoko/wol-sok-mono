@@ -1,5 +1,4 @@
 import { Injectable, inject } from '@angular/core';
-import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { PageTags } from '@wolsok/shared-page-tags';
 import { merge, of } from 'rxjs';
@@ -15,15 +14,15 @@ export const DEFAULT_DESCRIPTION =
   'zoom and Module Federation demos.';
 
 /**
- * Keeps title, description, canonical URL and the Open Graph tags (through
- * `PageTags`) and the Twitter tags in sync with the active route.
+ * Keeps title, description, canonical URL and the Open Graph tags in sync
+ * with the active route, through `PageTags`. X reads `og:title` and
+ * `og:description` where no `twitter:*` text tags are set.
  */
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly pageTags = inject(PageTags);
-  private readonly meta = inject(Meta);
 
   public constructor() {
     const navigationEnd$ = this.router.events.pipe(
@@ -51,9 +50,6 @@ export class SeoService {
     const url = SITE_URL + this.router.url.split(/[?#]/)[0];
 
     this.pageTags.set({ title: pageTitle, description, url });
-    // Only this site sets twitter:* beside the Open Graph tags.
-    this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
-    this.meta.updateTag({ name: 'twitter:description', content: description });
   }
 
   private deepestPrimaryRoute(): ActivatedRoute {

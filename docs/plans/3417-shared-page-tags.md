@@ -30,7 +30,8 @@ its deploy, the issue goes back to `status:create-spec` for the next step.
 
 ## Step 2: angular-examples
 
-`SeoService` through `PageTags`, its `twitter:*` tags kept; skip
+`SeoService` through `PageTags`, its `twitter:title`/`twitter:description`
+dropped (X falls back to `og:*`); skip
 `@wolsok/shared-page-tags` in `tools/federation/workspace-federation.js`
 (the shell is its only federated consumer). `seo.service.spec.ts` keeps its
 route and sitemap checks. Check the rendered head of a page. Commit
