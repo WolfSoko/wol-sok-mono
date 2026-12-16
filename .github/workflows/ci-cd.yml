@@ -107,6 +107,12 @@ jobs:
         if: always()
         run: npx nx fix-ci
 
+      # The coverage of the tests this run ran or restored, as a table in the
+      # job summary; the reports arrive from the Nx Cloud workers as outputs.
+      - name: Test coverage summary
+        if: always()
+        run: node tools/ci/coverage-summary.mjs
+
       # Counted since the last release tag, not since the last run: a run whose
       # release stood down because main had moved on (release.yml) leaves its
       # changes to the next run, which must see them. On main the last release
