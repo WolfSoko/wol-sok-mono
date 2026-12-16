@@ -45,6 +45,8 @@ export function projectTotals(reports, projectRoot) {
 function readRecords(report, files, projectRoot) {
   const prefix = `${projectRoot}/`;
   let file;
+  // Per name, the keys of the file's functions whose `FNDA` is still to come.
+  let unhitFunctions;
   for (const line of report.split(/\r?\n/)) {
     const colon = line.indexOf(':');
     const tag = line.slice(0, colon);
@@ -55,6 +57,7 @@ function readRecords(report, files, projectRoot) {
         : value;
       file = files.get(source) ?? emptyFile();
       files.set(source, file);
+      unhitFunctions = new Map();
     } else if (!file) {
       continue;
     } else if (tag === 'DA') {
@@ -65,10 +68,18 @@ function readRecords(report, files, projectRoot) {
       markHit(file.branches, `${lineNumber},${block},${branch}`, taken);
     } else if (tag === 'FN') {
       // `FN:<line>,<name>`, or `FN:<line>,<end line>,<name>` from lcov 2.
-      markHit(file.functions, value.slice(value.lastIndexOf(',') + 1), '0');
+      // Istanbul names a method by its key, so two classes' `constructor`s
+      // share a name: the line it starts on tells them apart.
+      const name = value.slice(value.lastIndexOf(',') + 1);
+      const key = `${value.slice(0, value.indexOf(','))},${name}`;
+      unhitFunctions.set(name, [...(unhitFunctions.get(name) ?? []), key]);
+      markHit(file.functions, key, '0');
     } else if (tag === 'FNDA') {
+      // `FNDA:<hits>,<name>`, in the order of the `FN` records.
       const comma = value.indexOf(',');
-      markHit(file.functions, value.slice(comma + 1), value.slice(0, comma));
+      const name = value.slice(comma + 1);
+      const key = unhitFunctions.get(name)?.shift() ?? name;
+      markHit(file.functions, key, value.slice(0, comma));
     }
   }
 }

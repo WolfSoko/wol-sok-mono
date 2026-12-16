@@ -141,6 +141,31 @@ void describe('coverage summary', () => {
     });
   });
 
+  void it('tells apart two functions of one name in a file', () => {
+    // Istanbul names a method by its key: two classes, two `constructor`s.
+    const report = [
+      'SF:src/a.ts',
+      'FN:2,constructor',
+      'FN:9,constructor',
+      'FNDA:1,constructor',
+      'FNDA:0,constructor',
+      'end_of_record',
+    ].join('\n');
+    assert.deepEqual(projectTotals([report], PROJECT).functions, {
+      found: 2,
+      hit: 1,
+    });
+  });
+
+  void it('merges two functions of one name by where they start', () => {
+    const unit = 'SF:src/a.ts\nFN:2,get\nFN:9,get\nFNDA:1,get\nFNDA:0,get';
+    const emulator = 'SF:src/a.ts\nFN:2,get\nFN:9,get\nFNDA:0,get\nFNDA:4,get';
+    assert.deepEqual(projectTotals([unit, emulator], PROJECT).functions, {
+      found: 2,
+      hit: 2,
+    });
+  });
+
   void it('names a report by the nearest project root along its folder', () => {
     const isProject = (root) => root === 'apps/fn';
     assert.equal(projectRootOf('apps/fn', isProject), 'apps/fn');
