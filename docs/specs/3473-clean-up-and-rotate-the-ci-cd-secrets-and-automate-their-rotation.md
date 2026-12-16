@@ -10,7 +10,8 @@ Issue: [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473). Follows [#
 - **Codecov: removed** (`chore(github): remove Codecov`), with `CODECOV_TOKEN`.
 - **Sentry: rotated** (2026-12-16): the owner set a new `SENTRY_AUTH_TOKEN` (secret updated 12:58 UTC).
 - **Play: switched** (`31b91470b`): the Android leg takes `play-publisher` through the same pool for an hour's access token (`PLAY_ACCESS_TOKEN`); `PLAY_SERVICE_ACCOUNT_JSON` and its key go after the first green Android deploy.
-- **Open:** deleting the Play key and secret, the PAT, the health check, the remaining manual rotations (`CLAUDE_CODE_OAUTH_TOKEN`, YouTube).
+- **Open:** deleting the Play key and secret, the PAT, the health check, the remaining manual rotation (YouTube).
+- **Claude: rotated** (2026-12-16): the owner set a new `CLAUDE_CODE_OAUTH_TOKEN` (secret updated 13:22 UTC).
 
 ## Goal
 
@@ -92,7 +93,7 @@ A second session checked the six runs' logs and the AWS account, which corrects 
 3. `deploy.yml` authenticates to AWS by OIDC and to Google by Workload Identity Federation; `ci-cd.yml` uploads coverage by OIDC; none of the five replaced secrets is referenced anywhere (`tools/ci/workflow-secrets.test.mjs` fails on a reference to them).
 4. CI/CD on `main` (ci-cd, release, deploy with every leg, android) is green after the switch, and then the five replaced secrets are deleted and their keys revoked (AWS access key, Play service account key, `firebase logout` of the CI token).
 5. `secret-health.yml` runs weekly and on dispatch and opens an issue for an invalid secret.
-6. Every remaining manual step is listed with exact console steps: rotate `CLAUDE_CODE_OAUTH_TOKEN`, `PAT_TOKEN`, the YouTube client secret and refresh token, and (optional) the Android upload key.
+6. Every remaining manual step is listed with exact console steps: rotate `PAT_TOKEN`, the YouTube client secret and refresh token, and (optional) the Android upload key.
 
 ## Open questions
 
