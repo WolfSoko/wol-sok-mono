@@ -140,6 +140,15 @@ describe('PageTags', () => {
     expect(canonicals()).toHaveLength(0);
   });
 
+  it('removes again a title element that was not there before', () => {
+    doc.head.querySelector('title')?.remove();
+
+    const restore = pageTags.set({ title: 'Page' });
+    restore();
+
+    expect(doc.head.querySelector('title')).toBeNull();
+  });
+
   it('puts the canonical link back that a noindex page took away', () => {
     pageTags.set({ url: 'https://example.com/' });
 

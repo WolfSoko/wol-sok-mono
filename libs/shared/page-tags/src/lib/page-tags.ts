@@ -105,6 +105,9 @@ export class PageTags {
   }
 
   private snapshotTitle(): RestorePageTags {
+    if (!this.document.head.querySelector('title')) {
+      return () => this.document.head.querySelector('title')?.remove();
+    }
     const previous = this.title.getTitle();
     return () => this.title.setTitle(previous);
   }
@@ -139,7 +142,10 @@ export class PageTags {
 /**
  * Gives the calling component its tags while it lives: fixed ones once, or
  * the result of `tags` again on every change of the signals it reads. On
- * destroy, puts back what was there before the page. Call in an injection
+ * destroy, puts back what was there before the page. One component at a time
+ * owns a page's tags (the routed page: the router destroys the old one before
+ * it creates the next); two living owners of the same tag would restore over
+ * each other. Call in an injection
  * context.
  */
 export function usePageTags(tags: PageTagValues | (() => PageTagValues)): void {
