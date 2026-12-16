@@ -5,8 +5,9 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   countsLines,
-  parseLcov,
   percent,
+  projectRootOf,
+  projectTotals,
   summaryLine,
   summaryMarkdown,
   sumTotals,
@@ -14,29 +15,57 @@ import {
 
 const ROOT = join(dirname(import.meta.filename), '../..');
 
+/**
+ * The records of one source file in an `lcov.info`, as Jest and Vitest write
+ * them: the first `linesHit` of `lines` lines hit, and so on.
+ */
+function lcovFile(
+  file,
+  {
+    lines = 0,
+    linesHit = 0,
+    branches = 0,
+    branchesHit = 0,
+    functions = 0,
+    functionsHit = 0,
+  } = {}
+) {
+  const records = [`SF:${file}`];
+  for (let i = 0; i < functions; i++) records.push(`FN:${i + 1},f${i}`);
+  for (let i = 0; i < functions; i++) {
+    records.push(`FNDA:${i < functionsHit ? 1 : 0},f${i}`);
+  }
+  records.push(`FNF:${functions}`, `FNH:${functionsHit}`);
+  for (let i = 0; i < branches; i++) {
+    records.push(`BRDA:1,0,${i},${i < branchesHit ? 1 : '-'}`);
+  }
+  records.push(`BRF:${branches}`, `BRH:${branchesHit}`);
+  for (let i = 0; i < lines; i++) {
+    records.push(`DA:${i + 1},${i < linesHit ? 3 : 0}`);
+  }
+  records.push(`LF:${lines}`, `LH:${linesHit}`, 'end_of_record');
+  return records.join('\n');
+}
+
 const LCOV = [
   'TN:',
-  'SF:src/a.ts',
-  'FNF:2',
-  'FNH:1',
-  'LF:10',
-  'LH:8',
-  'BRF:4',
-  'BRH:1',
-  'end_of_record',
-  'SF:src/b.ts',
-  'FNF:0',
-  'FNH:0',
-  'LF:10',
-  'LH:2',
-  'BRF:0',
-  'BRH:0',
-  'end_of_record',
+  lcovFile('src/a.ts', {
+    lines: 10,
+    linesHit: 8,
+    branches: 4,
+    branchesHit: 1,
+    functions: 2,
+    functionsHit: 1,
+  }),
+  lcovFile('src/b.ts', { lines: 10, linesHit: 2 }),
 ].join('\n');
 
+/** A report of one file with every one of its `lines` lines hit. */
+const ALL_HIT = (lines) => lcovFile('src/c.ts', { lines, linesHit: lines });
+
 void describe('coverage summary', () => {
-  void it('sums the records of an lcov.info', () => {
-    assert.deepEqual(parseLcov(LCOV), {
+  void it('counts the records of an lcov.info', () => {
+    assert.deepEqual(projectTotals([LCOV]), {
       lines: { found: 20, hit: 10 },
       branches: { found: 4, hit: 1 },
       functions: { found: 2, hit: 1 },
@@ -44,11 +73,71 @@ void describe('coverage summary', () => {
   });
 
   void it('reads Windows line ends', () => {
-    assert.deepEqual(parseLcov(LCOV.replaceAll('\n', '\r\n')), parseLcov(LCOV));
+    assert.deepEqual(
+      projectTotals([LCOV.replaceAll('\n', '\r\n')]),
+      projectTotals([LCOV])
+    );
+  });
+
+  void it('merges the reports of one project line by line', () => {
+    const unit = lcovFile('src/a.ts', {
+      lines: 4,
+      linesHit: 1,
+      branches: 2,
+      branchesHit: 0,
+      functions: 2,
+      functionsHit: 1,
+    });
+    const emulator = lcovFile('src/a.ts', {
+      lines: 4,
+      linesHit: 3,
+      branches: 2,
+      branchesHit: 1,
+      functions: 2,
+      functionsHit: 1,
+    });
+    assert.deepEqual(projectTotals([unit, emulator]), {
+      lines: { found: 4, hit: 3 },
+      branches: { found: 2, hit: 1 },
+      functions: { found: 2, hit: 1 },
+    });
+  });
+
+  void it('counts a line hit by only one report once, as covered', () => {
+    const unit = 'SF:src/a.ts\nDA:1,0\nDA:2,5\nend_of_record';
+    const emulator = 'SF:src/a.ts\nDA:1,2\nDA:2,0\nend_of_record';
+    assert.deepEqual(projectTotals([unit, emulator]).lines, {
+      found: 2,
+      hit: 2,
+    });
+  });
+
+  void it('adds the files only one report counts', () => {
+    const unit = lcovFile('src/a.ts', { lines: 2, linesHit: 2 });
+    const emulator = lcovFile('src/b.ts', { lines: 2, linesHit: 0 });
+    assert.deepEqual(projectTotals([unit, emulator]).lines, {
+      found: 4,
+      hit: 2,
+    });
+  });
+
+  void it('reads a function record with an end line, as lcov 2 writes it', () => {
+    const report = 'SF:src/a.ts\nFN:1,4,f\nFNDA:1,f\nend_of_record';
+    assert.deepEqual(projectTotals([report]).functions, { found: 1, hit: 1 });
+  });
+
+  void it('names a report by the nearest project root along its folder', () => {
+    const isProject = (root) => root === 'apps/fn';
+    assert.equal(projectRootOf('apps/fn', isProject), 'apps/fn');
+    assert.equal(projectRootOf('emulator/apps/fn', isProject), 'apps/fn');
+    assert.equal(projectRootOf('apps/other', isProject), 'apps/other');
   });
 
   void it('weighs the total by what each project counts, not by its percentage', () => {
-    const total = sumTotals([parseLcov(LCOV), parseLcov('LF:80\nLH:80\n')]);
+    const total = sumTotals([
+      projectTotals([LCOV]),
+      projectTotals([ALL_HIT(80)]),
+    ]);
     assert.equal(percent(total.lines), '90.0 %');
   });
 
@@ -58,8 +147,8 @@ void describe('coverage summary', () => {
 
   void it('writes one row per project, sorted, and a total', () => {
     const markdown = summaryMarkdown([
-      { project: 'zeta', totals: parseLcov(LCOV) },
-      { project: 'alpha', totals: parseLcov('LF:4\nLH:4\n') },
+      { project: 'zeta', totals: projectTotals([LCOV]) },
+      { project: 'alpha', totals: projectTotals([ALL_HIT(4)]) },
     ]);
     const rows = markdown.split('\n').filter((line) => line.startsWith('| '));
     assert.deepEqual(rows.slice(2), [
@@ -70,15 +159,15 @@ void describe('coverage summary', () => {
   });
 
   void it('leaves out a report that counts no line', () => {
-    assert.equal(countsLines({ totals: parseLcov('TN:\n') }), false);
-    assert.equal(countsLines({ totals: parseLcov(LCOV) }), true);
+    assert.equal(countsLines({ totals: projectTotals(['TN:\n']) }), false);
+    assert.equal(countsLines({ totals: projectTotals([LCOV]) }), true);
   });
 
   void it('names the projects and the total lines in one log line', () => {
     assert.equal(
       summaryLine([
-        { project: 'a', totals: parseLcov(LCOV) },
-        { project: 'b', totals: parseLcov('LF:80\nLH:80\n') },
+        { project: 'a', totals: projectTotals([LCOV]) },
+        { project: 'b', totals: projectTotals([ALL_HIT(80)]) },
       ]),
       'Test coverage: 2 projects, lines 90.0 %'
     );
