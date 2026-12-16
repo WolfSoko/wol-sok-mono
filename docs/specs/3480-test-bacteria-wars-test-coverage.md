@@ -31,7 +31,8 @@ untested. The remote's 71 % functions are the route loaders of
   sound): the issue names the two apps only.
 - No workspace-wide coverage gate: only the projects of this issue get
   thresholds. Other projects can follow the same pattern later.
-- No change to how CI distributes or caches `test` and `test-emulator`.
+- No change to how CI distributes or caches `test`, or the game's rules test
+  (`bacteria-game-remote:test-emulator`).
 
 ## Decisions
 
@@ -47,13 +48,20 @@ untested. The remote's 71 % functions are the route loaders of
    folders taken off (`emulator/apps/bacteria-wars-functions` →
    `apps/bacteria-wars-functions`), and merges the reports of one project line
    by line (a line, branch or function counts as covered when any report hit
-   it), from the `DA`, `BRDA` and `FN`/`FNDA` records. Summing `LF`/`LH` would
-   count a line twice.
-   Reason: one figure per project, the one the issue reads. `test-emulator` has
-   no cache, and Nx Agents run a task without cache on the main job, so its
-   report is in the main job's `coverage/` folder when the summary step runs.
-   A run where `test-emulator` is not affected shows the unit figure alone, as
-   the table already says ("tested or restored from the cache").
+   it), from the `DA`, `BRDA` and `FN`/`FNDA` records, with each source path
+   taken relative to the project (Jest writes it relative to the folder it ran
+   in) and a function keyed by its start line and name.
+   Reason: one figure per project, the one the issue reads.
+   **Changed after review** (question 2789): the spec first assumed that Nx
+   Agents run a task without cache on the main job. CI run 49864852108 showed
+   the opposite (`Non-cacheable task bacteria-wars-functions:test-emulator was
+   executed by worker`), and a task's files reach the main job only through the
+   remote cache. So `bacteria-wars-functions:test-emulator` is cacheable, with
+   the inputs of the app's `test` and its report folder
+   (`{workspaceRoot}/coverage/emulator/{projectRoot}`) as `outputs`; like `test`,
+   it no longer reruns when none of its inputs changed. A run where it is not
+   affected shows the unit figure alone, as the table already says ("tested or
+   restored from the cache").
 3. **The gate is Jest's `coverageThreshold`, per Jest config.** Three configs get
    a `global` threshold for `lines`, `branches`, `functions` and `statements`:
    the functions' unit config, the functions' emulator config and the remote's
