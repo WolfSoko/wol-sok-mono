@@ -20,7 +20,11 @@ describe('site tags', () => {
     document.head.appendChild(canonical);
   });
 
-  afterEach(() => canonical.remove());
+  afterEach(() =>
+    TestBed.inject(DOCUMENT)
+      .head.querySelectorAll('link[rel="canonical"]')
+      .forEach((link) => link.remove())
+  );
 
   it('gives a page its own tags and canonical URL, until it goes', () => {
     runInInjectionContext(TestBed.inject(Injector), () =>
@@ -61,7 +65,14 @@ describe('site tags', () => {
 
     TestBed.resetTestingModule();
 
+    // the way back: the site tags create canonical and og:url anew
     expect(meta.getTag('name="robots"')?.content).toBe('index, follow');
+    expect(meta.getTag('property="og:url"')?.content).toBe(
+      'https://rollapolla.com/'
+    );
+    expect(
+      document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]')
+    ).toHaveLength(1);
     expect(
       document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
         ?.href
