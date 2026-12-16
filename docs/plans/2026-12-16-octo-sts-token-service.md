@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Project `wol-sok-infra`, region `europe-west1`, billing account `01B6D2-0B92C7-FE07A5`, state bucket `wol-sok-infra-tfstate` (versioned).
+- Project `wol-sok-infra`, region `europe-west1`, billing account `0191D8-F000EC-6E8014`, state bucket `wol-sok-infra-tfstate` (versioned).
 - Nothing that costs money while idle: Cloud Run `min_instance_count = 0`, `max_instance_count = 2`. No load balancer, VPC, VPC connector, Serverless NEG or other `google_compute_*` resource.
 - Budget: 1 EUR a month, alerts at 50 % and 100 %.
 - Apps: `wol-sok-sts` (Contents: read, Metadata) and `wol-sok-release` (Contents: read and write, Metadata). Only `wol-sok-release` goes on a bypass list.
@@ -45,7 +45,7 @@
 
 - Produces: `bootstrapSteps(): Array<{ name: string, args: string[] }>` (gcloud arguments, same shape as `steps` in `tools/ci/google-deploy-identity.mjs`); `main()` runs them through `GCLOUD` (env, default `gcloud`) and skips a step whose describe call finds the resource already there.
 
-- [ ] **Step 1: Write the failing test** `bootstrap creates the project, links billing and makes a versioned state bucket`. Assert the step names in order are `project`, `billing`, `storage-api`, `bucket`. Assert args contain `projects create wol-sok-infra`, `billing projects link wol-sok-infra --billing-account=01B6D2-0B92C7-FE07A5`, `services enable storage.googleapis.com --project=wol-sok-infra`, and `storage buckets create gs://wol-sok-infra-tfstate --project=wol-sok-infra --location=europe-west1 --uniform-bucket-level-access --public-access-prevention` plus a step setting `--versioning`.
+- [ ] **Step 1: Write the failing test** `bootstrap creates the project, links billing and makes a versioned state bucket`. Assert the step names in order are `project`, `billing`, `storage-api`, `bucket`. Assert args contain `projects create wol-sok-infra`, `billing projects link wol-sok-infra --billing-account=0191D8-F000EC-6E8014`, `services enable storage.googleapis.com --project=wol-sok-infra`, and `storage buckets create gs://wol-sok-infra-tfstate --project=wol-sok-infra --location=europe-west1 --uniform-bucket-level-access --public-access-prevention` plus a step setting `--versioning`.
 - [ ] **Step 2: Run it and see it fail.** `node --test tools/infra/wol-sok-infra-bootstrap.test.mjs` → FAIL (module not found).
 - [ ] **Step 3: Implement it.** Mirror `google-deploy-identity.mjs`: a header that says what it does and that it runs once by the owner, an idempotent run, and secrets never printed.
 - [ ] **Step 4: Run it and see it pass.** Same command → PASS.
@@ -62,7 +62,7 @@
 
 **Interfaces:**
 
-- Produces: `terraform.tfvars.json`, the single source of the apps: `{ "project_id": "wol-sok-infra", "region": "europe-west1", "billing_account": "01B6D2-0B92C7-FE07A5", "image": "<ref@digest>", "github_apps": [{ "name": "wol-sok-sts", "app_id": 0, "key_version": 0 }, { "name": "wol-sok-release", "app_id": 0, "key_version": 0 }] }`. Tasks 3–5 read `github_apps` from it.
+- Produces: `terraform.tfvars.json`, the single source of the apps: `{ "project_id": "wol-sok-infra", "region": "europe-west1", "billing_account": "0191D8-F000EC-6E8014", "image": "<ref@digest>", "github_apps": [{ "name": "wol-sok-sts", "app_id": 0, "key_version": 0 }, { "name": "wol-sok-release", "app_id": 0, "key_version": 0 }] }`. Tasks 3–5 read `github_apps` from it.
 - Produces: the Terraform output `sts_domain` (string, host without a scheme).
 - Produces: the Nx project `wol-sok-infra` (tag `infra-terraform`, no deploy target) with `nx:run-commands` targets `init`, `validate`, `plan` and `apply`, all uncached and run in `{projectRoot}`.
 

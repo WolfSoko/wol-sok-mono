@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 import { runSteps } from './gcloud-steps.mjs';
 
 export const PROJECT = 'wol-sok-infra';
-export const BILLING_ACCOUNT = '01B6D2-0B92C7-FE07A5';
+export const BILLING_ACCOUNT = '0191D8-F000EC-6E8014';
 export const STATE_BUCKET = 'wol-sok-infra-tfstate';
 const REGION = 'europe-west1';
 

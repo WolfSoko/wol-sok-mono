@@ -54,7 +54,7 @@ The owner picked 1.
 
 - **Bootstrap** (once, by the owner, a script in the repo): create the project `wol-sok-infra`, link the billing account, create the Terraform state bucket (`wol-sok-infra-tfstate`, versioned, in `europe-west1`). Everything after that is Terraform.
   - The owner's Google account has **no Google Cloud organization** (checked 2026-12-16), so no org policy (domain-restricted sharing, ingress restrictions) blocks the public `allUsers` invoker binding.
-  - Billing account (proposed): `01B6D2-0B92C7-FE07A5` ("Mein Rechnungskonto 1"), the one `bacteria-wars` uses.
+  - Billing account: `0191D8-F000EC-6E8014` ("Mein Rechnungskonto 2", owner's choice on 2026-12-16): "Mein Rechnungskonto 1" holds five projects, Google's limit.
   - A budget on the project (proposed: 1 EUR a month, alerts at 50 % and 100 %, by e-mail to the billing account's admins) guards the no-idle-cost anti-goal; it is Terraform too (`google_billing_budget`, Billing Budget API).
 - **OIDC subject**: wol-sok-mono uses GitHub's default `sub` template (checked through `actions/oidc/customization/sub` on 2026-12-16), so an environment job's subject is `repo:<owner>/<repo>:environment:<name>`.
 - **Terraform** (in `infra/wol-sok-infra/`, Google provider, state in that bucket):
