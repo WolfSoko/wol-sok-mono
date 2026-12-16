@@ -42,6 +42,9 @@ import { AdminAccessService } from './admin-access.service';
         @if (failed()) {
           <p class="failed" role="alert">{{ 'gate.failed' | adminT }}</p>
         }
+        @if (signOutFailed()) {
+          <p class="failed" role="alert">{{ 'gate.signOutFailed' | adminT }}</p>
+        }
       </mat-card-content>
       <mat-card-actions>
         @if (access.access() === 'signed-out') {
@@ -71,6 +74,7 @@ export class AdminGateComponent {
   protected readonly access = inject(AdminAccessService);
   private readonly router = inject(Router);
   protected readonly failed = signal(false);
+  protected readonly signOutFailed = signal(false);
 
   public constructor() {
     void this.access.check();
@@ -91,7 +95,12 @@ export class AdminGateComponent {
   }
 
   protected async switchAccount(): Promise<void> {
-    await this.access.signOut();
+    this.signOutFailed.set(false);
+    // A refused sign-out keeps the old account signed in: say so, no popup.
+    if (!(await this.access.signOut())) {
+      this.signOutFailed.set(true);
+      return;
+    }
     await this.signIn();
   }
 }

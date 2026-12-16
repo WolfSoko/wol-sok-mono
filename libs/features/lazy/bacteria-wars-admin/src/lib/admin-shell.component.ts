@@ -2,8 +2,10 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
+  signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -64,6 +66,9 @@ const TABS: readonly { path: string; label: AdminTextKey }[] = [
         </button>
       }
     </mat-toolbar>
+    @if (signOutFailed()) {
+      <p class="failed" role="alert">{{ 'gate.signOutFailed' | adminT }}</p>
+    }
     @if (access.access() === 'granted') {
       <nav mat-tab-nav-bar [tabPanel]="panel">
         @for (tab of tabs; track tab.path) {
@@ -103,6 +108,10 @@ const TABS: readonly { path: string; label: AdminTextKey }[] = [
     .spacer {
       flex: 1;
     }
+    .failed {
+      color: #ff8a80;
+      margin: 0.5rem 1rem;
+    }
     main {
       padding: 1rem;
       max-width: 72rem;
@@ -113,11 +122,23 @@ const TABS: readonly { path: string; label: AdminTextKey }[] = [
 export class AdminShellComponent {
   protected readonly access = inject(AdminAccessService);
   protected readonly tabs = TABS;
+  /** The access a sign-out failed in; the alert goes once the access changes. */
+  private readonly signOutFailedIn = signal<string | null>(null);
+  protected readonly signOutFailed = computed(
+    () => this.signOutFailedIn() === this.access.access()
+  );
   private readonly router = inject(Router);
 
-  /** Signs out, then lets the guard run again, so the gate replaces the view. */
+  /**
+   * Signs out, then lets the guard run again, so the gate replaces the view.
+   * A refused sign-out keeps the view and says so.
+   */
   protected async signOut(): Promise<void> {
-    await this.access.signOut();
+    this.signOutFailedIn.set(null);
+    if (!(await this.access.signOut())) {
+      this.signOutFailedIn.set(this.access.access());
+      return;
+    }
     await this.router.navigateByUrl(this.router.url, {
       onSameUrlNavigation: 'reload',
     });

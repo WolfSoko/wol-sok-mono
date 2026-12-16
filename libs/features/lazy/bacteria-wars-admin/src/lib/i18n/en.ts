@@ -18,6 +18,7 @@ export const EN = {
     signIn: 'Sign in with Google',
     noAccess: 'This account has no access to the admin area.',
     signOut: 'Sign out',
+    signOutFailed: 'Signing out did not work. Try again.',
     failed: 'Signing in did not work. Try again.',
     noProject: 'No Firebase project is set up for this build.',
   },
