@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.230.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.230.0...v74.230.1) (2026-12-16)
+
+### Bug Fixes
+
+* **angular-examples:** one output folder per cached federation build ([#3479](https://github.com/WolfSoko/wol-sok-mono/issues/3479)) ([dda0be2](https://github.com/WolfSoko/wol-sok-mono/commit/dda0be25231b7cf1097be8ab102dd879bbf1668e)), closes [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403), references [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403)
+
+### Chore
+
+* **github:** 🔧 push the release commit with the release app's token, not the PAT ([58f3e59](https://github.com/WolfSoko/wol-sok-mono/commit/58f3e59e62838f0249569c151471ebdd9c9d3443)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
 ## [74.230.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.229.1...v74.230.0) (2026-12-16)
 
 ### Features
