@@ -31,8 +31,8 @@ current production build.
    folder per target is the only way to cache exactly what was built.
 2. **`build` is production-only too.** Its `development` configuration (an
    `echo`) goes in all three apps, since its `dependsOn` can only name one
-   federation target. `build:development` then fails as an unknown
-   configuration; nothing calls it.
+   federation target. `build:development` then runs the production build
+   (Nx's fallback for a configuration a target lacks); nothing calls it.
 3. **The shell's development federation build becomes
    `build-federation-dev`** (`dev: true`, `target`
    `angular-examples:esbuild:development`, `outputs` only
@@ -50,8 +50,9 @@ current production build.
 6. **The remotes' `serve-static` is production-only**: no
    `defaultConfiguration`, no `configurations`. It keeps
    `dependsOn: ["build"]`, so a plain run builds the production folder it
-   serves; `serve-static:development` fails as an unknown configuration
-   (acceptance 3 allows it).
+   serves. Nx runs a configuration the target lacks with its options and
+   the dependency's default, so `serve-static:development` builds and serves
+   the production folder too.
 7. **A guard beside `federation-dev-output.test.mjs`**: for every
    `@nx/web:file-server` target of a federated app and each of its
    configurations (and the default run), it follows `buildTarget` or the
@@ -72,9 +73,9 @@ current production build.
 2. With `nx run angular-examples:serve-all` running, two production builds
    of each app (the second a cache hit) leave the `-dev` folders' contents
    and timestamps as they were, and the dev server's page still loads.
-3. `nx run <remote>:serve-static:development` fails with an unknown
-   configuration; `nx run <remote>:serve-static` serves `dist/apps/<remote>`
-   after building it.
+3. `nx run <remote>:serve-static` and `serve-static:development` run
+   `build-federation:production` and `build:production` and serve
+   `dist/apps/<remote>`, the folder that build wrote.
 4. The production folder layout stays `dist/apps/<app>`; deploys, the
    import map and lazy-shaders checks, Lighthouse and the remotes' e2e stay
    green.
