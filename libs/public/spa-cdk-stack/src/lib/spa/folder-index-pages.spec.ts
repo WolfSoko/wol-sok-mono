@@ -1,9 +1,16 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  assertPagesResolvable,
   folderIndexPages,
-  resolvableFolderIndexes,
+  pageIndexFile,
 } from './folder-index-pages';
 
 let root: string;
@@ -40,23 +47,58 @@ describe('folderIndexPages', () => {
 
     expect(folderIndexPages(root)).toEqual(['docs/guide']);
   });
+
+  describe('links, followed as Source.asset copies them', () => {
+    let outside: string;
+
+    beforeEach(() => {
+      outside = mkdtempSync(join(tmpdir(), 'spa-outside-'));
+      mkdirSync(join(outside, 'guide'));
+      writeFileSync(join(outside, 'guide', 'index.html'), '');
+      writeFileSync(join(outside, 'page.html'), '');
+    });
+
+    afterEach(() => rmSync(outside, { recursive: true, force: true }));
+
+    it('follows a link to a folder outside the build output', () => {
+      symlinkSync(outside, join(root, 'docs'));
+
+      expect(folderIndexPages(root)).toEqual(['docs/guide']);
+    });
+
+    it('follows a link named index.html to a file outside the build output', () => {
+      mkdirSync(join(root, 'about'));
+      symlinkSync(
+        join(outside, 'page.html'),
+        join(root, 'about', 'index.html')
+      );
+
+      expect(folderIndexPages(root)).toEqual(['about']);
+    });
+
+    it('does not follow a link inside the build output', () => {
+      file('career/index.html');
+      symlinkSync(join(root, 'career'), join(root, 'jobs'));
+
+      expect(folderIndexPages(root)).toEqual(['career']);
+    });
+  });
 });
 
-describe('resolvableFolderIndexes', () => {
-  it('lists the index.html of each page whose folder name holds no dot', () => {
-    file('index.html');
-    file('career/index.html');
-    file('blog/v1-2/index.html');
+describe('pageIndexFile', () => {
+  it('names the index.html of a page', () => {
+    expect(pageIndexFile('blog/post')).toBe('blog/post/index.html');
+  });
+});
 
-    expect(resolvableFolderIndexes(root).sort()).toEqual([
-      'blog/v1-2/index.html',
-      'career/index.html',
-    ]);
+describe('assertPagesResolvable', () => {
+  it('accepts pages whose folder names hold no dot', () => {
+    expect(() => assertPagesResolvable(['career', 'blog/v1-2'])).not.toThrow();
   });
 
   it('refuses a page whose folder name holds a dot, as /v1.2 is not served from its index.html', () => {
-    file('blog/v1.2/index.html');
-
-    expect(() => resolvableFolderIndexes(root)).toThrow(/"blog\/v1\.2"/);
+    expect(() => assertPagesResolvable(['career', 'blog/v1.2'])).toThrow(
+      /"blog\/v1\.2"/
+    );
   });
 });

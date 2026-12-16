@@ -38,6 +38,18 @@ releases go into `noCacheFiles`, and files that need another header or content
 type go into `cacheOverrides`. Both take globs relative to `buildOutputPath`.
 Those files are left out of the main upload, so each file is uploaded once with
 one header.
+
+Every `index.html` keeps its name across releases, so each one is uploaded
+with `no-cache` without an entry in `noCacheFiles`: the root `index.html` on
+its own, last, and every nested `<folder>/index.html`, at any depth
+(`docs/index.html`, `blog/post/index.html`), with the `noCacheFiles`. A nested
+`index.html` a `cacheOverrides` glob also matches is uploaded twice, and the
+override's header wins. The construct finds them by reading `buildOutputPath`
+at synth, following links as `Source.asset` copies them: a link pointing
+outside `buildOutputPath` is followed, one inside it is not. A page folder whose name holds a glob
+character (`*?[]{}`, say `blog/[slug]/index.html`) fails the synth with
+`Wildcards are only supported in the last segment`, since its upload could not
+name it.
 The build output goes up first, then the overrides and extra assets, and
 `index.html` last, so it never points at a bundle that is not there yet. No
 upload prunes the bucket, so tabs still running an older release keep finding
@@ -93,11 +105,9 @@ new SpaStack(app, 'Site', {
 Both options share one function, as a cache behaviour takes one per event; see
 their doc comments.
 
-With `resolveFolderIndex`, every `<page>/index.html` below `buildOutputPath`
-is uploaded with `no-cache`, like the root `index.html`, so a release reaches
-each page at once and no page needs an entry in `noCacheFiles` (a page a
-`cacheOverrides` glob also matches is uploaded twice, and the override's header
-wins). A page whose
+Every `<page>/index.html` is uploaded with `no-cache` with or without the
+option (see above), so a release reaches each page at once. With
+`resolveFolderIndex`, a page whose
 folder name holds a `.` (`blog/v1.2/index.html`) fails the synth, as
 `/blog/v1.2` looks like a file and would never be served from its `index.html`.
 `servesFolderIndex(path)` is the deployed function's rule in TypeScript; it

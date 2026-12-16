@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.231.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.230.1...v74.231.0) (2026-12-16)
+
+### Features
+
+* **wol-sok-infra:** ✨ app ids and key versions of wol-sok-sts and wol-sok-release ([1aca24f](https://github.com/WolfSoko/wol-sok-mono/commit/1aca24f3590f4297d321f277d6bf6d85b80ddb96)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **wol-sok-infra:** ✨ Terraform for the Octo STS token service ([8a50824](https://github.com/WolfSoko/wol-sok-mono/commit/8a50824c94a8dc363e99d16e43cb1b990b1f3cf9)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Bug Fixes
+
+* **spa-cdk-stack:** upload nested index.html files without resolveFolderIndex ([#3482](https://github.com/WolfSoko/wol-sok-mono/issues/3482)) ([b4f6940](https://github.com/WolfSoko/wol-sok-mono/commit/b4f6940eef12eb3a2f52ad96a73c3f9a8af9d3bd)), closes [#3434](https://github.com/WolfSoko/wol-sok-mono/issues/3434)
+
+### Chore
+
+* **github:** 🔧 dispatch-only smoke test of the Octo STS service ([e53c887](https://github.com/WolfSoko/wol-sok-mono/commit/e53c887e6d6a28b7f10aecb784e6a3828fa654dc)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 Octo STS trust policies for the smoke test and the release push ([df4e37a](https://github.com/WolfSoko/wol-sok-mono/commit/df4e37a3dab130a8ab32aa73a6e6883da54f9306)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 release push with a token from Octo STS ([77324ec](https://github.com/WolfSoko/wol-sok-mono/commit/77324ec16e91e894172860c267aff939cf49e33f)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 sign the release app's JWT in Cloud KMS, without its key in GitHub ([6cff54a](https://github.com/WolfSoko/wol-sok-mono/commit/6cff54adcb0a28cf85e0b1aaa0755462cb0f1acb)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 warn, not fail, when a workflow change on main refuses a deploy tag ([ff1bba7](https://github.com/WolfSoko/wol-sok-mono/commit/ff1bba7d5a232fd0941031dacc9172cb61fc9513)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473) [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **release:** publish ([53fee0c](https://github.com/WolfSoko/wol-sok-mono/commit/53fee0c4de8b56a813eef85d683f1473ff1472b2))
+* **tools:** 🔧 bootstrap enables the APIs Terraform needs first ([6d030a1](https://github.com/WolfSoko/wol-sok-mono/commit/6d030a11207853f7dfb7fe13422899149b73b710)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 🔧 bootstrap of the wol-sok-infra project and its Terraform state ([3f5293e](https://github.com/WolfSoko/wol-sok-mono/commit/3f5293e5318e5d1c933202ad3538faa5619ec332)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 🔧 wol-sok-infra on its own billing account ([4f9ca33](https://github.com/WolfSoko/wol-sok-mono/commit/4f9ca339c1c113dfbc26cbbdf7165811fcd93621)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Documentation
+
+* **tools:** 📚️ design of a self-hosted Octo STS token service in wol-sok-infra ([7939f69](https://github.com/WolfSoko/wol-sok-mono/commit/7939f6992d0746e771847670e919d53aeed4b77e)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 📚️ Octo STS token service in CLAUDE.md ([09a4e17](https://github.com/WolfSoko/wol-sok-mono/commit/09a4e17a9a5c86fba665e0b5bef206d5e1549ad2)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 📚️ plan of the Octo STS token service ([5ac2fb2](https://github.com/WolfSoko/wol-sok-mono/commit/5ac2fb24800a891e7fb3af63f8d03e0ad6b8aa86)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 📚️ two apps in the Octo STS design, only the release one bypasses rulesets ([7369137](https://github.com/WolfSoko/wol-sok-mono/commit/7369137977f98cf21cbad4fd32d86d91ec721654)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **wol-sok-infra:** 📚️ the smoke test and its cold exchange time ([d1834d3](https://github.com/WolfSoko/wol-sok-mono/commit/d1834d37c480356b1660b12b71c31630bc6e62a2)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
 ## [74.230.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.230.0...v74.230.1) (2026-12-16)
 
 ### Bug Fixes
