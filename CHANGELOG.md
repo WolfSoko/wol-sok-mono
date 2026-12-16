@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.232.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.231.1...v74.232.0) (2026-12-16)
+
+### Features
+
+* **shared-page-tags:** one page tags lib, first used by portfolio ([#3484](https://github.com/WolfSoko/wol-sok-mono/issues/3484)) ([1e0eead](https://github.com/WolfSoko/wol-sok-mono/commit/1e0eead879e5f8024fc73f71d71de23040e029f4)), references [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417) [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417) [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
 ## [74.231.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.231.0...v74.231.1) (2026-12-16)
 
 ### Testing
