@@ -14,8 +14,8 @@ robots and Open Graph tags (`og:title`, `og:description`, `og:type`,
   change. On destroy it puts back what was there before the page.
 
 Only `DOCUMENT`, `Title` and `Meta`, so it runs in server rendering and
-prerendering too. Used by portfolio, angular-examples, rollapolla-analog and
-bacteria-game-remote's legal pages (#3417); the game's watch page follows. Skipped in `tools/federation/workspace-federation.js`, so
+prerendering too. Used by portfolio, angular-examples, rollapolla-analog,
+bacteria-game-remote's legal pages and the game's watch page (#3417). Skipped in `tools/federation/workspace-federation.js`, so
 the shell bundles its own copy.
 
 `npx nx test shared-page-tags` runs its specs (Jest).

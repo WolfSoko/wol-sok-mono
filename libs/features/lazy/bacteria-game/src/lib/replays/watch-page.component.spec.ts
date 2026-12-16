@@ -77,7 +77,7 @@ describe('WatchPageComponent', () => {
   }
 
   it(
-    'plays a public replay, noindex, with its canonical on its page',
+    'plays a public replay, noindex without a canonical, linking its page',
     async () => {
       const { fixture, page } = await open({ replay: recordedReplay() });
 
@@ -92,11 +92,10 @@ describe('WatchPageComponent', () => {
         'noindex'
       );
       const document = TestBed.inject(DOCUMENT);
-      expect(
-        document.head
-          .querySelector('link[rel="canonical"]')
-          ?.getAttribute('href')
-      ).toBe(`https://bacteria-wars.wolsok.de/replays/${ID}`);
+      // noindex: no canonical, no og:url; the page links /replays/{id}
+      expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+      expect(TestBed.inject(Meta).getTag('property="og:url"')).toBeNull();
+      expect(page.querySelector(`a[href$="/replays/${ID}"]`)).not.toBeNull();
 
       fixture.destroy();
 

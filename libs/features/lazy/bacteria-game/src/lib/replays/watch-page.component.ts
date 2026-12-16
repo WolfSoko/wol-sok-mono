@@ -3,16 +3,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
-  effect,
   inject,
   resource,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
+import { usePageTags } from '@wolsok/shared-page-tags';
 import { map } from 'rxjs';
 import {
   getLevel,
@@ -49,8 +47,9 @@ type WatchView =
 /**
  * `/watch/{publicId}` (ADR 0011): a public replay played back in the
  * replay viewer - outside the route with `provideGameCloud`, so it loads
- * no Firebase and signs nobody in. It is `noindex` with its canonical on
- * the replay's page `/replays/{publicId}`, which `publicSite` renders. A
+ * no Firebase and signs nobody in. It is `noindex` and so names no
+ * canonical; the replay's page `/replays/{publicId}`, which `publicSite`
+ * renders, is the indexed one. A
  * replay that is not there (404) or was taken down (410) says so.
  */
 @Component({
@@ -147,7 +146,7 @@ export class WatchPageComponent {
   protected readonly galleryLink = computed(() =>
     galleryUrl(this.i18n.language())
   );
-  /** The replay's own page (its canonical), null without an id. */
+  /** The replay's own page (the indexed one), null without an id. */
   protected readonly detailsUrl = computed(() => {
     const id = this.publicId();
     return id === null ? null : galleryUrl(this.i18n.language(), id);
@@ -200,35 +199,17 @@ export class WatchPageComponent {
   }
 
   /**
-   * The title and description, `noindex`, and the canonical on the
-   * replay's own page - put back as they were on leaving.
+   * The title and description in the game's language, and `noindex`, so
+   * the page carries no canonical (the gallery links the replay's own page,
+   * `/replays/{publicId}`) - put back as they were on leaving.
    */
   private setUpHead(): void {
-    const title = inject(Title);
-    const meta = inject(Meta);
-    const previousTitle = title.getTitle();
-    const previousDescription = meta.getTag('name="description"')?.content;
-    const canonical = this.document.createElement('link');
-    canonical.rel = 'canonical';
-    this.document.head.append(canonical);
-    meta.updateTag({ name: 'robots', content: 'noindex' });
-    effect(() => {
-      title.setTitle(
-        this.i18n.t('replay.watchPage.title', { level: this.levelText() })
-      );
-      meta.updateTag({
-        name: 'description',
-        content: this.i18n.t('replay.watchPage.description'),
-      });
-      canonical.href = this.detailsUrl() ?? this.galleryLink();
-    });
-    inject(DestroyRef).onDestroy(() => {
-      title.setTitle(previousTitle);
-      if (previousDescription !== undefined) {
-        meta.updateTag({ name: 'description', content: previousDescription });
-      }
-      meta.removeTag('name="robots"');
-      canonical.remove();
-    });
+    usePageTags(() => ({
+      title: this.i18n.t('replay.watchPage.title', {
+        level: this.levelText(),
+      }),
+      description: this.i18n.t('replay.watchPage.description'),
+      noindex: true,
+    }));
   }
 }
