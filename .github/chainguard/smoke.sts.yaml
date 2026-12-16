@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json
+# Read access for the dispatch-only smoke test of the token service
+# (.github/workflows/octo-sts-smoke.yml), served by wol-sok-sts.
+issuer: https://token.actions.githubusercontent.com
+subject: repo:WolfSoko/wol-sok-mono:ref:refs/heads/main
+claim_pattern:
+  job_workflow_ref: WolfSoko/wol-sok-mono/\.github/workflows/octo-sts-smoke\.yml@refs/heads/main
+
+app: '6252318'
+
+permissions:
+  contents: read
