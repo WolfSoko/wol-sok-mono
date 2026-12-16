@@ -10,7 +10,7 @@ export default {
   transformIgnorePatterns: ['node_modules/(?!jose/)'],
   coverageDirectory: '../../coverage/apps/bacteria-wars-functions',
   // Every source file counts, also one no spec imports; the fakes of
-  // `src/testing/` are test code (#3480). The emulator config takes the list.
+  // `src/testing/` are test code (#3480). The emulator config repeats the list.
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/**/*.spec.ts',

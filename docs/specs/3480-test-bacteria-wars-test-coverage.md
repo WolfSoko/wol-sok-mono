@@ -68,9 +68,12 @@ untested. The remote's 71 % functions are the route loaders of
    means raising the number in the same PR.
 4. **Coverage counts every source file, not only those a spec loads.** The
    functions' unit config sets `collectCoverageFrom` to `src/**/*.ts` without
-   specs, emulator specs and `src/testing/**`; the emulator config takes the
-   same list from it. The remote's config does the same for `src/**/*.ts`
-   without specs and `test-setup.ts`.
+   specs, emulator specs and `src/testing/**`; the emulator config repeats the
+   list (Jest loads a TS config as native ESM, so importing the sibling would
+   need a `.ts` extension `tsconfig.spec.json` refuses). The remote's config
+   does the same for `src/**/*.ts` without specs, `test-setup.ts` and
+   `main.ts` (only the bootstrap call, which needs the page; the e2e runs it),
+   and its app config and root component get a spec.
    Reason: without it a new file no spec imports is not counted, and the gate
    misses it; the fakes in `src/testing/` are test code and would inflate the
    figure.
