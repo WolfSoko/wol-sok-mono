@@ -1,0 +1,8 @@
+{
+  "name": "shared-page-tags",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/shared/page-tags/src",
+  "tags": ["shared"],
+  "targets": {}
+}
