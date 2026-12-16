@@ -33,8 +33,20 @@ jobs:
       version: ${{ steps.push.outputs.release_tag }}
 
     steps:
+      # The release app (wol-sok-mono-release, Contents read & write, installed
+      # on this repo only) is the main ruleset's bypass actor, so its token can
+      # push the release commit past the required checks. An hour's token for
+      # this repo, from the app's key in nx-protected (#3473: no PAT).
+      - name: Token of the release app
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       # The commit CI just validated, not the branch tip, which may have moved on
-      # by now. The PAT pushes the release commit to the protected main branch.
+      # by now. The release app's token pushes the release commit to main.
       # Blobless, not treeless: the version bumps read each commit's changed
       # files (#3421), and a treeless clone fetches tree by tree until the job
       # times out (#3265: nx release, which walked the whole history for the
@@ -43,7 +55,7 @@ jobs:
         name: 'Checkout the validated commit'
         with:
           ref: ${{ github.sha }}
-          token: ${{ secrets.PAT_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
           filter: blob:none
 
