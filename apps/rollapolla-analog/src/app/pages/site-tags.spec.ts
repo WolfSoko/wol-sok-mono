@@ -2,7 +2,12 @@ import { DOCUMENT, Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { RESPONSE, ServerResponse } from '@analogjs/router/tokens';
-import { injectSetNotFoundStatus, SITE_TAGS, usePageTags } from './site-tags';
+import {
+  injectSetNotFoundStatus,
+  SITE_TAGS,
+  useNoindexPage,
+  usePageTags,
+} from './site-tags';
 
 describe('site tags', () => {
   let canonical: HTMLLinkElement;
@@ -15,7 +20,11 @@ describe('site tags', () => {
     document.head.appendChild(canonical);
   });
 
-  afterEach(() => canonical.remove());
+  afterEach(() =>
+    TestBed.inject(DOCUMENT)
+      .head.querySelectorAll('link[rel="canonical"]')
+      .forEach((link) => link.remove())
+  );
 
   it('gives a page its own tags and canonical URL, until it goes', () => {
     runInInjectionContext(TestBed.inject(Injector), () =>
@@ -24,7 +33,6 @@ describe('site tags', () => {
         description: 'All the polls',
         socialDescription: 'All the polls, short',
         url: 'https://rollapolla.com/polls',
-        robots: 'index, follow',
       })
     );
     const meta = TestBed.inject(Meta);
@@ -42,6 +50,33 @@ describe('site tags', () => {
     expect(meta.getTag('name="description"')?.content).toBe(
       SITE_TAGS.description
     );
+  });
+
+  it('keeps a noindex page out of search engines without canonical or og:url, until it goes', () => {
+    const document = TestBed.inject(DOCUMENT);
+    const meta = TestBed.inject(Meta);
+    runInInjectionContext(TestBed.inject(Injector), () =>
+      useNoindexPage('My polls | RollaPolla')
+    );
+
+    expect(meta.getTag('name="robots"')?.content).toBe('noindex');
+    expect(meta.getTag('property="og:url"')).toBeNull();
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+
+    // the way back: the site tags create canonical and og:url anew
+    expect(meta.getTag('name="robots"')?.content).toBe('index, follow');
+    expect(meta.getTag('property="og:url"')?.content).toBe(
+      'https://rollapolla.com/'
+    );
+    expect(
+      document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]')
+    ).toHaveLength(1);
+    expect(
+      document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+        ?.href
+    ).toBe('https://rollapolla.com/');
   });
 });
 

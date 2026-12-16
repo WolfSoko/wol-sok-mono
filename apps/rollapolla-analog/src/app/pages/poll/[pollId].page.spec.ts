@@ -1,4 +1,4 @@
-import { ApplicationRef, DebugElement } from '@angular/core';
+import { ApplicationRef, DebugElement, DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By, Meta, Title } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -118,10 +118,12 @@ describe('PollPageComponent', () => {
     expect(meta.getTag('property="og:description"')?.content).toBe(
       'Vote now: Pizza · Pasta'
     );
-    expect(meta.getTag('property="og:url"')?.content).toBe(
-      `https://rollapolla.com/poll/${pollId}`
-    );
     expect(meta.getTag('name="robots"')?.content).toBe('noindex');
+    // a noindex page names no URL of its own: no og:url, no canonical
+    expect(meta.getTag('property="og:url"')).toBeNull();
+    expect(
+      TestBed.inject(DOCUMENT).head.querySelector('link[rel="canonical"]')
+    ).toBeNull();
 
     TestBed.resetTestingModule();
 

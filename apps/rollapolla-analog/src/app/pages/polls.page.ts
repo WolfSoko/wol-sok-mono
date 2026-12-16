@@ -26,7 +26,7 @@ import { EndlessScrollEndComponent } from '../core/endless-scroll/endless-scroll
 import { injectRollaPollaAnalytics } from '../core/analytics/rollapolla-analytics';
 import { PollListComponent } from '../core/poll-list/poll-list.component';
 import { PollsRepoPort } from '../ports/polls-repo.port';
-import { SITE_TAGS, usePageTags } from './site-tags';
+import { usePageTags } from './site-tags';
 
 /** All open listed polls, searchable. */
 @Component({
@@ -234,7 +234,6 @@ export default class PollsPageComponent {
         'Browse public polls on RollaPolla: search the hottest and newest questions, vote and see live results.',
       socialDescription:
         'Search the hottest and newest polls, vote and see live results.',
-      robots: SITE_TAGS.robots,
     });
   }
 
