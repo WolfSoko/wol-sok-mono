@@ -12,6 +12,8 @@ import { parse } from 'yaml';
 
 const ROOT = join(dirname(import.meta.filename), '../..');
 const POLICY_DIR = join(ROOT, '.github/chainguard');
+const WORKFLOWS = join(ROOT, '.github/workflows');
+const STS_DOMAIN = 'octo-sts-498500447781.europe-west1.run.app';
 const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 const RELEASE_POLICY = 'release.sts.yaml';
 
@@ -131,5 +133,38 @@ void describe('Octo STS trust policies', () => {
       'WolfSoko/wol-sok-mono/\\.github/workflows/release\\.yml@refs/heads/main'
     );
     assert.deepEqual(policy.permissions, { contents: 'write' });
+  });
+
+  void it('workflows use one pinned Octo STS action and the service domain', () => {
+    const uses = readdirSync(WORKFLOWS)
+      .filter((file) => /\.ya?ml$/.test(file))
+      .flatMap((file) =>
+        Object.values(
+          parse(readFileSync(join(WORKFLOWS, file), 'utf8')).jobs ?? {}
+        )
+          .flatMap((job) => job.steps ?? [])
+          .filter((step) => step.uses?.startsWith('octo-sts/action@'))
+          .map((step) => ({ file, step }))
+      );
+    assert.ok(uses.length > 0, 'some workflow uses octo-sts/action');
+    for (const { file, step } of uses) {
+      assert.match(
+        step.uses,
+        /^octo-sts\/action@[0-9a-f]{40}$/,
+        `${file} pins the action by SHA`
+      );
+      assert.equal(
+        step.with?.domain,
+        STS_DOMAIN,
+        `${file} names the service's domain`
+      );
+      const identity = step.with?.identity;
+      assert.ok(
+        policies().some(
+          ({ file: policy }) => policy === `${identity}.sts.yaml`
+        ),
+        `${file} asks for an identity with a policy: ${identity}`
+      );
+    }
   });
 });
