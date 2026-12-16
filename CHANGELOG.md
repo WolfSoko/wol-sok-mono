@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.232.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.1...v74.232.2) (2026-12-16)
+
+### Refactorings
+
+* **rollapolla-analog:** set the page tags through shared-page-tags ([#3486](https://github.com/WolfSoko/wol-sok-mono/issues/3486)) ([953057e](https://github.com/WolfSoko/wol-sok-mono/commit/953057e4a9690bf638f995418696a587ab73ade4)), references [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
 ## [74.232.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.0...v74.232.1) (2026-12-16)
 
 ### Refactorings
