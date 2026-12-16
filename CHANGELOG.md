@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.232.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.0...v74.232.1) (2026-12-16)
+
+### Refactorings
+
+* **angular-examples:** set the page tags through shared-page-tags ([#3485](https://github.com/WolfSoko/wol-sok-mono/issues/3485)) ([8a3ebc7](https://github.com/WolfSoko/wol-sok-mono/commit/8a3ebc790f357356e0390b9088b2767092cb2daa)), references [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417) [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
 ## [74.232.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.231.1...v74.232.0) (2026-12-16)
 
 ### Features
