@@ -118,6 +118,14 @@ void describe('deploy.yml', () => {
     assert.match(tag, /git rev-parse -q --verify "refs\/tags\/\$DEPLOY_TAG"/);
   });
 
+  void it('only warns when a workflow change on main refuses the tag', () => {
+    const tag = stepOf('Tag deployment success');
+    assert.match(tag, /grep -q 'without `workflows` permission'/);
+    assert.match(tag, /::warning::Deploy tag \$DEPLOY_TAG refused/);
+    // Any other refusal still fails the leg.
+    assert.match(tag, /exit 0\n\s*fi\n\s*exit 1/);
+  });
+
   void it('prints the output of every Nx task', () => {
     const calls = DEPLOY.split('\n').filter((line) =>
       /npx nx (run-many|release publish)/.test(line)

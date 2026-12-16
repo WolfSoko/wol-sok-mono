@@ -250,8 +250,22 @@ jobs:
           echo "Tagging the deployed commit"
           git tag -a "$DEPLOY_TAG" -m "Version $RELEASE_VERSION deployed ${{ matrix.config.app-type }} apps successfully"
 
+          # The job's own token can never get the `workflows` permission, and
+          # GitHub counts a new tag as changing every workflow file that differs
+          # from main's: when one changed on main during this deploy, the tag
+          # is refused. The deploy itself went out, so only warn; this leg's
+          # next deploy then starts from its older tag and redeploys a little
+          # more (#3473).
           echo "Pushing tags"
-          git push origin "$DEPLOY_TAG"
+          if ! push_output=$(git push origin "$DEPLOY_TAG" 2>&1); then
+            echo "$push_output"
+            if grep -q 'without `workflows` permission' <<< "$push_output"; then
+              echo "::warning::Deploy tag $DEPLOY_TAG refused: a workflow file changed on main during the deploy. The next ${{ matrix.config.app-type }} deploy starts from the previous tag."
+              exit 0
+            fi
+            exit 1
+          fi
+          echo "$push_output"
 
       # Not for a dispatch naming projects: whoever started it watches it, and
       # a mistyped name fails every leg, which would file one issue a leg.
