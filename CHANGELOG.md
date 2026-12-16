@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.231.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.231.0...v74.231.1) (2026-12-16)
+
+### Testing
+
+* **bacteria-wars-functions:** count the emulator specs coverage and fail CI when coverage drops ([#3483](https://github.com/WolfSoko/wol-sok-mono/issues/3483)) ([decac9b](https://github.com/WolfSoko/wol-sok-mono/commit/decac9bbc3349d30b338f9a66a8c59abd184f180)), references [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480)
+
 ## [74.231.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.230.1...v74.231.0) (2026-12-16)
 
 ### Features
