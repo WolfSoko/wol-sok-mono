@@ -78,14 +78,11 @@
       "outputs": [],
       "dependsOn": ["build-federation"],
       "options": {
-        "command": "echo Development builds skip the import map check.",
+        "command": "node tools/build-checks/check-import-map.mjs dist/apps/shader-examples-remote",
         "forwardAllArgs": false
       },
       "configurations": {
-        "production": {
-          "command": "node tools/build-checks/check-import-map.mjs dist/apps/shader-examples-remote"
-        },
-        "development": {}
+        "production": {}
       },
       "defaultConfiguration": "production"
     },
@@ -93,19 +90,12 @@
       "executor": "@angular-architects/native-federation:build",
       "cache": true,
       "inputs": ["production", "sharedGlobals", "^production"],
-      "outputs": [
-        "{workspaceRoot}/dist/apps/shader-examples-remote",
-        "{workspaceRoot}/dist/apps/shader-examples-remote-dev"
-      ],
+      "outputs": ["{workspaceRoot}/dist/apps/shader-examples-remote"],
       "dependsOn": ["^build"],
       "options": {},
       "configurations": {
         "production": {
           "target": "shader-examples-remote:esbuild:production"
-        },
-        "development": {
-          "target": "shader-examples-remote:esbuild:development",
-          "dev": true
         }
       },
       "defaultConfiguration": "production"
@@ -145,16 +135,11 @@
     },
     "serve-static": {
       "executor": "@nx/web:file-server",
-      "defaultConfiguration": "development",
       "dependsOn": ["build"],
       "options": {
         "staticFilePath": "dist/apps/shader-examples-remote",
         "port": 4203,
         "watch": false
-      },
-      "configurations": {
-        "development": {},
-        "production": {}
       }
     }
   }
