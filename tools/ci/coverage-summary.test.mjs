@@ -7,6 +7,7 @@ import {
   countsLines,
   parseLcov,
   percent,
+  summaryLine,
   summaryMarkdown,
   sumTotals,
 } from './coverage-summary.mjs';
@@ -71,6 +72,17 @@ void describe('coverage summary', () => {
   void it('leaves out a report that counts no line', () => {
     assert.equal(countsLines({ totals: parseLcov('TN:\n') }), false);
     assert.equal(countsLines({ totals: parseLcov(LCOV) }), true);
+  });
+
+  void it('names the projects and the total lines in one log line', () => {
+    assert.equal(
+      summaryLine([
+        { project: 'a', totals: parseLcov(LCOV) },
+        { project: 'b', totals: parseLcov('LF:80\nLH:80\n') },
+      ]),
+      'Test coverage: 2 projects, lines 90.0 %'
+    );
+    assert.equal(summaryLine([]), 'Test coverage: no report in this run');
   });
 
   void it('says when the run has no report', () => {

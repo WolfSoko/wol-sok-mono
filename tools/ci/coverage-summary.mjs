@@ -71,6 +71,13 @@ export function summaryMarkdown(rows) {
   ].join('\n');
 }
 
+/** One line for the log: how many projects, and their total lines. */
+export function summaryLine(rows) {
+  if (rows.length === 0) return 'Test coverage: no report in this run';
+  const total = sumTotals(rows.map((row) => row.totals));
+  return `Test coverage: ${rows.length} projects, lines ${percent(total.lines)}`;
+}
+
 /** False for a report of a project without tests, which counts nothing. */
 export function countsLines(row) {
   return row.totals.lines.found > 0;
@@ -105,10 +112,13 @@ function main() {
     ),
     totals: parseLcov(readFileSync(report, 'utf8')),
   }));
-  const markdown = summaryMarkdown(rows.filter(countsLines));
+  const reported = rows.filter(countsLines);
+  const markdown = summaryMarkdown(reported);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
-  if (summary) appendFileSync(summary, markdown);
-  else console.log(markdown);
+  if (summary) {
+    appendFileSync(summary, markdown);
+    console.log(summaryLine(reported));
+  } else console.log(markdown);
 }
 
 if (import.meta.filename === process.argv[1]) main();
