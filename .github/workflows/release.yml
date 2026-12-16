@@ -185,10 +185,12 @@ jobs:
     needs: [version, release]
     if: failure()
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     steps:
       - name: Create Issue on Failure
         env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh issue create \
             --repo "${{ github.repository }}" \

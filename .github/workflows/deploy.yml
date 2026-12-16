@@ -38,7 +38,9 @@ env:
   HUSKY: 0
   RELEASE_VERSION: ${{ inputs.version }}
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
-  GITHUB_TOKEN: ${{ secrets.PAT_TOKEN }}
+  # The job's own token: it pushes the deploy tags (no ruleset covers tags)
+  # and uploads the Android build to the GitHub release (#3473).
+  GITHUB_TOKEN: ${{ github.token }}
   # Dispatch only: release.yml's call passes neither.
   DEPLOY_PROJECTS: ${{ inputs.projects }}
   NX_SKIP_NX_CACHE: ${{ inputs.skip-cache && 'true' || 'false' }}
@@ -84,7 +86,6 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           filter: tree:0
-          token: ${{ secrets.PAT_TOKEN }}
 
       - name: Install Deps
         uses: $/.github/actions/install-deps
