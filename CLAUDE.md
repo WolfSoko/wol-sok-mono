@@ -280,6 +280,14 @@ Planned and phased in [ADR 0014](docs/adr/0014-performance-gates-in-ci.md); this
 - No secrets in source. Use `apps/<app>/src/environments/` for env config.
 - Review `SECURITY.md` for guidelines.
 - Don't commit `.env` files or Firebase service account keys. The exceptions are Nx's `.env` files, which hold no secret, only switches Nx loads into tasks: the root one and `apps/bacteria-game-remote/.env`.
+- GitHub tokens in workflows come from the Octo STS token service, never from a PAT or a stored app key (#3473, [design](docs/specs/2026-12-16-octo-sts-token-service-design.md)). A job with `id-token: write` exchanges its OIDC token through `octo-sts/action` (pinned by SHA, `domain: octo-sts-498500447781.europe-west1.run.app`) for a token whose permissions are fixed by the trust policy `.github/chainguard/<identity>.sts.yaml`.
+  - The service runs on Cloud Run in the Google Cloud project `wol-sok-infra`, scaled to zero. It is Terraform in `infra/wol-sok-infra` (Nx project `wol-sok-infra`), applied by the owner; its README covers keys and updates.
+  - It signs for two apps:
+    - `wol-sok-sts` (6252318), for ordinary tokens.
+    - `wol-sok-release` (6252324), for the release push, and the only app allowed on a ruleset's bypass list.
+  - Every policy pins its app by quoted id (`app: "6252318"`); the service refuses an unpinned one.
+  - `tools/ci/sts-policies.test.mjs` keeps the release app and write access to `release.sts.yaml`, and every policy off pull requests. `tools/ci/wol-sok-infra.test.mjs` keeps the Terraform free of idle costs, its image pinned by digest, and its CI check ("Terraform of wol-sok-infra is valid" in `ci-cd.yml`).
+  - A new policy (or another repository using the service) installs the app it needs and adds its own policy file; check it end to end with `octo-sts-smoke.yml`.
 
 ## Licence
 
