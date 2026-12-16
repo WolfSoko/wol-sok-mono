@@ -487,13 +487,50 @@ describe('SpaCdkStack', () => {
         ]);
       });
 
-      // The main upload's exclude `index.html` matches at any depth, so
-      // without the option a nested index.html is not uploaded at all.
-      it('should leave the deployments of nested index.html files as they were without resolveFolderIndex', () => {
+      it('should upload every nested index.html no-cache without resolveFolderIndex', () => {
+        file('docs/index.html');
+
         expect(deployedFiles({ buildOutputPath: pagesBuild })).toEqual([
           { cacheControl: 'max-age=31536000', files: ['main-ABC123.js'] },
           { cacheControl: 'no-cache', files: ['index.html'] },
+          {
+            cacheControl: 'no-cache',
+            files: [
+              'blog/index.html',
+              'blog/post/index.html',
+              'career/index.html',
+              'docs/index.html',
+            ],
+          },
         ]);
+      });
+
+      it('should upload a nested index.html also named in noCacheFiles once without resolveFolderIndex', () => {
+        expect(
+          deployedFiles({
+            buildOutputPath: pagesBuild,
+            noCacheFiles: ['career/index.html'],
+          })
+        ).toEqual([
+          { cacheControl: 'max-age=31536000', files: ['main-ABC123.js'] },
+          { cacheControl: 'no-cache', files: ['index.html'] },
+          {
+            cacheControl: 'no-cache',
+            files: [
+              'blog/index.html',
+              'blog/post/index.html',
+              'career/index.html',
+            ],
+          },
+        ]);
+      });
+
+      it('should refuse a page folder whose name holds a glob character without resolveFolderIndex', () => {
+        file('blog/[slug]/index.html');
+
+        expect(() => testStackFactory({ buildOutputPath: pagesBuild })).toThrow(
+          'Wildcards are only supported in the last segment: blog/[slug]/index.html'
+        );
       });
 
       it('should refuse a page whose folder name holds a dot with resolveFolderIndex', () => {
@@ -507,12 +544,18 @@ describe('SpaCdkStack', () => {
         ).toThrow(/The page "blog\/v1\.2" has a "\." in its folder name/);
       });
 
-      it('should synthesise a page whose folder name holds a dot without resolveFolderIndex', () => {
+      it('should upload a page whose folder name holds a dot no-cache without resolveFolderIndex', () => {
         file('blog/v1.2/index.html');
 
-        expect(() =>
-          testStackFactory({ buildOutputPath: pagesBuild })
-        ).not.toThrow();
+        expect(deployedFiles({ buildOutputPath: pagesBuild })).toContainEqual({
+          cacheControl: 'no-cache',
+          files: [
+            'blog/index.html',
+            'blog/post/index.html',
+            'blog/v1.2/index.html',
+            'career/index.html',
+          ],
+        });
       });
     });
 

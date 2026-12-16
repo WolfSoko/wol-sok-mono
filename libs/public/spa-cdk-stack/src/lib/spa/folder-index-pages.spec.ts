@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  folderIndexFiles,
   folderIndexPages,
   resolvableFolderIndexes,
 } from './folder-index-pages';
@@ -39,6 +40,19 @@ describe('folderIndexPages', () => {
     file('docs/guide/index.html');
 
     expect(folderIndexPages(root)).toEqual(['docs/guide']);
+  });
+});
+
+describe('folderIndexFiles', () => {
+  it('lists the index.html of every page, dotted folders included', () => {
+    file('index.html');
+    file('docs/index.html');
+    file('blog/v1.2/index.html');
+
+    expect(folderIndexFiles(root).sort()).toEqual([
+      'blog/v1.2/index.html',
+      'docs/index.html',
+    ]);
   });
 });
 
