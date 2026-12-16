@@ -1,96 +1,57 @@
-// Keeps the release push on the release app's short-lived token (#3473): no
-// workflow reads a personal access token or the app's private key, the key
-// signs only in Cloud KMS, and the version job's checkout, whose credentials
-// push the release commit, takes the app's token.
+// Keeps the release push on a short-lived token of the release app (#3473):
+// no workflow reads a personal access token or an app's key or id, and
+// release.yml's version job takes its token from the Octo STS token service
+// (infra/wol-sok-infra, policy .github/chainguard/release.sts.yaml), whose
+// app, wol-sok-release, is the main ruleset's bypass actor. The checkout's
+// credentials push the release commit, so they are that token.
 import assert from 'node:assert/strict';
-import {
-  constants,
-  createVerify,
-  generateKeyPairSync,
-  privateEncrypt,
-} from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
-import {
-  RELEASE_KEY_VERSION,
-  RELEASE_SERVICE_ACCOUNT,
-} from './google-deploy-identity.mjs';
-import { appJwt } from './release-app-token.mjs';
 
-/** The DER prefix of a SHA-256 DigestInfo (RFC 8017, section 9.2). */
-const SHA256_DIGEST_INFO = Buffer.from(
-  '3031300d060960864801650304020105000420',
-  'hex'
-);
+import { parse } from 'yaml';
+
 const ROOT = join(dirname(import.meta.filename), '../..');
 const WORKFLOWS = join(ROOT, '.github/workflows');
-const release = readFileSync(join(WORKFLOWS, 'release.yml'), 'utf8');
-const versionJob = release.slice(
-  release.indexOf('  version:'),
-  release.indexOf('\n  release:')
-);
+const versionJob = parse(readFileSync(join(WORKFLOWS, 'release.yml'), 'utf8'))
+  .jobs.version;
 
 void describe('the release token', () => {
-  void it('is no personal access token or stored app key in any workflow', () => {
+  void it('is no personal access token or stored app credential in any workflow', () => {
     for (const file of readdirSync(WORKFLOWS)) {
       const text = readFileSync(join(WORKFLOWS, file), 'utf8');
-      assert.ok(!text.includes('PAT_TOKEN'), `${file} reads PAT_TOKEN`);
-      assert.ok(
-        !text.includes('RELEASE_APP_PRIVATE_KEY'),
-        `${file} reads the app's key`
-      );
+      for (const credential of [
+        'PAT_TOKEN',
+        'RELEASE_APP_PRIVATE_KEY',
+        'RELEASE_APP_CLIENT_ID',
+      ]) {
+        assert.ok(!text.includes(credential), `${file} reads ${credential}`);
+      }
     }
   });
 
-  void it('is signed in KMS by the release identity of the version job', () => {
-    assert.match(versionJob, /id-token: write/);
-    assert.ok(
-      versionJob.includes(`service_account: ${RELEASE_SERVICE_ACCOUNT}`)
-    );
-    assert.ok(
-      versionJob.includes(`RELEASE_APP_KEY_VERSION: ${RELEASE_KEY_VERSION}`)
-    );
-    assert.match(
-      versionJob,
-      /node \.release-token\/tools\/ci\/release-app-token\.mjs/
-    );
-    assert.match(
-      versionJob,
-      /token: \$\{\{ steps\.app-token\.outputs\.token \}\}/
-    );
-    assert.match(
-      versionJob,
-      /-X DELETE [^\n]*\n\s*https:\/\/api\.github\.com\/installation\/token/
+  void it('the version job gets its push token from Octo STS', () => {
+    assert.equal(versionJob.environment, 'nx-protected');
+    assert.equal(versionJob.permissions['id-token'], 'write');
+    const [first, checkout] = versionJob.steps;
+    assert.match(first.uses, /^octo-sts\/action@[0-9a-f]{40}$/);
+    assert.equal(first.with.scope, 'WolfSoko/wol-sok-mono');
+    assert.equal(first.with.identity, 'release');
+    assert.match(checkout.uses, /^actions\/checkout@/);
+    assert.equal(
+      checkout.with.token,
+      `\${{ steps.${first.id}.outputs.token }}`
     );
   });
 
-  void it('builds a JWT that the app key verifies', async () => {
-    const { privateKey, publicKey } = generateKeyPairSync('rsa', {
-      modulusLength: 2048,
-    });
-    // As KMS does: RSASSA-PKCS1-v1_5 over the SHA-256 DigestInfo of the digest.
-    const kmsLike = async (digest) =>
-      privateEncrypt(
-        { key: privateKey, padding: constants.RSA_PKCS1_PADDING },
-        Buffer.concat([SHA256_DIGEST_INFO, Buffer.from(digest, 'base64')])
-      ).toString('base64');
-    const [header, claims, signature] = (
-      await appJwt('Iv23-client', kmsLike, 1_000_000)
-    ).split('.');
-    assert.ok(
-      createVerify('RSA-SHA256')
-        .update(`${header}.${claims}`)
-        .verify(publicKey, Buffer.from(signature, 'base64url'))
-    );
-    assert.deepEqual(JSON.parse(Buffer.from(header, 'base64url').toString()), {
-      alg: 'RS256',
-      typ: 'JWT',
-    });
-    assert.deepEqual(JSON.parse(Buffer.from(claims, 'base64url').toString()), {
-      iat: 999_940,
-      exp: 1_000_540,
-      iss: 'Iv23-client',
-    });
+  void it('leaves the revoke to the action and signs nothing itself', () => {
+    const text = JSON.stringify(versionJob.steps);
+    for (const gone of [
+      'google-github-actions/auth',
+      'release-app-token.mjs',
+      'installation/token',
+    ]) {
+      assert.ok(!text.includes(gone), `the version job still holds ${gone}`);
+    }
   });
 });

@@ -8,7 +8,7 @@
 // release the Android app, in place of its JSON key (PLAY_SERVICE_ACCOUNT_JSON).
 // And release.yml's version job, in `nx-protected` on `main` only, takes
 // `github-release`, which may only sign with the release app's key in Cloud
-// KMS (tools/ci/release-app-token.mjs), in place of the key in GitHub.
+// KMS, in place of the key in GitHub. Task 7 of the Octo STS plan removes it.
 //
 //   node tools/ci/google-deploy-identity.mjs [--dry-run]
 //
