@@ -27,8 +27,9 @@
 //     --project=bacteria-wars
 //
 // then the new version's name goes into RELEASE_KEY_VERSION and release.yml.
-import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
+
+import { runSteps } from '../infra/gcloud-steps.mjs';
 
 export const HOST_PROJECT = 'bacteria-wars';
 export const HOST_PROJECT_NUMBER = '156895060649';
@@ -364,39 +365,9 @@ export function providerCondition() {
   return `assertion.repository_id == '${REPOSITORY_ID}' && assertion.environment in ['${ENVIRONMENT}', '${RELEASE_ENVIRONMENT}']`;
 }
 
-// On Windows `gcloud` is a `.cmd` file, which only runs through cmd.exe; the
-// quotes keep the condition's `&&` and the display names' spaces one argument.
-const ON_WINDOWS = process.platform === 'win32';
-
-function gcloud(args, { quiet = false } = {}) {
-  const command = process.env['GCLOUD'] ?? 'gcloud';
-  const quoted = ON_WINDOWS
-    ? args.map((arg) => `"${arg.replaceAll('"', '""')}"`)
-    : args;
-  return execFileSync(ON_WINDOWS ? `"${command}"` : command, quoted, {
-    stdio: quiet ? 'ignore' : 'inherit',
-    shell: ON_WINDOWS,
-  });
-}
-
 function main() {
   const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' } } });
-  for (const step of setupSteps()) {
-    if (values['dry-run']) {
-      console.log(`gcloud ${step.run.join(' ')}`);
-      continue;
-    }
-    if (step.exists) {
-      try {
-        gcloud(step.exists, { quiet: true });
-        console.log(`exists: ${step.exists.slice(0, 4).join(' ')}`);
-        continue;
-      } catch {
-        // Missing: create it below.
-      }
-    }
-    gcloud([...step.run, '--format=none']);
-  }
+  runSteps(setupSteps(), { dryRun: values['dry-run'] });
 }
 
 if (import.meta.filename === process.argv[1]) {
