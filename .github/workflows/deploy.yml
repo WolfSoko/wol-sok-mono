@@ -185,6 +185,22 @@ jobs:
           workload_identity_provider: projects/156895060649/locations/global/workloadIdentityPools/github/providers/wol-sok-mono
           service_account: github-deploy@bacteria-wars.iam.gserviceaccount.com
 
+      # No stored Play key either (#3473): the same pool buys an hour's access
+      # token of play-publisher, the account Play Console lets release the app,
+      # scoped to the Play Developer API. No credentials file: only
+      # deploy-android.ts reads the token. An Android deploy takes minutes.
+      - name: Sign in to Google Play for the Android deploy
+        id: play-auth
+        if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'android'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/156895060649/locations/global/workloadIdentityPools/github/providers/wol-sok-mono
+          service_account: play-publisher@bacteria-wars.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+          export_environment_variables: false
+
       - name: Sign in to AWS for the CDK stacks
         if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'cdk'
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -199,12 +215,12 @@ jobs:
         # Hosting release went missing (#3058).
         run: npx nx run-many --target=deploy --projects="$RELEASE_PROJECTS" --output-style=static ${{ matrix.config.extra-deploy-args}}
         env:
-          # The upload key and the Play account only reach the Android leg.
+          # The upload key and the Play token only reach the Android leg.
           ANDROID_KEYSTORE_BASE64: ${{ matrix.config.app-type == 'android' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
           ANDROID_KEYSTORE_PASSWORD: ${{ matrix.config.app-type == 'android' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ matrix.config.app-type == 'android' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ matrix.config.app-type == 'android' && secrets.ANDROID_KEY_PASSWORD || '' }}
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ matrix.config.app-type == 'android' && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
+          PLAY_ACCESS_TOKEN: ${{ steps.play-auth.outputs.access_token }}
           PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
           YOUTUBE_OAUTH_CLIENT_ID: ${{ matrix.config.app-type == 'android' && secrets.YOUTUBE_OAUTH_CLIENT_ID || '' }}
           YOUTUBE_OAUTH_CLIENT_SECRET: ${{ matrix.config.app-type == 'android' && secrets.YOUTUBE_OAUTH_CLIENT_SECRET || '' }}

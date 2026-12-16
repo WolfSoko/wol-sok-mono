@@ -4,6 +4,8 @@
 // account `github-deploy`, which holds only the roles the Firebase CLI needs
 // for what `deploy.yml` deploys. It replaces the owner's `firebase login:ci`
 // token (FIREBASE_TOKEN), which could do anything the owner's account can.
+// The same jobs also take `play-publisher`, the account Play Console lets
+// release the Android app, in place of its JSON key (PLAY_SERVICE_ACCOUNT_JSON).
 //
 //   node tools/ci/google-deploy-identity.mjs [--dry-run]
 //
@@ -18,6 +20,13 @@ export const HOST_PROJECT_NUMBER = '156895060649';
 export const POOL = 'github';
 export const PROVIDER = 'wol-sok-mono';
 export const SERVICE_ACCOUNT = `github-deploy@${HOST_PROJECT}.iam.gserviceaccount.com`;
+/**
+ * Play Console's user for the Android deploy (apps/bacteria-wars-android/
+ * README.md); its rights live in Play Console, not in Google Cloud.
+ */
+export const PLAY_SERVICE_ACCOUNT = `play-publisher@${HOST_PROJECT}.iam.gserviceaccount.com`;
+/** The service accounts deploy.yml's jobs may take. */
+export const DEPLOY_SERVICE_ACCOUNTS = [SERVICE_ACCOUNT, PLAY_SERVICE_ACCOUNT];
 /** `gh api repos/WolfSoko/wol-sok-mono -q .id`: survives no rename trick. */
 export const REPOSITORY_ID = '428965855';
 export const REPOSITORY = 'WolfSoko/wol-sok-mono';
@@ -169,17 +178,17 @@ export function setupSteps() {
         ...host,
       ],
     },
-    {
+    ...DEPLOY_SERVICE_ACCOUNTS.map((account) => ({
       run: [
         'iam',
         'service-accounts',
         'add-iam-policy-binding',
-        SERVICE_ACCOUNT,
+        account,
         `--member=principal://iam.googleapis.com/${POOL_NAME}/subject/${DEPLOY_SUBJECT}`,
         '--role=roles/iam.workloadIdentityUser',
         ...host,
       ],
-    },
+    })),
   ];
   for (const project of PROJECTS) {
     for (const role of projectRoles(project)) {

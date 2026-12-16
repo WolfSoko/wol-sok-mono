@@ -340,8 +340,10 @@ The `Android app` workflow can still build the signed artifacts by hand
 
 4. A service account that may upload:
    `play-publisher@bacteria-wars.iam.gserviceaccount.com` in the GCP project
-   `bacteria-wars`, with the Google Play Android Developer API enabled. Its
-   JSON key is the secret `PLAY_SERVICE_ACCOUNT_JSON`. In the Play Console,
+   `bacteria-wars`, with the Google Play Android Developer API enabled. It
+   has no key: `deploy.yml` takes it by Workload Identity
+   (`tools/ci/google-deploy-identity.mjs`) for an hour's access token, which
+   reaches `deploy-android.ts` as `PLAY_ACCESS_TOKEN`. In the Play Console,
    under Users and permissions, invite it with access to the app and the
    permission to release to testing tracks.
 

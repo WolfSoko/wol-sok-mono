@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
+  DEPLOY_SERVICE_ACCOUNTS,
+  PLAY_SERVICE_ACCOUNT,
   PROJECTS,
   PROVIDER_NAME,
   SERVICE_ACCOUNT,
@@ -22,16 +24,23 @@ void describe('the Google deploy identity', () => {
     );
   });
 
-  void it('lets only the deploy environment take the service account', () => {
+  void it('lets only the deploy environment take the service accounts', () => {
     const bindings = setupSteps()
       .map((step) => step.run)
       .filter((run) => run.includes('--role=roles/iam.workloadIdentityUser'));
-    assert.equal(bindings.length, 1);
-    assert.ok(
-      bindings[0].some((arg) =>
-        arg.endsWith('/subject/repo:WolfSoko/wol-sok-mono:environment:aws-cdk')
-      )
+    assert.deepEqual(
+      bindings.map((run) => run[3]),
+      DEPLOY_SERVICE_ACCOUNTS
     );
+    for (const run of bindings) {
+      assert.ok(
+        run.some((arg) =>
+          arg.endsWith(
+            '/subject/repo:WolfSoko/wol-sok-mono:environment:aws-cdk'
+          )
+        )
+      );
+    }
   });
 
   void it('grants no basic role in any project', () => {
@@ -71,5 +80,8 @@ void describe('the Google deploy identity', () => {
     );
     assert.ok(workflow.includes(`service_account: ${SERVICE_ACCOUNT}`));
     assert.ok(!workflow.includes('FIREBASE_TOKEN'));
+    assert.ok(workflow.includes(`service_account: ${PLAY_SERVICE_ACCOUNT}`));
+    assert.ok(!workflow.includes('PLAY_SERVICE_ACCOUNT_JSON'));
+    assert.ok(!workflow.includes('credentials_json'));
   });
 });
