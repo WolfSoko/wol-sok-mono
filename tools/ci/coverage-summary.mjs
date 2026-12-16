@@ -21,11 +21,13 @@ const MEASURES = ['lines', 'branches', 'functions'];
  * The totals of a project's `lcov.info` reports, `{ lines: { found, hit },
  * ... }`, merged line by line: a line, branch or function a report counts is
  * found once, and hit when any report hit it. Summing each report's `LF`/`LH`
- * would count a line twice.
+ * would count a line twice. A source path is taken relative to `projectRoot`:
+ * Jest writes it relative to the folder it ran in, the project's (`nx test`)
+ * or the workspace's (`test-emulator`).
  */
-export function projectTotals(reports) {
+export function projectTotals(reports, projectRoot) {
   const files = new Map();
-  for (const report of reports) readRecords(report, files);
+  for (const report of reports) readRecords(report, files, projectRoot);
   const totals = emptyTotals();
   for (const file of files.values()) {
     for (const key of MEASURES) {
@@ -40,15 +42,19 @@ export function projectTotals(reports) {
  * Adds the `DA`, `BRDA`, `FN` and `FNDA` records of `report` to `files`:
  * per source file, whether each line, branch and function was hit.
  */
-function readRecords(report, files) {
+function readRecords(report, files, projectRoot) {
+  const prefix = `${projectRoot}/`;
   let file;
   for (const line of report.split(/\r?\n/)) {
     const colon = line.indexOf(':');
     const tag = line.slice(0, colon);
     const value = line.slice(colon + 1);
     if (tag === 'SF') {
-      file = files.get(value) ?? emptyFile();
-      files.set(value, file);
+      const source = value.startsWith(prefix)
+        ? value.slice(prefix.length)
+        : value;
+      file = files.get(source) ?? emptyFile();
+      files.set(source, file);
     } else if (!file) {
       continue;
     } else if (tag === 'DA') {
@@ -185,7 +191,8 @@ function main() {
     ([root, reports]) => ({
       project: projectName(root),
       totals: projectTotals(
-        reports.map((report) => readFileSync(report, 'utf8'))
+        reports.map((report) => readFileSync(report, 'utf8')),
+        root
       ),
     })
   );
