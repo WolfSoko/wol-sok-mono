@@ -8,9 +8,9 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  folderIndexFiles,
+  assertPagesResolvable,
   folderIndexPages,
-  resolvableFolderIndexes,
+  pageIndexFile,
 } from './folder-index-pages';
 
 let root: string;
@@ -85,34 +85,20 @@ describe('folderIndexPages', () => {
   });
 });
 
-describe('folderIndexFiles', () => {
-  it('lists the index.html of every page, dotted folders included', () => {
-    file('index.html');
-    file('docs/index.html');
-    file('blog/v1.2/index.html');
-
-    expect(folderIndexFiles(root).sort()).toEqual([
-      'blog/v1.2/index.html',
-      'docs/index.html',
-    ]);
+describe('pageIndexFile', () => {
+  it('names the index.html of a page', () => {
+    expect(pageIndexFile('blog/post')).toBe('blog/post/index.html');
   });
 });
 
-describe('resolvableFolderIndexes', () => {
-  it('lists the index.html of each page whose folder name holds no dot', () => {
-    file('index.html');
-    file('career/index.html');
-    file('blog/v1-2/index.html');
-
-    expect(resolvableFolderIndexes(root).sort()).toEqual([
-      'blog/v1-2/index.html',
-      'career/index.html',
-    ]);
+describe('assertPagesResolvable', () => {
+  it('accepts pages whose folder names hold no dot', () => {
+    expect(() => assertPagesResolvable(['career', 'blog/v1-2'])).not.toThrow();
   });
 
   it('refuses a page whose folder name holds a dot, as /v1.2 is not served from its index.html', () => {
-    file('blog/v1.2/index.html');
-
-    expect(() => resolvableFolderIndexes(root)).toThrow(/"blog\/v1\.2"/);
+    expect(() => assertPagesResolvable(['career', 'blog/v1.2'])).toThrow(
+      /"blog\/v1\.2"/
+    );
   });
 });

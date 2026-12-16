@@ -38,8 +38,9 @@ import { existsSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { assertNoFileIsAnotherSourcesFolder } from './deployment-sources';
 import {
-  folderIndexFiles,
-  resolvableFolderIndexes,
+  assertPagesResolvable,
+  folderIndexPages,
+  pageIndexFile,
 } from './folder-index-pages';
 import { ViewerRequestOptions, viewerRequestSource } from './viewer-request';
 
@@ -226,14 +227,13 @@ export class SpaConstruct extends Construct {
     const removalPolicy: RemovalPolicy =
       props.bucketRemovalPolicy ?? defaultBucketRemovalPolicy;
     const { buildOutputPath, cacheOverrides = [] } = props;
-    // A nested index.html keeps its name across releases like the root one,
-    // so it goes no-cache too. A page a cacheOverrides glob also matches is
-    // uploaded twice, and the override's header wins.
+    const pages = folderIndexPages(buildOutputPath);
+    if (props.resolveFolderIndex) {
+      assertPagesResolvable(pages);
+    }
     const noCacheFiles = [
       ...(props.noCacheFiles ?? []),
-      ...(props.resolveFolderIndex
-        ? resolvableFolderIndexes(buildOutputPath)
-        : folderIndexFiles(buildOutputPath)),
+      ...pages.map(pageIndexFile),
     ];
     const overrides: CacheOverride[] = [
       ...(noCacheFiles.length > 0
