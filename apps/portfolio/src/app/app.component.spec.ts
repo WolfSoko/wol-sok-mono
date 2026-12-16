@@ -125,7 +125,7 @@ describe('AppComponent', () => {
     expect(head.querySelector(AD_SCRIPT_SELECTOR)).toBeNull();
 
     await harness.navigateByUrl('/career');
-    expect(head.querySelector('meta[name="robots"]')).toBeNull();
+    expect(metaContent(head, 'meta[name="robots"]')).toBe('index, follow');
     expect(metaContent(head, 'meta[property="og:url"]')).toBe(
       'https://wolsok.de/career'
     );
