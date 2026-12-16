@@ -18,7 +18,7 @@ void describe('wol-sok-infra bootstrap', () => {
     assert.deepEqual(commands(), [
       'projects create wol-sok-infra',
       'billing projects link wol-sok-infra --billing-account=0191D8-F000EC-6E8014',
-      'services enable storage.googleapis.com --project=wol-sok-infra',
+      'services enable storage.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project=wol-sok-infra',
       'storage buckets create gs://wol-sok-infra-tfstate --project=wol-sok-infra --location=europe-west1 --uniform-bucket-level-access --public-access-prevention',
       'storage buckets update gs://wol-sok-infra-tfstate --versioning',
     ]);

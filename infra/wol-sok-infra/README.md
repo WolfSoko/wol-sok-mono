@@ -18,6 +18,7 @@ The owner applies changes. CI only checks formatting and `terraform validate`.
 ```sh
 winget install -e --id Hashicorp.Terraform     # once
 gcloud auth application-default login           # once per machine
+export GOOGLE_CLOUD_QUOTA_PROJECT=wol-sok-infra  # where the credentials name another quota project
 npx nx run wol-sok-infra:init
 npx nx run wol-sok-infra:plan
 npx nx run wol-sok-infra:apply

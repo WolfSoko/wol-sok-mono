@@ -35,7 +35,18 @@ export function bootstrapSteps() {
         `--billing-account=${BILLING_ACCOUNT}`,
       ],
     },
-    { run: ['services', 'enable', 'storage.googleapis.com', project] },
+    // The state bucket's API, and the two Terraform needs before it can
+    // read the project or enable the others.
+    {
+      run: [
+        'services',
+        'enable',
+        'storage.googleapis.com',
+        'cloudresourcemanager.googleapis.com',
+        'serviceusage.googleapis.com',
+        project,
+      ],
+    },
     {
       exists: ['storage', 'buckets', 'describe', bucket],
       run: [
