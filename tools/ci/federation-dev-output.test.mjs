@@ -117,12 +117,13 @@ function angularNamesFolder(outputs, folder) {
 }
 
 /**
- * The configuration Nx runs a dependency with: the caller's, where the
- * dependency has one of that name, else the dependency's default.
+ * The configuration Nx runs a target with when a run asks for `requested`
+ * (the command line's, passed unchanged down `dependsOn`): that one where the
+ * target has it, else the target's own default.
  */
-function dependencyConfiguration(target, configuration) {
-  return configuration && target.configurations?.[configuration]
-    ? configuration
+function resolveConfiguration(target, requested) {
+  return requested && target.configurations?.[requested]
+    ? requested
     : target.defaultConfiguration;
 }
 
@@ -132,15 +133,17 @@ function dependencyConfiguration(target, configuration) {
  * `buildTarget` where the target names one, else through its one `dependsOn`
  * target of the same project.
  */
-function builtFolder(project, targetName, configuration) {
+function builtFolder(project, targetName, requested) {
   const target = project.targets?.[targetName];
   assert.ok(target, `${project.name}: no target ${targetName}`);
+  const configuration = resolveConfiguration(target, requested);
   const id = `${project.name}:${targetName}:${configuration ?? ''}`;
   if (target.executor !== FILE_SERVER && target.executor !== RUN_COMMANDS) {
     return resolveRun(project, targetName, configuration).folder;
   }
   const { buildTarget } = mergedOptions(target, configuration);
   if (buildTarget) {
+    // The file server runs `nx run <buildTarget>` itself: a run of its own.
     const [ref, refTarget, refConfiguration] = buildTarget.split(':');
     assert.equal(ref, project.name, `${id} builds ${ref}`);
     return builtFolder(project, refTarget, refConfiguration);
@@ -151,11 +154,7 @@ function builtFolder(project, targetName, configuration) {
   );
   assert.equal(dependencies.length, 1, `${id} depends on no single build`);
   const [dependency] = dependencies;
-  return builtFolder(
-    project,
-    dependency,
-    dependencyConfiguration(project.targets[dependency], configuration)
-  );
+  return builtFolder(project, dependency, requested);
 }
 
 /** Every run of a target: one per configuration, plus the bare one. */
@@ -252,11 +251,13 @@ void describe('federated apps keep their development output apart', () => {
         for (const [name, target] of Object.entries(project.targets)) {
           if (target.executor !== FILE_SERVER) continue;
           for (const configuration of runsOf(target)) {
-            const run = configuration ?? target.defaultConfiguration;
-            const served = mergedOptions(target, run).staticFilePath;
+            const served = mergedOptions(
+              target,
+              resolveConfiguration(target, configuration)
+            ).staticFilePath;
             assert.equal(
               served,
-              builtFolder(project, name, run),
+              builtFolder(project, name, configuration),
               `${project.name}:${label({ name, configuration })} serves ${served}, not the folder its build writes`
             );
           }
