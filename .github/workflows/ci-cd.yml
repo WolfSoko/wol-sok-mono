@@ -107,14 +107,12 @@ jobs:
         if: always()
         run: npx nx fix-ci
 
-      - name: Report Codecov
-        if: success() && github.ref_name == 'main' && hashFiles('coverage/**/*') != ''
-        uses: codecov/codecov-action@v7
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          flags: unittests
-          fail_ci_if_error: true
-          verbose: true
+      # The coverage of the tests this run ran or restored, as a table in the
+      # job summary; the reports arrive from the Nx Cloud workers as outputs.
+      - name: Test coverage summary
+        if: always()
+        run: node tools/ci/coverage-summary.mjs
+
       # Counted since the last release tag, not since the last run: a run whose
       # release stood down because main had moved on (release.yml) leaves its
       # changes to the next run, which must see them. On main the last release

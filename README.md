@@ -1,6 +1,5 @@
 [![.github/workflows/ci.yml](https://github.com/WolfSoko/wol-sok-mono/actions/workflows/ci.yml/badge.svg)](https://github.com/WolfSoko/wol-sok-mono/actions/workflows/ci.yml)
 ![renovate](https://img.shields.io/badge/maintained%20with-renovate-blue?logo=renovatebot)
-[![codecov](https://codecov.io/github/WolfSoko/wol-sok-mono/branch/main/graph/badge.svg?token=SYKFAX478R)](https://codecov.io/github/WolfSoko/wol-sok-mono)
 [![Get it on Google Play](https://img.shields.io/badge/Google_Play-Bacteria_Wars-414141?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=de.wolsok.bacteriawars)
 [![@wolsok/thanos on npm](https://img.shields.io/npm/v/@wolsok/thanos?logo=npm&label=%40wolsok%2Fthanos)](https://www.npmjs.com/package/@wolsok/thanos)
 [![@wolsok/nx-aws-cdk-v2 on npm](https://img.shields.io/npm/v/@wolsok/nx-aws-cdk-v2?logo=npm&label=%40wolsok%2Fnx-aws-cdk-v2)](https://www.npmjs.com/package/@wolsok/nx-aws-cdk-v2)

@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.229.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.228.0...v74.229.0) (2026-12-16)
+
+### Features
+
+* **tools:** ✨ set up the Google identity for keyless Firebase deploys ([cb3ba51](https://github.com/WolfSoko/wol-sok-mono/commit/cb3ba51e7f44741c8d47742d60542a13f05c22f6)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** ✨ show the test coverage of each CI run in its job summary ([87ed2ce](https://github.com/WolfSoko/wol-sok-mono/commit/87ed2ceaf5b3849289c1543c9bfd6b2afaf2c29a))
+
+### Bug Fixes
+
+* **deps:** move to Firebase 13 for the @grpc/grpc-js advisories ([#3477](https://github.com/WolfSoko/wol-sok-mono/issues/3477)) ([84939a9](https://github.com/WolfSoko/wol-sok-mono/commit/84939a940315fdabea74b3cf149838d9dfdc0bb5)), references [#3431](https://github.com/WolfSoko/wol-sok-mono/issues/3431) [#3155](https://github.com/WolfSoko/wol-sok-mono/issues/3155)
+* **tools:** 🐛 grant the Firebase deploy identity what the first deploy asked for ([769f716](https://github.com/WolfSoko/wol-sok-mono/commit/769f716ed796cf3bd1407cd06a18a881cceabcfa)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Chore
+
+* **github:** 🔧 remove Codecov ([3593e34](https://github.com/WolfSoko/wol-sok-mono/commit/3593e349ee936777ae3b7c2404bdd8405902dd07)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 sign the Firebase deploys in by Workload Identity, without FIREBASE_TOKEN ([68361d6](https://github.com/WolfSoko/wol-sok-mono/commit/68361d6dab5ad967677f05ee6bfd67d67604879d)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
 ## [74.228.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.2...v74.228.0) (2026-12-15)
 
 ### Features
