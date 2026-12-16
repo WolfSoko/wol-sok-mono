@@ -18,7 +18,7 @@ Every GitHub Actions secret of this repo, at repository and at environment level
 
 - Secrets of other repos.
 - Changing what the workflows deploy, or when.
-- Rotating the Nx Cloud tokens: the owner renewed `NX_CLOUD_ACCESS_TOKEN` already (#3468). Only revoking the old ones remains, as a manual step.
+- Rotating the Nx Cloud tokens: the owner renewed `NX_CLOUD_ACCESS_TOKEN` already (#3468) and deleted both old tokens in Nx Cloud (2026-12-16).
 
 ## Inventory
 
@@ -49,7 +49,7 @@ The second path is the cache: with the read-write Nx Cloud token the attacker co
 
 | Priority                                  | Secrets                                                                                   | Why                                                                                                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Done                                      | `NX_CLOUD_ACCESS_TOKEN`                                                                   | Read by the attacker; replaced in #3468. The old token and the read-only one from commit `4f00463d6` still need revoking in Nx Cloud.                  |
+| Done                                      | `NX_CLOUD_ACCESS_TOKEN`                                                                   | Read by the attacker; replaced in #3468. The old token and the read-only one from commit `4f00463d6` are deleted in Nx Cloud (2026-12-16).             |
 | Rotate now (or retire through OIDC first) | `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, `FIREBASE_TOKEN`, `PAT_TOKEN`                | In the environment of every deploy leg that ran on the incident day after restoring cached outputs.                                                    |
 | Rotate now                                | `PLAY_SERVICE_ACCOUNT_JSON`, `YOUTUBE_OAUTH_CLIENT_SECRET`, `YOUTUBE_OAUTH_REFRESH_TOKEN` | In the Android leg on the same runs. Lower risk (the Android deploy runs its scripts from source through tsx), but cheap to replace.                   |
 | Rotate on suspicion only                  | `ANDROID_KEYSTORE_*`, `ANDROID_KEY_*`                                                     | Same leg, but a reset costs about two days without Android releases, and the upload key alone cannot replace the app's signing key (Play app signing). |
@@ -90,7 +90,7 @@ A second session checked the six runs' logs and the AWS account, which corrects 
 3. `deploy.yml` authenticates to AWS by OIDC and to Google by Workload Identity Federation; `ci-cd.yml` uploads coverage by OIDC; none of the five replaced secrets is referenced anywhere (`tools/ci/workflow-secrets.test.mjs` fails on a reference to them).
 4. CI/CD on `main` (ci-cd, release, deploy with every leg, android) is green after the switch, and then the five replaced secrets are deleted and their keys revoked (AWS access key, Play service account key, `firebase logout` of the CI token).
 5. `secret-health.yml` runs weekly and on dispatch and opens an issue for an invalid secret.
-6. Every remaining manual step is listed with exact console steps: revoke the old Nx Cloud tokens (incl. the read-only one from commit `4f00463d6`), rotate `SENTRY_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `PAT_TOKEN`, the YouTube client secret and refresh token, and (optional) the Android upload key.
+6. Every remaining manual step is listed with exact console steps: rotate `SENTRY_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `PAT_TOKEN`, the YouTube client secret and refresh token, and (optional) the Android upload key.
 
 ## Open questions
 
