@@ -72,3 +72,5 @@ Then set `image` in `terraform.tfvars.json` to the remote repository's path with
 ```
 
 The action's post step revokes the token when the job ends.
+
+`.github/workflows/octo-sts-smoke.yml` checks the service end to end; start it by hand after a change (`gh workflow run octo-sts-smoke.yml`). Its first run, against a cold service, took 4.9 s from the start of the action to the token (2026-12-16). The action retries the exchange by itself.
