@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.229.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.229.0...v74.229.1) (2026-12-16)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-wars-admin:** tell the owner when signing out fails ([#3478](https://github.com/WolfSoko/wol-sok-mono/issues/3478)) ([3dd8124](https://github.com/WolfSoko/wol-sok-mono/commit/3dd81244a44a3ab8c6b054d9912f433535dac6ec)), references [#3431](https://github.com/WolfSoko/wol-sok-mono/issues/3431)
+
 ## [74.229.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.228.0...v74.229.0) (2026-12-16)
 
 ### Features
