@@ -1,0 +1,32 @@
+{
+  "name": "wol-sok-infra",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "tags": ["infra-terraform"],
+  "targets": {
+    "init": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": { "cwd": "{projectRoot}", "command": "terraform init" }
+    },
+    "validate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "{projectRoot}",
+        "commands": ["terraform fmt -check -recursive", "terraform validate"],
+        "parallel": false
+      }
+    },
+    "plan": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": { "cwd": "{projectRoot}", "command": "terraform plan" }
+    },
+    "apply": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": { "cwd": "{projectRoot}", "command": "terraform apply" }
+    }
+  }
+}
