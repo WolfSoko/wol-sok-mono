@@ -2,7 +2,12 @@ import { DOCUMENT, Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { RESPONSE, ServerResponse } from '@analogjs/router/tokens';
-import { injectSetNotFoundStatus, SITE_TAGS, usePageTags } from './site-tags';
+import {
+  injectSetNotFoundStatus,
+  SITE_TAGS,
+  useNoindexPage,
+  usePageTags,
+} from './site-tags';
 
 describe('site tags', () => {
   let canonical: HTMLLinkElement;
@@ -24,7 +29,6 @@ describe('site tags', () => {
         description: 'All the polls',
         socialDescription: 'All the polls, short',
         url: 'https://rollapolla.com/polls',
-        robots: 'index, follow',
       })
     );
     const meta = TestBed.inject(Meta);
@@ -42,6 +46,26 @@ describe('site tags', () => {
     expect(meta.getTag('name="description"')?.content).toBe(
       SITE_TAGS.description
     );
+  });
+
+  it('keeps a noindex page out of search engines without canonical or og:url, until it goes', () => {
+    const document = TestBed.inject(DOCUMENT);
+    const meta = TestBed.inject(Meta);
+    runInInjectionContext(TestBed.inject(Injector), () =>
+      useNoindexPage('My polls | RollaPolla')
+    );
+
+    expect(meta.getTag('name="robots"')?.content).toBe('noindex');
+    expect(meta.getTag('property="og:url"')).toBeNull();
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+
+    expect(meta.getTag('name="robots"')?.content).toBe('index, follow');
+    expect(
+      document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+        ?.href
+    ).toBe('https://rollapolla.com/');
   });
 });
 

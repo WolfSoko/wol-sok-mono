@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
 import { LegalPageComponent } from '@wolsok/shared-legal/pages';
-import { SITE_TAGS, usePageTags } from './site-tags';
+import { usePageTags } from './site-tags';
 
 /**
  * RollaPolla's legal notice (Impressum, § 5 DDG and § 18 MStV): who runs
@@ -26,7 +26,6 @@ export default class ImpressumPageComponent {
       description:
         'Who runs RollaPolla: provider, postal address and contact, and how to report unlawful polls and messages.',
       socialDescription: 'Who runs RollaPolla, and how to reach them.',
-      robots: SITE_TAGS.robots,
     });
   }
 }

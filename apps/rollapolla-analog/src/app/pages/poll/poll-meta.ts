@@ -32,19 +32,19 @@ export function usePollMetaTags(
         description: pollDescription(current),
         socialDescription: pollDescription(current),
         url,
-        robots: current.listed ? SITE_TAGS.robots : 'noindex',
+        noindex: !current.listed,
       });
     } else if (current === null) {
       apply({
         ...SITE_TAGS,
         title: 'Poll not found | RollaPolla',
         url,
-        robots: 'noindex',
+        noindex: true,
       });
       setNotFoundStatus();
     } else {
       // still loading
-      apply({ ...SITE_TAGS, url, robots: 'noindex' });
+      apply({ ...SITE_TAGS, url, noindex: true });
     }
   });
 
