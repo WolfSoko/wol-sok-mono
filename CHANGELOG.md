@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.230.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.229.1...v74.230.0) (2026-12-16)
+
+### Features
+
+* **tools:** ✨ log the coverage summary's count and total lines ([68d7980](https://github.com/WolfSoko/wol-sok-mono/commit/68d7980657e59221966a7d895a3b239fbccb43b8))
+
+### Chore
+
+* **github:** 🔧 release the Android app by Workload Identity, without the Play key ([31b9147](https://github.com/WolfSoko/wol-sok-mono/commit/31b91470bdbe433ba8845ee6bbb459fe6917d157)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 use the job's own token where the PAT was not needed ([67925d4](https://github.com/WolfSoko/wol-sok-mono/commit/67925d4e253fcc503e6070c3baf672d76e801bdb)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
 ## [74.229.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.229.0...v74.229.1) (2026-12-16)
 
 ### Bug Fixes
