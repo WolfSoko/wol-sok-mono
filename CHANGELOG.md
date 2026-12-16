@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.232.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.2...v74.232.3) (2026-12-16)
+
+### Refactorings
+
+* **bacteria-game-remote:** set the legal pages' tags through shared-page-tags ([#3487](https://github.com/WolfSoko/wol-sok-mono/issues/3487)) ([abbe7a3](https://github.com/WolfSoko/wol-sok-mono/commit/abbe7a3e65f7b29752c9b060c5370e614a80a646)), references [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
 ## [74.232.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.1...v74.232.2) (2026-12-16)
 
 ### Refactorings
