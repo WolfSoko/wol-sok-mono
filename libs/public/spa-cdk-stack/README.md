@@ -45,12 +45,13 @@ its own, last, and every nested `<folder>/index.html`, at any depth
 (`docs/index.html`, `blog/post/index.html`), with the `noCacheFiles`. A nested
 `index.html` a `cacheOverrides` glob also matches is uploaded twice, and the
 override's header wins. The construct finds them by reading `buildOutputPath`
-at synth (links are not followed). A page folder whose name holds a glob
+at synth, following links as `Source.asset` copies them: a link pointing
+outside `buildOutputPath` is followed, one inside it is not. A page folder whose name holds a glob
 character (`*?[]{}`, say `blog/[slug]/index.html`) fails the synth with
 `Wildcards are only supported in the last segment`, since its upload could not
-name it. Versions up to 1.6.2 left such a page, like every nested
-`index.html` not named in `noCacheFiles` or `cacheOverrides`, out of the bucket
-without a word.
+name it. Without `resolveFolderIndex`, versions up to 1.6.2 left such a page,
+like every nested `index.html` not named in `noCacheFiles` or `cacheOverrides`,
+out of the bucket without a word.
 The build output goes up first, then the overrides and extra assets, and
 `index.html` last, so it never points at a bundle that is not there yet. No
 upload prunes the bucket, so tabs still running an older release keep finding

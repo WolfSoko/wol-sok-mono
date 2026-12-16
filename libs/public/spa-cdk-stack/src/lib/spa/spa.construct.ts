@@ -60,7 +60,8 @@ export interface SpaProps {
    * They are served with no-cache instead of the one year max-age the hashed
    * bundles get, and are uploaded after those bundles. Every `index.html`,
    * the root's and each `<folder>/index.html` at any depth, is served
-   * no-cache without an entry here.
+   * no-cache without an entry here; a nested one a cacheOverrides glob also
+   * matches is uploaded twice, and the override's header wins.
    */
   noCacheFiles?: string[];
   /**

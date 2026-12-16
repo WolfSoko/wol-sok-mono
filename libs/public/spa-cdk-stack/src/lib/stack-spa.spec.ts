@@ -1,6 +1,13 @@
 import { App, Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'fs';
 import { tmpdir } from 'os';
 import * as path from 'path';
 import { vitest } from 'vitest';
@@ -525,6 +532,56 @@ describe('SpaCdkStack', () => {
         ]);
       });
 
+      it('should upload a page behind a link to a folder outside the build output', () => {
+        const outside = mkdtempSync(path.join(tmpdir(), 'spa-outside-'));
+        try {
+          writeFileSync(path.join(outside, 'index.html'), '<html>docs');
+          symlinkSync(outside, path.join(pagesBuild, 'docs'));
+
+          expect(deployedFiles({ buildOutputPath: pagesBuild })).toEqual([
+            { cacheControl: 'max-age=31536000', files: ['main-ABC123.js'] },
+            { cacheControl: 'no-cache', files: ['index.html'] },
+            {
+              cacheControl: 'no-cache',
+              files: [
+                'blog/index.html',
+                'blog/post/index.html',
+                'career/index.html',
+                'docs/index.html',
+              ],
+            },
+          ]);
+        } finally {
+          rmSync(outside, { recursive: true, force: true });
+        }
+      });
+
+      it('should upload a nested index.html a cacheOverrides glob also matches twice, the override last', () => {
+        expect(
+          deployedFiles({
+            buildOutputPath: pagesBuild,
+            cacheOverrides: [
+              {
+                files: ['career/index.html'],
+                cacheControl: CacheControl.maxAge(Duration.minutes(5)),
+              },
+            ],
+          })
+        ).toEqual([
+          { cacheControl: 'max-age=31536000', files: ['main-ABC123.js'] },
+          { cacheControl: 'no-cache', files: ['index.html'] },
+          {
+            cacheControl: 'no-cache',
+            files: [
+              'blog/index.html',
+              'blog/post/index.html',
+              'career/index.html',
+            ],
+          },
+          { cacheControl: 'max-age=300', files: ['career/index.html'] },
+        ]);
+      });
+
       it('should refuse a page folder whose name holds a glob character without resolveFolderIndex', () => {
         file('blog/[slug]/index.html');
 
@@ -547,15 +604,19 @@ describe('SpaCdkStack', () => {
       it('should upload a page whose folder name holds a dot no-cache without resolveFolderIndex', () => {
         file('blog/v1.2/index.html');
 
-        expect(deployedFiles({ buildOutputPath: pagesBuild })).toContainEqual({
-          cacheControl: 'no-cache',
-          files: [
-            'blog/index.html',
-            'blog/post/index.html',
-            'blog/v1.2/index.html',
-            'career/index.html',
-          ],
-        });
+        expect(deployedFiles({ buildOutputPath: pagesBuild })).toEqual([
+          { cacheControl: 'max-age=31536000', files: ['main-ABC123.js'] },
+          { cacheControl: 'no-cache', files: ['index.html'] },
+          {
+            cacheControl: 'no-cache',
+            files: [
+              'blog/index.html',
+              'blog/post/index.html',
+              'blog/v1.2/index.html',
+              'career/index.html',
+            ],
+          },
+        ]);
       });
     });
 

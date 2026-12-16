@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -40,6 +46,42 @@ describe('folderIndexPages', () => {
     file('docs/guide/index.html');
 
     expect(folderIndexPages(root)).toEqual(['docs/guide']);
+  });
+
+  describe('links, followed as Source.asset copies them', () => {
+    let outside: string;
+
+    beforeEach(() => {
+      outside = mkdtempSync(join(tmpdir(), 'spa-outside-'));
+      mkdirSync(join(outside, 'guide'));
+      writeFileSync(join(outside, 'guide', 'index.html'), '');
+      writeFileSync(join(outside, 'page.html'), '');
+    });
+
+    afterEach(() => rmSync(outside, { recursive: true, force: true }));
+
+    it('follows a link to a folder outside the build output', () => {
+      symlinkSync(outside, join(root, 'docs'));
+
+      expect(folderIndexPages(root)).toEqual(['docs/guide']);
+    });
+
+    it('follows a link named index.html to a file outside the build output', () => {
+      mkdirSync(join(root, 'about'));
+      symlinkSync(
+        join(outside, 'page.html'),
+        join(root, 'about', 'index.html')
+      );
+
+      expect(folderIndexPages(root)).toEqual(['about']);
+    });
+
+    it('does not follow a link inside the build output', () => {
+      file('career/index.html');
+      symlinkSync(join(root, 'career'), join(root, 'jobs'));
+
+      expect(folderIndexPages(root)).toEqual(['career']);
+    });
   });
 });
 
