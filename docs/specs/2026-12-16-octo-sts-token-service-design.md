@@ -10,7 +10,7 @@ Why this rather than what exists: the current release setup gives the job a Goog
 
 ## Goals
 
-- One GitHub App (owner's account, private) whose key lives only in Cloud KMS of a new project `wol-sok-infra`.
+- Two GitHub Apps (owner's account, private) whose keys live only in Cloud KMS of a new project `wol-sok-infra`: `wol-sok-sts` for ordinary tokens and `wol-sok-release` only for pushes past a branch ruleset.
 - [Octo STS](https://github.com/octo-sts/app) (Apache-2.0, Chainguard) runs as a Cloud Run service in that project and exchanges OIDC tokens for installation tokens according to trust policies checked into each repository (`.github/chainguard/<name>.sts.yaml`).
 - Everything in Google Cloud is infrastructure as code (Terraform) in wol-sok-mono, applied by the owner.
 - wol-sok-mono's release push moves to it; then the `bacteria-wars` release pieces (KMS key `github/release-app`, service account `github-release`, the provider's `nx-protected` admission, `tools/ci/release-app-token.mjs`) and the `wol-sok-mono-release` app are removed.
@@ -46,6 +46,7 @@ The owner picked 1.
 ## Decided by the owner
 
 - Octo STS on Cloud Run, nothing that costs money while idle, infrastructure as code, a new project named `wol-sok-infra`, the code in wol-sok-mono.
+- **Two apps.** A ruleset's bypass list names an app, not a policy: every token of a bypassing app with `contents: write` can push past the checks. So only a release-only app is ever a bypass actor, and a policy that gets write access by mistake through the ordinary app still cannot skip the checks.
 
 ## Proposed design (calls made here, open to the owner's correction)
 
@@ -58,23 +59,25 @@ The owner picked 1.
 - **OIDC subject**: wol-sok-mono uses GitHub's default `sub` template (checked through `actions/oidc/customization/sub` on 2026-12-16), so an environment job's subject is `repo:<owner>/<repo>:environment:<name>`.
 - **Terraform** (in `infra/wol-sok-infra/`, Google provider, state in that bucket):
   - APIs: Cloud Run, Cloud KMS, IAM, Logging.
-  - KMS key ring `octo-sts` (global) and key `app-signing-key`: `ASYMMETRIC_SIGN`, `RSA_SIGN_PKCS1_2048_SHA256`, import only, no initial version. The key version number is a Terraform variable, set after the import.
-  - Service account `octo-sts` with `roles/cloudkms.signer` on that key only, and log writing.
-  - Cloud Run v2 service `octo-sts` in `europe-west1`: image pinned by digest, min instances 0, max instances 2, ingress all (no load balancer; GitHub's runners call it from the internet), unauthenticated invocation allowed (the service authenticates callers itself by their OIDC token), environment `GITHUB_APP_IDS`, `KMS_KEYS`, `STS_DOMAIN` set to the service's own `*.run.app` host, which Cloud Run derives deterministically from service name, project number and region.
+  - KMS key ring `octo-sts` (global) and one key per app (`app-signing-key-<app id>`): `ASYMMETRIC_SIGN`, `RSA_SIGN_PKCS1_2048_SHA256`, import only, no initial version. The apps (id, name, key version) are a Terraform variable; a key version is set after its import.
+  - Service account `octo-sts` with `roles/cloudkms.signer` on those keys only, and log writing.
+  - Cloud Run v2 service `octo-sts` in `europe-west1`: image pinned by digest, min instances 0, max instances 2, ingress all (no load balancer; GitHub's runners call it from the internet), unauthenticated invocation allowed (the service authenticates callers itself by their OIDC token), the app configuration for both apps (Octo STS's multi-app form: `GITHUB_APP_IDS`/`KMS_KEYS`, or its YAML config with `app_name` so a trust policy can pin the app it is served by), `STS_DOMAIN` set to the service's own `*.run.app` host, which Cloud Run derives deterministically from service name, project number and region.
   - Outputs: the service URL (the audience workflows use).
 - **Image**: `chainguard/octo-sts` from Docker Hub if that image is current and published by Chainguard; otherwise an Artifact Registry remote repository in `wol-sok-infra` that proxies `ghcr.io/octo-sts/app`. Pinned by digest in a Terraform variable either way; updates are deliberate commits.
 - **Cost**: Cloud Run requests fall inside the free tier at this volume; idle cost is the KMS key version and the state bucket, a few cents a month.
 
 ### GitHub
 
-- A new private app `wol-sok-sts` on the owner's account. Permissions: the union of what trust policies may hand out, starting with **Contents: read and write** (Octo STS itself reads the policy files with Contents: read) and Metadata. More permissions are added when a policy needs them.
-- Installed on **selected repositories**: wol-sok-mono first.
-- Its private key is generated right before the import into KMS (the same procedure as the release app's, in `tools/ci/google-deploy-identity.mjs`' header) and deleted afterwards.
-- wol-sok-mono's `main` ruleset bypass list gets `wol-sok-sts` in place of `wol-sok-mono-release`.
+- Two new private apps on the owner's account, both installed on **selected repositories** (wol-sok-mono first):
+  - `wol-sok-sts`: the union of what ordinary trust policies may hand out, starting with **Contents: read** (Octo STS reads the policy files with it) and Metadata; more permissions when a policy needs them. Never on a bypass list.
+  - `wol-sok-release`: **Contents: read and write** and Metadata, nothing else. The only app on a ruleset's bypass list.
+- Each private key is generated right before its import into KMS (the procedure in `tools/ci/google-deploy-identity.mjs`' header) and deleted afterwards.
+- wol-sok-mono's `main` ruleset bypass list gets `wol-sok-release` in place of `wol-sok-mono-release`.
+- Every trust policy pins the app that serves it (`app`), and a test in wol-sok-mono fails a policy that pins `wol-sok-release` for anything but the release identity, or that grants `contents: write` through it outside `release.sts.yaml`.
 
 ### wol-sok-mono
 
-- Trust policy `.github/chainguard/release.sts.yaml`: issuer `https://token.actions.githubusercontent.com`, subject of the version job (`repo:WolfSoko/wol-sok-mono:environment:nx-protected`), and a claim pattern pinning `job_workflow_ref` to `WolfSoko/wol-sok-mono/.github/workflows/release.yml@refs/heads/main` and `ref` to `refs/heads/main`; permissions `contents: write`.
+- Trust policy `.github/chainguard/release.sts.yaml`: issuer `https://token.actions.githubusercontent.com`, subject of the version job (`repo:WolfSoko/wol-sok-mono:environment:nx-protected`), and a claim pattern pinning `job_workflow_ref` to `WolfSoko/wol-sok-mono/.github/workflows/release.yml@refs/heads/main` and `ref` to `refs/heads/main`; app `wol-sok-release`; permissions `contents: write`.
 - `release.yml`'s version job takes the token with `octo-sts/action` (pinned by commit SHA), scope `WolfSoko/wol-sok-mono`, identity `release`, and the sparse checkout, the Google sign-in and `release-app-token.mjs` go. The revoke at the end of the job stays.
 - `tools/ci/release-token.test.mjs` is rewritten for the new steps; a test keeps every policy file's `subject`/`claim_pattern` pinned to a ref of `main` or a `v*` tag, never a pull request.
 - An Nx project for the Terraform folder (tag `infra`, `tools`-like, never deployed by `deploy.yml`): targets `fmt-check` and `validate` cached and run in CI; `plan` and `apply` run by the owner. `terraform` comes from the owner's machine; CI installs a pinned version for `validate`.
@@ -82,7 +85,7 @@ The owner picked 1.
 ### Migration order
 
 1. Bootstrap the project, apply Terraform without a key version (service not yet serving).
-2. Owner creates and installs `wol-sok-sts`, generates its key; import into KMS; set the key version; apply.
+2. Owner creates and installs `wol-sok-sts` and `wol-sok-release`, generates their keys; import both into KMS; set the key versions; apply.
 3. Smoke test: a dispatch-only workflow in wol-sok-mono that exchanges a token with a test policy and lists the installation's repositories.
 4. Switch `release.yml` to Octo STS; swap the bypass actor; watch a release.
 5. Remove the old release pieces in `bacteria-wars` (via `google-deploy-identity.mjs`, then apply), the `wol-sok-mono-release` app, `RELEASE_APP_CLIENT_ID`, and `PAT_TOKEN`.
