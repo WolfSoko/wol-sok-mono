@@ -1,6 +1,6 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core';
-import { Meta, Title } from '@angular/platform-browser';
+import { Injectable, inject } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { PageTags } from '@wolsok/shared-page-tags';
 import { merge, of } from 'rxjs';
 import { filter, map, switchMap } from 'rxjs/operators';
 
@@ -14,18 +14,17 @@ export const DEFAULT_DESCRIPTION =
   'zoom and Module Federation demos.';
 
 /**
- * Keeps title, description, canonical URL and the Open Graph / Twitter tags
- * in sync with the active route.
+ * Keeps title, description, canonical URL and the Open Graph tags in sync
+ * with the active route, through `PageTags`. X reads `og:title` and
+ * `og:description` where no `twitter:*` text tags are set.
  */
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly title = inject(Title);
-  private readonly meta = inject(Meta);
-  private readonly document = inject(DOCUMENT);
+  private readonly pageTags = inject(PageTags);
 
-  constructor() {
+  public constructor() {
     const navigationEnd$ = this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd)
     );
@@ -50,14 +49,7 @@ export class SeoService {
     const description = data.description ?? DEFAULT_DESCRIPTION;
     const url = SITE_URL + this.router.url.split(/[?#]/)[0];
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({ property: 'og:url', content: url });
-    this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
-    this.meta.updateTag({ name: 'twitter:description', content: description });
-    this.setCanonical(url);
+    this.pageTags.set({ title: pageTitle, description, url });
   }
 
   private deepestPrimaryRoute(): ActivatedRoute {
@@ -66,17 +58,5 @@ export class SeoService {
       route = route.firstChild;
     }
     return route;
-  }
-
-  private setCanonical(url: string): void {
-    let link = this.document.head.querySelector<HTMLLinkElement>(
-      'link[rel="canonical"]'
-    );
-    if (!link) {
-      link = this.document.createElement('link');
-      link.rel = 'canonical';
-      this.document.head.appendChild(link);
-    }
-    link.href = url;
   }
 }
