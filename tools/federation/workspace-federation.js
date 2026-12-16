@@ -136,8 +136,10 @@ function workspaceFederation(config) {
       // shell, which provides none of the remote's, measures nothing.
       '@wolsok/shared-analytics',
       '@wolsok/shared-analytics/testing',
-      // The page tags are set by the shell's own SeoService only, never by an
-      // exposed module, so the shell bundles its copy.
+      // Among the federated apps only the shell's own SeoService sets page
+      // tags, never an exposed module (portfolio, RollaPolla and the game,
+      // which use them too, are no federated apps), so the shell bundles its
+      // copy.
       '@wolsok/shared-page-tags',
       // Each remote owns its feature library and nothing else imports it.
       // Shared, it lands in the shell's import map too, and the shell's copy
