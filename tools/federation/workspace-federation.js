@@ -130,10 +130,9 @@ function workspaceFederation(config) {
       // The options and handler both apps start it with: skipped with the
       // SDK, so each app keeps its own started SDK.
       '@wolsok/shared-error-reports',
-      // Analytics is started by an app's own config only (the game's
-      // standalone app, with the player's consent), never by an exposed
-      // module, so each app bundles its own copy - and the game inside the
-      // shell, which provides none of the remote's, measures nothing.
+      // Analytics is started by an app's own config only (the game's own
+      // app, with the player's consent), never by an exposed module, so each
+      // app bundles its own copy.
       '@wolsok/shared-analytics',
       '@wolsok/shared-analytics/testing',
       // Among the federated apps only the shell's own SeoService sets page
@@ -146,6 +145,9 @@ function workspaceFederation(config) {
       // wins: a release that only redeploys the remote keeps showing the copy
       // from the shell's last build. Skipped, the remote bundles its own.
       '@wolsok/feat-fourier-analysis',
+      // The game's libraries below belong to bacteria-game-remote, a plain
+      // Angular app since #3368: no federated app imports them any more, and
+      // skipped they stay out of every import map.
       '@wolsok/feat-lazy-bac-game',
       // The admin area and the narrow entry it takes from the game belong
       // to it too, as does the narrow entry of the public replay viewer
