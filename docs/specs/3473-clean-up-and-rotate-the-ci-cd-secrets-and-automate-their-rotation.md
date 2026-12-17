@@ -17,7 +17,8 @@ Issue: [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473). Follows [#
 - **YouTube: stays as it is** (owner's decision, 2026-12-17): the Android deploy keeps uploading with the three `YOUTUBE_*` secrets. YouTube takes no service account for an ordinary channel, so a keyless sign-in is not possible.
 - **YouTube: rotated** (2026-12-17): the owner set a new client secret (12:49 UTC) and minted a new refresh token with it (12:59 UTC). The old client secret still has to be deleted in the Google Cloud console; the old refresh token is worthless without it.
 - **Health check: built** (`.github/workflows/secret-health.yml`, `tools/ci/secret-health.mjs`, 2026-12-17): weekly, it checks `SENTRY_AUTH_TOKEN` and the three `YOUTUBE_*` secrets and opens an issue labelled `secret-health` for a refused one.
-- **Open:** deleting the old YouTube client secret in the console (manual step).
+- **First run** (2026-12-17, run 50077736407, right after the merge): Sentry valid, YouTube refused; the run opened issue #3491. The check now names Google's refusal code (`invalid_grant` or `invalid_client`), read from the error answer, which holds no token.
+- **Open:** fixing the YouTube secrets (#3491) and deleting the old YouTube client secret in the console (manual step).
 - **Claude: rotated** (2026-12-16): the owner set a new `CLAUDE_CODE_OAUTH_TOKEN` (secret updated 13:22 UTC).
 
 ## Goal

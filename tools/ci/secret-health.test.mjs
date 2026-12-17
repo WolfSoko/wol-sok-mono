@@ -12,21 +12,29 @@ import { SECRET_CHECKS, checkSecrets, healthReport } from './secret-health.mjs';
 
 const ROOT = join(dirname(import.meta.filename), '../..');
 
-/** A fetch answering every request with `status` and recording the calls. */
-function fakeFetch(statusFor) {
+/**
+ * A fetch answering each request as `answerFor(url)` says (a status, an
+ * Error to throw, or `{ status, body }`) and recording the calls. A success
+ * carries a token, as Google's does, so a test sees one that leaks.
+ */
+function fakeFetch(answerFor) {
   const calls = [];
   const fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    const status = statusFor(String(url));
-    if (status instanceof Error) {
-      throw status;
+    const answer = answerFor(String(url));
+    if (answer instanceof Error) {
+      throw answer;
     }
-    return new Response(JSON.stringify({ access_token: 'secret-answer' }), {
-      status,
-    });
+    const { status, body } =
+      typeof answer === 'number' ? { status: answer } : answer;
+    const payload =
+      body ?? (status < 300 ? { access_token: 'secret-answer' } : {});
+    return new Response(JSON.stringify(payload), { status });
   };
   return { fetch, calls };
 }
+
+const GOOGLE_REFUSED = { status: 400, body: { error: 'invalid_grant' } };
 
 const SENTRY_HOST = 'sentry.io';
 const GOOGLE_HOST = 'oauth2.googleapis.com';
@@ -60,12 +68,34 @@ void describe('checkSecrets', () => {
 
   void it('reads a refused token as invalid', async () => {
     const { fetch } = fakeFetch((url) =>
-      hostOf(url) === SENTRY_HOST ? 401 : 400
+      hostOf(url) === SENTRY_HOST ? 401 : GOOGLE_REFUSED
     );
     assert.deepEqual(byName(await checkSecrets(ENV, fetch)), {
       sentry: 'invalid',
       youtube: 'invalid',
     });
+  });
+
+  void it("names Google's refusal code, and nothing else of its answer", async () => {
+    const { fetch } = fakeFetch(() => ({
+      status: 401,
+      body: { error: 'invalid_client', error_description: 'secret-answer' },
+    }));
+    const youtube = (await checkSecrets(ENV, fetch)).find(
+      (r) => r.name === 'youtube'
+    );
+    assert.deepEqual(youtube, {
+      name: 'youtube',
+      state: 'invalid',
+      reason: 'invalid_client',
+    });
+  });
+
+  void it('reads a Google 400 that is no refusal as unknown, not as a reason to rotate', async () => {
+    for (const body of [{ error: 'invalid_request' }, {}]) {
+      const { fetch } = fakeFetch(() => ({ status: 400, body }));
+      assert.equal(byName(await checkSecrets(ENV, fetch)).youtube, 'unknown');
+    }
   });
 
   void it('reads a missing secret as invalid without asking the service', async () => {
@@ -107,10 +137,13 @@ void describe('checkSecrets', () => {
 
 void describe('healthReport', () => {
   void it('names each failing secret with its manual step, and no value or answer', async () => {
-    const { fetch } = fakeFetch(() => 401);
+    const { fetch } = fakeFetch((url) =>
+      hostOf(url) === SENTRY_HOST ? 401 : GOOGLE_REFUSED
+    );
     const report = healthReport(await checkSecrets(ENV, fetch));
     assert.match(report, /SENTRY_AUTH_TOKEN/);
     assert.match(report, /YOUTUBE_OAUTH_REFRESH_TOKEN/);
+    assert.match(report, /invalid_grant/);
     for (const check of SECRET_CHECKS) {
       assert.ok(report.includes(check.manualStep));
     }
