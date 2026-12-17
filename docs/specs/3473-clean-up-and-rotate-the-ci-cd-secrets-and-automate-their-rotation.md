@@ -10,9 +10,9 @@ Issue: [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473). Follows [#
 - **Codecov: removed** (`chore(github): remove Codecov`), with `CODECOV_TOKEN`.
 - **Sentry: rotated** (2026-12-16): the owner set a new `SENTRY_AUTH_TOKEN` (secret updated 12:58 UTC).
 - **Play: switched** (`31b91470b`): the Android leg takes `play-publisher` through the same pool for an hour's access token (`PLAY_ACCESS_TOKEN`); `PLAY_SERVICE_ACCOUNT_JSON` and its key go after the first green Android deploy.
-- **PAT: replaced** (2026-12-17, another session): `release.yml` takes a short-lived token of the release GitHub App through Octo STS (`octo-sts/action`, identity `release`, `.github/chainguard/release.sts.yaml`), whose key lives in Cloud KMS of `wol-sok-infra`; the jobs that did not need the PAT use their own `GITHUB_TOKEN`. No workflow reads `PAT_TOKEN` any more.
-- **Play: secret deleted** (2026-12-17). No Android release has run on the keyless sign-in yet (every Android leg since the switch found nothing to deploy), so the first one proves it. The key of `play-publisher` (created 2026-10-22) is deleted (2026-12-17, owner-confirmed); the account holds no user-managed key any more.
-- **Open:** deleting the `PAT_TOKEN` secret and revoking the PAT (if not done with the switch), the health check, the remaining manual rotation (YouTube).
+- **PAT: replaced** (2026-12-17, another session): `release.yml` takes a short-lived token of the release GitHub App through Octo STS (`octo-sts/action`, identity `release`, `.github/chainguard/release.sts.yaml`), whose key lives in Cloud KMS of `wol-sok-infra`; the jobs that did not need the PAT use their own `GITHUB_TOKEN`. No workflow reads `PAT_TOKEN` any more, and the secret is deleted. Proven by seven releases (v74.231.0 to v74.232.4), each pushed by `wol-sok-release[bot]`.
+- **Play: secret deleted** (2026-12-17). The keyless sign-in is proven: the Android leg of run 49806756247 (2026-12-16) uploaded version code 74230000 with it. The key of `play-publisher` (created 2026-10-22) is deleted (2026-12-17, owner-confirmed); the account holds no user-managed key any more.
+- **Open:** revoking the PAT in GitHub (if not done), removing the interim release signing in `bacteria-wars` and the app `wol-sok-mono-release` (Task 7 of `docs/plans/2026-12-16-octo-sts-token-service.md`), the health check, the remaining manual rotation (YouTube).
 - **Claude: rotated** (2026-12-16): the owner set a new `CLAUDE_CODE_OAUTH_TOKEN` (secret updated 13:22 UTC).
 
 ## Goal
