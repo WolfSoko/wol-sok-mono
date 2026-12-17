@@ -4,8 +4,9 @@ import {
   EmailForwardingComponent,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 import { ConsentSettingsComponent } from '../core/consent/consent-settings.component';
-import { SITE_TAGS, usePageTags } from './site-tags';
+import { usePageTags } from './site-tags';
 
 /**
  * RollaPolla's privacy policy (GDPR Art. 13): who runs the site, what it
@@ -19,6 +20,7 @@ import { SITE_TAGS, usePageTags } from './site-tags';
   imports: [
     ConsentSettingsComponent,
     EmailForwardingComponent,
+    LegalPageComponent,
     RouterLink,
     SiteOwnerComponent,
   ],
@@ -34,7 +36,6 @@ export default class PrivacyPageComponent {
         'How RollaPolla handles your data: polls, votes and chats, sign-in, and the usage statistics and ads it uses only with your consent.',
       socialDescription:
         'How RollaPolla handles your data, and what it uses only with your consent.',
-      robots: SITE_TAGS.robots,
     });
   }
 }

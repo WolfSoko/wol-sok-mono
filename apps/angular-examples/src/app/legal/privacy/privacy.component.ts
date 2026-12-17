@@ -4,6 +4,7 @@ import {
   SITE_OWNER,
   SiteOwnerComponent,
 } from '@wolsok/shared-legal';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
 
 /**
  * The privacy policy of angularexamples.wolsok.de, in German (binding) with
@@ -12,7 +13,7 @@ import {
  */
 @Component({
   selector: 'app-privacy',
-  imports: [EmailForwardingComponent, SiteOwnerComponent],
+  imports: [EmailForwardingComponent, LegalPageComponent, SiteOwnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './privacy.component.html',
   styleUrl: '../legal-page.scss',

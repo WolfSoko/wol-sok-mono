@@ -4,7 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { type AdminAccess, AdminAccessService } from './admin-access.service';
 import { AdminGateComponent } from './admin-gate.component';
 
-function render(start: AdminAccess, signsIn = true) {
+function render(start: AdminAccess, signsIn = true, signsOut = true) {
   const access = signal<AdminAccess>(start);
   const service = {
     access,
@@ -15,7 +15,12 @@ function render(start: AdminAccess, signsIn = true) {
       }
       return signsIn;
     }),
-    signOut: jest.fn(async () => access.set('signed-out')),
+    signOut: jest.fn(async () => {
+      if (signsOut) {
+        access.set('signed-out');
+      }
+      return signsOut;
+    }),
   };
   TestBed.configureTestingModule({
     providers: [
@@ -65,5 +70,16 @@ describe('AdminGateComponent', () => {
 
     expect(service.signOut).toHaveBeenCalled();
     expect(service.signIn).toHaveBeenCalled();
+  });
+
+  it('offers no sign-in when the old account cannot sign out (#3431)', async () => {
+    const { fixture, service, text } = render('no-access', true, false);
+
+    fixture.nativeElement.querySelector('button').click();
+    await fixture.whenStable();
+
+    expect(service.signIn).not.toHaveBeenCalled();
+    expect(text()).toContain('Signing out did not work');
+    expect(text()).not.toContain('Signing in did not work');
   });
 });

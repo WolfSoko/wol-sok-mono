@@ -256,7 +256,6 @@ libs/       → Shared libraries (not deployable)
 
 - **Unit tests**: Colocated with source (`.spec.ts`)
 - **E2E tests**: In `apps/<app>/e2e` directory
-- **Test coverage**: Tracked with Codecov
 - **Mock external dependencies**: Fast, reliable tests
 
 ### 7. Build Strategy

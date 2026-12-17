@@ -42,7 +42,7 @@ describe('setUpLegalPage', () => {
     return harness.navigateByUrl(url, LegalPageHostComponent);
   }
 
-  it('sets the title, description and the canonical URL of the route, and puts them back', async () => {
+  it('sets the title, description, og:url and the canonical URL of the route, and puts them back', async () => {
     const title = TestBed.inject(Title);
     const meta = TestBed.inject(Meta);
     const doc = TestBed.inject(DOCUMENT);
@@ -56,12 +56,17 @@ describe('setUpLegalPage', () => {
     expect(
       doc.head.querySelector('link[rel="canonical"]')?.getAttribute('href')
     ).toBe('https://bacteria-wars.wolsok.de/legal');
+    expect(meta.getTag('property="og:url"')?.content).toBe(
+      'https://bacteria-wars.wolsok.de/legal'
+    );
 
     await TestBed.inject(Router).navigateByUrl('/');
 
     expect(title.getTitle()).toBe('Bacteria Game');
     expect(meta.getTag('name="description"')?.content).toBe('The game');
     expect(doc.head.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(meta.getTag('property="og:url"')).toBeNull();
+    expect(meta.getTag('property="og:title"')).toBeNull();
   });
 
   it('takes the loading screen down, as no game will', async () => {

@@ -58,7 +58,6 @@ import { injectSetNotFoundStatus, useNoindexPage } from './site-tags';
 })
 export default class NotFoundPageComponent {
   constructor() {
-    // its own URL as canonical: pointing at home would call the 404 a copy of it
     useNoindexPage('Page not found | RollaPolla');
     injectSetNotFoundStatus()();
   }

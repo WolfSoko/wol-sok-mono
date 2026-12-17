@@ -37,7 +37,11 @@ import { Construct } from 'constructs';
 import { existsSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { assertNoFileIsAnotherSourcesFolder } from './deployment-sources';
-import { resolvableFolderIndexes } from './folder-index-pages';
+import {
+  assertPagesResolvable,
+  folderIndexPages,
+  pageIndexFile,
+} from './folder-index-pages';
 import { ViewerRequestOptions, viewerRequestSource } from './viewer-request';
 
 export interface SpaProps {
@@ -55,7 +59,10 @@ export interface SpaProps {
    * Files that keep their names across releases, such as a service worker,
    * its ngsw.json or an import map, as globs relative to buildOutputPath.
    * They are served with no-cache instead of the one year max-age the hashed
-   * bundles get, and are uploaded after those bundles.
+   * bundles get, and are uploaded after those bundles. Every `index.html`,
+   * the root's and each `<folder>/index.html` at any depth, is served
+   * no-cache without an entry here; a nested one a cacheOverrides glob also
+   * matches is uploaded twice, and the override's header wins.
    */
   noCacheFiles?: string[];
   /**
@@ -85,12 +92,10 @@ export interface SpaProps {
    * their bare path. Takes the default behaviour's viewer-request slot, which
    * it shares with redirectTrailingSlash.
    *
-   * Every `<page>/index.html` below buildOutputPath, at any depth, is then
-   * served with no-cache like the root index.html, so a page needs no entry
-   * in noCacheFiles. A page a cacheOverrides glob also matches is uploaded
-   * twice, and the override's header wins. Synth fails for a page whose
-   * folder name holds a `.` (`blog/v1.2/index.html`), which the function
-   * would never resolve.
+   * Every `<page>/index.html` below buildOutputPath is served with no-cache
+   * like the root index.html, with or without this option (see
+   * noCacheFiles). With it, synth fails for a page whose folder name holds a
+   * `.` (`blog/v1.2/index.html`), which the function would never resolve.
    * @default false
    */
   resolveFolderIndex?: boolean;
@@ -222,11 +227,13 @@ export class SpaConstruct extends Construct {
     const removalPolicy: RemovalPolicy =
       props.bucketRemovalPolicy ?? defaultBucketRemovalPolicy;
     const { buildOutputPath, cacheOverrides = [] } = props;
+    const pages = folderIndexPages(buildOutputPath);
+    if (props.resolveFolderIndex) {
+      assertPagesResolvable(pages);
+    }
     const noCacheFiles = [
       ...(props.noCacheFiles ?? []),
-      ...(props.resolveFolderIndex
-        ? resolvableFolderIndexes(buildOutputPath)
-        : []),
+      ...pages.map(pageIndexFile),
     ];
     const overrides: CacheOverride[] = [
       ...(noCacheFiles.length > 0
@@ -266,6 +273,9 @@ export class SpaConstruct extends Construct {
     // Every deployment invalidates the distribution when its content changed,
     // but only the last one, index.html, waits for its invalidation: one wait
     // at the end instead of one per deployment.
+    // CDK matches `index.html` at any depth (minimatch with matchBase, which
+    // has no root anchor), and so it should: the root index.html goes up
+    // last on its own, and the nested ones with the no-cache files.
     this.lastUpload = this.createBucketDeployment([
       Source.asset(buildOutputPath, {
         exclude: ['index.html', ...overrides.flatMap(({ files }) => files)],

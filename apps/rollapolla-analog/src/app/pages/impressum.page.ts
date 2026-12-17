@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SITE_OWNER, SiteOwnerComponent } from '@wolsok/shared-legal';
-import { SITE_TAGS, usePageTags } from './site-tags';
+import { LegalPageComponent } from '@wolsok/shared-legal/pages';
+import { usePageTags } from './site-tags';
 
 /**
  * RollaPolla's legal notice (Impressum, § 5 DDG and § 18 MStV): who runs
@@ -10,7 +11,7 @@ import { SITE_TAGS, usePageTags } from './site-tags';
  */
 @Component({
   selector: 'rap-impressum-page',
-  imports: [RouterLink, SiteOwnerComponent],
+  imports: [LegalPageComponent, RouterLink, SiteOwnerComponent],
   templateUrl: './impressum.page.html',
   styleUrl: './legal-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,7 +26,6 @@ export default class ImpressumPageComponent {
       description:
         'Who runs RollaPolla: provider, postal address and contact, and how to report unlawful polls and messages.',
       socialDescription: 'Who runs RollaPolla, and how to reach them.',
-      robots: SITE_TAGS.robots,
     });
   }
 }

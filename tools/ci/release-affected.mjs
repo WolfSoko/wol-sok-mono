@@ -391,7 +391,15 @@ async function gitChanges(base, head) {
   return changes;
 }
 
-async function changesOf({ base, head, files, target }) {
+/**
+ * The files a range changes, deletes, or newly ignores through a root
+ * `.gitignore` change, each refined as the selection reads it.
+ * `release-bumps.mjs` reads each commit of a release this way.
+ *
+ * @param {{ base?: string, head?: string, files?: string, target: string }} range
+ * @returns {Promise<{ changedFiles: string[], deletedFiles: string[], ignoredFiles: string[] }>}
+ */
+export async function changesOf({ base, head, files, target }) {
   if (files) {
     const listed = files.split(',').filter((file) => file !== '');
     return {
@@ -587,7 +595,7 @@ async function inPool(items, limit, work) {
  * Reads the inputs of every candidate's task closure, each task once. A
  * candidate any of whose reads fails gets `undefined`, which keeps it.
  */
-async function readInputs(candidates, target) {
+export async function readInputs(candidates, target) {
   const closures = new Map();
   const failed = new Set();
   await inPool(candidates, PARALLEL_READS, async (project) => {

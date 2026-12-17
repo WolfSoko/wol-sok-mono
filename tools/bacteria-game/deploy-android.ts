@@ -20,8 +20,10 @@
  * - RELEASE_VERSION: the release tag, such as v74.45.1
  * - ANDROID_KEYSTORE_BASE64 (or ANDROID_KEYSTORE_FILE), ANDROID_KEYSTORE_PASSWORD,
  *   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD: the upload key
- * - PLAY_SERVICE_ACCOUNT_JSON: the key of a service account allowed to
- *   release the app to testing tracks
+ * - PLAY_ACCESS_TOKEN: an OAuth access token (scope androidpublisher) of the
+ *   service account Play Console lets release the app to testing tracks;
+ *   deploy.yml gets it by Workload Identity, locally
+ *   `gcloud auth print-access-token --impersonate-service-account=...`
  * - PLAY_RELEASE_STATUS: optional, `draft` while the app's Play setup is
  *   incomplete; `completed` otherwise
  * - GITHUB_TOKEN (or GH_TOKEN): for `gh release upload`
@@ -34,7 +36,7 @@
  * a failed deploy can simply run again.
  */
 import { execFileSync } from 'node:child_process';
-import { createHash, createSign } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   mkdtempSync,
@@ -100,12 +102,6 @@ type PlayCall = <T>(
   url: string,
   init?: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> }
 ) => Promise<T>;
-
-interface ServiceAccount {
-  client_email: string;
-  private_key: string;
-  token_uri: string;
-}
 
 function env(name: string): string {
   const value = process.env[name];
@@ -269,37 +265,6 @@ function build(): void {
   }
 }
 
-/** An OAuth access token for the Play Developer API, by the JWT flow. */
-async function accessToken(account: ServiceAccount): Promise<string> {
-  const base64url = (value: object) =>
-    Buffer.from(JSON.stringify(value)).toString('base64url');
-  const now = Math.floor(Date.now() / 1000);
-  const unsigned = `${base64url({ alg: 'RS256', typ: 'JWT' })}.${base64url({
-    iss: account.client_email,
-    scope: 'https://www.googleapis.com/auth/androidpublisher',
-    aud: account.token_uri,
-    iat: now,
-    exp: now + 3600,
-  })}`;
-  const signature = createSign('RSA-SHA256')
-    .update(unsigned)
-    .sign(account.private_key, 'base64url');
-  const response = await fetch(account.token_uri, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: `${unsigned}.${signature}`,
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(
-      `Google token request failed: ${response.status} ${await response.text()}`
-    );
-  }
-  return ((await response.json()) as { access_token: string }).access_token;
-}
-
 /**
  * Puts the promo videos of store/promo-video/videos.json on the YouTube
  * channel, each file once, and returns the video URL per Play listing
@@ -353,9 +318,7 @@ async function publishToPlay(
   releaseName: string,
   tips: Tip[]
 ): Promise<unknown[]> {
-  const token = await accessToken(
-    JSON.parse(env('PLAY_SERVICE_ACCOUNT_JSON')) as ServiceAccount
-  );
+  const token = env('PLAY_ACCESS_TOKEN');
   const call: PlayCall = async <T>(
     url: string,
     init: Parameters<PlayCall>[1] = {}

@@ -224,7 +224,17 @@ export class FirebaseGameAccount implements GameAccount {
     // ends here, so nothing writes as it afterwards - unless another tab
     // switched the player meanwhile, who stays.
     if (ENDS_SESSION.has(outcome) && auth.currentUser?.uid === user.uid) {
-      await authSdk.signOut(auth);
+      try {
+        await authSdk.signOut(auth);
+      } catch (error) {
+        // Firebase 13.5 rejects the sign-out while IndexedDB stays blocked
+        // and keeps the deleted user signed in (#3431). The game ends its
+        // session all the same, so nothing writes as the deleted account
+        // and the player still learns how the deletion went; the next guest
+        // comes once Auth signs out after all.
+        console.error('Could not sign out after the account deletion', error);
+        this.leaveSession();
+      }
     }
     return outcome;
   }
@@ -235,6 +245,16 @@ export class FirebaseGameAccount implements GameAccount {
    * adoption is written only once all of them landed: a link never moves
    * ahead of the progress.
    */
+  /** Ends the game's session without Auth: nobody plays until Auth tells. */
+  private leaveSession(): void {
+    this.profileState.set(null);
+    void this.checkOwner(null);
+    if (this.playerId !== null) {
+      this.playerId = null;
+      this.switchTo(null);
+    }
+  }
+
   private switchTo(playerId: string | null): void {
     const pending =
       this.adoptingGuest && playerId !== null ? this.pendingAdoption : null;

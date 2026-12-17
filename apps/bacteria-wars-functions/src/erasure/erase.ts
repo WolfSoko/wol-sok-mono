@@ -7,13 +7,11 @@ import { ERASURE_PARTS, type ErasurePart } from './player-data';
 
 /**
  * Erases one part of a deleted account's data (ADR 0011, 0012, owner's
- * decision of 2026-10-26), as `PLAYER_DATA` assigns it - the one entry
- * point of each `onDelete` trigger: `account` (`deletePlayerBoards`:
- * boards, bans, audit, count), `replays` (`deletePlayerReplays`: replays
- * kept anonymised, pending submissions and commands) and `social`
- * (`deletePlayerData`: profile, progress, friends, queue, rooms, invites,
- * presence). Idempotent; throws when a step fails, after the others ran.
- * What it went through, for the log.
+ * decision of 2026-10-26), as `PLAYER_DATA` assigns it: `account` (boards,
+ * bans, audit, count), `replays` (replays kept anonymised, pending
+ * submissions and commands) and `social` (profile, progress, friends,
+ * queue, rooms, invites, presence). Idempotent; throws when a step fails,
+ * after the others ran. What it went through, for the log.
  */
 export async function erasePart(
   part: ErasurePart,
@@ -31,13 +29,21 @@ export async function erasePart(
 }
 
 /**
- * Every part of a deleted account's erasure in one call, for
- * `guestCleanup`, whose bulk deletion fires no trigger. Every part runs,
- * then the first failure is thrown.
+ * Every part of a deleted account's erasure in one call - for
+ * `deleteOwnAccount`, `guestCleanup` and `accountSweep` (#3303). The parts
+ * but `account` run at once, then `account`, only once they all went: its
+ * `boardMembers/{uid}` is how `accountSweep` finds an account deleted
+ * outside the game, so it stays for the next run while anything else of
+ * the account does. The first failure is thrown.
  */
 export async function erasePlayer(
   ctx: ErasureContext,
   uid: string
 ): Promise<void> {
-  await settleAll(ERASURE_PARTS.map((part) => erasePart(part, ctx, uid)));
+  await settleAll(
+    ERASURE_PARTS.filter((part) => part !== 'account').map((part) =>
+      erasePart(part, ctx, uid)
+    )
+  );
+  await erasePart('account', ctx, uid);
 }

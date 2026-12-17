@@ -21,6 +21,7 @@ export const DE: Translation<typeof EN> = {
     signIn: 'Mit Google anmelden',
     noAccess: 'Dieses Konto hat keinen Zugang zur Verwaltung.',
     signOut: 'Abmelden',
+    signOutFailed: 'Die Abmeldung hat nicht geklappt. Versuch es noch einmal.',
     failed: 'Die Anmeldung hat nicht geklappt. Versuch es noch einmal.',
     noProject: 'Für diesen Build ist kein Firebase-Projekt eingerichtet.',
   },

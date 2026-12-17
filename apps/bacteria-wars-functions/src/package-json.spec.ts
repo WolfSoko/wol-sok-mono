@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const read = (path: string) =>
@@ -8,20 +9,35 @@ const read = (path: string) =>
     devDependencies?: Record<string, string>;
   };
 
+/** A runtime as the Firebase CLI the deploy runs lists it. */
+interface CliRuntime {
+  status: 'experimental' | 'beta' | 'GA' | 'deprecated' | 'decommissioned';
+}
+
 /**
- * The only Node runtime Cloud Functions 1st gen offers. Firebase deploys the
- * whole codebase on the runtime of `engines.node`, and the `auth.user()`
- * create and delete triggers in `triggers/erasure.ts` are 1st-gen functions
- * (2nd gen has neither), so Google refuses every newer one
- * (`Runtime "nodejs26" is not supported on GCF Gen1`, #3286).
+ * The runtimes of the Firebase CLI the workspace deploys with - an
+ * internal module of firebase-tools, without types: a CLI update that
+ * moves it fails here, never in the deploy.
  */
-const FIRST_GEN_NODE_RUNTIME = '22';
+const { RUNTIMES } = createRequire(__filename)(
+  'firebase-tools/lib/deploy/functions/runtimes/supported/types'
+) as { RUNTIMES: Record<string, CliRuntime> };
 
 describe('the deployed runtime', () => {
-  it('is the Node version 1st-gen functions run on', () => {
-    expect(read('../package.json').engines?.['node']).toBe(
-      FIRST_GEN_NODE_RUNTIME
-    );
+  // Firebase deploys the whole codebase on the runtime of `engines.node`.
+  // Every function is 2nd gen (`main.spec.ts`), so any runtime the CLI
+  // calls GA will do: no longer only nodejs22, 1st gen's last (#3286,
+  // #3303). A Renovate bump to a runtime still in beta fails here.
+  it('is a Node runtime the Firebase CLI deploys as GA', () => {
+    const engine = read('../package.json').engines?.['node'];
+    expect([engine, RUNTIMES[`nodejs${engine}`]?.status]).toEqual([
+      engine,
+      'GA',
+    ]);
+  });
+
+  it('is no longer nodejs22, which Google deprecates on 2027-04-30', () => {
+    expect(read('../package.json').engines?.['node']).not.toBe('22');
   });
 });
 

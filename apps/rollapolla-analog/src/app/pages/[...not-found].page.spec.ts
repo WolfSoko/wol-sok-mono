@@ -33,9 +33,8 @@ describe('NotFoundPageComponent', () => {
       'Page not found | RollaPolla'
     );
     expect(meta.getTag('name="robots"')?.content).toBe('noindex');
-    // its own URL, not the home page's
-    expect(meta.getTag('property="og:url"')?.content).toBe(
-      'https://rollapolla.com/no/such/page'
-    );
+    // a noindex page names no URL of its own: no og:url, no canonical
+    expect(meta.getTag('property="og:url"')).toBeNull();
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
   });
 });

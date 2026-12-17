@@ -53,14 +53,23 @@
       "@wolsok/feat-lazy-gravity-rocks": [
         "./libs/features/lazy/gravity-rocks/src/index.ts"
       ],
+      "@wolsok/feat-lazy-loading-wave-playground": [
+        "./libs/features/lazy/loading-wave-playground/src/index.ts"
+      ],
       "@wolsok/feat-lazy-neural-networks": [
         "./libs/features/lazy/neural-networks/src/index.ts"
+      ],
+      "@wolsok/feat-lazy-performance-test": [
+        "./libs/features/lazy/performance-test/src/index.ts"
       ],
       "@wolsok/feat-lazy-poisson": [
         "./libs/features/lazy/poisson/src/index.ts"
       ],
       "@wolsok/feat-lazy-some-gpu-calculation": [
         "./libs/features/lazy/some-gpu-calculation/src/index.ts"
+      ],
+      "@wolsok/feat-lazy-thanos-playground": [
+        "./libs/features/lazy/thanos-playground/src/index.ts"
       ],
       "@wolsok/feat-lazy-web-gl": ["./libs/features/lazy/web-gl/src/index.ts"],
       "@wolsok/feat-lazy-tf-examples": [
@@ -132,6 +141,8 @@
         "./libs/shared/firebase-emulator/src/rules.ts"
       ],
       "@wolsok/shared-legal": ["./libs/shared/legal/src/index.ts"],
+      "@wolsok/shared-legal/pages": ["./libs/shared/legal/src/pages.ts"],
+      "@wolsok/shared-page-tags": ["./libs/shared/page-tags/src/index.ts"],
       "@wolsok/shared-theme": ["./libs/shared/theme/src/index.ts"],
       "@wolsok/shared-analytics/testing": [
         "./libs/shared/analytics/src/testing.ts"
@@ -165,6 +176,7 @@
       "@wolsok/utils-stale-bundle": ["./libs/utils/stale-bundle/src/index.ts"],
       "@wolsok/utils-time": ["./libs/utils/time/src/index.ts"],
       "@wolsok/utils-version": ["./libs/utils/version/src/index.ts"],
+      "@wolsok/utils-webgl": ["./libs/utils/webgl/src/index.ts"],
       "@wolsok/ws-gl": ["./libs/shared/ws-gl/src/index.ts"],
       "fourier-analysis-remote/Routes": [
         "./apps/fourier-analysis-remote/src/app/remote-entry/entry.routes.ts"

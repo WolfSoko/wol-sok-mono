@@ -1,0 +1,44 @@
+import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { PerformanceTest } from './state/performance-test.model';
+import { PerformanceTestQuery } from './state/performance-test.query';
+import {
+  ARRAY_ITEMS_LENGTH,
+  PerformanceTestService,
+} from './state/performance-test.service';
+
+@Component({
+  selector: 'feat-lazy-performance-test-page',
+  templateUrl: './performance-test.component.html',
+  styleUrls: ['./performance-test.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    MatCardModule,
+    MatListModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+  ],
+})
+export class PerformanceTestComponent {
+  private readonly performanceTestQuery = inject(PerformanceTestQuery);
+  private readonly performanceTestService = inject(PerformanceTestService);
+
+  public readonly performanceTest$ = this.performanceTestQuery.selectAll();
+  public readonly isLoading$ = this.performanceTestQuery.selectLoading();
+  public readonly activePerformanceTest$ =
+    this.performanceTestQuery.selectActive();
+  public readonly arrayItems = ARRAY_ITEMS_LENGTH;
+
+  public startTest(performanceTest: PerformanceTest): void {
+    this.performanceTestService.startTest(performanceTest).subscribe();
+  }
+}

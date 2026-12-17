@@ -8,7 +8,10 @@
 // defined`). So every federation run with `dev: true` (the dev server, a
 // development build) ends in another folder than every run without it, and
 // each federation build and the Angular build behind it name the folder they
-// write in their `outputs`, so Nx caches and restores it.
+// write in their `outputs`, so Nx caches and restores it. Each names only
+// that one folder, since a cache hit restores every folder listed (#3403),
+// and a file server serves the folder its build writes, so an e2e run tests
+// the build it just made.
 //
 // Every `project.json` it reads matches an input of `tools:test`, so in Nx's
 // legacy affected mode a change to one makes `tools` affected and
@@ -21,6 +24,8 @@ import { assertToolsTestReads, readProjects } from './workspace-projects.mjs';
 const FEDERATION = '@angular-architects/native-federation:build';
 const DEV_SERVER = '@angular/build:dev-server';
 const APPLICATION = '@angular/build:application';
+const FILE_SERVER = '@nx/web:file-server';
+const RUN_COMMANDS = 'nx:run-commands';
 const OPTIONS_OUTPUT = '{options.outputPath.base}';
 
 /** A target's options merged with one configuration (default if unnamed). */
@@ -111,6 +116,59 @@ function angularNamesFolder(outputs, folder) {
   );
 }
 
+/**
+ * The configuration Nx runs a target with when a run asks for `requested`
+ * (the command line's, passed unchanged down `dependsOn`): that one where the
+ * target has it, else the target's own default.
+ */
+function resolveConfiguration(target, requested) {
+  return requested && target.configurations?.[requested]
+    ? requested
+    : target.defaultConfiguration;
+}
+
+/**
+ * Follows a run of a file server or a run-commands build to the federation or
+ * Angular build behind it and returns the folder that build writes: through
+ * `buildTarget` where the target names one, else through its one `dependsOn`
+ * target of the same project.
+ */
+function builtFolder(project, targetName, requested) {
+  const target = project.targets?.[targetName];
+  assert.ok(target, `${project.name}: no target ${targetName}`);
+  const configuration = resolveConfiguration(target, requested);
+  const id = `${project.name}:${targetName}:${configuration ?? ''}`;
+  if (target.executor !== FILE_SERVER && target.executor !== RUN_COMMANDS) {
+    return resolveRun(project, targetName, configuration).folder;
+  }
+  const { buildTarget } = mergedOptions(target, configuration);
+  if (buildTarget) {
+    // The file server runs `nx run <buildTarget>` itself: a run of its own.
+    const [ref, refTarget, refConfiguration] = buildTarget.split(':');
+    assert.equal(ref, project.name, `${id} builds ${ref}`);
+    return builtFolder(project, refTarget, refConfiguration);
+  }
+  const dependencies = (target.dependsOn ?? []).filter(
+    (dependency) =>
+      typeof dependency === 'string' && !dependency.startsWith('^')
+  );
+  assert.equal(dependencies.length, 1, `${id} depends on no single build`);
+  const [dependency] = dependencies;
+  return builtFolder(project, dependency, requested);
+}
+
+/** Every run of a target: one per configuration, plus the bare one. */
+function runsOf(target) {
+  return [undefined, ...Object.keys(target.configurations ?? {})];
+}
+
+/** The literal `dist/apps` folders a target's `outputs` name. */
+function literalAppFolders(outputs) {
+  return (outputs ?? []).filter((output) =>
+    output.startsWith(literalOutput('dist/apps/'))
+  );
+}
+
 function label({ name, configuration }) {
   return configuration ? `${name}:${configuration}` : name;
 }
@@ -165,6 +223,44 @@ void describe('federated apps keep their development output apart', () => {
             angularNamesFolder(angular.outputs, run.folder),
             `${project.name}:${run.angularTarget}.outputs misses ${run.folder}`
           );
+        }
+      });
+
+      // A cache hit restores every folder a target's outputs name: a
+      // production build listing the -dev folder too put an old copy over a
+      // running dev server (#3403).
+      void it('names one literal output folder per build target', () => {
+        for (const [name, target] of Object.entries(project.targets)) {
+          if (
+            target.executor !== FEDERATION &&
+            target.executor !== APPLICATION
+          ) {
+            continue;
+          }
+          const folders = literalAppFolders(target.outputs);
+          assert.ok(
+            folders.length <= 1,
+            `${project.name}:${name}.outputs names ${folders.join(' and ')}: give each configuration's folder a target of its own, or use ${OPTIONS_OUTPUT}`
+          );
+        }
+      });
+
+      // A file server serving another folder than its build writes let the
+      // remotes' e2e test a stale or empty production folder (#3403).
+      void it('serves the folder its build writes', () => {
+        for (const [name, target] of Object.entries(project.targets)) {
+          if (target.executor !== FILE_SERVER) continue;
+          for (const configuration of runsOf(target)) {
+            const served = mergedOptions(
+              target,
+              resolveConfiguration(target, configuration)
+            ).staticFilePath;
+            assert.equal(
+              served,
+              builtFolder(project, name, configuration),
+              `${project.name}:${label({ name, configuration })} serves ${served}, not the folder its build writes`
+            );
+          }
         }
       });
     });

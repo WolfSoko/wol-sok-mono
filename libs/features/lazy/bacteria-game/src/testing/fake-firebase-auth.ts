@@ -127,6 +127,8 @@ export class FakeFirebaseAuth {
     user,
   }));
   public readonly signInWithPopup = jest.fn();
+  /** Signs out by default; a spec makes it reject as Firebase 13.5 does while IndexedDB stays blocked. */
+  public readonly signOut = jest.fn(async () => this.become(null));
   /** Signs in as the Play Games player the token names, `Player <uid>`. */
   public readonly signInWithCustomToken = jest.fn(
     async (_auth: unknown, token: string) => {
@@ -161,7 +163,7 @@ export class FakeFirebaseAuth {
       this.become(guestUser(`guest-${++this.guests}`));
       return { user: this.currentUser };
     },
-    signOut: async () => this.become(null),
+    signOut: this.signOut,
     linkWithPopup: this.linkWithPopup,
     reauthenticateWithPopup: this.reauthenticateWithPopup,
     signInWithPopup: this.signInWithPopup,

@@ -38,10 +38,9 @@ env:
   HUSKY: 0
   RELEASE_VERSION: ${{ inputs.version }}
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-  GITHUB_TOKEN: ${{ secrets.PAT_TOKEN }}
+  # The job's own token: it pushes the deploy tags (no ruleset covers tags)
+  # and uploads the Android build to the GitHub release (#3473).
+  GITHUB_TOKEN: ${{ github.token }}
   # Dispatch only: release.yml's call passes neither.
   DEPLOY_PROJECTS: ${{ inputs.projects }}
   NX_SKIP_NX_CACHE: ${{ inputs.skip-cache && 'true' || 'false' }}
@@ -87,7 +86,6 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           filter: tree:0
-          token: ${{ secrets.PAT_TOKEN }}
 
       - name: Install Deps
         uses: $/.github/actions/install-deps
@@ -171,6 +169,46 @@ jobs:
         if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'npm-packages'
         run: npx nx release publish --projects="$RELEASE_PROJECTS" --output-style=static
 
+      # No stored AWS key (#3473): the job's OIDC token buys an hour of the role
+      # `wol-sok-mono-deploy` (apps/github-oidc-cdk), which may only assume the
+      # CDK bootstrap roles and trusts only this repo's `aws-cdk` environment.
+      # Only the CDK leg gets it.
+      # No stored Firebase token either (#3473): the job's OIDC token buys the
+      # service account github-deploy through the Workload Identity pool
+      # `github` of bacteria-wars (tools/ci/google-deploy-identity.mjs), which
+      # holds only the deploy roles in the four Firebase projects. The action
+      # writes a credentials file that the Firebase CLI reads as Application
+      # Default Credentials. Only the non-cdk leg gets it.
+      - name: Sign in to Google Cloud for the Firebase deploys
+        if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'non-cdk'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/156895060649/locations/global/workloadIdentityPools/github/providers/wol-sok-mono
+          service_account: github-deploy@bacteria-wars.iam.gserviceaccount.com
+
+      # No stored Play key either (#3473): the same pool buys an hour's access
+      # token of play-publisher, the account Play Console lets release the app,
+      # scoped to the Play Developer API. No credentials file: only
+      # deploy-android.ts reads the token. An Android deploy takes minutes.
+      - name: Sign in to Google Play for the Android deploy
+        id: play-auth
+        if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'android'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/156895060649/locations/global/workloadIdentityPools/github/providers/wol-sok-mono
+          service_account: play-publisher@bacteria-wars.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Sign in to AWS for the CDK stacks
+        if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type == 'cdk'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::088632064895:role/wol-sok-mono-deploy
+          aws-region: eu-central-1
+
       - name: Deploy Apps
         if: success() && env.triggerRelease == 'true' && env.RELEASE_PROJECTS != '' && matrix.config.app-type != 'npm-packages'
         # static: the Firebase CLI's lines of each deploy reach the log, which
@@ -178,12 +216,12 @@ jobs:
         # Hosting release went missing (#3058).
         run: npx nx run-many --target=deploy --projects="$RELEASE_PROJECTS" --output-style=static ${{ matrix.config.extra-deploy-args}}
         env:
-          # The upload key and the Play account only reach the Android leg.
+          # The upload key and the Play token only reach the Android leg.
           ANDROID_KEYSTORE_BASE64: ${{ matrix.config.app-type == 'android' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
           ANDROID_KEYSTORE_PASSWORD: ${{ matrix.config.app-type == 'android' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ matrix.config.app-type == 'android' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ matrix.config.app-type == 'android' && secrets.ANDROID_KEY_PASSWORD || '' }}
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ matrix.config.app-type == 'android' && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
+          PLAY_ACCESS_TOKEN: ${{ steps.play-auth.outputs.access_token }}
           PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
           YOUTUBE_OAUTH_CLIENT_ID: ${{ matrix.config.app-type == 'android' && secrets.YOUTUBE_OAUTH_CLIENT_ID || '' }}
           YOUTUBE_OAUTH_CLIENT_SECRET: ${{ matrix.config.app-type == 'android' && secrets.YOUTUBE_OAUTH_CLIENT_SECRET || '' }}
@@ -212,8 +250,22 @@ jobs:
           echo "Tagging the deployed commit"
           git tag -a "$DEPLOY_TAG" -m "Version $RELEASE_VERSION deployed ${{ matrix.config.app-type }} apps successfully"
 
+          # The job's own token can never get the `workflows` permission, and
+          # GitHub counts a new tag as changing every workflow file that differs
+          # from main's: when one changed on main during this deploy, the tag
+          # is refused. The deploy itself went out, so only warn; this leg's
+          # next deploy then starts from its older tag and redeploys a little
+          # more (#3473).
           echo "Pushing tags"
-          git push origin "$DEPLOY_TAG"
+          if ! push_output=$(git push origin "$DEPLOY_TAG" 2>&1); then
+            echo "$push_output"
+            if grep -q 'without `workflows` permission' <<< "$push_output"; then
+              echo "::warning::Deploy tag $DEPLOY_TAG refused: a workflow file changed on main during the deploy. The next ${{ matrix.config.app-type }} deploy starts from the previous tag."
+              exit 0
+            fi
+            exit 1
+          fi
+          echo "$push_output"
 
       # Not for a dispatch naming projects: whoever started it watches it, and
       # a mistyped name fails every leg, which would file one issue a leg.

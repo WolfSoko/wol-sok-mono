@@ -25,6 +25,7 @@ jobs:
     environment: nx-protected
     permissions:
       contents: write
+      id-token: write # the release app's token from Octo STS, see below
     # One release at a time: the version bump commits to main.
     concurrency:
       group: release
@@ -33,17 +34,32 @@ jobs:
       version: ${{ steps.push.outputs.release_tag }}
 
     steps:
+      # The release app (wol-sok-release, Contents read & write, installed on
+      # this repo) is the main ruleset's only bypass actor, so its
+      # token can push the release commit past the required checks (#3473: no
+      # PAT). Its key lives in Cloud KMS of wol-sok-infra, where only the Octo
+      # STS token service (infra/wol-sok-infra) signs with it, and only for
+      # this job: .github/chainguard/release.sts.yaml admits release.yml on
+      # main in nx-protected. The action's post step revokes the token.
+      - name: Token of the release app
+        id: app-token
+        uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
+        with:
+          domain: octo-sts-498500447781.europe-west1.run.app
+          scope: WolfSoko/wol-sok-mono
+          identity: release
+
       # The commit CI just validated, not the branch tip, which may have moved on
-      # by now. The PAT pushes the release commit to the protected main branch.
-      # Blobless, not treeless: nx release reads each commit's changed files,
-      # and for a package without a release tag yet it walks the whole history,
-      # which a treeless clone fetches tree by tree until the job times out
-      # (#3265: the first version of @wolsok/loading-wave hung 15 minutes).
+      # by now. The release app's token pushes the release commit to main.
+      # Blobless, not treeless: the version bumps read each commit's changed
+      # files (#3421), and a treeless clone fetches tree by tree until the job
+      # times out (#3265: nx release, which walked the whole history for the
+      # first version of @wolsok/loading-wave, hung 15 minutes).
       - uses: actions/checkout@v7
         name: 'Checkout the validated commit'
         with:
           ref: ${{ github.sha }}
-          token: ${{ secrets.PAT_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
           filter: blob:none
 
@@ -83,11 +99,26 @@ jobs:
           # No pipe: the step's bash has no pipefail, so a failing selection
           # would read as an empty one. An empty --projects could mean every
           # package, so an empty list skips the call.
-          selected=$(node tools/ci/release-affected.mjs --base="v$(node -p "require('./version.json').version")" --head=HEAD --target=build --projects='tag:published')
+          range_base="v$(node -p "require('./version.json').version")"
+          selected=$(node tools/ci/release-affected.mjs --base="$range_base" --head=HEAD --target=build --projects='tag:published')
           packages=$(paste -sd, - <<< "$selected")
-          echo "Versioning npm packages: ${packages:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "npm packages whose build reads a change: ${packages:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Each package's bump comes from the feat/fix commits of the same
+          # range that change a file its build reads (#3421): nx release
+          # would take every commit since the package's own tag, and count a
+          # feat or fix on a root file (tsconfig.base.json, nx.json, the
+          # lockfile) as a patch of every package. A package without such a
+          # commit gets no version.
+          bumps=""
           if [[ -n "$packages" ]]; then
-            npx nx release version --projects="$packages"
+            bumps=$(node tools/ci/release-bumps.mjs --base="$range_base" --head=HEAD --projects="$packages")
+          fi
+          bump_list=$(paste -sd' ' - <<< "$bumps")
+          echo "Version bumps: ${bump_list:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$bumps" ]]; then
+            # One release commit and one tag per package, in one Nx call.
+            mapfile -t bump_args <<< "$bumps"
+            node tools/release/version-packages.mjs "${bump_args[@]}"
           else
             echo "No npm package to version."
           fi
@@ -170,10 +201,12 @@ jobs:
     needs: [version, release]
     if: failure()
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     steps:
       - name: Create Issue on Failure
         env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh issue create \
             --repo "${{ github.repository }}" \

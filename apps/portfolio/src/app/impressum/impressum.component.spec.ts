@@ -58,4 +58,12 @@ describe('ImpressumComponent', () => {
       expect(text(article)).toContain('shader-examples.wolsok.de');
     }
   });
+
+  it('names the third parties the site links to in the liability section', async () => {
+    const page = await render();
+
+    expect(text(page.querySelector('article[lang="de"]'))).toContain(
+      'Die Seiten verlinken auf Seiten Dritter wie GitHub, npm und Google Play; für deren Inhalte'
+    );
+  });
 });

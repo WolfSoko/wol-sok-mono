@@ -1,0 +1,62 @@
+<article lang="de">
+  <h1>Impressum</h1>
+  <p>
+    Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV für
+    {{ covered().words.deFor }} {{ covered().de }}.
+  </p>
+
+  <h2>Anbieter</h2>
+  <wolsok-site-owner data-testid="impressum-provider-de" emailLabel="E-Mail" />
+
+  <h2>Kontakt</h2>
+  <p>
+    Am schnellsten erreichst du mich per E-Mail an
+    <a href="mailto:{{ owner.email }}">{{ owner.email }}</a>. Wie
+    {{ covered().words.deFor }} mit deinen Daten
+    {{ covered().words.deHandles }}, steht in der
+    <a [routerLink]="privacyPath()">Datenschutzerklärung</a>.
+  </p>
+
+  <h2>Umsatzsteuer-ID</h2>
+  <p>
+    Umsatzsteuer-Identifikationsnummer gemäß § 27a Umsatzsteuergesetz:
+    {{ owner.vatId }}
+  </p>
+
+  <h2>Verbraucherstreitbeilegung</h2>
+  <p>
+    Ich bin nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren
+    vor einer Verbraucherschlichtungsstelle teilzunehmen (§ 36 VSBG).
+  </p>
+
+  <h2>Haftung für Inhalte und Links</h2>
+  <p>
+    Die Inhalte {{ covered().words.deOfThis }} wurden mit Sorgfalt erstellt. Für
+    Richtigkeit, Vollständigkeit und Aktualität übernehme ich jedoch keine
+    Gewähr. {{ covered().words.deThe }} {{ covered().words.deLinks }} auf
+    {{ linkedThirdParties() }}; für deren Inhalte ist der jeweilige Anbieter
+    verantwortlich. Zum Zeitpunkt der Verlinkung waren keine Rechtsverstöße
+    erkennbar; bekannt gewordene Verstöße führen zur Entfernung des Links.
+  </p>
+
+  <h2>Urheberrecht</h2>
+  <p>
+    Texte und Grafiken {{ covered().words.deOfThis }} unterliegen dem deutschen
+    Urheberrecht. Ihr Quellcode ist unter
+    <a href="https://github.com/WolfSoko/wol-sok-mono">github.com/WolfSoko</a>
+    veröffentlicht; die dort genannte Lizenz gilt für ihn.
+  </p>
+</article>
+
+<article lang="en">
+  <h2>Legal notice in short (English)</h2>
+  <p>
+    {{ covered().en }} {{ covered().words.enIs }} run by the provider below,
+    under § 5 of the German Digital Services Act (DDG). Email is the fastest way
+    to reach me. How {{ covered().words.enHandles }} your data is in the
+    <a [routerLink]="privacyPath()">privacy policy</a>. The German version above
+    is the binding one. VAT identification number under § 27a of the German VAT
+    Act (UStG): {{ owner.vatId }}.
+  </p>
+  <wolsok-site-owner data-testid="impressum-provider-en" emailLabel="Email" />
+</article>

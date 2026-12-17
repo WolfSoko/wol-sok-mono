@@ -31,10 +31,7 @@
         "cdk-deployed-version"
       ],
       "dependsOn": ["^build", "generate-version"],
-      "outputs": [
-        "{workspaceRoot}/dist/apps/angular-examples",
-        "{workspaceRoot}/dist/apps/angular-examples-dev"
-      ],
+      "outputs": ["{options.outputPath.base}"],
       "options": {
         "outputPath": {
           "base": "dist/apps/angular-examples",
@@ -133,14 +130,11 @@
       ],
       "dependsOn": ["build-federation"],
       "options": {
-        "command": "echo Development builds skip the lazy shaders and import map checks.",
+        "command": "node tools/angular-examples/check-lazy-shaders.mjs dist/apps/angular-examples && node tools/build-checks/check-import-map.mjs dist/apps/angular-examples apps/angular-examples/src/assets/federation.manifest.prod.json",
         "forwardAllArgs": false
       },
       "configurations": {
-        "production": {
-          "command": "node tools/angular-examples/check-lazy-shaders.mjs dist/apps/angular-examples && node tools/build-checks/check-import-map.mjs dist/apps/angular-examples apps/angular-examples/src/assets/federation.manifest.prod.json"
-        },
-        "development": {}
+        "production": {}
       },
       "defaultConfiguration": "production"
     },
@@ -152,23 +146,32 @@
         "^production",
         "cdk-deployed-version"
       ],
-      "outputs": [
-        "{workspaceRoot}/dist/apps/angular-examples",
-        "{workspaceRoot}/dist/apps/angular-examples-dev"
-      ],
+      "outputs": ["{workspaceRoot}/dist/apps/angular-examples"],
       "dependsOn": ["^build", "generate-version"],
       "cache": true,
       "options": {},
       "configurations": {
         "production": {
           "target": "angular-examples:esbuild:production"
-        },
-        "development": {
-          "target": "angular-examples:esbuild:development",
-          "dev": true
         }
       },
       "defaultConfiguration": "production"
+    },
+    "build-federation-dev": {
+      "executor": "@angular-architects/native-federation:build",
+      "inputs": [
+        "production",
+        "sharedGlobals",
+        "^production",
+        "cdk-deployed-version"
+      ],
+      "outputs": ["{workspaceRoot}/dist/apps/angular-examples-dev"],
+      "dependsOn": ["^build", "generate-version"],
+      "cache": true,
+      "options": {
+        "target": "angular-examples:esbuild:development",
+        "dev": true
+      }
     },
     "serve-original": {
       "executor": "@angular/build:dev-server",
@@ -226,7 +229,7 @@
           "staticFilePath": "dist/apps/angular-examples"
         },
         "development": {
-          "buildTarget": "angular-examples:build:development",
+          "buildTarget": "angular-examples:build-federation-dev",
           "staticFilePath": "dist/apps/angular-examples-dev"
         }
       },

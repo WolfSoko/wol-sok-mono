@@ -159,7 +159,7 @@ Firebase apps are automatically deployed when:
 The workflow:
 
 - Runs `nx affected --target=deploy --exclude='tag:cdk,tag:published'`
-- Authenticates with Firebase using `FIREBASE_TOKEN` secret
+- Authenticates with Google Cloud by GitHub OIDC (Workload Identity Federation): the job takes the service account `github-deploy@bacteria-wars.iam.gserviceaccount.com` through the pool `github` of `bacteria-wars`, which only the `aws-cdk` environment of this repo may use. It holds only the deploy roles in the four Firebase projects, set up by `tools/ci/google-deploy-identity.mjs`. No Firebase token is stored (#3473)
 - Deploys apps to Firebase Hosting
 - Tags the deployment as `{version}-non-cdk-deployed`
 
@@ -191,7 +191,7 @@ CDK stacks are automatically deployed when:
 The workflow:
 
 - Runs `nx affected --target=deploy --projects='tag:cdk'`
-- Authenticates with AWS using `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
+- Authenticates with AWS by GitHub OIDC: the job takes the role `wol-sok-mono-deploy` (stack `GithubOidc` in `apps/github-oidc-cdk`), which only the `aws-cdk` environment of this repo may take and which may only assume the CDK bootstrap roles. No AWS key is stored (#3473)
 - Deploys stacks using CDK
 - Tags the deployment as `{version}-cdk-deployed`
 
@@ -257,9 +257,6 @@ The workflow runs four parallel jobs:
 Configure these secrets in GitHub repository settings:
 
 - `NPM_TOKEN` - npm authentication token for publishing packages
-- `FIREBASE_TOKEN` - Firebase authentication token for deploying apps
-- `AWS_ACCESS_KEY_ID` - AWS access key for CDK deployments
-- `AWS_SECRET_ACCESS_KEY` - AWS secret key for CDK deployments
 - `NX_CLOUD_ACCESS_TOKEN` - Nx Cloud token for caching (optional)
 
 ## Adding Deploy Target to New Projects
@@ -393,8 +390,8 @@ ls -la dist/libs/my-package/package.json
 
 Check:
 
-1. Is `FIREBASE_TOKEN` secret configured in GitHub?
-2. Does the Firebase project exist and have correct permissions?
+1. Did the step "Sign in to Google Cloud for the Firebase deploys" run? A permission error names the missing permission: add its role to `PART_ROLES` in `tools/ci/google-deploy-identity.mjs` and run the script again (needs owner rights in the projects).
+2. Does the Firebase project exist?
 3. Is the `firebase.{projectName}.json` file configured correctly?
 
 ### CDK Deploy Fails
@@ -736,8 +733,7 @@ Runs on every push and pull request:
 4. **Lint** affected projects
 5. **Test** affected projects
 6. **Build** affected projects
-7. **Upload coverage** to Codecov
-8. **Deploy** (on main branch only)
+7. **Deploy** (on main branch only)
 
 #### Nx Cloud Integration
 
@@ -753,21 +749,6 @@ Access token is in `nx.json`:
 {
   "nxCloudAccessToken": "READ_ONLY_TOKEN"
 }
-```
-
-### Environment Variables in CI
-
-Set these secrets in GitHub repository settings:
-
-- `FIREBASE_TOKEN`: Firebase CI token
-- `AWS_ACCESS_KEY_ID`: AWS credentials
-- `AWS_SECRET_ACCESS_KEY`: AWS credentials
-- `CODECOV_TOKEN`: Codecov upload token
-
-Get Firebase token:
-
-```bash
-firebase login:ci
 ```
 
 ## Environment Configuration

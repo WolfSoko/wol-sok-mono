@@ -469,12 +469,6 @@ export default {
 };
 ```
 
-### CI Coverage
-
-- Coverage reports are uploaded to [Codecov](https://codecov.io/github/WolfSoko/wol-sok-mono)
-- Coverage badge in README shows current coverage percentage
-- Pull requests show coverage changes
-
 ## Best Practices
 
 ### 1. Test Naming

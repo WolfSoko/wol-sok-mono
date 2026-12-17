@@ -109,9 +109,9 @@ export interface GuestSweep {
  * the idle guests ({@link isIdleGuest}, {@link GUEST_SWEEP_LIMIT} at most),
  * erases each one's data first (`erase`, a few at a time) and then deletes
  * the accounts whose data went, {@link DELETE_BATCH} a call and a call at
- * most every {@link DELETE_PAUSE_MS}. Erasing first, because Auth's bulk
- * deletion fires no `onDelete` trigger; the clean-up is idempotent, so
- * one that fires all the same changes nothing. An account whose erasing
+ * most every {@link DELETE_PAUSE_MS}. Erasing first, like every deletion
+ * of an account (no function learns of an Auth deletion); the erasure is
+ * idempotent, so the account sweep finding one changes nothing. An account whose erasing
  * failed stays, and the next run tries it again. The account count goes
  * down once a batch, by the decrements its erases claimed - a single
  * document takes about one write a second - and one that fails is logged

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json
+# The release push: release.yml's version job on main, in the nx-protected
+# environment, pushes `chore(release): publish` and the tags past the main
+# ruleset. Served by wol-sok-release, the only app on its bypass list.
+issuer: https://token.actions.githubusercontent.com
+subject: repo:WolfSoko/wol-sok-mono:environment:nx-protected
+claim_pattern:
+  ref: refs/heads/main
+  job_workflow_ref: WolfSoko/wol-sok-mono/\.github/workflows/release\.yml@refs/heads/main
+
+app: '6252324'
+
+permissions:
+  contents: write

@@ -2,6 +2,161 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.232.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.2...v74.232.3) (2026-12-16)
+
+### Refactorings
+
+* **bacteria-game-remote:** set the legal pages' tags through shared-page-tags ([#3487](https://github.com/WolfSoko/wol-sok-mono/issues/3487)) ([abbe7a3](https://github.com/WolfSoko/wol-sok-mono/commit/abbe7a3e65f7b29752c9b060c5370e614a80a646)), references [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
+## [74.232.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.1...v74.232.2) (2026-12-16)
+
+### Refactorings
+
+* **rollapolla-analog:** set the page tags through shared-page-tags ([#3486](https://github.com/WolfSoko/wol-sok-mono/issues/3486)) ([953057e](https://github.com/WolfSoko/wol-sok-mono/commit/953057e4a9690bf638f995418696a587ab73ade4)), references [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
+## [74.232.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.0...v74.232.1) (2026-12-16)
+
+### Refactorings
+
+* **angular-examples:** set the page tags through shared-page-tags ([#3485](https://github.com/WolfSoko/wol-sok-mono/issues/3485)) ([8a3ebc7](https://github.com/WolfSoko/wol-sok-mono/commit/8a3ebc790f357356e0390b9088b2767092cb2daa)), references [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417) [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
+## [74.232.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.231.1...v74.232.0) (2026-12-16)
+
+### Features
+
+* **shared-page-tags:** one page tags lib, first used by portfolio ([#3484](https://github.com/WolfSoko/wol-sok-mono/issues/3484)) ([1e0eead](https://github.com/WolfSoko/wol-sok-mono/commit/1e0eead879e5f8024fc73f71d71de23040e029f4)), references [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417) [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417) [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
+## [74.231.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.231.0...v74.231.1) (2026-12-16)
+
+### Testing
+
+* **bacteria-wars-functions:** count the emulator specs coverage and fail CI when coverage drops ([#3483](https://github.com/WolfSoko/wol-sok-mono/issues/3483)) ([decac9b](https://github.com/WolfSoko/wol-sok-mono/commit/decac9bbc3349d30b338f9a66a8c59abd184f180)), references [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480) [#3480](https://github.com/WolfSoko/wol-sok-mono/issues/3480)
+
+## [74.231.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.230.1...v74.231.0) (2026-12-16)
+
+### Features
+
+* **wol-sok-infra:** ✨ app ids and key versions of wol-sok-sts and wol-sok-release ([1aca24f](https://github.com/WolfSoko/wol-sok-mono/commit/1aca24f3590f4297d321f277d6bf6d85b80ddb96)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **wol-sok-infra:** ✨ Terraform for the Octo STS token service ([8a50824](https://github.com/WolfSoko/wol-sok-mono/commit/8a50824c94a8dc363e99d16e43cb1b990b1f3cf9)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Bug Fixes
+
+* **spa-cdk-stack:** upload nested index.html files without resolveFolderIndex ([#3482](https://github.com/WolfSoko/wol-sok-mono/issues/3482)) ([b4f6940](https://github.com/WolfSoko/wol-sok-mono/commit/b4f6940eef12eb3a2f52ad96a73c3f9a8af9d3bd)), closes [#3434](https://github.com/WolfSoko/wol-sok-mono/issues/3434)
+
+### Chore
+
+* **github:** 🔧 dispatch-only smoke test of the Octo STS service ([e53c887](https://github.com/WolfSoko/wol-sok-mono/commit/e53c887e6d6a28b7f10aecb784e6a3828fa654dc)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 Octo STS trust policies for the smoke test and the release push ([df4e37a](https://github.com/WolfSoko/wol-sok-mono/commit/df4e37a3dab130a8ab32aa73a6e6883da54f9306)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 release push with a token from Octo STS ([77324ec](https://github.com/WolfSoko/wol-sok-mono/commit/77324ec16e91e894172860c267aff939cf49e33f)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 sign the release app's JWT in Cloud KMS, without its key in GitHub ([6cff54a](https://github.com/WolfSoko/wol-sok-mono/commit/6cff54adcb0a28cf85e0b1aaa0755462cb0f1acb)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 warn, not fail, when a workflow change on main refuses a deploy tag ([ff1bba7](https://github.com/WolfSoko/wol-sok-mono/commit/ff1bba7d5a232fd0941031dacc9172cb61fc9513)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473) [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **release:** publish ([53fee0c](https://github.com/WolfSoko/wol-sok-mono/commit/53fee0c4de8b56a813eef85d683f1473ff1472b2))
+* **tools:** 🔧 bootstrap enables the APIs Terraform needs first ([6d030a1](https://github.com/WolfSoko/wol-sok-mono/commit/6d030a11207853f7dfb7fe13422899149b73b710)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 🔧 bootstrap of the wol-sok-infra project and its Terraform state ([3f5293e](https://github.com/WolfSoko/wol-sok-mono/commit/3f5293e5318e5d1c933202ad3538faa5619ec332)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 🔧 wol-sok-infra on its own billing account ([4f9ca33](https://github.com/WolfSoko/wol-sok-mono/commit/4f9ca339c1c113dfbc26cbbdf7165811fcd93621)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Documentation
+
+* **tools:** 📚️ design of a self-hosted Octo STS token service in wol-sok-infra ([7939f69](https://github.com/WolfSoko/wol-sok-mono/commit/7939f6992d0746e771847670e919d53aeed4b77e)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 📚️ Octo STS token service in CLAUDE.md ([09a4e17](https://github.com/WolfSoko/wol-sok-mono/commit/09a4e17a9a5c86fba665e0b5bef206d5e1549ad2)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 📚️ plan of the Octo STS token service ([5ac2fb2](https://github.com/WolfSoko/wol-sok-mono/commit/5ac2fb24800a891e7fb3af63f8d03e0ad6b8aa86)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 📚️ two apps in the Octo STS design, only the release one bypasses rulesets ([7369137](https://github.com/WolfSoko/wol-sok-mono/commit/7369137977f98cf21cbad4fd32d86d91ec721654)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **wol-sok-infra:** 📚️ the smoke test and its cold exchange time ([d1834d3](https://github.com/WolfSoko/wol-sok-mono/commit/d1834d37c480356b1660b12b71c31630bc6e62a2)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+## [74.230.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.230.0...v74.230.1) (2026-12-16)
+
+### Bug Fixes
+
+* **angular-examples:** one output folder per cached federation build ([#3479](https://github.com/WolfSoko/wol-sok-mono/issues/3479)) ([dda0be2](https://github.com/WolfSoko/wol-sok-mono/commit/dda0be25231b7cf1097be8ab102dd879bbf1668e)), closes [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403), references [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403) [#3403](https://github.com/WolfSoko/wol-sok-mono/issues/3403)
+
+### Chore
+
+* **github:** 🔧 push the release commit with the release app's token, not the PAT ([58f3e59](https://github.com/WolfSoko/wol-sok-mono/commit/58f3e59e62838f0249569c151471ebdd9c9d3443)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+## [74.230.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.229.1...v74.230.0) (2026-12-16)
+
+### Features
+
+* **tools:** ✨ log the coverage summary's count and total lines ([68d7980](https://github.com/WolfSoko/wol-sok-mono/commit/68d7980657e59221966a7d895a3b239fbccb43b8))
+
+### Chore
+
+* **github:** 🔧 release the Android app by Workload Identity, without the Play key ([31b9147](https://github.com/WolfSoko/wol-sok-mono/commit/31b91470bdbe433ba8845ee6bbb459fe6917d157)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 use the job's own token where the PAT was not needed ([67925d4](https://github.com/WolfSoko/wol-sok-mono/commit/67925d4e253fcc503e6070c3baf672d76e801bdb)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+## [74.229.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.229.0...v74.229.1) (2026-12-16)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-wars-admin:** tell the owner when signing out fails ([#3478](https://github.com/WolfSoko/wol-sok-mono/issues/3478)) ([3dd8124](https://github.com/WolfSoko/wol-sok-mono/commit/3dd81244a44a3ab8c6b054d9912f433535dac6ec)), references [#3431](https://github.com/WolfSoko/wol-sok-mono/issues/3431)
+
+## [74.229.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.228.0...v74.229.0) (2026-12-16)
+
+### Features
+
+* **tools:** ✨ set up the Google identity for keyless Firebase deploys ([cb3ba51](https://github.com/WolfSoko/wol-sok-mono/commit/cb3ba51e7f44741c8d47742d60542a13f05c22f6)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** ✨ show the test coverage of each CI run in its job summary ([87ed2ce](https://github.com/WolfSoko/wol-sok-mono/commit/87ed2ceaf5b3849289c1543c9bfd6b2afaf2c29a))
+
+### Bug Fixes
+
+* **deps:** move to Firebase 13 for the @grpc/grpc-js advisories ([#3477](https://github.com/WolfSoko/wol-sok-mono/issues/3477)) ([84939a9](https://github.com/WolfSoko/wol-sok-mono/commit/84939a940315fdabea74b3cf149838d9dfdc0bb5)), references [#3431](https://github.com/WolfSoko/wol-sok-mono/issues/3431) [#3155](https://github.com/WolfSoko/wol-sok-mono/issues/3155)
+* **tools:** 🐛 grant the Firebase deploy identity what the first deploy asked for ([769f716](https://github.com/WolfSoko/wol-sok-mono/commit/769f716ed796cf3bd1407cd06a18a881cceabcfa)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Chore
+
+* **github:** 🔧 remove Codecov ([3593e34](https://github.com/WolfSoko/wol-sok-mono/commit/3593e349ee936777ae3b7c2404bdd8405902dd07)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **github:** 🔧 sign the Firebase deploys in by Workload Identity, without FIREBASE_TOKEN ([68361d6](https://github.com/WolfSoko/wol-sok-mono/commit/68361d6dab5ad967677f05ee6bfd67d67604879d)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+## [74.228.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.2...v74.228.0) (2026-12-15)
+
+### Features
+
+* **github-oidc-cdk:** ✨ add a GitHub OIDC role for the CDK deploys ([c341f72](https://github.com/WolfSoko/wol-sok-mono/commit/c341f72d3e851cd05b3eb1757d5884f69f8ef5c5)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Chore
+
+* **github:** 🔧 sign the CDK deploys in to AWS by OIDC, without a stored key ([b69ad35](https://github.com/WolfSoko/wol-sok-mono/commit/b69ad35d6504f2f12741e813996ced6150d4da71)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+## [74.227.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.1...v74.227.2) (2026-12-15)
+
+### Refactorings
+
+* **shared-legal:** put the game and RollaPolla legal pages into the shared column ([#3475](https://github.com/WolfSoko/wol-sok-mono/issues/3475)) ([e6e5568](https://github.com/WolfSoko/wol-sok-mono/commit/e6e55687e46c04e7312a946f1012d2fe040d48f3)), references [#3418](https://github.com/WolfSoko/wol-sok-mono/issues/3418)
+
+## [74.227.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.227.0...v74.227.1) (2026-12-15)
+
+### Bug Fixes
+
+* **tools:** derive each npm package's version bump from the release range ([#3474](https://github.com/WolfSoko/wol-sok-mono/issues/3474)) ([663843c](https://github.com/WolfSoko/wol-sok-mono/commit/663843c46fde91c9cebef7fb508dcc7137e1e770)), references [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421) [#3421](https://github.com/WolfSoko/wol-sok-mono/issues/3421)
+
+### Refactorings
+
+* **utils-webgl:** one lib compiles shaders and links programs for ws-gl, the bacteria rendering and the fluid sim ([#3462](https://github.com/WolfSoko/wol-sok-mono/issues/3462)) ([686ed07](https://github.com/WolfSoko/wol-sok-mono/commit/686ed07dff2d42875687e93914157123239958fc)), references [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447) [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447) [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447) [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447) [#3447](https://github.com/WolfSoko/wol-sok-mono/issues/3447)
+
+## [74.227.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.226.0...v74.227.0) (2026-12-15)
+
+### Features
+
+* **bacteria-wars-functions:** sweep accounts daily, drop the 1st-gen Auth triggers and run on Node 24 ([#3463](https://github.com/WolfSoko/wol-sok-mono/issues/3463)) ([3fcef22](https://github.com/WolfSoko/wol-sok-mono/commit/3fcef22726d903f65127f6283cfc0c7015ddb749)), references [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3432](https://github.com/WolfSoko/wol-sok-mono/issues/3432) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303) [#3286](https://github.com/WolfSoko/wol-sok-mono/issues/3286) [#3303](https://github.com/WolfSoko/wol-sok-mono/issues/3303)
+
+### Bug Fixes
+
+* **tools:** format .claude/settings.json so main passes the format check ([#3472](https://github.com/WolfSoko/wol-sok-mono/issues/3472)) ([41ccf81](https://github.com/WolfSoko/wol-sok-mono/commit/41ccf814ac656a0e4f0565b43f9c52f015496c26)), closes [#3471](https://github.com/WolfSoko/wol-sok-mono/issues/3471) [#3297](https://github.com/WolfSoko/wol-sok-mono/issues/3297)
+
+### Refactorings
+
+* **angular-examples:** move the shell's three in-app experiments into feature:lazy libs ([#3449](https://github.com/WolfSoko/wol-sok-mono/issues/3449)) ([#3465](https://github.com/WolfSoko/wol-sok-mono/issues/3465)) ([548d81b](https://github.com/WolfSoko/wol-sok-mono/commit/548d81b35cce1eede3326cde5a1f8b7bf9b8f21a))
+* **shared-legal:** share the legal notice and the legal page layout ([#3464](https://github.com/WolfSoko/wol-sok-mono/issues/3464)) ([dc222f9](https://github.com/WolfSoko/wol-sok-mono/commit/dc222f9c470c38d457150fb466eb992a6e2ab588)), references [#3418](https://github.com/WolfSoko/wol-sok-mono/issues/3418)
+* **ui-kit:** delete the dead render-shader-2 folder ([#3461](https://github.com/WolfSoko/wol-sok-mono/issues/3461)) ([421451e](https://github.com/WolfSoko/wol-sok-mono/commit/421451e951e6592f611e426bc7af4d195c2b79db)), closes [#3448](https://github.com/WolfSoko/wol-sok-mono/issues/3448), references [#3448](https://github.com/WolfSoko/wol-sok-mono/issues/3448)
+
+### Chore
+
+* **ci:** 🔒 harden CI after the Nx Cloud security incident ([#3468](https://github.com/WolfSoko/wol-sok-mono/issues/3468)) ([f8f4eba](https://github.com/WolfSoko/wol-sok-mono/commit/f8f4ebab8647990e7a46c2cefecb38e67c170759))
+
+### Documentation
+
+* **tools:** refresh architecture diagrams ([#3446](https://github.com/WolfSoko/wol-sok-mono/issues/3446)) ([f39278b](https://github.com/WolfSoko/wol-sok-mono/commit/f39278b619098b1bc36f1683a69babe58f7199e4))
+
 ## [74.226.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.225.0...v74.226.0) (2026-12-14)
 
 ### Features

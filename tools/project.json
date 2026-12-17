@@ -41,7 +41,10 @@
         "{workspaceRoot}/**/LICENSE",
         "{workspaceRoot}/libs/public/**/*",
         "{workspaceRoot}/.claude/skills/graphify/**/*",
-        "{workspaceRoot}/docs/graphify.md"
+        "{workspaceRoot}/docs/graphify.md",
+        "{workspaceRoot}/infra/**/*",
+        "{workspaceRoot}/.github/chainguard/**/*",
+        "{workspaceRoot}/.github/workflows/*.yml"
       ]
     }
   }

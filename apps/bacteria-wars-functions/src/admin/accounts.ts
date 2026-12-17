@@ -17,7 +17,7 @@ import type { Realtime } from './realtime';
 import { scrubAudit, tombstoneData } from './records';
 import { applyTombstone } from './tombstones';
 
-/** What `countAccount` reads from the new Auth user. */
+/** What `countAccount` reads from the Auth user. */
 export interface NewAccount {
   /** When Auth made it, null when it does not say. */
   createdAt: number | null;
@@ -25,13 +25,25 @@ export interface NewAccount {
   tombstone: string | null;
 }
 
+/** Where a player's moderation counts and noted tombstones live. */
+const MODERATION = 'moderation/{uid}';
+
+/**
+ * What the `account` part leaves with `keepBans`, beside the ban: its
+ * notes, which an unban of an account that stays reads the tombstones
+ * from, and `boardMembers`, by which `accountSweep` finds the account
+ * again should the caller's later erasure fail after the Auth deletion.
+ */
+const KEPT_WITH_THE_BAN = [MODERATION, 'boardMembers/{uid}'];
+
 /** The accounts counter (ADR 0012): `{ total, updatedAt }`. */
 export const ACCOUNTS_DOC = 'stats/accounts';
 
 /**
- * A new account (ADR 0012, `countAccount`): `stats/accounts` + 1 and
- * `boardMembers/{uid}.accountCreatedAt`, in one transaction that notes
- * `accountCounted`, so an event delivered twice counts once; and for a
+ * A new account (ADR 0012, counted by `accountSweep`, #3303):
+ * `stats/accounts` + 1 and `boardMembers/{uid}.accountCreatedAt`, in one
+ * transaction that notes `accountCounted`, so a second count of it counts
+ * once; and for a
  * Google sign-up the tombstone check, noted as `googleChecked`. True when
  * the tombstone banned it.
  */
@@ -81,8 +93,7 @@ export function accountsChange(
 }
 
 /**
- * The `account` part of the erasure (ADR 0012, the `deletePlayerBoards`
- * trigger, through `erasePart`): what `PLAYER_DATA` lists of it -
+ * The `account` part of the erasure (ADR 0012, through `erasePart`): what `PLAYER_DATA` lists of it -
  * `boardMembers`, `limits`, `moderation`, `endlessRuns`, `pairs`, the
  * owner's `adminCommands` about it - and its board entries and `dailyRuns`
  * (`boardRefsOf`); scrubs the audit entries about it and lowers `stats/accounts` if `countAccount` counted it - once, as
@@ -91,7 +102,9 @@ export function accountsChange(
  * once a banned account's tombstone is written - by the id of its Google
  * provider (`tombstone`), its linked Play Games players
  * (`playGamesTombstoneOf`) and those its bans noted - so the ban survives
- * the deletion. Runs for banned accounts too: a deletion must erase the
+ * the deletion; with `keepBans` the ban documents, `moderation/{uid}` and
+ * `boardMembers/{uid}` stay, every tombstone noted there, for a caller that lifts the ban once
+ * the Auth account is gone (and whose account may stay). Runs for banned accounts too: a deletion must erase the
  * player's data. The board entries go first and alone: a failure there
  * throws before `boardMembers` goes, so a retry finds them; any later step
  * throws after the others ran. Returns
@@ -101,7 +114,7 @@ export async function deleteAccount(
   ctx: ErasureContext,
   uid: string
 ): Promise<number> {
-  const { db, realtime, tombstone, uncounted, now } = ctx;
+  const { db, realtime, tombstone, uncounted, keepBans, now } = ctx;
   // What goes with `boardMembers` and `moderation` - read before them.
   const [moderation, boardRefs, playGamesIds] = await Promise.all([
     db.doc(`moderation/${uid}`).get(),
@@ -118,18 +131,25 @@ export async function deleteAccount(
     ids.add(tombstone);
   }
   const [listed] = await settleAll([
-    eraseListed(ctx, uid, 'account'),
+    eraseListed(
+      ctx,
+      uid,
+      'account',
+      keepBans === true ? { keep: KEPT_WITH_THE_BAN } : {}
+    ),
     scrubAudit(db, uid),
     !counted
       ? undefined
       : uncounted === undefined
         ? db.doc(ACCOUNTS_DOC).set(accountsChange(-1, now), { merge: true })
         : uncounted(),
-    keepAsTombstones(db, uid, [...ids], now).then(() =>
-      Promise.all([
-        db.doc(`bans/${uid}`).delete(),
-        realtime.remove(`bans/${uid}`),
-      ])
+    keepAsTombstones(db, uid, [...ids], now, keepBans === true).then(() =>
+      keepBans === true
+        ? undefined
+        : Promise.all([
+            db.doc(`bans/${uid}`).delete(),
+            realtime.remove(`bans/${uid}`),
+          ])
     ),
   ]);
   return boards + listed;
@@ -172,15 +192,20 @@ async function uncount(db: Firestore, uid: string): Promise<boolean> {
   });
 }
 
-/** Writes a banned account's tombstones (by `ids`) while its ban holds. */
+/**
+ * Writes a banned account's tombstones (by `ids`) while its ban holds -
+ * and with `note` notes them in `moderation/{uid}.tombstones`, as a ban
+ * does, so the unban of an account that stays takes them back.
+ */
 async function keepAsTombstones(
   db: Firestore,
   uid: string,
   ids: readonly string[],
-  now: number
+  now: number,
+  note: boolean
 ): Promise<void> {
   const ban = await readBan(db, uid);
-  if (ban === null || !banHolds(ban, now)) {
+  if (ban === null || !banHolds(ban, now) || ids.length === 0) {
     return;
   }
   const batch = db.batch();
@@ -188,6 +213,13 @@ async function keepAsTombstones(
     batch.set(
       db.doc(`banTombstones/${id}`),
       tombstoneData(ban.until, ban.reason, now)
+    );
+  }
+  if (note) {
+    batch.set(
+      db.doc(MODERATION.replace('{uid}', uid)),
+      { tombstones: FieldValue.arrayUnion(...ids) },
+      { merge: true }
     );
   }
   await batch.commit();
