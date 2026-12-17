@@ -16,8 +16,8 @@
 - **Task 7 is done** (2026-12-17, owner-confirmed): the provider admits only `aws-cdk`, the service account `github-release` and the variable `RELEASE_APP_CLIENT_ID` are deleted, and version 1 of the KMS key `release-app` is destroyed on 2027-01-16 (restorable until then). The deletions ran once through `gcloud`; the script got no `cleanupSteps()`, which would have been dead code after one run. Revoking the PAT is the owner's.
 - **Task 8:** the CLAUDE.md section is on `main`; the #3473 spec is kept in PR #3489.
 - **Reviewed** (2026-12-17) by a fresh reviewer: nothing critical. Fixed: adding an app without a key no longer stops the service, Renovate no longer merges `octo-sts/action` by itself, and the idle-cost test allows only the resource types in use.
+- **Added after the review:** `OCTOSTS_ALLOWED_ISSUERS` admits GitHub Actions only, and `wol-sok-infra:validate` runs by itself on a fresh checkout, cached, through `nx affected` in CI.
 - **Deferred from the review (minor):**
-  - `OCTOSTS_ALLOWED_ISSUERS` is not set, so a policy in another repository could name a foreign issuer.
   - `sts-policies.test.mjs` does not refuse an `audience_pattern`, and `wol-sok-infra.test.mjs` misses `cloudkms.signer` granted on the key ring or through a project binding.
   - The docs call `wol-sok-release` the only bypass actor; maintainers and admins bypass too (and the old app until Task 6 Step 7).
   - The version job's `GITHUB_TOKEN` keeps `contents: write`, which it probably no longer needs.

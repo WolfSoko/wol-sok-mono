@@ -7,26 +7,49 @@
     "init": {
       "executor": "nx:run-commands",
       "cache": false,
-      "options": { "cwd": "{projectRoot}", "command": "terraform init" }
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "terraform init"
+      }
     },
     "validate": {
       "executor": "nx:run-commands",
-      "cache": false,
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*.tf",
+        "{projectRoot}/terraform.tfvars.json",
+        "{projectRoot}/.terraform.lock.hcl",
+        "{workspaceRoot}/.github/workflows/ci-cd.yml"
+      ],
+      "outputs": [],
       "options": {
         "cwd": "{projectRoot}",
-        "commands": ["terraform fmt -check -recursive", "terraform validate"],
-        "parallel": false
+        "commands": [
+          "terraform fmt -check -recursive",
+          "terraform init -backend=false -input=false",
+          "terraform validate"
+        ],
+        "parallel": false,
+        "env": {
+          "TF_DATA_DIR": ".terraform/validate"
+        }
       }
     },
     "plan": {
       "executor": "nx:run-commands",
       "cache": false,
-      "options": { "cwd": "{projectRoot}", "command": "terraform plan" }
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "terraform plan"
+      }
     },
     "apply": {
       "executor": "nx:run-commands",
       "cache": false,
-      "options": { "cwd": "{projectRoot}", "command": "terraform apply" }
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "terraform apply"
+      }
     }
   }
 }

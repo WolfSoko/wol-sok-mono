@@ -127,24 +127,45 @@ void describe('wol-sok-infra Terraform', () => {
     assert.match(budget, /threshold_percent\s*=\s*1(\.0)?\b/);
   });
 
-  void it('ci runs the Terraform check on every run', () => {
-    const workflow = parse(
+  void it('takes tokens of GitHub Actions only', () => {
+    assert.match(
+      read('cloud-run.tf'),
+      /"OCTOSTS_ALLOWED_ISSUERS"\s*value\s*=\s*"https:\/\/token\.actions\.githubusercontent\.com"/
+    );
+  });
+
+  void it('validates on a fresh checkout, without the state bucket', () => {
+    const { validate } = JSON.parse(read('project.json')).targets;
+    assert.equal(validate.cache, true);
+    assert.deepEqual(validate.options.commands, [
+      'terraform fmt -check -recursive',
+      'terraform init -backend=false -input=false',
+      'terraform validate',
+    ]);
+    assert.equal(validate.options.parallel, false);
+    // A data folder of its own: the owner's init holds the state bucket.
+    assert.equal(validate.options.env.TF_DATA_DIR, '.terraform/validate');
+    // A new Terraform version in ci-cd.yml makes the project affected.
+    assert.ok(
+      validate.inputs.includes('{workspaceRoot}/.github/workflows/ci-cd.yml')
+    );
+  });
+
+  void it('is validated by ci on the main job, which has Terraform', () => {
+    const { steps } = parse(
       readFileSync(join(ROOT, '.github/workflows/ci-cd.yml'), 'utf8')
-    );
-    const steps = Object.values(workflow.jobs).flatMap(
-      (job) => job.steps ?? []
-    );
-    const check = steps.find(
+    ).jobs.main;
+    const check = steps.findIndex(
       (step) => step.name === 'Terraform of wol-sok-infra is valid'
     );
-    assert.ok(
-      check,
-      'ci-cd.yml has the step "Terraform of wol-sok-infra is valid"'
-    );
-    assert.equal(check.if, undefined);
-    assert.equal(check['continue-on-error'], undefined);
-    assert.match(check.run, /terraform fmt -check -recursive/);
-    assert.match(check.run, /terraform init -backend=false/);
-    assert.match(check.run, /terraform validate/);
+    assert.ok(check >= 0, 'ci-cd.yml validates the Terraform');
+    assert.equal(steps[check].run, 'npx nx affected -t validate');
+    assert.equal(steps[check].env?.NX_NO_CLOUD, true);
+    assert.equal(steps[check].if, undefined);
+    assert.equal(steps[check]['continue-on-error'], undefined);
+    for (const before of ['nrwl/nx-set-shas@', 'hashicorp/setup-terraform@']) {
+      const index = steps.findIndex((step) => step.uses?.startsWith(before));
+      assert.ok(index >= 0 && index < check, `${before} runs before it`);
+    }
   });
 });

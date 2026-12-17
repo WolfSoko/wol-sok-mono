@@ -56,6 +56,11 @@ resource "google_cloud_run_v2_service" "octo_sts" {
         name  = "OCTOSTS_REQUIRE_APP_PIN"
         value = "true"
       }
+      # No policy, in any repository, may trust another issuer.
+      env {
+        name  = "OCTOSTS_ALLOWED_ISSUERS"
+        value = "https://token.actions.githubusercontent.com"
+      }
       env {
         name  = "OCTOSTS_OIDC_BLOCK_PRIVATE_IPS"
         value = "true"

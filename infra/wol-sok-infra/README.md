@@ -13,7 +13,7 @@ The project and the state bucket `wol-sok-infra-tfstate` were created once by `t
 
 ## Applying a change
 
-The owner applies changes. CI only checks formatting and `terraform validate`.
+The owner applies changes. CI only runs `npx nx affected -t validate` (formatting and `terraform validate`, without the state bucket). The service takes OIDC tokens of GitHub Actions only (`OCTOSTS_ALLOWED_ISSUERS`).
 
 ```sh
 winget install -e --id Hashicorp.Terraform     # once
