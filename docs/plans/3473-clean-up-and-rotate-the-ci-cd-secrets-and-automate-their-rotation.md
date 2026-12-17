@@ -25,7 +25,7 @@ Delivered as steps of the same issue (`Part of #3473`), since each switch must b
 
 ## PR 3: health check
 
-9. `secret-health.yml` (weekly + dispatch): for `SENTRY_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `PAT_TOKEN` and the YouTube refresh token, one authenticated read each through `tools/ci/secret-health.ts` (no value printed, `::add-mask::` first), one issue per invalid secret with its manual step. Spec with fake fetch. Commit `feat(tools): ...`.
+9. `secret-health.yml` (weekly + dispatch): for `SENTRY_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` and the YouTube refresh token, one authenticated read each through `tools/ci/secret-health.ts` (no value printed, `::add-mask::` first), one issue per invalid secret with its manual step. Spec with fake fetch. Commit `feat(tools): ...`.
 
 ## Done by hand
 
@@ -41,4 +41,4 @@ Delivered as steps of the same issue (`Part of #3473`), since each switch must b
 ## After each PR is green on main
 
 - After PR 2's deploy is green on every leg: request the owner's confirmed deletion of the retired and unused secrets, then revoke the AWS access key, the Play service account key and the old Firebase CI token (revoked by the owner on 2026-12-16).
-- Manual owner steps, filed on the work item one per token (`SENTRY_AUTH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` rotated by the owner on 2026-12-16): `PAT_TOKEN`, YouTube client secret and refresh token, optional Android upload key, and the three cross-project `gcloud` grants. (The old Nx Cloud tokens, the read-only one of commit `4f00463d6` included, were deleted by the owner on 2026-12-16.)
+- Manual owner steps, filed on the work item one per token (`SENTRY_AUTH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` rotated by the owner on 2026-12-16): delete the `PAT_TOKEN` secret and revoke the PAT in GitHub (if not yet done), YouTube client secret and refresh token, optional Android upload key, and the three cross-project `gcloud` grants. (The old Nx Cloud tokens, the read-only one of commit `4f00463d6` included, were deleted by the owner on 2026-12-16.)
