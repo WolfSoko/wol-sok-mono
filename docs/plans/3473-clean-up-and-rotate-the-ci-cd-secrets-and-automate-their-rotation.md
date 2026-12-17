@@ -34,7 +34,7 @@ Delivered as steps of the same issue (`Part of #3473`), since each switch must b
 
 ## Still open beyond the tasks
 
-- Redeploy the CDK stacks with `skip-cache` (their S3 content also came from the cache on 2026-12-14).
+- Done (2026-12-17, run 50053419787): redeploy the CDK stacks with `skip-cache` (their S3 content also came from the cache on 2026-12-14).
 - Not done: deploys keep reading the remote cache (owner's decision, 2026-12-17).
 - Optional for the AWS account: a CloudTrail trail (none exists, so S3 data events are not recorded), and an admin user for daily work instead of the root user.
 
