@@ -167,4 +167,15 @@ void describe('Octo STS trust policies', () => {
       );
     }
   });
+
+  void it('leaves updates of the action that receives the tokens to a person', () => {
+    const { packageRules } = JSON.parse(
+      readFileSync(join(ROOT, '.github/renovate.json'), 'utf8')
+    );
+    // Renovate applies the rules in order, so a later one could undo this.
+    const last = packageRules.at(-1);
+    assert.deepEqual(last.matchPackageNames, ['octo-sts/action']);
+    assert.equal(last.automerge, false);
+    assert.equal(last.groupName, 'octo-sts');
+  });
 });

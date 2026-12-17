@@ -26,7 +26,7 @@ npx nx run wol-sok-infra:apply
 
 ## Adding an app's key
 
-1. Create the app on GitHub. Put its id into `terraform.tfvars.json` with `key_version: 0`, and apply. This creates the empty key `app-signing-key-<id>`.
+1. Create the app on GitHub. Put its id into `terraform.tfvars.json` with `key_version: 0`, and apply. This creates the empty key `app-signing-key-<id>`; the service keeps running for the other apps.
 2. Generate a private key in the app's settings, then import it. The `.pem` never passes through Terraform or its state:
 
    ```sh
@@ -41,7 +41,7 @@ npx nx run wol-sok-infra:apply
 
    An import job can be reused for three days. On Windows, gcloud's bundled Python needs `CLOUDSDK_PYTHON` set to it for the `cryptography` package.
 
-3. Delete the `.pem` and `key.der`. Set `key_version` to the imported version (usually `1`), and apply. The Cloud Run service is created, or redeployed, only once every app has a key version.
+3. Delete the `.pem` and `key.der`. Set `key_version` to the imported version (usually `1`), and apply. This redeploys the Cloud Run service with the new app (the first key creates the service).
 
 ## Updating Octo STS
 

@@ -39,6 +39,12 @@
         "!ngx-deploy-npm"
       ],
       "groupName": "all non-major dependencies"
+    },
+    {
+      "description": "Receives the token that may push to main: a person reads each update",
+      "matchPackageNames": ["octo-sts/action"],
+      "groupName": "octo-sts",
+      "automerge": false
     }
   ]
 }

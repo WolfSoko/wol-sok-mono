@@ -17,6 +17,19 @@ const terraformFiles = () =>
   readdirSync(INFRA)
     .filter((file) => file.endsWith('.tf'))
     .map((file) => ({ file, text: read(file) }));
+/** None of these costs anything while the service is idle. */
+const RESOURCE_TYPES = [
+  'google_artifact_registry_repository',
+  'google_billing_budget',
+  'google_cloud_run_v2_service',
+  'google_cloud_run_v2_service_iam_member',
+  'google_kms_crypto_key',
+  'google_kms_crypto_key_iam_member',
+  'google_kms_key_ring',
+  'google_project_iam_member',
+  'google_project_service',
+  'google_service_account',
+];
 const tfvars = () => JSON.parse(read('terraform.tfvars.json'));
 
 void describe('wol-sok-infra Terraform', () => {
@@ -25,13 +38,32 @@ void describe('wol-sok-infra Terraform', () => {
     assert.match(cloudRun, /min_instance_count\s*=\s*0\b/);
     assert.match(cloudRun, /max_instance_count\s*=\s*2\b/);
     for (const { file, text } of terraformFiles()) {
-      for (const costly of [
-        'resource "google_compute_',
-        'google_vpc_access_connector',
-        'vpc_access',
-      ]) {
+      for (const [, type] of text.matchAll(/^\s*resource\s+"?([\w-]+)/gm)) {
+        assert.ok(RESOURCE_TYPES.includes(type), `${file} adds a ${type}`);
+      }
+      for (const [, count] of text.matchAll(
+        /\bmin_instance_count\s*=\s*(.+)/g
+      )) {
+        assert.equal(count.trim(), '0', `${file} keeps instances running`);
+      }
+      for (const costly of ['vpc_access', 'manual_instance_count']) {
         assert.ok(!text.includes(costly), `${file} holds ${costly}`);
       }
+    }
+  });
+
+  void it('is all in the .tf files and the one tfvars file checked here', () => {
+    const files = readdirSync(INFRA);
+    assert.deepEqual(
+      files.filter((file) => file.endsWith('.tf.json')),
+      []
+    );
+    assert.deepEqual(
+      files.filter((file) => /\.tfvars(\.json)?$/.test(file)),
+      ['terraform.tfvars.json']
+    );
+    for (const { file, text } of terraformFiles()) {
+      assert.doesNotMatch(text, /^\s*module\s/m, `${file} calls a module`);
     }
   });
 
@@ -53,10 +85,23 @@ void describe('wol-sok-infra Terraform', () => {
     );
   });
 
-  void it('creates no service without keys', () => {
+  void it('serves the apps that have a key, so a new one leaves the service running', () => {
+    const cloudRun = read('cloud-run.tf');
     assert.match(
-      read('cloud-run.tf'),
-      /count\s*=\s*alltrue\(\[for app in var\.github_apps : app\.key_version > 0\]\)/
+      cloudRun,
+      /keyed_apps\s*=\s*\[for app in var\.github_apps : app if app\.key_version > 0\]/
+    );
+    assert.match(
+      cloudRun,
+      /count\s*=\s*length\(local\.keyed_apps\) > 0 \? 1 : 0/
+    );
+    assert.match(
+      cloudRun,
+      /"GITHUB_APP_IDS"\s*value\s*=\s*join\(",", \[for app in local\.keyed_apps : app\.app_id\]\)/
+    );
+    assert.match(
+      cloudRun,
+      /key_versions\s*=\s*\[\s*for app in local\.keyed_apps :/
     );
   });
 

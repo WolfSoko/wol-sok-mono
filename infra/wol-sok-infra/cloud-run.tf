@@ -1,16 +1,17 @@
 locals {
   # Cloud Run's deterministic URL; the service's own `uri` would be a cycle.
   sts_domain = "octo-sts-${data.google_project.this.number}.${var.region}.run.app"
+  # An app without a key yet is left out, so adding one never stops the service.
+  keyed_apps = [for app in var.github_apps : app if app.key_version > 0]
   key_versions = [
-    for app in var.github_apps :
+    for app in local.keyed_apps :
     "${google_kms_crypto_key.app[app.name].id}/cryptoKeyVersions/${app.key_version}"
-    if app.key_version > 0
   ]
 }
 
-# Without keys Octo STS would not start, so the service waits for them.
+# Without a key Octo STS would not start, so the service waits for the first.
 resource "google_cloud_run_v2_service" "octo_sts" {
-  count = alltrue([for app in var.github_apps : app.key_version > 0]) ? 1 : 0
+  count = length(local.keyed_apps) > 0 ? 1 : 0
 
   name     = "octo-sts"
   location = var.region
@@ -40,7 +41,7 @@ resource "google_cloud_run_v2_service" "octo_sts" {
 
       env {
         name  = "GITHUB_APP_IDS"
-        value = join(",", [for app in var.github_apps : app.app_id])
+        value = join(",", [for app in local.keyed_apps : app.app_id])
       }
       env {
         name  = "KMS_KEYS"

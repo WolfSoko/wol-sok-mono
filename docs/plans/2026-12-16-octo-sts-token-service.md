@@ -15,7 +15,13 @@
 - **Tasks 1-6 are done and proven.** Seven releases (v74.231.0 to v74.232.4) were pushed to `main` by `wol-sok-release[bot]` with a token from Octo STS. In Task 6 only Step 7 is open: `wol-sok-mono-release` (6250011) is still on the bypass list.
 - **Task 7 is done** (2026-12-17, owner-confirmed): the provider admits only `aws-cdk`, the service account `github-release` and the variable `RELEASE_APP_CLIENT_ID` are deleted, and version 1 of the KMS key `release-app` is destroyed on 2027-01-16 (restorable until then). The deletions ran once through `gcloud`; the script got no `cleanupSteps()`, which would have been dead code after one run. Revoking the PAT is the owner's.
 - **Task 8:** the CLAUDE.md section is on `main`; the #3473 spec is kept in PR #3489.
-- **Open:** the review of the whole change by a fresh reviewer.
+- **Reviewed** (2026-12-17) by a fresh reviewer: nothing critical. Fixed: adding an app without a key no longer stops the service, Renovate no longer merges `octo-sts/action` by itself, and the idle-cost test allows only the resource types in use.
+- **Deferred from the review (minor):**
+  - `OCTOSTS_ALLOWED_ISSUERS` is not set, so a policy in another repository could name a foreign issuer.
+  - `sts-policies.test.mjs` does not refuse an `audience_pattern`, and `wol-sok-infra.test.mjs` misses `cloudkms.signer` granted on the key ring or through a project binding.
+  - The docs call `wol-sok-release` the only bypass actor; maintainers and admins bypass too (and the old app until Task 6 Step 7).
+  - The version job's `GITHUB_TOKEN` keeps `contents: write`, which it probably no longer needs.
+  - CLAUDE.md should say "tokens beyond the job's own `GITHUB_TOKEN`".
 - **Changed while building:** app ids are quoted strings (`app: "6252318"`), since Octo STS's schema refuses a number, and the bootstrap also enables the Cloud Resource Manager and Service Usage APIs.
 
 ## Global Constraints
@@ -195,4 +201,4 @@
 - Modify: the #3473 spec and plan on branch `claude/epic-allen-igfpjd`, plus a comment on #3473. Record the PAT replacement, the KMS interim, the Octo STS switch, the deletions and the deploy-tag warning change.
 
 - [x] **Step 1:** Write both. Run `npx nx format:write`.
-- [ ] **Step 2: Commit** `docs(tools): Octo STS token service in CLAUDE.md` and push. Push the #3473 branch and post the issue comment.
+- [x] **Step 2: Commit** `docs(tools): Octo STS token service in CLAUDE.md` and push. Push the #3473 branch and post the issue comment.
