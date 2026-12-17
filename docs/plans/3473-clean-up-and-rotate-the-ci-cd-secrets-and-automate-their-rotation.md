@@ -25,7 +25,7 @@ Delivered as steps of the same issue (`Part of #3473`), since each switch must b
 
 ## PR 3: health check
 
-9. `secret-health.yml` (weekly + dispatch): for `SENTRY_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` and the YouTube refresh token, one authenticated read each through `tools/ci/secret-health.ts` (no value printed, `::add-mask::` first), one issue per invalid secret with its manual step. Spec with fake fetch. Commit `feat(tools): ...`.
+9. `secret-health.yml` (weekly + dispatch): for `SENTRY_AUTH_TOKEN` and the three `YOUTUBE_*` secrets, one authenticated request each through `tools/ci/secret-health.mjs` (no value or answer printed), one issue labelled `secret-health` naming each refused secret with its manual step, closed once all pass. `CLAUDE_CODE_OAUTH_TOKEN` is left out (spec, decision 6). Spec `tools/ci/secret-health.test.mjs` with a fake fetch and the workflow's shape. Commit `feat(tools): ...`.
 
 ## Done by hand
 
