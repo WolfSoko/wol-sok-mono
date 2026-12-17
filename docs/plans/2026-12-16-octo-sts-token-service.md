@@ -12,14 +12,14 @@
 
 ## Status (2026-12-17)
 
-- **Tasks 1-6 are done and proven.** Seven releases (v74.231.0 to v74.232.4) were pushed to `main` by `wol-sok-release[bot]` with a token from Octo STS. In Task 6 only Step 7 is open: `wol-sok-mono-release` (6250011) is still on the bypass list.
-- **Task 7 is done** (2026-12-17, owner-confirmed): the provider admits only `aws-cdk`, the service account `github-release` and the variable `RELEASE_APP_CLIENT_ID` are deleted, and version 1 of the KMS key `release-app` is destroyed on 2027-01-16 (restorable until then). The deletions ran once through `gcloud`; the script got no `cleanupSteps()`, which would have been dead code after one run. Revoking the PAT is the owner's.
+- **Tasks 1-6 are done and proven.** Seven releases (v74.231.0 to v74.232.4) were pushed to `main` by `wol-sok-release[bot]` with a token from Octo STS. The old app `wol-sok-mono-release` (6250011) is deleted and off the bypass list (2026-12-17).
+- **Task 7 is done** (2026-12-17, owner-confirmed): the provider admits only `aws-cdk`, the service account `github-release` and the variable `RELEASE_APP_CLIENT_ID` are deleted, and version 1 of the KMS key `release-app` is destroyed on 2027-01-16 (restorable until then). The deletions ran once through `gcloud`; the script got no `cleanupSteps()`, which would have been dead code after one run. The owner revoked the PAT.
 - **Task 8:** the CLAUDE.md section is on `main`; the #3473 spec is kept in PR #3489.
 - **Reviewed** (2026-12-17) by a fresh reviewer: nothing critical. Fixed: adding an app without a key no longer stops the service, Renovate no longer merges `octo-sts/action` by itself, and the idle-cost test allows only the resource types in use.
 - **Added after the review:** `OCTOSTS_ALLOWED_ISSUERS` admits GitHub Actions only, and `wol-sok-infra:validate` runs by itself on a fresh checkout, cached, through `nx affected` in CI.
 - **Deferred from the review (minor):**
   - `sts-policies.test.mjs` does not refuse an `audience_pattern`, and `wol-sok-infra.test.mjs` misses `cloudkms.signer` granted on the key ring or through a project binding.
-  - The docs call `wol-sok-release` the only bypass actor; maintainers and admins bypass too (and the old app until Task 6 Step 7).
+  - The docs call `wol-sok-release` the only bypass actor; maintainers and admins bypass too.
   - The version job's `GITHUB_TOKEN` keeps `contents: write`, which it probably no longer needs.
   - CLAUDE.md should say "tokens beyond the job's own `GITHUB_TOKEN`".
 - **Changed while building:** app ids are quoted strings (`app: "6252318"`), since Octo STS's schema refuses a number, and the bootstrap also enables the Cloud Resource Manager and Service Usage APIs.
@@ -177,7 +177,7 @@
 - [x] **Step 4: Run the tests and see them pass.** `node --test tools/ci/release-token.test.mjs tools/ci/sts-policies.test.mjs tools/ci/deploy-workflow.test.mjs` → PASS.
 - [x] **Step 5 (owner, before the push):** in the ruleset "Main", add `wol-sok-release` as a bypass actor (always). Keep `wol-sok-mono-release` until Step 7.
 - [x] **Step 6: Commit and push.** Commit `chore(github): release push with a token from Octo STS`, push to main, and watch the next release run. Expected: the version job checks out with the Octo STS token, pushes `chore(release): publish` and the tags, and the post step prints `Token was revoked!`.
-- [ ] **Step 7 (owner, once green):** remove `wol-sok-mono-release` from the bypass list and delete that app.
+- [x] **Step 7 (owner, once green):** remove `wol-sok-mono-release` from the bypass list and delete that app.
 
 ### Task 7: Remove the old release pieces in `bacteria-wars`
 
