@@ -26,7 +26,8 @@ rootProject.name = "bacteria-wars-android"
 // SDK exists, and keeps the old checksum when that run fails (#3292). A
 // wrapper run therefore leaves the app out: it needs only the JDK and the
 // Gradle distribution. Gradle lists a task's options among the task names,
-// so look for the task rather than compare the whole list.
+// so look for the task rather than compare the whole list. A wrapper run
+// together with app tasks (`./gradlew wrapper assembleDebug`) is not supported.
 val isWrapperRun = gradle.startParameter.taskNames.any { it.removePrefix(":") == "wrapper" }
 if (!isWrapperRun) {
   include(":app")

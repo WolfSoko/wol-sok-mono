@@ -50,7 +50,9 @@ and wrapper bumps arrive green, with no change outside this repo.
    updates keep coming.
 3. **The `Android app` workflow proves it on every run**: a step before the build runs
    `./gradlew --offline :wrapper` with the file's own URL and checksum, with `ANDROID_HOME` and
-   `ANDROID_SDK_ROOT` unset, and fails on any change to `gradle/wrapper/`. Reason: a later edit that
+   `ANDROID_SDK_ROOT` unset and an empty `GRADLE_USER_HOME` (`setup-gradle`'s cache would hold the
+   plugins, so `--offline` alone would not notice a plugin lookup), and fails on any change to
+   `gradle/wrapper/`. Reason: a later edit that
    makes the wrapper run configure the app again would otherwise only show at the next Gradle release.
 
 ## Acceptance
