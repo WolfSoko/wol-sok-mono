@@ -98,4 +98,4 @@ A second session checked the six runs' logs and the AWS account, which corrects 
 ## Open questions
 
 - ~~Which secret names exist beyond the table?~~ Answered: five, all deleted (see Status).
-- Rotate the Android upload key now (Play upload key reset, about two days of no Android release) or only on suspicion of a leak? Recommended: only on suspicion; it never left the `aws-cdk` environment and `android.yml`'s dispatch step.
+- ~~Rotate the Android upload key now or only on suspicion of a leak?~~ Answered (2026-12-17): only on suspicion, so Android releases have no gap.
