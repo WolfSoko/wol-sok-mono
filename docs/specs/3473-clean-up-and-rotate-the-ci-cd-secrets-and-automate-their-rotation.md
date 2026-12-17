@@ -15,10 +15,10 @@ Issue: [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473). Follows [#
 - **Old release access: removed** (2026-12-17): the owner revoked the PAT, deleted the app `wol-sok-mono-release` and took it off the "Main" bypass list; the interim signing in `bacteria-wars` is gone too (signer account deleted, KMS key version destroyed on 2027-01-16, provider back to `aws-cdk` only).
 - **CDK sites: rebuilt without the cache** (2026-12-17, run 50053419787, v74.232.4): angular-examples, its two remotes and the portfolio, so everything live from 2026-12-14 is replaced.
 - **YouTube: stays as it is** (owner's decision, 2026-12-17): the Android deploy keeps uploading with the three `YOUTUBE_*` secrets. YouTube takes no service account for an ordinary channel, so a keyless sign-in is not possible.
-- **YouTube: rotated** (2026-12-17): the owner set a new client secret (12:49 UTC) and minted a new refresh token with it (12:59 UTC). The old client secret still has to be deleted in the Google Cloud console; the old refresh token is worthless without it.
+- **YouTube: rotated** (2026-12-17): the owner set a new client secret and minted a new refresh token with it, and deleted the old client secret in the Google Cloud console (the client itself stays), so the old refresh token is worthless. The first value set had a trailing space, which Google refused as `invalid_client`; set again without it at 15:26 UTC, the check passes (run 50088379622) and #3491 is closed.
 - **Health check: built** (`.github/workflows/secret-health.yml`, `tools/ci/secret-health.mjs`, 2026-12-17): weekly, it checks `SENTRY_AUTH_TOKEN` and the three `YOUTUBE_*` secrets and opens an issue labelled `secret-health` for a refused one.
 - **First run** (2026-12-17, run 50077736407, right after the merge): Sentry valid, YouTube refused; the run opened issue #3491. The check now names Google's refusal code (`invalid_grant`, `invalid_client` or `unauthorized_client`), read from the error answer, which holds no token.
-- **Open:** fixing the YouTube secrets (#3491) and deleting the old YouTube client secret in the console (manual step).
+- **Open:** nothing.
 - **Claude: rotated** (2026-12-16): the owner set a new `CLAUDE_CODE_OAUTH_TOKEN` (secret updated 13:22 UTC).
 
 ## Goal
