@@ -15,7 +15,8 @@ Issue: [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473). Follows [#
 - **Old release access: removed** (2026-12-17): the owner revoked the PAT, deleted the app `wol-sok-mono-release` and took it off the "Main" bypass list; the interim signing in `bacteria-wars` is gone too (signer account deleted, KMS key version destroyed on 2027-01-16, provider back to `aws-cdk` only).
 - **CDK sites: rebuilt without the cache** (2026-12-17, run 50053419787, v74.232.4): angular-examples, its two remotes and the portfolio, so everything live from 2026-12-14 is replaced.
 - **YouTube: stays as it is** (owner's decision, 2026-12-17): the Android deploy keeps uploading with the three `YOUTUBE_*` secrets. YouTube takes no service account for an ordinary channel, so a keyless sign-in is not possible.
-- **Open:** the health check, the manual rotation of the YouTube secrets.
+- **YouTube: rotated** (2026-12-17): the owner set a new client secret (12:49 UTC) and minted a new refresh token with it (12:59 UTC). The old client secret still has to be deleted in the Google Cloud console; the old refresh token is worthless without it.
+- **Open:** the health check.
 - **Claude: rotated** (2026-12-16): the owner set a new `CLAUDE_CODE_OAUTH_TOKEN` (secret updated 13:22 UTC).
 
 ## Goal
