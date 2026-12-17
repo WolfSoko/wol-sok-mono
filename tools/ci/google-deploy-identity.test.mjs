@@ -8,9 +8,6 @@ import {
   PLAY_SERVICE_ACCOUNT,
   PROJECTS,
   PROVIDER_NAME,
-  RELEASE_KEY_NAME,
-  RELEASE_KEY_VERSION,
-  RELEASE_SERVICE_ACCOUNT,
   SERVICE_ACCOUNT,
   projectRoles,
   providerCondition,
@@ -23,7 +20,7 @@ void describe('the Google deploy identity', () => {
   void it('lets only tokens of this repo in the deploy environment through', () => {
     assert.equal(
       providerCondition(),
-      "assertion.repository_id == '428965855' && assertion.environment in ['aws-cdk', 'nx-protected']"
+      "assertion.repository_id == '428965855' && assertion.environment == 'aws-cdk'"
     );
   });
 
@@ -47,44 +44,20 @@ void describe('the Google deploy identity', () => {
     }
   });
 
-  void it('lets only the version job on main take the release signer', () => {
-    const bindings = setupSteps()
-      .map((step) => step.run)
-      .filter(
-        (run) =>
-          run.includes('--role=roles/iam.workloadIdentityUser') &&
-          run[3] === RELEASE_SERVICE_ACCOUNT
-      );
-    assert.equal(bindings.length, 1);
-    assert.ok(
-      bindings[0].some((arg) =>
-        arg.endsWith('/attribute.environment_ref/nx-protected@refs/heads/main')
-      )
-    );
-  });
-
-  void it('lets the release signer only sign, with the release key only', () => {
-    const grants = setupSteps()
-      .map((step) => step.run)
-      .filter((run) =>
-        run.includes(`--member=serviceAccount:${RELEASE_SERVICE_ACCOUNT}`)
-      );
-    assert.equal(grants.length, 1);
-    assert.deepEqual(grants[0].slice(0, 4), [
+  void it('holds nothing of the release push, which takes its token from Octo STS', () => {
+    const commands = setupSteps().map((step) => step.run.join(' '));
+    for (const gone of [
+      'github-release',
       'kms',
-      'keys',
-      'add-iam-policy-binding',
-      'release-app',
-    ]);
-    assert.ok(grants[0].includes('--role=roles/cloudkms.signer'));
-    const key = setupSteps().find(
-      (step) => step.run.includes('create') && step.run.includes('release-app')
-    );
-    assert.ok(key.run.includes('--import-only'));
-    assert.ok(key.run.includes('--purpose=asymmetric-signing'));
-    assert.ok(
-      RELEASE_KEY_VERSION.startsWith(`${RELEASE_KEY_NAME}/cryptoKeyVersions/`)
-    );
+      'nx-protected',
+      'environment_ref',
+    ]) {
+      assert.deepEqual(
+        commands.filter((command) => command.includes(gone)),
+        [],
+        `a step still names ${gone}`
+      );
+    }
   });
 
   void it('grants no basic role in any project', () => {

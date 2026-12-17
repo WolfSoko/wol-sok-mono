@@ -13,9 +13,9 @@
 ## Status (2026-12-17)
 
 - **Tasks 1-6 are done and proven.** Seven releases (v74.231.0 to v74.232.4) were pushed to `main` by `wol-sok-release[bot]` with a token from Octo STS. In Task 6 only Step 7 is open: `wol-sok-mono-release` (6250011) is still on the bypass list.
-- **Task 7 is open.** Already gone: the `PAT_TOKEN` secret. Still there: the service account `github-release`, version 1 of the KMS key `release-app` (enabled), the provider's `nx-protected` admission and the variable `RELEASE_APP_CLIENT_ID`.
+- **Task 7 is done** (2026-12-17, owner-confirmed): the provider admits only `aws-cdk`, the service account `github-release` and the variable `RELEASE_APP_CLIENT_ID` are deleted, and version 1 of the KMS key `release-app` is destroyed on 2027-01-16 (restorable until then). The deletions ran once through `gcloud`; the script got no `cleanupSteps()`, which would have been dead code after one run. Revoking the PAT is the owner's.
 - **Task 8:** the CLAUDE.md section is on `main`; the #3473 spec is kept in PR #3489.
-- **After Task 7:** the review of the whole change by a fresh reviewer.
+- **Open:** the review of the whole change by a fresh reviewer.
 - **Changed while building:** app ids are quoted strings (`app: "6252318"`), since Octo STS's schema refuses a number, and the bootstrap also enables the Cloud Resource Manager and Service Usage APIs.
 
 ## Global Constraints
@@ -180,12 +180,12 @@
 - Modify: `tools/ci/google-deploy-identity.mjs`, `tools/ci/google-deploy-identity.test.mjs`
 - Modify: `apps/bacteria-wars-android/README.md` only if it mentions the release app (check with grep)
 
-- [ ] **Step 1: Write the failing test.** `the provider admits only the deploy environment`: the provider condition is `assertion.repository_id == '428965855' && assertion.environment == 'aws-cdk'`. No step creates `github-release`, the key ring `github` or the key `release-app`. `cleanupSteps()` destroys `release-app` version 1, deletes the service account `github-release` and removes the `environment_ref` mapping.
-- [ ] **Step 2: Run it and see it fail.** `node --test tools/ci/google-deploy-identity.test.mjs` → FAIL.
-- [ ] **Step 3: Implement it.** Remove the release constants and steps, and add `cleanupSteps()`, run with `--cleanup`. KMS key rings and keys cannot be deleted, so destroying the version is the end state; say so in the header.
-- [ ] **Step 4: Run it and see it pass.** Same command → PASS.
-- [ ] **Step 5: Apply.** `node tools/ci/google-deploy-identity.mjs` then `--cleanup` (confirmed with the owner first). Then `gh variable delete RELEASE_APP_CLIENT_ID --env nx-protected` and `gh secret delete PAT_TOKEN`. The owner revokes the PAT in their GitHub settings.
-- [ ] **Step 6: Commit** `chore(tools): drop the release app's signing in bacteria-wars`.
+- [x] **Step 1: Write the failing test.** `the provider admits only the deploy environment`: the provider condition is `assertion.repository_id == '428965855' && assertion.environment == 'aws-cdk'`. No step creates `github-release`, the key ring `github` or the key `release-app`. `cleanupSteps()` destroys `release-app` version 1, deletes the service account `github-release` and removes the `environment_ref` mapping.
+- [x] **Step 2: Run it and see it fail.** `node --test tools/ci/google-deploy-identity.test.mjs` → FAIL.
+- [x] **Step 3: Implement it.** Remove the release constants and steps, and add `cleanupSteps()`, run with `--cleanup`. KMS key rings and keys cannot be deleted, so destroying the version is the end state; say so in the header.
+- [x] **Step 4: Run it and see it pass.** Same command → PASS.
+- [x] **Step 5: Apply.** `node tools/ci/google-deploy-identity.mjs` then `--cleanup` (confirmed with the owner first). Then `gh variable delete RELEASE_APP_CLIENT_ID --env nx-protected` and `gh secret delete PAT_TOKEN`. The owner revokes the PAT in their GitHub settings.
+- [x] **Step 6: Commit** `chore(tools): drop the release app's signing in bacteria-wars`.
 
 ### Task 8: Documentation
 
@@ -194,5 +194,5 @@
 - Modify: `CLAUDE.md`: a short "Token service (Octo STS)" section under Security. It covers the project `wol-sok-infra`, Terraform in `infra/wol-sok-infra` applied by the owner, policies in `.github/chainguard/` pinned by app id, and the guard tests `sts-policies.test.mjs` and `wol-sok-infra.test.mjs`. It says only `wol-sok-release` may bypass rulesets, and that a new repository installs the app it needs and adds its own policies.
 - Modify: the #3473 spec and plan on branch `claude/epic-allen-igfpjd`, plus a comment on #3473. Record the PAT replacement, the KMS interim, the Octo STS switch, the deletions and the deploy-tag warning change.
 
-- [ ] **Step 1:** Write both. Run `npx nx format:write`.
+- [x] **Step 1:** Write both. Run `npx nx format:write`.
 - [ ] **Step 2: Commit** `docs(tools): Octo STS token service in CLAUDE.md` and push. Push the #3473 branch and post the issue comment.
