@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.232.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.3...v74.232.4) (2026-12-17)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** set the watch page's tags through shared-page-tags ([#3488](https://github.com/WolfSoko/wol-sok-mono/issues/3488)) ([fe809da](https://github.com/WolfSoko/wol-sok-mono/commit/fe809da12e1f3eab4a600c86ce95fe85dd7bdf2a)), closes [#3417](https://github.com/WolfSoko/wol-sok-mono/issues/3417)
+
 ## [74.232.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.2...v74.232.3) (2026-12-16)
 
 ### Refactorings
