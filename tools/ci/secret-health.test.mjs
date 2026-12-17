@@ -91,6 +91,7 @@ void describe('checkSecrets', () => {
     const sentry = calls.find((call) => call.url.includes('sentry.io'));
     assert.equal(sentry.init.headers.Authorization, 'Bearer sentry-value');
     assert.equal(sentry.init.method ?? 'GET', 'GET');
+    assert.ok(calls.every((call) => call.init.signal instanceof AbortSignal));
     const google = calls.find((call) => call.url.includes('googleapis'));
     assert.ok(!JSON.stringify(google.init).includes('sentry-value'));
   });
@@ -137,6 +138,24 @@ void describe('secret-health.yml', () => {
     for (const name of names) {
       assert.equal(holders[0].env[name], `\${{ secrets.${name} }}`);
     }
+  });
+
+  void it('closes the issue only when no service went unanswered', () => {
+    const issueStep = job.steps.find((step) =>
+      String(step.run).includes('gh issue close')
+    );
+    assert.equal(issueStep.env.UNKNOWN, '${{ steps.check.outputs.unknown }}');
+    assert.match(
+      issueStep.run,
+      /if \[ -n "\$open" \] && \[ "\$UNKNOWN" -eq 0 \]; then\s+gh issue close/
+    );
+  });
+
+  void it('keeps no token in the checkout while the secrets are set', () => {
+    const checkout = job.steps.find((step) =>
+      String(step.uses).startsWith('actions/checkout@')
+    );
+    assert.equal(checkout.with['persist-credentials'], false);
   });
 
   void it('may only read the repo and write issues', () => {

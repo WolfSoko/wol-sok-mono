@@ -17,6 +17,8 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 
 const SENTRY_ORG = 'wolsok';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+/** A service slower than this counts as not answering (`unknown`). */
+const REQUEST_TIMEOUT_MS = 30_000;
 const SPEC =
   'docs/specs/3473-clean-up-and-rotate-the-ci-cd-secrets-and-automate-their-rotation.md';
 
@@ -34,6 +36,7 @@ async function checkSentry(env, fetch) {
     `https://sentry.io/api/0/organizations/${SENTRY_ORG}/releases/?per_page=1`,
     {
       method: 'GET',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${env.SENTRY_AUTH_TOKEN}` },
     }
   );
@@ -44,6 +47,7 @@ async function checkSentry(env, fetch) {
 async function checkYouTube(env, fetch) {
   const response = await fetch(GOOGLE_TOKEN_URL, {
     method: 'POST',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       client_id: env.YOUTUBE_OAUTH_CLIENT_ID,
