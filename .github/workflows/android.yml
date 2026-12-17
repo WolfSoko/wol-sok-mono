@@ -50,6 +50,19 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # Renovate bumps the wrapper by running `./gradlew :wrapper` where no
+      # Android SDK exists, and keeps the old checksum when that run fails
+      # (#3292). So the wrapper run must configure no Android build: rewrite
+      # the wrapper with its own URL and checksum, offline and without an SDK,
+      # and expect no change.
+      - name: Wrapper update needs no Android build
+        run: |
+          url=$(sed -n 's/^distributionUrl=//p' gradle/wrapper/gradle-wrapper.properties | sed 's/\\:/:/g')
+          sum=$(sed -n 's/^distributionSha256Sum=//p' gradle/wrapper/gradle-wrapper.properties)
+          env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew --offline :wrapper \
+            --gradle-distribution-url "$url" --gradle-distribution-sha256-sum "$sum"
+          git diff --exit-code -- gradle/wrapper gradlew gradlew.bat
+
       - name: Lint and build the debug APK
         run: ./gradlew lintDebug assembleDebug
 
