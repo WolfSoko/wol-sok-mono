@@ -35,7 +35,7 @@ Delivered as steps of the same issue (`Part of #3473`), since each switch must b
 ## Still open beyond the tasks
 
 - Redeploy the CDK stacks with `skip-cache` (their S3 content also came from the cache on 2026-12-14).
-- Make deploys skip the remote cache, or have Nx Cloud purge it: deploys of 2026-12-15 still restored cached builds.
+- Not done: deploys keep reading the remote cache (owner's decision, 2026-12-17).
 - Optional for the AWS account: a CloudTrail trail (none exists, so S3 data events are not recorded), and an admin user for daily work instead of the root user.
 
 ## After each PR is green on main
