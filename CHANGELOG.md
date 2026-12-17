@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.233.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.4...v74.233.0) (2026-12-17)
+
+### Features
+
+* **tools:** check the CI/CD secrets weekly and open an issue for a refused one ([#3490](https://github.com/WolfSoko/wol-sok-mono/issues/3490)) ([be319c7](https://github.com/WolfSoko/wol-sok-mono/commit/be319c78cb1fe4f31097b333cfdf5e8a9e5a9274))
+* **tools:** name Google's refusal code in the secret-health report ([#3493](https://github.com/WolfSoko/wol-sok-mono/issues/3493)) ([8ac6235](https://github.com/WolfSoko/wol-sok-mono/commit/8ac6235c4117b3232f93f567531d3f1ff1b797a6)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Bug Fixes
+
+* **bacteria-wars-android:** update the Gradle wrapper without configuring the app ([#3492](https://github.com/WolfSoko/wol-sok-mono/issues/3492)) ([e9ec747](https://github.com/WolfSoko/wol-sok-mono/commit/e9ec7479a7892eafc98231a3376384ea1656a593)), closes [#3292](https://github.com/WolfSoko/wol-sok-mono/issues/3292), references [#3292](https://github.com/WolfSoko/wol-sok-mono/issues/3292)
+* **wol-sok-infra:** 🐛 keep the token service running while an app has no key ([15bed12](https://github.com/WolfSoko/wol-sok-mono/commit/15bed12ba5a058162037f28e2fc8f39b78da33c2)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Chore
+
+* **tools:** 🔧 drop the release app's signing in bacteria-wars ([520b1b7](https://github.com/WolfSoko/wol-sok-mono/commit/520b1b7863a93aca1d6126563cb028675bd87d68)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **wol-sok-infra:** 🔧 validate through Nx and admit GitHub Actions tokens only ([16f175a](https://github.com/WolfSoko/wol-sok-mono/commit/16f175aee0a42116a734656f0a99b03536c55cbc)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
+### Documentation
+
+* **tools:** 📚️ close the Octo STS plan's last owner step ([2212a27](https://github.com/WolfSoko/wol-sok-mono/commit/2212a27f16ba6becb179b503e3fbbb29454bc4ee)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** 📚️ status of the Octo STS plan after the first releases ([30b5490](https://github.com/WolfSoko/wol-sok-mono/commit/30b549070c048fa06621bc8d4d82d0a4185e1158)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+* **tools:** spec and plan for cleaning up and rotating the CI/CD secrets ([#3489](https://github.com/WolfSoko/wol-sok-mono/issues/3489)) ([d7caa5d](https://github.com/WolfSoko/wol-sok-mono/commit/d7caa5d7e973055e204b88eb52f3d56d2ba1ba28)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
 ## [74.232.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.3...v74.232.4) (2026-12-17)
 
 ### Refactorings
