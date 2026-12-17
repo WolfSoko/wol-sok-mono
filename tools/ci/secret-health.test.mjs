@@ -34,7 +34,10 @@ function fakeFetch(answerFor) {
   return { fetch, calls };
 }
 
-const GOOGLE_REFUSED = { status: 400, body: { error: 'invalid_grant' } };
+const GOOGLE_REFUSED = {
+  status: 400,
+  body: { error: 'invalid_grant', error_description: 'secret-answer' },
+};
 
 const SENTRY_HOST = 'sentry.io';
 const GOOGLE_HOST = 'oauth2.googleapis.com';
@@ -92,9 +95,19 @@ void describe('checkSecrets', () => {
   });
 
   void it('reads a Google 400 that is no refusal as unknown, not as a reason to rotate', async () => {
-    for (const body of [{ error: 'invalid_request' }, {}]) {
+    for (const body of [
+      { error: 'invalid_request', error_description: 'secret-answer' },
+      {},
+    ]) {
       const { fetch } = fakeFetch(() => ({ status: 400, body }));
-      assert.equal(byName(await checkSecrets(ENV, fetch)).youtube, 'unknown');
+      const youtube = (await checkSecrets(ENV, fetch)).find(
+        (r) => r.name === 'youtube'
+      );
+      assert.deepEqual(youtube, {
+        name: 'youtube',
+        state: 'unknown',
+        reason: 'HTTP 400',
+      });
     }
   });
 
