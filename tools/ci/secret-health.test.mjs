@@ -28,6 +28,14 @@ function fakeFetch(statusFor) {
   return { fetch, calls };
 }
 
+const SENTRY_HOST = 'sentry.io';
+const GOOGLE_HOST = 'oauth2.googleapis.com';
+
+/** The host a request went to, compared whole (never as a substring). */
+function hostOf(url) {
+  return new URL(url).hostname;
+}
+
 const ENV = {
   SENTRY_AUTH_TOKEN: 'sentry-value',
   YOUTUBE_OAUTH_CLIENT_ID: 'client-id-value',
@@ -52,7 +60,7 @@ void describe('checkSecrets', () => {
 
   void it('reads a refused token as invalid', async () => {
     const { fetch } = fakeFetch((url) =>
-      url.includes('sentry.io') ? 401 : 400
+      hostOf(url) === SENTRY_HOST ? 401 : 400
     );
     assert.deepEqual(byName(await checkSecrets(ENV, fetch)), {
       sentry: 'invalid',
@@ -67,12 +75,12 @@ void describe('checkSecrets', () => {
       fetch
     );
     assert.equal(byName(results).youtube, 'invalid');
-    assert.ok(calls.every((call) => !call.url.includes('googleapis')));
+    assert.ok(calls.every((call) => hostOf(call.url) !== GOOGLE_HOST));
   });
 
   void it('reads an outage or a network error as unknown, not invalid', async () => {
     const { fetch } = fakeFetch((url) =>
-      url.includes('sentry.io') ? 503 : new Error('socket hang up')
+      hostOf(url) === SENTRY_HOST ? 503 : new Error('socket hang up')
     );
     assert.deepEqual(byName(await checkSecrets(ENV, fetch)), {
       sentry: 'unknown',
@@ -88,11 +96,11 @@ void describe('checkSecrets', () => {
         assert.ok(!call.url.includes(value), `${call.url} carries a secret`);
       }
     }
-    const sentry = calls.find((call) => call.url.includes('sentry.io'));
+    const sentry = calls.find((call) => hostOf(call.url) === SENTRY_HOST);
     assert.equal(sentry.init.headers.Authorization, 'Bearer sentry-value');
     assert.equal(sentry.init.method ?? 'GET', 'GET');
     assert.ok(calls.every((call) => call.init.signal instanceof AbortSignal));
-    const google = calls.find((call) => call.url.includes('googleapis'));
+    const google = calls.find((call) => hostOf(call.url) === GOOGLE_HOST);
     assert.ok(!JSON.stringify(google.init).includes('sentry-value'));
   });
 });
