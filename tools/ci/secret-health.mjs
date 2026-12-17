@@ -43,7 +43,19 @@ async function checkSentry(env, fetch) {
   return stateOf(response.status, [401, 403]);
 }
 
-/** A refresh grant proves client id, client secret and refresh token at once. */
+/** Google's codes for a refused client or token, as RFC 6749 names them. */
+const GOOGLE_REFUSALS = [
+  'invalid_grant',
+  'invalid_client',
+  'unauthorized_client',
+];
+
+/**
+ * A refresh grant proves client id, client secret and refresh token at once.
+ * Google's error answer holds only `error` and `error_description`, so its
+ * `error` code is read for the report; a success answer holds an access
+ * token and is never read.
+ */
 async function checkYouTube(env, fetch) {
   const response = await fetch(GOOGLE_TOKEN_URL, {
     method: 'POST',
@@ -56,8 +68,24 @@ async function checkYouTube(env, fetch) {
       grant_type: 'refresh_token',
     }),
   });
-  // The answer holds an access token: it is never read.
-  return stateOf(response.status, [400, 401]);
+  if (response.ok) {
+    return 'valid';
+  }
+  const code = await googleErrorCode(response);
+  if (code) {
+    return { state: 'invalid', reason: code };
+  }
+  return { state: 'unknown', reason: `HTTP ${response.status}` };
+}
+
+/** The `error` code of Google's answer, if it is one of the refusals. */
+async function googleErrorCode(response) {
+  try {
+    const { error } = await response.json();
+    return GOOGLE_REFUSALS.includes(error) ? error : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export const SECRET_CHECKS = [
@@ -77,7 +105,7 @@ export const SECRET_CHECKS = [
     ],
     check: checkYouTube,
     manualStep:
-      'Mint a new refresh token as `tools/youtube/README.md` (step 4) says and set `YOUTUBE_OAUTH_REFRESH_TOKEN`; if the client secret was deleted, add a new one to the Desktop client in Google Auth Platform (project `bacteria-wars`) and set `YOUTUBE_OAUTH_CLIENT_SECRET` first.',
+      '`invalid_grant`: the refresh token is revoked or expired; mint a new one as `tools/youtube/README.md` (step 4) says and set `YOUTUBE_OAUTH_REFRESH_TOKEN`. `invalid_client` or `unauthorized_client`: `YOUTUBE_OAUTH_CLIENT_ID` or `YOUTUBE_OAUTH_CLIENT_SECRET` does not match an enabled secret of the Desktop client in Google Auth Platform (project `bacteria-wars`); set the current ones (or add a new secret there), then mint a new refresh token with them; `unauthorized_client` means the token was minted for another client.',
   },
 ];
 
@@ -89,7 +117,10 @@ export async function checkSecrets(env, fetch = globalThis.fetch) {
         return { name, state: 'invalid', reason: 'not set' };
       }
       try {
-        return { name, state: await check(env, fetch) };
+        const outcome = await check(env, fetch);
+        return typeof outcome === 'string'
+          ? { name, state: outcome }
+          : { name, ...outcome };
       } catch {
         return { name, state: 'unknown', reason: 'no answer' };
       }
