@@ -79,6 +79,19 @@ npx nx run bacteria-wars-android:lint-android      # Android lint
 Outputs land in `app/build/outputs/`. Install a debug APK with
 `adb install app/build/outputs/apk/debug/app-debug.apk`.
 
+Plugin versions are set in `settings.gradle.kts` (`pluginManagement`), and a
+run of the `wrapper` task leaves the app out of the build, so updating the
+wrapper needs neither the SDK nor a plugin download:
+
+```bash
+./gradlew :wrapper --gradle-version <version> \
+  --gradle-distribution-sha256-sum <sha256 of gradle-<version>-bin.zip>
+```
+
+Renovate runs the same to bump Gradle; when that run fails it keeps the old
+checksum (#3292). The `Android app` workflow checks that the run works offline
+and without the SDK.
+
 The version comes from the workspace's `version.json`: 74.44.1 becomes
 `versionName` 74.44.1 and `versionCode` 74044001.
 
