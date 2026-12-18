@@ -59,6 +59,12 @@ public class PlayGamesLauncherActivity extends LauncherActivity {
   /** The browser the watchdog chose for the current try; null for the first one. */
   @Nullable private String fallbackBrowser;
   @Nullable private LaunchWatchdog watchdog;
+  /**
+   * Whether the launcher is in the foreground. Kept apart from the watchdog,
+   * which exists only once Play Games answered: a player who left during that
+   * wait must find the watchdog paused.
+   */
+  private boolean started;
 
   @Override
   protected boolean shouldLaunchImmediately() {
@@ -97,6 +103,7 @@ public class PlayGamesLauncherActivity extends LauncherActivity {
   @Override
   protected void onStart() {
     super.onStart();
+    started = true;
     if (watchdog != null) {
       watchdog.resume();
     }
@@ -104,6 +111,7 @@ public class PlayGamesLauncherActivity extends LauncherActivity {
 
   @Override
   protected void onStop() {
+    started = false;
     if (watchdog != null) {
       watchdog.pause();
     }
@@ -140,6 +148,9 @@ public class PlayGamesLauncherActivity extends LauncherActivity {
     watchdog =
         new LaunchWatchdog(
             new HandlerScheduler(), new WatchedLaunch(), twaBrowsers(), BROWSER_TIMEOUT_MS);
+    if (!started) {
+      watchdog.pause();
+    }
     watchdog.watch(twaLauncher.getProviderPackage());
   }
 

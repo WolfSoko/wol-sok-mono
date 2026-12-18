@@ -150,6 +150,19 @@ public class LaunchWatchdogTest {
   }
 
   @Test
+  public void aWatchStartedWhilePausedWaitsForResume() {
+    LaunchWatchdog watchdog = watchdog(EDGE, CHROME);
+    watchdog.pause();
+
+    watchdog.watch(EDGE);
+
+    assertTrue("no timer while paused", scheduler.pending == null);
+    watchdog.resume();
+    scheduler.fire();
+    assertEquals(Arrays.asList(CHROME), launch.browsers);
+  }
+
+  @Test
   public void resumeBeforeAnyWatchArmsNothing() {
     watchdog(EDGE, CHROME).resume();
 
