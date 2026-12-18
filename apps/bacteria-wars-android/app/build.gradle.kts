@@ -92,4 +92,7 @@ dependencies {
   implementation("com.google.android.gms:play-services-games-v2:22.1.0")
   // Tips through Play Billing, offered to the game by the Digital Goods API.
   implementation("com.google.androidbrowserhelper:billing:1.2.0")
+
+  // JVM tests of the launcher's plain Java logic (LaunchWatchdog), no device needed.
+  testImplementation("junit:junit:4.13.2")
 }

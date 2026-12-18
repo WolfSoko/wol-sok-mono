@@ -58,7 +58,19 @@ What the shell adds:
   game account (`playGamesLinks/{playerId}`) and answers a custom token, so
   the player is signed in to the same account on every phone. Chrome starts
   the moment Play Games answers, at once without a signed-in player, and a
-  link with a fragment of its own starts unchanged. Needs the web client as
+  link with a fragment of its own starts unchanged.
+- a way past a browser that never answers (#3497): the launcher binds to the
+  default browser's Custom Tabs service, and `androidbrowserhelper` waits for
+  it without a time limit, so a browser whose service died and is not
+  restarted (Edge, seen in Movepath) kept the splash up forever.
+  `LaunchWatchdog` gives each browser 5 s to open the game, then tries Chrome,
+  the other browsers that host Trusted Web Activities and finally the app's
+  WebView, each with the same launch URL (Play Games code included). The
+  WebView is the last resort and a reduced one: Google's sign-in refuses
+  embedded WebViews and Play tips need a TWA browser. The timer pauses while
+  the app is in the background. Its JVM
+  tests run with `npx nx run bacteria-wars-android:test-android`
+  (`./gradlew testDebugUnitTest`) and in the `Android app` workflow. Needs the web client as
   a "Game server" credential of the Play Games project, its secret as the
   function secret `PLAY_GAMES_CLIENT_SECRET`, and `PLAY_GAMES_ON` in the
   functions' `config.ts`. Achievements still unlock only in the game; the
@@ -74,6 +86,7 @@ npx nx run bacteria-wars-android:apk               # debug APK
 npx nx run bacteria-wars-android:apk:release       # release APK
 npx nx run bacteria-wars-android:bundle            # release app bundle for Play
 npx nx run bacteria-wars-android:lint-android      # Android lint
+npx nx run bacteria-wars-android:test-android      # JVM unit tests
 ```
 
 Outputs land in `app/build/outputs/`. Install a debug APK with

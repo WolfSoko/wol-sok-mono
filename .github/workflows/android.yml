@@ -66,8 +66,8 @@ jobs:
             --gradle-distribution-url "$url" --gradle-distribution-sha256-sum "$sum"
           git diff --exit-code -- gradle/wrapper gradlew gradlew.bat
 
-      - name: Lint and build the debug APK
-        run: ./gradlew lintDebug assembleDebug
+      - name: Lint, test and build the debug APK
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug
 
       - uses: actions/upload-artifact@v7
         with:

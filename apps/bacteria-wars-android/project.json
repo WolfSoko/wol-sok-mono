@@ -30,11 +30,19 @@
         "command": "./gradlew lintDebug"
       }
     },
+    "test-android": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/bacteria-wars-android",
+        "command": "./gradlew testDebugUnitTest"
+      }
+    },
     "deploy": {
       "executor": "nx:run-commands",
       "dependsOn": [],
       "inputs": [
         "production",
+        "!{projectRoot}/app/src/test/**/*",
         "{workspaceRoot}/apps/bacteria-game-remote/src/.well-known/assetlinks.json",
         "{workspaceRoot}/libs/features/bacteria-engine/src/lib/state/progress/play-games-achievements.json",
         "{workspaceRoot}/tools/bacteria-game/deploy-android.ts",

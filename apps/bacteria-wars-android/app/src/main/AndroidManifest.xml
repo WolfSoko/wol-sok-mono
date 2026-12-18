@@ -9,6 +9,14 @@
     android:name="com.google.android.gms.permission.AD_ID"
     tools:node="remove" />
 
+  <!-- The launcher lists the browsers that host Trusted Web Activities, to try another
+       one when the first never connects (PlayGamesLauncherActivity, #3497). -->
+  <queries>
+    <intent>
+      <action android:name="android.support.customtabs.action.CustomTabsService" />
+    </intent>
+  </queries>
+
   <application
     android:name="de.wolsok.bacteriawars.BacteriaWarsApplication"
     android:icon="@mipmap/ic_launcher"
