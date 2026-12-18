@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.233.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.0...v74.233.1) (2026-12-18)
+
+### Bug Fixes
+
+* **bacteria-wars-android:** open the game when the browser never connects ([#3498](https://github.com/WolfSoko/wol-sok-mono/issues/3498)) ([7c59ee9](https://github.com/WolfSoko/wol-sok-mono/commit/7c59ee91b1ac99fcf1bf27611de1859d3161d07c)), references [#3497](https://github.com/WolfSoko/wol-sok-mono/issues/3497) [#3497](https://github.com/WolfSoko/wol-sok-mono/issues/3497)
+
+### Documentation
+
+* **tools:** 📚️ record the working YouTube secrets in the secrets spec ([330d44d](https://github.com/WolfSoko/wol-sok-mono/commit/330d44d48fa4c420ca55d87c80c08e71ac82b5ca)), references [#3473](https://github.com/WolfSoko/wol-sok-mono/issues/3473)
+
 ## [74.233.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.232.4...v74.233.0) (2026-12-17)
 
 ### Features
