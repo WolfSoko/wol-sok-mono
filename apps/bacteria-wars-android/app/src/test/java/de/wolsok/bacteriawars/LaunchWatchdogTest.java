@@ -169,6 +169,17 @@ public class LaunchWatchdogTest {
     assertTrue(scheduler.pending == null);
   }
 
+  @Test
+  public void trustsOnlyBrowsersWithATwaService() {
+    String serviceOnly = "com.example.twa.service";
+
+    assertEquals(
+        Arrays.asList(EDGE, CHROME),
+        LaunchWatchdog.trustedBrowsers(
+            Arrays.asList(EDGE, serviceOnly, CHROME, EDGE),
+            Arrays.asList(CHROME, EDGE, FIREFOX)));
+  }
+
   /** Holds the one task the watchdog has pending; the test fires it. */
   private static final class FakeScheduler implements LaunchWatchdog.Scheduler {
     Runnable pending;

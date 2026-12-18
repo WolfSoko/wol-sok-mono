@@ -17,7 +17,9 @@ import com.google.androidbrowserhelper.trusted.SessionStore;
 import com.google.androidbrowserhelper.trusted.SharedPreferencesTokenStore;
 import com.google.androidbrowserhelper.trusted.TwaLauncher;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The app's launcher: hands the game the player's Play Games sign-in
@@ -167,23 +169,34 @@ public class PlayGamesLauncherActivity extends LauncherActivity {
     return twaLauncher;
   }
 
-  /** The installed browsers that host Trusted Web Activities, in the order Android lists them. */
+  /**
+   * The installed browsers that host Trusted Web Activities, in the order
+   * Android lists their services. Only real browsers count, as for
+   * androidbrowserhelper's own pick: the launch URL may carry the one-time
+   * Play Games code.
+   */
   private List<String> twaBrowsers() {
-    List<ResolveInfo> services =
-        getPackageManager()
-            .queryIntentServices(
-                new Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION),
-                PackageManager.GET_RESOLVED_FILTER);
-    List<String> browsers = new ArrayList<>();
-    for (ResolveInfo service : services) {
-      String browser = service.serviceInfo.packageName;
+    PackageManager packageManager = getPackageManager();
+    List<String> twaServices = new ArrayList<>();
+    for (ResolveInfo service :
+        packageManager.queryIntentServices(
+            new Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION),
+            PackageManager.GET_RESOLVED_FILTER)) {
       if (service.filter != null
-          && service.filter.hasCategory(CustomTabsService.TRUSTED_WEB_ACTIVITY_CATEGORY)
-          && !browsers.contains(browser)) {
-        browsers.add(browser);
+          && service.filter.hasCategory(CustomTabsService.TRUSTED_WEB_ACTIVITY_CATEGORY)) {
+        twaServices.add(service.serviceInfo.packageName);
       }
     }
-    return browsers;
+    Set<String> browsers = new HashSet<>();
+    Intent openWebPage =
+        new Intent(Intent.ACTION_VIEW)
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .setData(Uri.fromParts("https", "", null));
+    for (ResolveInfo browser :
+        packageManager.queryIntentActivities(openWebPage, PackageManager.MATCH_ALL)) {
+      browsers.add(browser.activityInfo.packageName);
+    }
+    return LaunchWatchdog.trustedBrowsers(twaServices, browsers);
   }
 
   /** Unbinds the stalled browser, so a late connection launches nothing. */

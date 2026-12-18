@@ -1,6 +1,7 @@
 package de.wolsok.bacteriawars;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -62,6 +63,22 @@ final class LaunchWatchdog {
     this.launch = launch;
     this.twaBrowsers = new ArrayList<>(twaBrowsers);
     this.timeoutMs = timeoutMs;
+  }
+
+  /**
+   * The packages that may receive the launch after a stall: those with a TWA
+   * Custom Tabs service that are browsers too (open web pages), once each, in
+   * the order of {@code twaServices}. An app offering the service alone is no
+   * browser the player chose and must not get the Play Games code.
+   */
+  static List<String> trustedBrowsers(List<String> twaServices, Collection<String> browsers) {
+    List<String> trusted = new ArrayList<>();
+    for (String candidate : twaServices) {
+      if (browsers.contains(candidate) && !trusted.contains(candidate)) {
+        trusted.add(candidate);
+      }
+    }
+    return trusted;
   }
 
   /** Watches a launch that has just started in {@code browser}. */
