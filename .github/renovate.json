@@ -6,6 +6,9 @@
     "github>WolfSoko/nx-renovate-self-hosted:nxMonorepo",
     ":assignee(WolfSoko)"
   ],
+  "constraints": {
+    "npm": "<12"
+  },
   "schedule": ["at any time"],
   "prConcurrentLimit": 2,
   "automergeStrategy": "auto",
