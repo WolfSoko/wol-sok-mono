@@ -59,8 +59,9 @@ repo; it is only a warning and does not cause the failure.
    written by another npm major).
 2. **A test keeps the pin:** `tools/ci/renovate-npm.test.mjs` (run by
    `npx nx test tools`) fails when `constraints.npm` is not `<12`, so it
-   cannot admit npm 12 unnoticed; it names npm/cli#9800. Once npm fixes the bug and the workspace moves to
-   npm 12, the pin and the test change together.
+   cannot admit npm 12 unnoticed; it names npm/cli#9800. Once npm fixes
+   the bug and the workspace moves to npm 12, the pin and the test change
+   together.
 
 ## Acceptance
 
