@@ -110,7 +110,11 @@ the checks cannot disagree on the same dist.
    `angular-examples`, `bacteria-game-remote`, `fourier-analysis-remote`
    and `shader-examples-remote` is unchanged: the same exit code and the
    same output (inspected or reported scripts), compared with the output on
-   `main` for the same dist.
+   `main` for the same dist. Accepted exception (request 2972): imports the
+   regex missed now count. Its identifier class had no `\`, so the shell's
+   `@angular/fire` bundles' `import{\u0275…}from"@angular/fire"` went
+   unseen, and `check-lazy-shaders.mjs` lists 131 scripts instead of 128 (its
+   verdict and exit code unchanged); a spec case covers escaped names.
 
 ## Open questions
 
