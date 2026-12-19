@@ -77,8 +77,10 @@ the checks cannot disagree on the same dist.
 6. **What the graph cannot judge exits 2.** Any other esbuild error (a parse
    error) throws a `BuildCheckError` naming the script; so does an entry or
    an import of a local or shared script missing from the dist, naming its
-   importer. A computed `import("./" + k)` names nothing: the scripts are
-   loaded outside esbuild's `file` namespace, so esbuild expands no glob.
+   importer. A computed `import("./" + k)` names nothing: esbuild turns it
+   into a glob over the script's own folder (each script is loaded with its
+   folder as `resolveDir`, or esbuild would search the working directory),
+   and every file it finds there loads as empty, as `inspectScript` did.
    Today the lazy checks would follow a relative import inside a string and
    crash with `ENOENT`; now such text is no import at all.
 

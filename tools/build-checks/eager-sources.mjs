@@ -1,23 +1,26 @@
 // What a build loads at start, and which sources it holds.
 //
-// `eagerScripts` starts at the local scripts `index.html` loads (and any
-// extra entry, say a remote's exposed `Routes-*.js`) and follows static
-// imports and re-exports; `import(...)` is what stays lazy. `leakedSources`
-// reads each script's source map, which names the inputs of the chunk - a
-// marker string would not survive minification.
+// `moduleGraph` parses a dist's scripts with esbuild, in one build over all
+// entries (#3391): a parser sees an import-looking text inside a string or a
+// comment of minified code as what it is, which a regex did not. The graph
+// follows relative imports and the bare specifiers the build maps to shared
+// bundles, and records what each reached script imports; the checks walk
+// it. `eagerScripts` is the walk from the local scripts `index.html` loads
+// (and any extra entry) along static imports and re-exports: `import(...)`
+// is what stays lazy. `leakedSources` reads each script's source map, which
+// names the inputs of the chunk - a marker string would not survive
+// minification.
 //
-// Used by the checks that keep lazy code out of the start (the game's is a
-// plain build, the shell's a federation build):
-// tools/bacteria-game/check-lazy-admin.mjs and
-// tools/angular-examples/check-lazy-shaders.mjs; `indexScripts` and
-// `sharedBundles` also by unresolved-imports.mjs; `mainScript`,
-// `relativeImports` and `assertDistFolder` by
-// tools/bacteria-game/check-stable-chunks.mjs (`assertDistFolder` also by
-// check-lazy-admin.mjs); `importedScripts`, `leakedSources` and
-// `assertDistFolder` by tools/bacteria-game/check-light-legal-pages.mjs.
+// Used by every check of a built dist: the lazy-start checks
+// tools/bacteria-game/check-lazy-admin.mjs (a plain build) and
+// tools/angular-examples/check-lazy-shaders.mjs (a federation build), the
+// game's tools/bacteria-game/check-stable-chunks.mjs and
+// check-light-legal-pages.mjs, and unresolved-imports.mjs, which judges the
+// bare imports of a federation build.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, posix, relative, resolve, sep } from 'node:path';
+import { build } from 'esbuild';
 
 /** A dist folder the check cannot judge: the CLI exits with code 2. */
 export class BuildCheckError extends Error {}
@@ -25,10 +28,13 @@ export class BuildCheckError extends Error {}
 const LOCAL_SCRIPT_SRC = /<script[^>]*\ssrc="([^"]+\.js)"/g;
 const EXTERNAL_URL = /^[a-z]+:\/\//i;
 const MAIN_SCRIPT = /^main-[\w-]+\.js$/;
-const RELATIVE_SCRIPT = /^\.\/[^"']+\.js$/;
-const STATIC_IMPORT =
-  /(?:^|[;}\s/])(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?["']([^"']+)["']/g;
-const DYNAMIC_IMPORT = /import\(\s*["'](\.\/[^"']+\.js)["']\s*\)/g;
+const RELATIVE = /^\.\.?\//;
+const ES_IMPORT_KINDS = new Set(['import-statement', 'dynamic-import']);
+/** The esbuild namespace the dist's scripts are loaded in. */
+const DIST_SCRIPT = 'dist-script';
+const NO_MATCHING_EXPORT = new RegExp(
+  `^No matching export in "${DIST_SCRIPT}:(.+)" for import "(.+)"$`
+);
 
 /**
  * The scripts loaded at start, sorted.
@@ -41,51 +47,217 @@ const DYNAMIC_IMPORT = /import\(\s*["'](\.\/[^"']+\.js)["']\s*\)/g;
  *   loaded at start, since a federation app's `main.ts` only starts
  *   federation and then loads `./bootstrap` behind an `import()`.
  */
-export function eagerScripts(
+export async function eagerScripts(
   dist,
   { extraEntries = [], followShared = false, crossMainBoundary = false } = {}
 ) {
-  return importedScripts(dist, [...indexScripts(dist), ...extraEntries], {
-    followShared,
-    crossMainBoundary,
-  });
+  const entries = [...indexScripts(dist), ...extraEntries];
+  const shared = followShared ? sharedBundles(dist) : new Map();
+  const graph = await moduleGraph(dist, entries, { shared });
+  return graph.reachedStatically(entries, { followShared, crossMainBoundary });
 }
 
 /**
- * `entries` and every script they import statically, sorted; the options
- * as for `eagerScripts`.
+ * The module graph of `dist` from `entries` (paths relative to `dist`):
+ * every script reached through relative imports, and through the bare
+ * specifiers `shared` maps to a shared bundle's file, whatever their kind.
+ * Throws a `BuildCheckError` for a script missing from `dist` or one
+ * esbuild cannot parse.
  */
-export function importedScripts(
-  dist,
-  entries,
-  { followShared = false, crossMainBoundary = false } = {}
-) {
-  const resolveShared = followShared ? sharedBundles(dist) : new Map();
-
-  const reached = new Set();
-  const queue = [...entries];
-  while (queue.length > 0) {
-    const file = withoutDotSlash(queue.pop());
-    if (reached.has(file)) {
-      continue;
-    }
-    reached.add(file);
-    const code = readFileSync(join(dist, file), 'utf8');
-    for (const [, specifier] of code.matchAll(STATIC_IMPORT)) {
-      const imported = RELATIVE_SCRIPT.test(specifier)
-        ? specifier
-        : resolveShared.get(specifier);
-      if (imported !== undefined) {
-        queue.push(imported);
-      }
-    }
-    if (crossMainBoundary && MAIN_SCRIPT.test(file)) {
-      for (const [, imported] of code.matchAll(DYNAMIC_IMPORT)) {
-        queue.push(imported);
-      }
+export async function moduleGraph(dist, entries, { shared = new Map() } = {}) {
+  const scripts = [...new Set(entries.map(distPath))];
+  for (const script of scripts) {
+    if (!existsSync(join(dist, script))) {
+      throw new BuildCheckError(`${script} is missing from ${dist}.`);
     }
   }
-  return [...reached].sort((a, b) => a.localeCompare(b));
+  const modules = new Map();
+  const missing = [];
+  const scriptOf = (path) => relative(resolve(dist), path).split(sep).join('/');
+  const collect = {
+    name: 'module-graph',
+    setup(builder) {
+      builder.onResolve({ filter: /.*/ }, ({ kind, path, importer }) => {
+        if (kind === 'entry-point') {
+          return { path, namespace: DIST_SCRIPT };
+        }
+        const from = scriptOf(importer);
+        const target = targetOf(from, path, shared);
+        if (ES_IMPORT_KINDS.has(kind)) {
+          modules.get(from).imports.push({
+            specifier: path,
+            dynamic: kind === 'dynamic-import',
+            script: target,
+          });
+        }
+        if (target === undefined) {
+          return { path, external: true };
+        }
+        if (!existsSync(join(dist, target))) {
+          missing.push(
+            `${from} imports ${target}, which is missing from ${dist}.`
+          );
+          return { path, external: true };
+        }
+        return { path: resolve(dist, target), namespace: DIST_SCRIPT };
+      });
+      builder.onLoad({ filter: /.*/, namespace: DIST_SCRIPT }, ({ path }) => {
+        modules.set(scriptOf(path), { imports: [], missingNames: [] });
+        return {
+          contents: readFileSync(path, 'utf8'),
+          loader: 'js',
+          // a computed `import("./" + k)` becomes a glob that esbuild loads
+          // itself in the `file` namespace, bypassing onResolve; without a
+          // folder it would search the working directory
+          resolveDir: dirname(path),
+        };
+      });
+      builder.onLoad({ filter: /.*/, namespace: 'file' }, () => ({
+        contents: '',
+        loader: 'empty',
+      }));
+    },
+  };
+  try {
+    await build({
+      entryPoints: scripts.map((script) => resolve(dist, script)),
+      bundle: true,
+      // with code splitting, esbuild reports a name as missing from an entry
+      // that re-exports `*` from an external module (a shared bundle's
+      // `export * from "@nf-internal/…"`), which it does not without
+      outdir: resolve(dist, '.module-graph'),
+      write: false,
+      format: 'esm',
+      platform: 'neutral',
+      logLevel: 'silent',
+      plugins: [collect],
+    });
+  } catch (error) {
+    recordMissingNames(modules, error.errors ?? [error], scriptOf);
+  }
+  if (missing.length > 0) {
+    throw new BuildCheckError(missing.sort((a, b) => a.localeCompare(b))[0]);
+  }
+  return new ModuleGraph(modules);
+}
+
+/** What each script of a dist imports, from `moduleGraph`. */
+export class ModuleGraph {
+  #modules;
+
+  constructor(modules) {
+    this.#modules = modules;
+  }
+
+  /** Every script of the graph, sorted. */
+  get scripts() {
+    return [...this.#modules.keys()].sort((a, b) => a.localeCompare(b));
+  }
+
+  /**
+   * The ES imports of `script` in source order, as `{ specifier, dynamic,
+   * script }`: `script` is the dist file it resolves to, undefined for an
+   * external one.
+   */
+  importsOf(script) {
+    return this.#module(script).imports;
+  }
+
+  /**
+   * The names `script` imports, by a static import or re-export, from a
+   * script that does not export them, as `{ specifier, name }`.
+   */
+  missingNamesOf(script) {
+    return this.#module(script).missingNames;
+  }
+
+  /**
+   * The local scripts `script` imports, re-exports or loads with `import()`
+   * by a relative specifier: the static ones first, then the dynamic ones.
+   */
+  relativeImports(script) {
+    const local = this.importsOf(script).filter(({ specifier }) =>
+      RELATIVE.test(specifier)
+    );
+    return [
+      ...local.filter(({ dynamic }) => !dynamic),
+      ...local.filter(({ dynamic }) => dynamic),
+    ].map((imported) => imported.script);
+  }
+
+  /**
+   * `entries` and every script they import statically, sorted; the options
+   * as for `eagerScripts`. A walk with `followShared` needs a graph built
+   * with the shared bundles.
+   */
+  reachedStatically(
+    entries,
+    { followShared = false, crossMainBoundary = false } = {}
+  ) {
+    const follows = (from, { specifier, dynamic, script }) =>
+      script !== undefined &&
+      (RELATIVE.test(specifier)
+        ? !dynamic || (crossMainBoundary && MAIN_SCRIPT.test(from))
+        : followShared && !dynamic);
+    const reached = new Set();
+    const queue = entries.map(distPath);
+    while (queue.length > 0) {
+      const script = queue.pop();
+      if (reached.has(script)) {
+        continue;
+      }
+      reached.add(script);
+      for (const imported of this.importsOf(script)) {
+        if (follows(script, imported)) {
+          queue.push(imported.script);
+        }
+      }
+    }
+    return [...reached].sort((a, b) => a.localeCompare(b));
+  }
+
+  #module(script) {
+    const module = this.#modules.get(script);
+    if (module === undefined) {
+      throw new Error(`${script} is not in the module graph.`);
+    }
+    return module;
+  }
+}
+
+/** The dist file `specifier` names from `from`, or undefined if external. */
+function targetOf(from, specifier, shared) {
+  if (RELATIVE.test(specifier)) {
+    return posix.join(posix.dirname(from), specifier);
+  }
+  const bundle = shared.get(specifier);
+  return bundle === undefined ? undefined : distPath(bundle);
+}
+
+/**
+ * Records each esbuild "No matching export" error on its importer, with the
+ * specifier it imported the script by; any other error throws.
+ */
+function recordMissingNames(modules, errors, scriptOf) {
+  for (const { text, location } of errors) {
+    const importer = location?.file?.startsWith(`${DIST_SCRIPT}:`)
+      ? scriptOf(location.file.slice(DIST_SCRIPT.length + 1))
+      : undefined;
+    const match = NO_MATCHING_EXPORT.exec(text ?? '');
+    const target = match === null ? undefined : scriptOf(match[1]);
+    const imported = modules
+      .get(importer)
+      ?.imports.find(({ script, dynamic }) => script === target && !dynamic);
+    if (imported === undefined) {
+      throw new BuildCheckError(
+        `${importer ?? 'A script'} could not be read as a module (${text}).`
+      );
+    }
+    modules.get(importer).missingNames.push({
+      specifier: imported.specifier,
+      name: match[2],
+    });
+  }
 }
 
 /** `script: source` for every source of `scripts` that `isForbidden` names. */
@@ -113,20 +285,6 @@ export function assertDistFolder(dist) {
   }
 }
 
-/**
- * The local scripts `code` imports, re-exports or loads with `import()`,
- * without the leading `./`: the static ones first, then the dynamic ones.
- */
-export function relativeImports(code) {
-  const specifiers = [
-    ...[...code.matchAll(STATIC_IMPORT)].map((match) => match[1]),
-    ...[...code.matchAll(DYNAMIC_IMPORT)].map((match) => match[1]),
-  ];
-  return specifiers
-    .filter((specifier) => RELATIVE_SCRIPT.test(specifier))
-    .map(withoutDotSlash);
-}
-
 /** The `main-*.js` script `index.html` starts, relative to `dist`. */
 export function mainScript(dist) {
   return indexScripts(dist).find((file) => MAIN_SCRIPT.test(file));
@@ -139,8 +297,9 @@ export function indexScripts(dist) {
     throw new BuildCheckError(`No index.html in ${dist}`);
   }
   const scripts = [...readFileSync(index, 'utf8').matchAll(LOCAL_SCRIPT_SRC)]
-    .map((match) => withoutDotSlash(match[1]))
-    .filter((src) => !EXTERNAL_URL.test(src));
+    .map((match) => match[1])
+    .filter((src) => !EXTERNAL_URL.test(src))
+    .map(distPath);
   if (!scripts.some((file) => MAIN_SCRIPT.test(file))) {
     throw new BuildCheckError(`No main script found in ${dist}/index.html`);
   }
@@ -166,6 +325,7 @@ export function sharedBundles(dist) {
   ]);
 }
 
-function withoutDotSlash(file) {
-  return file.replace(/^\.\//, '');
+/** A script's path relative to the dist, without `./`. */
+function distPath(file) {
+  return posix.normalize(file);
 }
