@@ -59,7 +59,8 @@ export async function checkStableChunks(dist) {
     assertDistFolder(dist);
     const main = mainScript(dist);
     const scripts = readdirSync(dist).filter((file) => file.endsWith('.js'));
-    const graph = await moduleGraph(dist, scripts);
+    // index.html may start a script below the top level
+    const graph = await moduleGraph(dist, [...scripts, ...indexScripts(dist)]);
     const failures = [
       reportImportersOfMain(graph, scripts, main),
       reportEngineAtStart(dist, graph),

@@ -250,6 +250,20 @@ void describe('moduleGraph', () => {
     assert.deepEqual(graph.scripts, ['main-M.js']);
   });
 
+  void it('follows no CommonJS require and reads no JSON module as code', async () => {
+    const dist = distFixture({
+      'main-M.js':
+        'const r=require("./chunk-R.js");import d from"./data.json"with{type:"json"};r(d);',
+      'chunk-R.js': 'import"./chunk-GONE.js";',
+      'data.json': '{"a":1}',
+    });
+
+    const graph = await moduleGraph(dist, ['main-M.js']);
+
+    assert.deepEqual(graph.scripts, ['data.json', 'main-M.js']);
+    assert.deepEqual(graph.relativeImports('main-M.js'), ['data.json']);
+  });
+
   void it('records a name a script imports from a script that lacks it', async () => {
     const dist = distFixture({
       'main-M.js': 'import{gone,here}from"@wolsok/lib";gone(here);',

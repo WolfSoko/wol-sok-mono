@@ -29,6 +29,7 @@ const LOCAL_SCRIPT_SRC = /<script[^>]*\ssrc="([^"]+\.js)"/g;
 const EXTERNAL_URL = /^[a-z]+:\/\//i;
 const MAIN_SCRIPT = /^main-[\w-]+\.js$/;
 const RELATIVE = /^\.\.?\//;
+const SCRIPT_FILE = /\.[cm]?js$/;
 const ES_IMPORT_KINDS = new Set(['import-statement', 'dynamic-import']);
 /** The esbuild namespace the dist's scripts are loaded in. */
 const DIST_SCRIPT = 'dist-script';
@@ -81,15 +82,17 @@ export async function moduleGraph(dist, entries, { shared = new Map() } = {}) {
         if (kind === 'entry-point') {
           return { path, namespace: DIST_SCRIPT };
         }
+        if (!ES_IMPORT_KINDS.has(kind)) {
+          // a CommonJS `require` is no ES import: never followed
+          return { path, external: true };
+        }
         const from = scriptOf(importer);
         const target = targetOf(from, path, shared);
-        if (ES_IMPORT_KINDS.has(kind)) {
-          modules.get(from).imports.push({
-            specifier: path,
-            dynamic: kind === 'dynamic-import',
-            script: target,
-          });
-        }
+        modules.get(from).imports.push({
+          specifier: path,
+          dynamic: kind === 'dynamic-import',
+          script: target,
+        });
         if (target === undefined) {
           return { path, external: true };
         }
@@ -105,7 +108,8 @@ export async function moduleGraph(dist, entries, { shared = new Map() } = {}) {
         modules.set(scriptOf(path), { imports: [], missingNames: [] });
         return {
           contents: readFileSync(path, 'utf8'),
-          loader: 'js',
+          // a JSON or CSS module script is no code to follow
+          loader: SCRIPT_FILE.test(path) ? 'js' : 'empty',
           // a computed `import("./" + k)` becomes a glob that esbuild loads
           // itself in the `file` namespace, bypassing onResolve; without a
           // folder it would search the working directory
@@ -122,9 +126,10 @@ export async function moduleGraph(dist, entries, { shared = new Map() } = {}) {
     await build({
       entryPoints: scripts.map((script) => resolve(dist, script)),
       bundle: true,
-      // with code splitting, esbuild reports a name as missing from an entry
-      // that re-exports `*` from an external module (a shared bundle's
-      // `export * from "@nf-internal/…"`), which it does not without
+      // no `splitting`: with it, esbuild reports a name as missing from an
+      // entry that re-exports `*` from an external module (a shared bundle's
+      // `export * from "@nf-internal/…"`); `outdir` only because several
+      // entries need one, nothing is written
       outdir: resolve(dist, '.module-graph'),
       write: false,
       format: 'esm',
@@ -133,7 +138,10 @@ export async function moduleGraph(dist, entries, { shared = new Map() } = {}) {
       plugins: [collect],
     });
   } catch (error) {
-    recordMissingNames(modules, error.errors ?? [error], scriptOf);
+    if (!Array.isArray(error.errors)) {
+      throw error;
+    }
+    recordMissingNames(modules, error.errors, scriptOf);
   }
   if (missing.length > 0) {
     throw new BuildCheckError(missing.sort((a, b) => a.localeCompare(b))[0]);
@@ -239,15 +247,23 @@ function targetOf(from, specifier, shared) {
  * specifier it imported the script by; any other error throws.
  */
 function recordMissingNames(modules, errors, scriptOf) {
-  for (const { text, location } of errors) {
+  for (const { text, location, pluginName, detail } of errors) {
+    if (pluginName === 'module-graph') {
+      // a bug of the graph's own plugin, not a script it cannot judge
+      throw detail instanceof Error ? detail : new Error(text);
+    }
     const importer = location?.file?.startsWith(`${DIST_SCRIPT}:`)
       ? scriptOf(location.file.slice(DIST_SCRIPT.length + 1))
       : undefined;
     const match = NO_MATCHING_EXPORT.exec(text ?? '');
     const target = match === null ? undefined : scriptOf(match[1]);
-    const imported = modules
-      .get(importer)
-      ?.imports.find(({ script, dynamic }) => script === target && !dynamic);
+    const candidates = (modules.get(importer)?.imports ?? []).filter(
+      ({ script, dynamic }) => script === target && !dynamic
+    );
+    // a bundle imported by name and by path counts by its name
+    const imported =
+      candidates.find(({ specifier }) => !RELATIVE.test(specifier)) ??
+      candidates[0];
     if (imported === undefined) {
       throw new BuildCheckError(
         `${importer ?? 'A script'} could not be read as a module (${text}).`
