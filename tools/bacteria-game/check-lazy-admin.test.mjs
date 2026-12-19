@@ -48,10 +48,10 @@ function printed(method) {
 }
 
 void describe('checkLazyAdmin', () => {
-  void it('passes when the admin stays behind a dynamic import, listing every script it inspected', () => {
+  void it('passes when the admin stays behind a dynamic import, listing every script it inspected', async () => {
     const output = captureConsole();
 
-    assert.equal(checkLazyAdmin(gameDist()), 0);
+    assert.equal(await checkLazyAdmin(gameDist()), 0);
 
     const log = printed(output.log);
     for (const script of ['chunk-CORE.js', 'main-M.js', 'polyfills-P.js']) {
@@ -60,55 +60,61 @@ void describe('checkLazyAdmin', () => {
     assert.doesNotMatch(log, /chunk-ADMIN\.js/);
   });
 
-  void it('fails when the main script holds the admin', () => {
+  void it('fails when the main script holds the admin', async () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin(gameDist({}, { 'main-M.js': [MAIN, ADMIN] }));
+    const code = await checkLazyAdmin(
+      gameDist({}, { 'main-M.js': [MAIN, ADMIN] })
+    );
 
     assert.equal(code, 1);
     assert.match(printed(output.error), /main-M\.js: .*bacteria-wars-admin/);
   });
 
-  void it('fails when a chunk the main script imports statically holds the admin', () => {
+  void it('fails when a chunk the main script imports statically holds the admin', async () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin(gameDist({}, { 'chunk-CORE.js': [ADMIN] }));
+    const code = await checkLazyAdmin(
+      gameDist({}, { 'chunk-CORE.js': [ADMIN] })
+    );
 
     assert.equal(code, 1);
     assert.match(printed(output.error), /chunk-CORE\.js: /);
   });
 
-  void it('exits 2 when no inspected script holds main.ts, since it would inspect the wrong set', () => {
+  void it('exits 2 when no inspected script holds main.ts, since it would inspect the wrong set', async () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin(gameDist({}, { 'main-M.js': [] }));
+    const code = await checkLazyAdmin(gameDist({}, { 'main-M.js': [] }));
 
     assert.equal(code, 2);
     assert.match(printed(output.error), /main\.ts/);
   });
 
-  void it('exits 2 when a script has no source map', () => {
+  void it('exits 2 when a script has no source map', async () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin(gameDist({}, { 'chunk-CORE.js': null }));
+    const code = await checkLazyAdmin(gameDist({}, { 'chunk-CORE.js': null }));
 
     assert.equal(code, 2);
     assert.match(printed(output.error), /No source map for chunk-CORE\.js/);
   });
 
-  void it('exits 2 on a path that is a file, not a folder', () => {
+  void it('exits 2 on a path that is a file, not a folder', async () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin('tools/bacteria-game/check-lazy-admin.mjs');
+    const code = await checkLazyAdmin(
+      'tools/bacteria-game/check-lazy-admin.mjs'
+    );
 
     assert.equal(code, 2);
     assert.match(printed(output.error), /No dist folder/);
   });
 
-  void it('exits 2 on a folder that does not exist', () => {
+  void it('exits 2 on a folder that does not exist', async () => {
     const output = captureConsole();
 
-    const code = checkLazyAdmin('tmp/no-such-dist-folder');
+    const code = await checkLazyAdmin('tmp/no-such-dist-folder');
 
     assert.equal(code, 2);
     assert.match(printed(output.error), /No dist folder/);

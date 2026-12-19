@@ -266,6 +266,28 @@ void describe('missingExports', () => {
     assert.deepEqual(await missingExports(dist), new Map());
   });
 
+  void it('judges a bundle re-exporting everything of another shared bundle by that bundle', async () => {
+    const dist = federationDist(
+      'import("./chunk-LAZY.js");',
+      {
+        'chunk-LAZY.js': 'import{here,gone}from"pkg";here(gone);',
+        '_pkg-X.js': 'export*from"@nf-internal/chunk-C";',
+        'chunk-C.js': 'export const here=1;',
+      },
+      {
+        imports: {
+          pkg: './_pkg-X.js',
+          '@nf-internal/chunk-C': './chunk-C.js',
+        },
+      }
+    );
+
+    assert.deepEqual(
+      await missingExports(dist),
+      new Map([['pkg { gone }', ['chunk-LAZY.js']]])
+    );
+  });
+
   void it('passes a dynamic import, which names nothing esbuild can check', async () => {
     const dist = sharedDist(
       'import("pkg").then(m=>m.missing);',

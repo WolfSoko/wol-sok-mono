@@ -12,8 +12,8 @@ import { pathToFileURL } from 'node:url';
 import {
   assertDistFolder,
   BuildCheckError,
-  importedScripts,
   leakedSources,
+  moduleGraph,
 } from '../build-checks/eager-sources.mjs';
 
 export const LEGAL_PAGES = [
@@ -30,9 +30,9 @@ function isHeavy(source) {
 }
 
 /** Runs the check on `dist`; returns the exit code. */
-export function checkLightLegalPages(dist) {
+export async function checkLightLegalPages(dist) {
   try {
-    return reportLeaks(dist);
+    return await reportLeaks(dist);
   } catch (error) {
     if (!(error instanceof BuildCheckError)) {
       throw error;
@@ -42,16 +42,18 @@ export function checkLightLegalPages(dist) {
   }
 }
 
-function reportLeaks(dist) {
+async function reportLeaks(dist) {
   assertDistFolder(dist);
   // Scripts without a source map (the service workers) are no chunks of the
   // app; one a page imports without its map fails in `leakedSources`.
   const scripts = readdirSync(dist).filter(
     (file) => file.endsWith('.js') && existsSync(join(dist, `${file}.map`))
   );
+  const chunks = LEGAL_PAGES.map((page) => pageChunks(dist, scripts, page));
+  const graph = await moduleGraph(dist, chunks.flat());
   const leaks = [];
-  for (const page of LEGAL_PAGES) {
-    const loaded = importedScripts(dist, pageChunks(dist, scripts, page));
+  for (const [index, page] of LEGAL_PAGES.entries()) {
+    const loaded = graph.reachedStatically(chunks[index]);
     leaks.push(...leakedSources(dist, loaded, isHeavy));
     console.log(
       `${page} loads ${loaded.length} scripts:\n  ${loaded.join('\n  ')}`
@@ -82,7 +84,7 @@ function pageChunks(dist, scripts, page) {
   return chunks;
 }
 
-function main(dist) {
+async function main(dist) {
   if (dist === undefined) {
     console.error(
       'Usage: check-light-legal-pages.mjs <dist folder with index.html>'
@@ -93,5 +95,5 @@ function main(dist) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  process.exitCode = main(process.argv[2]);
+  process.exitCode = await main(process.argv[2]);
 }

@@ -123,11 +123,11 @@ void describe('shaderSources', () => {
 });
 
 void describe('checkLazyShaders', () => {
-  void it('passes while only the lazy playground imports the shaders, listing the scripts it inspected', () => {
+  void it('passes while only the lazy playground imports the shaders, listing the scripts it inspected', async () => {
     const output = captureConsole();
     const dist = shellDist({ mainBundleSources: [`../../../${RIPPLE}`] });
 
-    assert.equal(checkLazyShaders(dist, [SHADER]), 0);
+    assert.equal(await checkLazyShaders(dist, [SHADER]), 0);
     const message = output.log.mock.calls[0].arguments[0];
     assert.match(message, /none of 4 scripts loaded at start/);
     for (const script of [
@@ -141,7 +141,7 @@ void describe('checkLazyShaders', () => {
     assert.ok(!message.includes('chunk-PLAYGROUND.js'));
   });
 
-  void it('fails naming the shaders bundle when shell code imports the shaders', () => {
+  void it('fails naming the shaders bundle when shell code imports the shaders', async () => {
     const output = captureConsole();
     const dist = shellDist({
       mainBundleSources: [],
@@ -149,39 +149,39 @@ void describe('checkLazyShaders', () => {
         'import{L}from"@wolsok/loading-wave";import{S}from"@wolsok/loading-wave/shaders";',
     });
 
-    assert.equal(checkLazyShaders(dist, [SHADER]), 1);
+    assert.equal(await checkLazyShaders(dist, [SHADER]), 1);
     assert.match(
       output.error.mock.calls[0].arguments[0],
       /_wolsok_loading_wave_shaders-S\.js: \.\.\/\.\.\/\.\.\/libs\/public\/ws-loading-wave\/shaders\/src\/spark-front\.shader\.ts/
     );
   });
 
-  void it('fails naming the main bundle when the main entry re-exports the shaders', () => {
+  void it('fails naming the main bundle when the main entry re-exports the shaders', async () => {
     const output = captureConsole();
     const dist = shellDist({
       mainBundleSources: [`../../../${RIPPLE}`, `../../../${SHADER}`],
     });
 
-    assert.equal(checkLazyShaders(dist, [SHADER]), 1);
+    assert.equal(await checkLazyShaders(dist, [SHADER]), 1);
     assert.match(
       output.error.mock.calls[0].arguments[0],
       /_wolsok_loading_wave-W\.js: .*spark-front/
     );
   });
 
-  void it('refuses to pass when a shader source is missing from the shaders bundle', () => {
+  void it('refuses to pass when a shader source is missing from the shaders bundle', async () => {
     captureConsole();
     const dist = shellDist({ mainBundleSources: [] });
 
-    assert.throws(
-      () => checkLazyShaders(dist, [RIPPLE]),
+    await assert.rejects(
+      checkLazyShaders(dist, [RIPPLE]),
       new BuildCheckError(
         `_wolsok_loading_wave_shaders-S.js and its imports hold none of ${RIPPLE} - the check would match nothing.`
       )
     );
   });
 
-  void it('fails naming the shared chunk when both bundles share the shader code', () => {
+  void it('fails naming the shared chunk when both bundles share the shader code', async () => {
     // a re-export from the main entry: esbuild moves the shader into a chunk both import
     const output = captureConsole();
     const dist = distFixture(
@@ -213,17 +213,17 @@ void describe('checkLazyShaders', () => {
       { 'chunk-X.js': [`../../../${SHADER}`] }
     );
 
-    assert.equal(checkLazyShaders(dist, [SHADER]), 1);
+    assert.equal(await checkLazyShaders(dist, [SHADER]), 1);
     assert.match(
       output.error.mock.calls[0].arguments[0],
       /chunk-X\.js: .*spark-front/
     );
   });
 
-  void it('refuses to pass when the main loading-wave bundle is not loaded at start', () => {
+  void it('refuses to pass when the main loading-wave bundle is not loaded at start', async () => {
     captureConsole();
     const dist = shellDist({ mainBundleSources: [], bootstrap: '' });
 
-    assert.throws(() => checkLazyShaders(dist, [SHADER]), BuildCheckError);
+    await assert.rejects(checkLazyShaders(dist, [SHADER]), BuildCheckError);
   });
 });

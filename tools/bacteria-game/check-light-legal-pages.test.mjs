@@ -59,10 +59,10 @@ function printed(method) {
 }
 
 void describe('checkLightLegalPages', () => {
-  void it('passes when the game and Firebase stay behind dynamic imports, listing what each page loads', () => {
+  void it('passes when the game and Firebase stay behind dynamic imports, listing what each page loads', async () => {
     const output = captureConsole();
 
-    assert.equal(checkLightLegalPages(gameDist()), 0);
+    assert.equal(await checkLightLegalPages(gameDist()), 0);
 
     const log = printed(output.log);
     assert.match(log, /chunk-PRIVACY\.js/);
@@ -71,26 +71,26 @@ void describe('checkLightLegalPages', () => {
     assert.doesNotMatch(log, /chunk-GAME\.js|chunk-FIREBASE\.js/);
   });
 
-  void it('fails when a legal page imports the game statically', () => {
+  void it('fails when a legal page imports the game statically', async () => {
     const output = captureConsole();
     const dist = gameDist({
       'chunk-SHARED.js': 'import"./chunk-GAME.js";',
     });
 
-    assert.equal(checkLightLegalPages(dist), 1);
+    assert.equal(await checkLightLegalPages(dist), 1);
 
     const error = printed(output.error);
     assert.match(error, /chunk-GAME\.js: .*bacteria-game\.component\.ts/);
     assert.match(error, /chunk-FIREBASE\.js: .*@firebase\/firestore/);
   });
 
-  void it('fails when Firestore or Auth alone reach a legal page', () => {
+  void it('fails when Firestore or Auth alone reach a legal page', async () => {
     const output = captureConsole();
     const dist = gameDist({
       'chunk-IMPRESSUM.js': 'import"./chunk-FIREBASE.js";',
     });
 
-    assert.equal(checkLightLegalPages(dist), 1);
+    assert.equal(await checkLightLegalPages(dist), 1);
 
     const error = printed(output.error);
     assert.match(error, /@firebase\/firestore/);
@@ -98,25 +98,25 @@ void describe('checkLightLegalPages', () => {
     assert.doesNotMatch(error, /bacteria-game\.component/);
   });
 
-  void it('exits 2 when a legal page is in no chunk, so a renamed page cannot pass unseen', () => {
+  void it('exits 2 when a legal page is in no chunk, so a renamed page cannot pass unseen', async () => {
     const output = captureConsole();
     const dist = gameDist({}, { 'chunk-IMPRESSUM.js': [] });
 
-    assert.equal(checkLightLegalPages(dist), 2);
+    assert.equal(await checkLightLegalPages(dist), 2);
 
     assert.match(printed(output.error), /impressum\.component\.ts/);
   });
 
-  void it('exits 2 when a script has no source map', () => {
+  void it('exits 2 when a script has no source map', async () => {
     captureConsole();
     const dist = gameDist({}, { 'chunk-SHARED.js': null });
 
-    assert.equal(checkLightLegalPages(dist), 2);
+    assert.equal(await checkLightLegalPages(dist), 2);
   });
 
-  void it('exits 2 for a missing dist folder', () => {
+  void it('exits 2 for a missing dist folder', async () => {
     captureConsole();
 
-    assert.equal(checkLightLegalPages('/no/such/dist'), 2);
+    assert.equal(await checkLightLegalPages('/no/such/dist'), 2);
   });
 });
