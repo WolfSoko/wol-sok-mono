@@ -17,9 +17,9 @@ const ADMIN_SOURCES = 'libs/features/lazy/bacteria-wars-admin/';
 export const MAIN_SOURCE = 'apps/bacteria-game-remote/src/main.ts';
 
 /** Runs the check on `dist`; returns the exit code. */
-export function checkLazyAdmin(dist) {
+export async function checkLazyAdmin(dist) {
   try {
-    return reportLeaks(dist);
+    return await reportLeaks(dist);
   } catch (error) {
     if (!(error instanceof BuildCheckError)) {
       throw error;
@@ -29,9 +29,9 @@ export function checkLazyAdmin(dist) {
   }
 }
 
-function reportLeaks(dist) {
+async function reportLeaks(dist) {
   assertDistFolder(dist);
-  const scripts = eagerScripts(dist);
+  const scripts = await eagerScripts(dist);
   assertMainReached(dist, scripts);
   const leaks = leakedSources(dist, scripts, (source) =>
     source.includes(ADMIN_SOURCES)
@@ -65,7 +65,7 @@ function assertMainReached(dist, scripts) {
   }
 }
 
-function main(dist) {
+async function main(dist) {
   if (dist === undefined) {
     console.error('Usage: check-lazy-admin.mjs <dist folder with index.html>');
     return 2;
@@ -74,5 +74,5 @@ function main(dist) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  process.exitCode = main(process.argv[2]);
+  process.exitCode = await main(process.argv[2]);
 }

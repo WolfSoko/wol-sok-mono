@@ -24,7 +24,7 @@ function gameDist(files = {}, sources = {}) {
     {
       'main-M.js':
         'import{a as b}from"./chunk-VENDOR.js";const g=()=>import("./chunk-GAME.js");',
-      'chunk-VENDOR.js': 'export{x as a};',
+      'chunk-VENDOR.js': 'const x=1;export{x as a};',
       'chunk-GAME.js': 'import{a as b}from"./chunk-VENDOR.js";',
       ...files,
     },
@@ -47,10 +47,10 @@ function printed(method) {
 }
 
 void describe('checkStableChunks', () => {
-  void it('passes when no script imports the main script', () => {
+  void it('passes when no script imports the main script', async () => {
     const output = captureConsole();
 
-    assert.equal(checkStableChunks(gameDist()), 0);
+    assert.equal(await checkStableChunks(gameDist()), 0);
 
     assert.match(
       printed(output.log),
@@ -58,10 +58,10 @@ void describe('checkStableChunks', () => {
     );
   });
 
-  void it('fails and names each script that imports main statically, as the chunk optimizer builds them', () => {
+  void it('fails and names each script that imports main statically, as the chunk optimizer builds them', async () => {
     const output = captureConsole();
 
-    const code = checkStableChunks(
+    const code = await checkStableChunks(
       gameDist({
         'chunk-GAME.js': 'import{a as b}from"./main-M.js";',
         'chunk-UI.js': 'export*from"./main-M.js";',
@@ -75,10 +75,10 @@ void describe('checkStableChunks', () => {
     assert.doesNotMatch(error, /chunk-VENDOR\.js/);
   });
 
-  void it('fails when a script loads main with import()', () => {
+  void it('fails when a script loads main with import()', async () => {
     const output = captureConsole();
 
-    const code = checkStableChunks(
+    const code = await checkStableChunks(
       gameDist({ 'chunk-LAZY.js': 'const m=()=>import("./main-M.js");' })
     );
 
@@ -86,10 +86,10 @@ void describe('checkStableChunks', () => {
     assert.match(printed(output.error), /chunk-LAZY\.js/);
   });
 
-  void it('passes when the start holds only the engine files of its narrow entries', () => {
+  void it('passes when the start holds only the engine files of its narrow entries', async () => {
     const output = captureConsole();
 
-    const code = checkStableChunks(
+    const code = await checkStableChunks(
       gameDist(
         {},
         {
@@ -111,10 +111,10 @@ void describe('checkStableChunks', () => {
     );
   });
 
-  void it('fails and names the start script that holds other engine code', () => {
+  void it('fails and names the start script that holds other engine code', async () => {
     const output = captureConsole();
 
-    const code = checkStableChunks(
+    const code = await checkStableChunks(
       gameDist(
         {},
         {
@@ -133,15 +133,16 @@ void describe('checkStableChunks', () => {
     );
   });
 
-  void it('fails when a script with the Firebase SDK imports engine code, even through another chunk', () => {
+  void it('fails when a script with the Firebase SDK imports engine code, even through another chunk', async () => {
     const output = captureConsole();
 
-    const code = checkStableChunks(
+    const code = await checkStableChunks(
       gameDist(
         {
           'chunk-FIREBASE.js': 'import{c}from"./chunk-CLOUD.js";',
-          'chunk-CLOUD.js': 'import{a}from"./chunk-ENGINE.js";export{c};',
-          'chunk-ENGINE.js': 'export{a};',
+          'chunk-CLOUD.js':
+            'import{a}from"./chunk-ENGINE.js";const c=a;export{c};',
+          'chunk-ENGINE.js': 'const a=1;export{a};',
         },
         {
           'chunk-FIREBASE.js': [FIREBASE],
@@ -157,14 +158,14 @@ void describe('checkStableChunks', () => {
     );
   });
 
-  void it('passes when the scripts with the Firebase SDK import no engine code', () => {
+  void it('passes when the scripts with the Firebase SDK import no engine code', async () => {
     const output = captureConsole();
 
-    const code = checkStableChunks(
+    const code = await checkStableChunks(
       gameDist(
         {
           'chunk-FIREBASE.js': 'import{a}from"./chunk-VENDOR.js";',
-          'chunk-ENGINE.js': 'export{a};',
+          'chunk-ENGINE.js': 'const a=1;export{a};',
         },
         {
           'chunk-FIREBASE.js': [FIREBASE],
@@ -180,30 +181,32 @@ void describe('checkStableChunks', () => {
     );
   });
 
-  void it('exits 2 when index.html starts no main script', () => {
+  void it('exits 2 when index.html starts no main script', async () => {
     const output = captureConsole();
 
-    const code = checkStableChunks(gameDist({ 'index.html': '<html></html>' }));
+    const code = await checkStableChunks(
+      gameDist({ 'index.html': '<html></html>' })
+    );
 
     assert.equal(code, 2);
     assert.match(printed(output.error), /No main script/);
   });
 
-  void it('exits 2 without index.html', () => {
+  void it('exits 2 without index.html', async () => {
     const output = captureConsole();
     const dist = emptyDistFixture();
     writeFileSync(join(dist, 'main-M.js'), '');
 
-    const code = checkStableChunks(dist);
+    const code = await checkStableChunks(dist);
 
     assert.equal(code, 2);
     assert.match(printed(output.error), /No index\.html/);
   });
 
-  void it('exits 2 on a folder that does not exist', () => {
+  void it('exits 2 on a folder that does not exist', async () => {
     const output = captureConsole();
 
-    const code = checkStableChunks('tmp/no-such-dist-folder');
+    const code = await checkStableChunks('tmp/no-such-dist-folder');
 
     assert.equal(code, 2);
     assert.match(printed(output.error), /No dist folder/);

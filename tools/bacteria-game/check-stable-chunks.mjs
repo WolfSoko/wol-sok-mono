@@ -21,17 +21,16 @@
 //
 //   node tools/bacteria-game/check-stable-chunks.mjs dist/apps/bacteria-game-remote
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   assertDistFolder,
   BuildCheckError,
-  eagerScripts,
-  importedScripts,
+  indexScripts,
   leakedSources,
   mainScript,
-  relativeImports,
+  moduleGraph,
 } from '../build-checks/eager-sources.mjs';
 
 const ENGINE_SOURCES = 'libs/features/bacteria-engine/src/';
@@ -55,13 +54,16 @@ function isVolatileEngineSource(source) {
 }
 
 /** Runs the check on `dist`; returns the exit code. */
-export function checkStableChunks(dist) {
+export async function checkStableChunks(dist) {
   try {
     assertDistFolder(dist);
+    const main = mainScript(dist);
+    const scripts = readdirSync(dist).filter((file) => file.endsWith('.js'));
+    const graph = await moduleGraph(dist, scripts);
     const failures = [
-      reportImportersOfMain(dist),
-      reportEngineAtStart(dist),
-      reportFirebaseImportingEngine(dist),
+      reportImportersOfMain(graph, scripts, main),
+      reportEngineAtStart(dist, graph),
+      reportFirebaseImportingEngine(dist, graph),
     ];
     return failures.some(Boolean) ? 1 : 0;
   } catch (error) {
@@ -74,13 +76,10 @@ export function checkStableChunks(dist) {
 }
 
 /** True when a script imports main. */
-function reportImportersOfMain(dist) {
-  const main = mainScript(dist);
-  const others = readdirSync(dist).filter(
-    (file) => file.endsWith('.js') && file !== main
-  );
+function reportImportersOfMain(graph, scripts, main) {
+  const others = scripts.filter((file) => file !== main);
   const importers = others.filter((file) =>
-    relativeImports(readFileSync(join(dist, file), 'utf8')).includes(main)
+    graph.relativeImports(file).includes(main)
   );
   if (importers.length > 0) {
     console.error(
@@ -98,8 +97,9 @@ function reportImportersOfMain(dist) {
 }
 
 /** True when a script loaded at start holds engine code. */
-function reportEngineAtStart(dist) {
-  const leaks = leakedSources(dist, eagerScripts(dist), isVolatileEngineSource);
+function reportEngineAtStart(dist, graph) {
+  const start = graph.reachedStatically(indexScripts(dist));
+  const leaks = leakedSources(dist, start, isVolatileEngineSource);
   if (leaks.length > 0) {
     console.error(
       'The start holds engine code, so each engine change renames its scripts ' +
@@ -113,14 +113,14 @@ function reportEngineAtStart(dist) {
 }
 
 /** True when a script with the Firebase SDK imports engine code. */
-function reportFirebaseImportingEngine(dist) {
+function reportFirebaseImportingEngine(dist, graph) {
   const firebaseScripts = mappedScripts(dist).filter(
     (file) => leakedSources(dist, [file], isFirebaseSource).length > 0
   );
   const leaks = firebaseScripts.flatMap((file) =>
     leakedSources(
       dist,
-      importedScripts(dist, [file]),
+      graph.reachedStatically([file]),
       isVolatileEngineSource
     ).map((leak) => `${file} -> ${leak}`)
   );
@@ -166,7 +166,7 @@ function mappedScripts(dist) {
   );
 }
 
-function cli(dist) {
+async function cli(dist) {
   if (dist === undefined) {
     console.error(
       'Usage: check-stable-chunks.mjs <dist folder with index.html>'
@@ -177,5 +177,5 @@ function cli(dist) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  process.exitCode = cli(process.argv[2]);
+  process.exitCode = await cli(process.argv[2]);
 }

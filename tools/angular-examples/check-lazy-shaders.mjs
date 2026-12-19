@@ -12,9 +12,9 @@ import { join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   BuildCheckError,
-  eagerScripts,
-  importedScripts,
+  indexScripts,
   leakedSources,
+  moduleGraph,
   sharedBundles,
 } from '../build-checks/eager-sources.mjs';
 
@@ -57,18 +57,26 @@ export function shaderSources(
 }
 
 /** Runs the check on `dist`; returns the exit code. */
-export function checkLazyShaders(dist, sources = shaderSources()) {
-  const scripts = eagerScripts(dist, {
+export async function checkLazyShaders(dist, sources = shaderSources()) {
+  const shared = sharedBundles(dist);
+  const shadersBundle = shared.get(SHADERS_PACKAGE);
+  const start = indexScripts(dist);
+  const graph = await moduleGraph(
+    dist,
+    shadersBundle === undefined ? start : [...start, shadersBundle],
+    { shared }
+  );
+  const scripts = graph.reachedStatically(start, {
     followShared: true,
     crossMainBoundary: true,
   });
-  const mainBundle = sharedBundles(dist).get(MAIN_ENTRY);
+  const mainBundle = shared.get(MAIN_ENTRY);
   if (mainBundle === undefined || !scripts.includes(mainBundle)) {
     throw new BuildCheckError(
       `The shared bundle of ${MAIN_ENTRY} is not among the scripts loaded at start - the check would inspect the wrong set.`
     );
   }
-  assertShadersBundleHolds(dist, sources);
+  assertShadersBundleHolds(dist, graph, shadersBundle, sources);
   const leaks = leakedSources(dist, scripts, (source) =>
     sources.some((shader) => isSource(source, shader))
   );
@@ -92,14 +100,13 @@ export function checkLazyShaders(dist, sources = shaderSources()) {
  * `@nf-internal` chunk): proof that the matching works on this build, as the
  * main bundle's presence proves the traversal does.
  */
-function assertShadersBundleHolds(dist, sources) {
-  const bundle = sharedBundles(dist).get(SHADERS_PACKAGE);
+function assertShadersBundleHolds(dist, graph, bundle, sources) {
   if (bundle === undefined) {
     throw new BuildCheckError(`No shared bundle of ${SHADERS_PACKAGE}.`);
   }
   // other shared bundles it imports count too: a shader found only in the
   // main bundle is reported as a leak there anyway
-  const scripts = importedScripts(dist, [bundle], { followShared: true });
+  const scripts = graph.reachedStatically([bundle], { followShared: true });
   const unmatched = sources.filter(
     (shader) =>
       leakedSources(dist, scripts, (source) => isSource(source, shader))
@@ -139,7 +146,7 @@ function isSource(mapSource, shader) {
   return mapSource === shader || mapSource.endsWith(`/${shader}`);
 }
 
-function main(dist) {
+async function main(dist) {
   if (dist === undefined) {
     console.error(
       'Usage: check-lazy-shaders.mjs <dist folder with index.html>'
@@ -147,7 +154,7 @@ function main(dist) {
     return 2;
   }
   try {
-    return checkLazyShaders(dist);
+    return await checkLazyShaders(dist);
   } catch (error) {
     if (!(error instanceof BuildCheckError)) {
       throw error;
@@ -158,5 +165,5 @@ function main(dist) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  process.exitCode = main(process.argv[2]);
+  process.exitCode = await main(process.argv[2]);
 }
