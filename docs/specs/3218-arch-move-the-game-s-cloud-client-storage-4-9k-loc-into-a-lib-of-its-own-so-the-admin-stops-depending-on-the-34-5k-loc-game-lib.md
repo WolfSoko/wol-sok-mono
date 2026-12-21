@@ -40,7 +40,7 @@ No behaviour changes: the same documents are read and written, the same single `
 9. **Project setup** copies `feat-bacteria-sound`'s: `@nx/angular:ng-packagr-lite` `build` (the game lib builds with ng-packagr-lite and reads every workspace lib it imports from that lib's build output, so the new lib needs one), inferred Jest `test` with `coverage: true` as the game's, `typecheck-specs`, zoneless `jest-preset-angular` setup, the same `tsconfig.*` (`src/testing/**` and `src/testing.ts` out of `tsconfig.lib.json`, in `tsconfig.spec.json`), a `package.json` with the peer dependencies its sources import (`@angular/core`, `@angular/fire`, `firebase`, `rxjs`, `@wolsok/utils-browser-storage`, `@wolsok/utils-json`), `sideEffects: false`, MIT, a `README.md` and a `CLAUDE.md`. It has no components, so no selector prefix goes into `eslint.config.mjs`. The game lib's `package.json` drops a peer dependency only where no game file imports it any more.
 10. **Federation.** `@wolsok/feat-bacteria-cloud` and its entries are skipped in `tools/federation/workspace-federation.js` with the game lib, as CLAUDE.md's "Native Federation" requires: no federated app imports it.
 11. **Single instance.** `GameCloud` and `CloudConnection` stay `providedIn: 'root'` services and `gameFirebaseApp` the one named app; moving their files changes no provider. The game, the admin and the remote take them from the same lib sources, so a second copy could only come from two entries bundling the same file in two chunks, which esbuild does not do; the production build's checks below confirm it.
-12. **Docs.** CLAUDE.md: "Native Federation" (the skip list, the admin's sentence on `admin-kit`), "Cloud Functions" (`commandEnvelope` lives in `feat-bacteria-cloud`'s `command-envelope.ts`, the admin takes it from there), "Dependency Constraints" (the new tag). The game lib's `CLAUDE.md` and `README.md` point to the new lib for persistence; the new lib's `CLAUDE.md` takes over the game's persistence section. `docs/architecture/README.md` regenerated (`npm run arch:diagrams`).
+12. **Docs.** CLAUDE.md: "Native Federation" (the skip list, the admin's sentence on `admin-kit`), "Cloud Functions" (`commandEnvelope` lives in `feat-bacteria-cloud`'s `command-envelope.ts`, the admin takes it from there), "Dependency Constraints" (the new tag). The game lib's `CLAUDE.md` keeps its persistence section, which also covers the game's services around the ports (sign-in, guest notice, settings), and says, as it does for `gl/` and `arena/`, that its `storage/` paths are the new lib's `src/lib/`; its `README.md` points to the new lib. The new lib's `CLAUDE.md` holds its own rules (entries, tag, no game imports, fakes) and points to that section. `docs/architecture/README.md` regenerated (`npm run arch:diagrams`).
 
 ## Acceptance
 
@@ -51,8 +51,10 @@ No behaviour changes: the same documents are read and written, the same single `
 5. `nx run-many -t test,typecheck-specs,lint,lint-templates,build` green for `feat-bacteria-cloud`, `feat-lazy-bacteria-game`, `feat-lazy-bacteria-wars-admin` and `bacteria-game-remote`; `nx test tools` green.
 6. `bacteria-game-remote`'s production build passes its budgets and its checks: `check-lazy-admin.mjs`, `check-stable-chunks.mjs`, `check-light-legal-pages.mjs`.
 7. The game runs standalone with its cloud (`bacteria-game-remote` e2e against the emulators, at least the cloud-save and admin specs).
-8. `docs/architecture/README.md` regenerated, showing the new project with no cycle and no tag violation.
-9. Left for step 2 and checked there: no edge `feat-lazy-bacteria-wars-admin` → `feat-lazy-bacteria-game`, and `.oxlintrc.json` no longer allows `feature:admin` → `feature:lazy`.
+8. `federation-shared-singletons:test` green.
+9. One cloud: in the standalone game (the shell links the game in a new tab since #3368 and loads it no more), the game and `/admin` start one named Firebase app (`gameFirebaseApp`) and one `GameCloud`; no second provider of either appears in the moved code.
+10. `docs/architecture/README.md` regenerated, showing the new project with no cycle and no tag violation.
+11. Left for step 2 and checked there: no edge `feat-lazy-bacteria-wars-admin` → `feat-lazy-bacteria-game`, and `.oxlintrc.json` no longer allows `feature:admin` → `feature:lazy`.
 
 ## Open questions
 

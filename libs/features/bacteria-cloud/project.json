@@ -1,0 +1,29 @@
+{
+  "name": "feat-bacteria-cloud",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/features/bacteria-cloud/src",
+  "tags": ["feature:game-cloud"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/libs/features/bacteria-cloud"],
+      "options": {
+        "project": "libs/features/bacteria-cloud/ng-package.json",
+        "tsConfig": "libs/features/bacteria-cloud/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/bacteria-cloud/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    },
+    "test": {
+      "options": {
+        "coverage": true
+      }
+    }
+  }
+}

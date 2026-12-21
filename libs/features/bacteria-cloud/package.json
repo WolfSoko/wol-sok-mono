@@ -1,0 +1,17 @@
+{
+  "name": "@wolsok/feat-bacteria-cloud",
+  "version": "0.0.1",
+  "license": "MIT",
+  "sideEffects": false,
+  "peerDependencies": {
+    "@angular/core": "22.3.0",
+    "@angular/fire": "22.0.0",
+    "firebase": "13.5.1",
+    "rxjs": "7.8.2",
+    "@wolsok/utils-browser-storage": "0.0.1",
+    "@wolsok/utils-json": "0.0.1"
+  },
+  "devDependencies": {
+    "tslib": "2.5.2"
+  }
+}

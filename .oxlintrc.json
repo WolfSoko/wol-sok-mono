@@ -109,6 +109,7 @@
           {
             "sourceTag": "feature:lazy",
             "onlyDependOnLibsWithTags": [
+              "feature:game-cloud",
               "feature:game-kit",
               "feat-shared",
               "shared",
@@ -120,6 +121,7 @@
             "sourceTag": "feature:admin",
             "onlyDependOnLibsWithTags": [
               "feature:lazy",
+              "feature:game-cloud",
               "feature:game-kit",
               "feat-shared",
               "shared",
@@ -143,6 +145,20 @@
               "firebase-admin/*",
               "@angular/fire",
               "@angular/fire/*",
+              "@ngrx/*"
+            ]
+          },
+          {
+            "sourceTag": "feature:game-cloud",
+            "onlyDependOnLibsWithTags": [
+              "feat-shared",
+              "shared",
+              "utils",
+              "api"
+            ],
+            "bannedExternalImports": [
+              "firebase-admin",
+              "firebase-admin/*",
               "@ngrx/*"
             ]
           },
