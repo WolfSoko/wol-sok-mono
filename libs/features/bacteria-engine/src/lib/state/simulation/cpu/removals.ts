@@ -29,17 +29,20 @@ export function compact(
   colonies: readonly Colony[],
   ...lists: (readonly Removal[])[]
 ): void {
-  // A mark per bacterium of each colony that lost any, by its index.
-  const removed: (Uint8Array | undefined)[] = [];
+  // A mark per bacterium of each colony that lost any, by colony index.
+  const removed = new Map<number, Uint8Array>();
   for (const list of lists) {
     for (const { victim, victimIndex } of list) {
-      (removed[victim] ??= new Uint8Array(colonies[victim].cells.length))[
-        victimIndex
-      ] = 1;
+      let marks = removed.get(victim);
+      if (marks === undefined) {
+        marks = new Uint8Array(colonies[victim].cells.length);
+        removed.set(victim, marks);
+      }
+      marks[victimIndex] = 1;
     }
   }
-  for (let colonyIndex = 0; colonyIndex < removed.length; colonyIndex++) {
-    const marks = removed[colonyIndex];
+  for (let colonyIndex = 0; colonyIndex < colonies.length; colonyIndex++) {
+    const marks = removed.get(colonyIndex);
     if (marks !== undefined) {
       colonies[colonyIndex].cells.keep(marks);
     }
