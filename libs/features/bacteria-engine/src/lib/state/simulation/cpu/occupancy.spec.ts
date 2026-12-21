@@ -15,6 +15,7 @@ describe('buildGrid', () => {
   it('lays the bacteria and their energy into the walls, clamped into the arena', () => {
     const arena = grid();
     arena.baseOwner[7] = WALL_CELL;
+    arena.baseOwner[3] = WALL_CELL;
     const red = colonyOf(0, [[1, 1]], 60);
     const blue = colonyOf(1, [[9, -2]], 40);
 
@@ -26,6 +27,8 @@ describe('buildGrid', () => {
     expect(arena.owner[7]).toBe(1);
     expect([blue.cells.x[0], blue.cells.y[0]]).toEqual([7, 0]);
     expect(arena.owner[2]).toBe(EMPTY_CELL);
+    // A wall no bacterium stands in stays a wall.
+    expect(arena.owner[3]).toBe(WALL_CELL);
   });
 
   it('counts each colony per coarse cell, and all of them together', () => {
@@ -99,6 +102,21 @@ describe('the hunt field', () => {
     expect([...arena.enemiesNear.subarray(0, coarse)]).toEqual([0, 1, 1, 1]);
     // Blue: red is in cell 0, so cells 0 and 1.
     expect([...arena.enemiesNear.subarray(coarse)]).toEqual([1, 1, 0, 0]);
+  });
+});
+
+describe('the hunt field across rows', () => {
+  it('points each colony up or down at the enemies above or below', () => {
+    // A 1x4 coarse column: red in coarse row 0, blue in coarse row 2.
+    const arena = new CpuGrid();
+    arena.resize(4, 16, CELL);
+    buildGrid(arena, [colonyOf(0, [[1, 1]]), colonyOf(1, [[1, 9]])]);
+    const coarse = 4;
+
+    expect(arena.huntFieldY[1]).toBe(1);
+    expect(arena.huntFieldY[coarse + 1]).toBe(-1);
+    expect(arena.huntFieldX[1]).toBe(0);
+    expect([...arena.enemiesNear.subarray(0, coarse)]).toEqual([0, 1, 1, 1]);
   });
 });
 

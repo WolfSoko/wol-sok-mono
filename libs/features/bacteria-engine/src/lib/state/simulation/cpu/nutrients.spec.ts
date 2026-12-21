@@ -71,6 +71,37 @@ describe('updateNutrients', () => {
   });
 });
 
+describe('several pellets', () => {
+  it('counts the eaters of each pellet on its own', () => {
+    const { grid, fixtures } = arena();
+    fixtures.pellets.nutrients = [
+      { x: 2, y: 2, amount: 1000 },
+      { x: 9, y: 9, amount: 1 },
+    ];
+    const red = colonyOf(0, [[2, 2]]);
+    const blue = colonyOf(1, [[9, 9]]);
+    buildGrid(grid, [red, blue]);
+
+    updateNutrients(grid, [red, blue], fixtures, balance, 0.5);
+
+    // Red's bite of the first pellet does not count at the second.
+    expect(blue.pellets).toBe(1);
+    expect(red.pellets).toBe(0);
+  });
+
+  it('hands out nothing at an empty pellet, and keeps no box for it', () => {
+    const { grid, fixtures } = arena();
+    fixtures.pellets.nutrients = [{ x: 5, y: 5, amount: 0 }];
+    const red = colonyOf(0, [[5, 5]]);
+    buildGrid(grid, [red]);
+
+    updateNutrients(grid, [red], fixtures, balance, 0.5);
+
+    expect(grid.nutrientBonus[5 * SIZE + 5]).toBe(0);
+    expect(grid.bonusBoxCount).toBe(0);
+  });
+});
+
 describe('clearNutrientBonus', () => {
   it('grows the boxes to hold one per pellet', () => {
     const grid = new CpuGrid();
