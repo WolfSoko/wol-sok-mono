@@ -19,8 +19,8 @@ nothing of the game or the admin, which both take it as:
 - `@wolsok/feat-bacteria-cloud/provide` (`src/provide.ts`): `provideGameCloud`,
   the AngularFire wiring, for the game's route and the admin's;
 - `@wolsok/feat-bacteria-cloud/start` (`src/start.ts`): what the game's start
-  takes (`gameFirebaseApp`, `CloudConnection`, `DeviceStorage`), nothing that reaches the
-  backends;
+  takes (`gameFirebaseApp`, `CloudConnection`, `DeviceStorage`, the type
+  `GameCloudOptions`), nothing that reaches the backends or the engine;
 - `@wolsok/feat-bacteria-cloud/public-replays` (`src/public-replays.ts`): the
   public replay parser of the watch entry, engine only;
 - `@wolsok/feat-bacteria-cloud/testing` (`src/testing.ts`): the fake Firebase
