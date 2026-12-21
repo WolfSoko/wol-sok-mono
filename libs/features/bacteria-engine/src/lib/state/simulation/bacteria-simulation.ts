@@ -39,6 +39,8 @@ import {
   summarize,
 } from './cpu/simulation-view';
 import { advanceDynamicWalls, stampWalls } from './cpu/walls';
+import { buildGrid } from './cpu/occupancy';
+import { clearFeed, leaveFood, updateNutrients } from './cpu/nutrients';
 
 export { EMPTY_CELL, WALL_CELL } from './cpu/cpu-grid';
 
@@ -527,35 +529,12 @@ export class BacteriaSimulation implements Simulation {
         colony.lost++;
         this.arena.events.captures++;
         this.grid.owner[y * this.grid.width + x] = winner;
-        this.leaveFood(x, y, winner);
+        leaveFood(this.grid, x, y, winner, this.balance.feedEnergyPerCapture);
       }
       if (turnedCount > 0) {
         cells.keep(turned);
       }
     });
-  }
-
-  /**
-   * The food a kill leaves behind, which fuels a breakthrough: on its cell,
-   * and on the cells of the winning colony around it.
-   */
-  private leaveFood(x: number, y: number, winner: number): void {
-    const { feedEnergyPerCapture } = this.balance;
-    const { width, height, owner, feed, fedCells } = this.grid;
-    feed[y * width + x] += feedEnergyPerCapture;
-    fedCells.push(y * width + x);
-    for (let k = 0; k < NEIGHBOURS.length; k++) {
-      const nx = x + NEIGHBOUR_X[k];
-      const ny = y + NEIGHBOUR_Y[k];
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
-        continue;
-      }
-      const neighbourIndex = ny * width + nx;
-      if (owner[neighbourIndex] === winner) {
-        feed[neighbourIndex] += feedEnergyPerCapture;
-        fedCells.push(neighbourIndex);
-      }
-    }
   }
 
   /** The colonies in random order, so no colony is always handled first. */
@@ -568,239 +547,20 @@ export class BacteriaSimulation implements Simulation {
     return result;
   }
 
-  /**
-   * Rebuilds the occupancy grid, the energy snapshot and the coarse density
-   * field from the current bacteria. Combat reads the snapshot rather than the
-   * live values, which keeps a frame independent of the iteration order.
-   */
+  /** Rebuilds the occupancy and the coarse fields - a phase the CPU bench times. */
   private buildGrid(): void {
-    this.grid.owner.set(this.grid.baseOwner);
-
-    const cells = this.grid.influenceWidth * this.grid.influenceHeight;
-    this.grid.prepareColonyFields(this.colonies.length);
-    this.grid.influenceTotal.fill(0);
-
-    const { width, height, owner, energy, influence, influenceTotal } =
-      this.grid;
-    const { coarseColumn, coarseRow } = this.grid;
-    for (
-      let colonyIndex = 0;
-      colonyIndex < this.colonies.length;
-      colonyIndex++
-    ) {
-      const offset = colonyIndex * cells;
-      const {
-        x: xs,
-        y: ys,
-        energy: energies,
-        length,
-      } = this.colonies[colonyIndex].cells;
-      for (let i = 0; i < length; i++) {
-        const x = clamp(xs[i], 0, width - 1);
-        const y = clamp(ys[i], 0, height - 1);
-        xs[i] = x;
-        ys[i] = y;
-
-        const index = y * width + x;
-        owner[index] = colonyIndex;
-        energy[index] = energies[i];
-
-        const influenceIndex = coarseRow[y] + coarseColumn[x];
-        influence[offset + influenceIndex]++;
-        influenceTotal[influenceIndex]++;
-      }
-    }
-
-    this.buildHuntField(this.colonies.length);
+    buildGrid(this.grid, this.colonies);
   }
 
-  /**
-   * Turns the coarse density field into one hunting direction per coarse cell,
-   * so the movement phase only has to look the answer up - and into where a
-   * colony has enemies near at all, for the combat phase.
-   */
-  private buildHuntField(colonyCount: number): void {
-    const columns = this.grid.influenceWidth;
-    const rows = this.grid.influenceHeight;
-    const cells = columns * rows;
-    const { influence, influenceTotal, huntFieldX, huntFieldY, enemiesNear } =
-      this.grid;
-    // The enemies of each coarse cell, inside a border of none - the
-    // neighbours off the grid count for nothing.
-    const stride = columns + 2;
-    const enemies = this.grid.enemiesAround;
-    // Where nobody is around there is nothing to hunt and nobody to fight,
-    // for any colony: most of an arena, and left at none.
-    huntFieldX.fill(0);
-    huntFieldY.fill(0);
-    enemiesNear.fill(0);
-    const crowded = this.crowdedCells();
-    for (let colony = 0; colony < colonyCount; colony++) {
-      const offset = colony * cells;
-      for (let cy = 0; cy < rows; cy++) {
-        for (let cx = 0; cx < columns; cx++) {
-          const index = cy * columns + cx;
-          enemies[(cy + 1) * stride + cx + 1] =
-            influenceTotal[index] - influence[offset + index];
-        }
-      }
-      // The counts are whole numbers, so the sums come out exact in any
-      // order - the same pull towards the enemies around as one neighbour
-      // at a time.
-      for (let i = 0; i < this.grid.crowdedCount; i++) {
-        const index = crowded[i];
-        const cx = index % columns;
-        const above = ((index - cx) / columns) * stride + cx;
-        const here = above + stride;
-        const below = here + stride;
-        const dirX =
-          enemies[above + 2] +
-          enemies[here + 2] +
-          enemies[below + 2] -
-          (enemies[above] + enemies[here] + enemies[below]);
-        const dirY =
-          enemies[below] +
-          enemies[below + 1] +
-          enemies[below + 2] -
-          (enemies[above] + enemies[above + 1] + enemies[above + 2]);
-        const length = Math.sqrt(dirX * dirX + dirY * dirY);
-        const cell = offset + index;
-        huntFieldX[cell] = length > 0 ? dirX / length : 0;
-        huntFieldY[cell] = length > 0 ? dirY / length : 0;
-        // Counts, none below zero: any one of them makes the sum positive.
-        enemiesNear[cell] =
-          enemies[above] +
-            enemies[above + 1] +
-            enemies[above + 2] +
-            enemies[here] +
-            enemies[here + 1] +
-            enemies[here + 2] +
-            enemies[below] +
-            enemies[below + 1] +
-            enemies[below + 2] >
-          0
-            ? 1
-            : 0;
-      }
-    }
-  }
-
-  /**
-   * The coarse cells with a bacterium of any colony in them or in one of
-   * the eight around - the first {@link crowdedCount} of the list.
-   */
-  private crowdedCells(): Int32Array {
-    const columns = this.grid.influenceWidth;
-    const rows = this.grid.influenceHeight;
-    const stride = columns + 2;
-    const { influenceTotal, crowded } = this.grid;
-    // The border of the hunt field's scratch stays at none.
-    const totals = this.grid.enemiesAround;
-    for (let cy = 0; cy < rows; cy++) {
-      for (let cx = 0; cx < columns; cx++) {
-        totals[(cy + 1) * stride + cx + 1] = influenceTotal[cy * columns + cx];
-      }
-    }
-    let count = 0;
-    for (let cy = 0; cy < rows; cy++) {
-      let above = cy * stride;
-      let here = above + stride;
-      let below = here + stride;
-      for (let cx = 0; cx < columns; cx++, above++, here++, below++) {
-        if (
-          totals[above] +
-            totals[above + 1] +
-            totals[above + 2] +
-            totals[here] +
-            totals[here + 1] +
-            totals[here + 2] +
-            totals[below] +
-            totals[below + 1] +
-            totals[below + 2] >
-          0
-        ) {
-          crowded[count++] = cy * columns + cx;
-        }
-      }
-    }
-    this.grid.crowdedCount = count;
-    return crowded;
-  }
-
-  /**
-   * Lets every bacterium standing on a pellet drain it, and respawns pellets
-   * that have been emptied.
-   */
+  /** Lets the pellets feed whoever stands on them - a phase the CPU bench times. */
   private updateNutrients(deltaTimeSec: number): void {
-    this.clearNutrientBonus();
-    const { nutrientRadius, nutrientDrainPerSec } = this.balance;
-    const gain = nutrientDrainPerSec * deltaTimeSec;
-    const nutrients = this.arena.pellets.nutrients;
-    if (this.grid.eaters.length !== this.colonies.length) {
-      this.grid.eaters = new Int32Array(this.colonies.length);
-    }
-    const eaters = this.grid.eaters;
-    // Taken after clearNutrientBonus, which may have grown the boxes.
-    const { width, height, owner, nutrientBonus, bonusBoxes } = this.grid;
-
-    for (let n = 0; n < nutrients.length; n++) {
-      const nutrient = nutrients[n];
-      if (nutrient.amount <= 0) {
-        this.arena.pellets.tickEmpty(n, deltaTimeSec);
-        continue;
-      }
-
-      const xMin = Math.max(nutrient.x - nutrientRadius, 0);
-      const xMax = Math.min(nutrient.x + nutrientRadius, width - 1);
-      const yMin = Math.max(nutrient.y - nutrientRadius, 0);
-      const yMax = Math.min(nutrient.y + nutrientRadius, height - 1);
-      const box = 4 * this.grid.bonusBoxCount++;
-      bonusBoxes[box] = xMin;
-      bonusBoxes[box + 1] = xMax;
-      bonusBoxes[box + 2] = yMin;
-      bonusBoxes[box + 3] = yMax;
-
-      eaters.fill(0);
-      for (let y = yMin; y <= yMax; y++) {
-        for (let x = xMin; x <= xMax; x++) {
-          const index = y * width + x;
-          if (owner[index] < 0) {
-            continue;
-          }
-          nutrientBonus[index] += gain;
-          eaters[owner[index]]++;
-        }
-      }
-
-      const eaten = this.arena.pellets.drain(n, eaters, gain);
-      if (eaten !== null) {
-        this.arena.events.pelletsEaten++;
-        if (eaten.by !== null) {
-          this.colonies[eaten.by].pellets++;
-        }
-      }
-    }
-  }
-
-  /**
-   * Takes back what the pellets handed out last frame: only the boxes round
-   * them held any - a handful of cells of an arena.
-   */
-  private clearNutrientBonus(): void {
-    const { nutrientBonus, bonusBoxes, width } = this.grid;
-    for (let box = 0; box < this.grid.bonusBoxCount; box++) {
-      const xMin = bonusBoxes[box * 4];
-      const xMax = bonusBoxes[box * 4 + 1];
-      const yMax = bonusBoxes[box * 4 + 3];
-      for (let y = bonusBoxes[box * 4 + 2]; y <= yMax; y++) {
-        nutrientBonus.fill(0, y * width + xMin, y * width + xMax + 1);
-      }
-    }
-    this.grid.bonusBoxCount = 0;
-    const pellets = this.arena.pellets.nutrients.length;
-    if (bonusBoxes.length < pellets * 4) {
-      this.grid.bonusBoxes = new Int32Array(pellets * 4);
-    }
+    updateNutrients(
+      this.grid,
+      this.colonies,
+      this.arena,
+      this.balance,
+      deltaTimeSec
+    );
   }
 
   /**
@@ -969,13 +729,7 @@ export class BacteriaSimulation implements Simulation {
    * leaves energy behind on the cell either way.
    */
   private applyCaptures(captures: Capture[]): void {
-    // Combat ate the food of the last frame's kills: only their cells and
-    // the ones around them held any.
-    const { feed, fedCells } = this.grid;
-    for (let i = 0; i < fedCells.length; i++) {
-      feed[fedCells[i]] = 0;
-    }
-    fedCells.length = 0;
+    clearFeed(this.grid);
     if (captures.length === 0) {
       return;
     }
@@ -997,7 +751,13 @@ export class BacteriaSimulation implements Simulation {
         this.grid.owner[index] = capture.winner;
       }
 
-      this.leaveFood(x, y, capture.winner);
+      leaveFood(
+        this.grid,
+        x,
+        y,
+        capture.winner,
+        this.balance.feedEnergyPerCapture
+      );
     }
   }
 
