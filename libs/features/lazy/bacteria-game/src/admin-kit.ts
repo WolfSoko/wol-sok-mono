@@ -1,7 +1,7 @@
 /**
  * What the admin area (`@wolsok/feat-lazy-bac-wars-admin`, ADR 0012) takes
  * from the game, imported as `@wolsok/feat-lazy-bac-game/admin-kit`: the
- * language and the avatar. Never the game's routes or its component, so the
+ * splash id, the language and the avatar. Never the game's routes or its component, so the
  * admin chunk does not pull the game in. The project and the cloud's
  * commands are `@wolsok/feat-bacteria-cloud`'s, the contracts of the boards
  * and the admin commands the engine's (`/cloud`); the admin takes them there.

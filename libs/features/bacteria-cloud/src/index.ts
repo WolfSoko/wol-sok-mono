@@ -8,10 +8,7 @@
  */
 export { commandEnvelope } from './lib/command-envelope';
 export { DeviceStorage } from './lib/device-storage';
-export type {
-  FirebaseConnection,
-  RemoteConfigConnection,
-} from './lib/firebase-connection';
+export type { FirebaseConnection } from './lib/firebase-connection';
 export { GameAccount } from './lib/game-account';
 export type {
   DeleteOutcome,
