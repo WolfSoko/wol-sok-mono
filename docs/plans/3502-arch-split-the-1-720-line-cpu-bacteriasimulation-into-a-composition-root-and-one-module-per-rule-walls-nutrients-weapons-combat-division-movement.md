@@ -11,10 +11,10 @@ feat-shared-bacteria-engine`, `npx nx format:write`.
 2. **`cpu/cpu-grid.ts` + spec** — `CpuGrid` with every typed array and
    counter of the class, `resize(width, height, cellSize)` (the arena-sized
    arrays, the coarse sizes, `coarseColumn`, `coarseRow`, `neighbourOffsets`),
-   `colonies(count)` (`influence`, `huntFieldX/Y`, `enemiesNear`, only on a
+   `prepareColonyFields(colonyCount)` (`influence`, `huntFieldX/Y`, `enemiesNear`, only on a
    change of the count, else `influence` cleared), `isOpen(x, y)`. The spec
    writes first: sizes after `resize`, walls stay `EMPTY_CELL` filled,
-   coarse index of a corner cell, neighbour offsets, `colonies` reallocates
+   coarse index of a corner cell, neighbour offsets, `prepareColonyFields` reallocates
    only on a new count. Then the class swaps its fields for `this.grid` and
    destructures arrays into locals in each method (no per-cell property
    chain). Commit `refactor(feat-shared-bacteria-engine): keep the CPU

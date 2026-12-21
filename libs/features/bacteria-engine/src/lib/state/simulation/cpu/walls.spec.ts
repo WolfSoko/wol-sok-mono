@@ -89,9 +89,16 @@ describe('advanceDynamicWalls', () => {
     const { grid, fixtures } = arena();
     const red = colonyOf(0, [[5, 5]]);
 
+    // A wall under it that a restamp would clear, and a marked occupancy
+    // that an eviction would rebuild: both show the grid left alone.
+    grid.baseOwner[5 * SIZE + 5] = WALL_CELL;
+    grid.owner.fill(7);
+
     advanceDynamicWalls(grid, [red], fixtures, 0.1);
 
     expect(placesOf(red)).toEqual([[5, 5]]);
+    expect(grid.baseOwner[5 * SIZE + 5]).toBe(WALL_CELL);
+    expect(grid.owner[0]).toBe(7);
   });
 });
 
@@ -149,9 +156,23 @@ describe('findEscape', () => {
     expect(findEscape(grid, 5, 5, 4)).toBe(5 * SIZE + 9);
   });
 
-  it('skips the cells beyond the arena', () => {
+  it('skips the cells beyond the arena, never wrapping round a row', () => {
     const grid = packed();
+    // (-1, 1) would wrap round to the end of row 0.
+    grid.owner[SIZE - 1] = EMPTY_CELL;
 
-    expect(findEscape(grid, 0, 0, 3)).toBe(-1);
+    expect(findEscape(grid, 0, 1, 1)).toBe(-1);
+  });
+
+  it('scans a ring row by row, left to right', () => {
+    const grid = packed();
+    grid.owner[6 * SIZE + 4] = EMPTY_CELL;
+    grid.owner[4 * SIZE + 6] = EMPTY_CELL;
+    grid.owner[5 * SIZE + 4] = EMPTY_CELL;
+
+    // The ring's top row comes first, then the middle row's left cell.
+    expect(findEscape(grid, 5, 5, 1)).toBe(4 * SIZE + 6);
+    grid.owner[4 * SIZE + 6] = 0;
+    expect(findEscape(grid, 5, 5, 1)).toBe(5 * SIZE + 4);
   });
 });

@@ -26,7 +26,7 @@ simulation takes the shape of the GPU mirror's passes (`grid/cell-passes.ts`).
 1. **State, read model, walls** (this PR):
    - `cpu/cpu-grid.ts`: `CpuGrid`, every typed array of the class with its
      sizes and scratch counters, allocated by `resize(width, height,
-     cellSize)` and `colonies(count)` (the per-colony coarse fields), plus
+     cellSize)` and `prepareColonyFields(colonyCount)` (the per-colony coarse fields), plus
      `isOpen(x, y)`. No rule logic.
    - `cpu/neighbours.ts`: `NEIGHBOURS`, `NEIGHBOUR_X`, `NEIGHBOUR_Y`.
    - `cpu/removals.ts`: `Removal`, `Death`, `Capture` and `compact` (removes
@@ -69,8 +69,9 @@ Each step's spec and plan are agreed before it is built.
    counts, the hill count), next to the `step()`-level spec, which stays as it
    is.
 5. **Reallocation stays where it was triggered.** `resize` reallocates the
-   arena-sized arrays, `buildGrid` (step 2) the per-colony fields on a colony
-   count change: both now call `CpuGrid`'s methods.
+   arena-sized arrays, `buildGrid` the per-colony fields on a colony count
+   change: both call `CpuGrid`'s methods from step 1 on (`buildGrid` itself
+   moves to `cpu/occupancy.ts` in step 2).
 
 ## Acceptance (whole issue)
 

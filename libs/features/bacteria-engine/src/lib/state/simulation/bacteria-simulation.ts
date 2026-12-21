@@ -1009,7 +1009,6 @@ export class BacteriaSimulation implements Simulation {
   }
 
   /**
-   * Lets well fed bacteria clone  /**
    * Lets well fed bacteria clone themselves into a free neighbouring cell until
    * the arena reaches its carrying capacity.
    */
