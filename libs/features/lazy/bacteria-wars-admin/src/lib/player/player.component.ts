@@ -9,12 +9,12 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AvatarComponent } from '@wolsok/feat-lazy-bac-game/admin-kit';
 import {
-  AvatarComponent,
   banHolds,
   type BanReason,
   isUid,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { AuditTableComponent } from '../audit/audit-table.component';
 import {
   AdminI18n,

@@ -11,7 +11,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AvatarComponent, isUid } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { AvatarComponent } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { isUid } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { AdminI18n, AdminTextPipe } from '../i18n/admin-i18n.service';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import {

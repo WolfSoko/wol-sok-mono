@@ -1,6 +1,6 @@
 import { inject, Injectable, Pipe, PipeTransform } from '@angular/core';
+import { type HideReason } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
-  type HideReason,
   I18nService,
   type TranslationKey,
 } from '@wolsok/feat-lazy-bac-game/admin-kit';

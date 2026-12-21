@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { isUid } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { isUid } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
   OWNER_ACTION_TYPES,
   type OwnerActionType,

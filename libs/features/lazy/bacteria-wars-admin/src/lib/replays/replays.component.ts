@@ -14,7 +14,7 @@ import { MatTableModule } from '@angular/material/table';
 import {
   type CurationCommandType,
   isEntryId,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { AdminI18n, AdminTextPipe } from '../i18n/admin-i18n.service';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import type {

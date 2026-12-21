@@ -6,7 +6,7 @@ import { AdminAccessService } from '../access/admin-access.service';
 import type {
   CommandResult,
   CurationCommandType,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
   type AdminCommandInput,
   AdminCommandsService,

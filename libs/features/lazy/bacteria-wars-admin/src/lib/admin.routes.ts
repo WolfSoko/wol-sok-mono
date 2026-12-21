@@ -1,8 +1,6 @@
 import type { Routes } from '@angular/router';
-import {
-  type GameCloudOptions,
-  provideGameCloud,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { type GameCloudOptions } from '@wolsok/feat-bacteria-cloud';
+import { provideGameCloud } from '@wolsok/feat-bacteria-cloud/provide';
 import { AdminGateComponent } from './access/admin-gate.component';
 import { adminGuard } from './access/admin.guard';
 import { AdminShellComponent } from './admin-shell.component';

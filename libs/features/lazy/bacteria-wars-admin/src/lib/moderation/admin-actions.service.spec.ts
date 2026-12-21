@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { of, Subject } from 'rxjs';
 import { AdminAccessService } from '../access/admin-access.service';
-import type { CommandResult } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import type { CommandResult } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { AdminCommandsService } from '../commands/admin-commands.service';
 import { AdminActionsService } from './admin-actions.service';
 

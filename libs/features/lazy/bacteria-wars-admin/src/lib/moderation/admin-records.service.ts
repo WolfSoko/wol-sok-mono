@@ -1,11 +1,13 @@
 import { inject, Injectable } from '@angular/core';
+import { type BoardKind } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
-  type BoardKind,
   type FirebaseConnection,
   GameCloud,
+} from '@wolsok/feat-bacteria-cloud';
+import {
   parseProfile,
   type Profile,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine';
 import {
   type AuditRecord,
   type BanRecord,

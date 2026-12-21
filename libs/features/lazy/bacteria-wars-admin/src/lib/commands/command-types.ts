@@ -3,7 +3,7 @@ import {
   type AdminCommandType,
   CURATION_COMMAND_TYPES,
   type CurationCommandType,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 
 /** Curation the owner cannot take back, so it needs a fresh sign-in. */
 export const DESTRUCTIVE_REPLAY_TYPES: readonly CurationCommandType[] = [

@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
-import { BALANCE_VERSION } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { BALANCE_VERSION } from '@wolsok/feat-shared-bacteria-engine';
 import {
   AdminI18n,
   type AdminTextKey,

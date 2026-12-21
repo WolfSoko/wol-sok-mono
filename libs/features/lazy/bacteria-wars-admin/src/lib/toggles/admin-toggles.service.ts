@@ -2,9 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import {
   FEATURE_TOGGLES,
   type FeatureToggleStates,
-  GameCloud,
-  readToggles,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
+import { GameCloud, readToggles } from '@wolsok/feat-bacteria-cloud';
 
 /** The game's fetch interval, which a fresh read lifts for one fetch. */
 const GAME_FETCH_INTERVAL_MS = 3_600_000;

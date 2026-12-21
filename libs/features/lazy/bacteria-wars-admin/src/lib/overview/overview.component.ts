@@ -8,10 +8,8 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
-import {
-  type AdminCommand,
-  GameCloud,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { type AdminCommand } from '@wolsok/feat-shared-bacteria-engine/cloud';
+import { GameCloud } from '@wolsok/feat-bacteria-cloud';
 import { AdminCommandsService } from '../commands/admin-commands.service';
 import {
   AdminI18n,

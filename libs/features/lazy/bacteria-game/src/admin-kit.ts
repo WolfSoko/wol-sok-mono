@@ -1,21 +1,11 @@
 /**
  * What the admin area (`@wolsok/feat-lazy-bac-wars-admin`, ADR 0012) takes
  * from the game, imported as `@wolsok/feat-lazy-bac-game/admin-kit`: the
- * connection to the project, the language, the avatar and the contracts of
- * the boards and the admin commands. Never the game's routes or its
- * component, so the admin chunk does not pull the game in.
+ * language and the avatar. Never the game's routes or its component, so the
+ * admin chunk does not pull the game in. The project and the cloud's
+ * commands are `@wolsok/feat-bacteria-cloud`'s, the contracts of the boards
+ * and the admin commands the engine's (`/cloud`); the admin takes them there.
  */
-
-// The project: the same one the game uses, one sign-in for both.
-export { provideGameCloud } from '@wolsok/feat-bacteria-cloud/provide';
-export { GameCloud } from '@wolsok/feat-bacteria-cloud';
-export type { GameCloudOptions } from '@wolsok/feat-bacteria-cloud';
-export type {
-  FirebaseConnection,
-  RemoteConfigConnection,
-} from '@wolsok/feat-bacteria-cloud';
-export { isOwnerToken } from '@wolsok/feat-bacteria-cloud';
-export { readToggles } from '@wolsok/feat-bacteria-cloud';
 
 // The page's loading splash, which only the game itself takes down.
 export { SPLASH_ID } from './lib/splash';
@@ -27,79 +17,3 @@ export type { TranslationKey } from './lib/i18n/game-texts';
 
 // Players.
 export { AvatarComponent } from './lib/social/avatar.component';
-export {
-  defaultProfile,
-  parseProfile,
-} from '@wolsok/feat-shared-bacteria-engine';
-export type { Avatar, Profile } from '@wolsok/feat-shared-bacteria-engine';
-
-// The contracts the admin views read and write.
-export {
-  BOARD_KINDS,
-  competitionRanks,
-  dailyBoardId,
-  ENTRY_STATUSES,
-  formatTag,
-  isBoardId,
-  isEntryId,
-  isUtcDay,
-  parseBoardId,
-  VISIBLE_STATUSES,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export { utcDay } from '@wolsok/feat-shared-bacteria-engine';
-export { BALANCE_VERSION } from '@wolsok/feat-shared-bacteria-engine';
-export { ONLINE_SIM_RESOLUTION } from '@wolsok/feat-shared-bacteria-engine';
-export type {
-  BoardId,
-  BoardKind,
-  BoardRef,
-  BoardRow,
-  EntryShow,
-  EntryStatus,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export {
-  CURATION_COMMAND_TYPES,
-  parseCommandResult,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export type {
-  CommandResult,
-  CurationCommandType,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export { commandEnvelope } from '@wolsok/feat-bacteria-cloud';
-export {
-  ADMIN_COMMAND_TYPES,
-  BAN_REASONS,
-  DESTRUCTIVE_COMMAND_TYPES,
-  isUid,
-  parseAdminCommand,
-  REASON_MAX,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export type {
-  AdminCommand,
-  AdminCommandType,
-  BanReason,
-  EntryTarget,
-  PlayerTarget,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export {
-  ADMIN_STATS_FIGURES,
-  banHolds,
-  HIDE_REASONS,
-  parseBan,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export type {
-  AdminStats,
-  AdminStatsFigure,
-  CloudBan,
-  HideReason,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export {
-  FEATURE_TOGGLE_KEYS,
-  FEATURE_TOGGLES,
-  TOGGLE_STATES,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';
-export type {
-  FeatureToggle,
-  FeatureToggleStates,
-  ToggleState,
-} from '@wolsok/feat-shared-bacteria-engine/cloud';

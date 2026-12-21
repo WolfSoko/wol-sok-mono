@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { BALANCE_VERSION } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { BALANCE_VERSION } from '@wolsok/feat-shared-bacteria-engine';
 import type { LevelStatsRecord } from '../moderation/admin-records';
 import { AdminRecordsService } from '../moderation/admin-records.service';
 import { BalanceComponent } from './balance.component';

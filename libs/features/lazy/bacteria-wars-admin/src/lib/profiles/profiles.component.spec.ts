@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { defaultProfile } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import {
   AdminRecordsService,

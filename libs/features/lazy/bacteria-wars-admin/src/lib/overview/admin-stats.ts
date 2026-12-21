@@ -1,8 +1,8 @@
 import {
   ADMIN_STATS_FIGURES,
-  type AdminStatsFigure,
   type AdminStats as ComputedStats,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+  type AdminStatsFigure,
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { counts } from '../moderation/admin-records';
 
 /**
