@@ -10,7 +10,7 @@ import type {
   PresenceState,
   QueueEntry,
   Waiting,
-} from '../lib/storage/game-social';
+} from '../lib/game-social';
 
 /**
  * Profiles, friends, challenges and the queue in memory, for specs: one

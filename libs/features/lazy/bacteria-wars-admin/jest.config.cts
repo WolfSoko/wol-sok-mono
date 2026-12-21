@@ -5,7 +5,7 @@ module.exports = {
   // The game's project setup loads the Firebase SDK, which Jest cannot run;
   // the specs fake `GameCloud` instead.
   moduleNameMapper: {
-    '/storage/provide-game-cloud$':
+    '^@wolsok/feat-bacteria-cloud/provide$':
       '<rootDir>/src/testing/provide-game-cloud.stub.ts',
   },
   coverageDirectory:

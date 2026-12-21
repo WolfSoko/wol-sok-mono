@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../testing/fake-game-account';
-import { LateGameStorage } from '../../testing/late-game-storage';
+import { FakeGameAccount } from '../testing/fake-game-account';
+import { LateGameStorage } from '../testing/late-game-storage';
 import { GameAccount } from './game-account';
 import { GameStorage } from './game-storage';
 import { DeviceStorage } from './device-storage';

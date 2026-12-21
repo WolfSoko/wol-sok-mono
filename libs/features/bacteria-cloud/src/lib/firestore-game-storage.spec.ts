@@ -1,5 +1,5 @@
 import { BehaviorSubject, Subscription } from 'rxjs';
-import { FakeFirebase, settleSnapshots } from '../../testing/fake-firebase-sdk';
+import { FakeFirebase, settleSnapshots } from '../testing/fake-firebase-sdk';
 import { APPLIED_LIMIT, FirestoreGameStorage } from './firestore-game-storage';
 
 const KEY = 'bacteria-game.progress';

@@ -1,6 +1,6 @@
 import { filter, Observable, Subject } from 'rxjs';
-import type { GameStorage } from '../lib/storage/game-storage';
-import type { UpdateOptions } from '../lib/storage/stored-values';
+import type { GameStorage } from '../lib/game-storage';
+import type { UpdateOptions } from '../lib/stored-values';
 
 /**
  * A storage for specs that answers late, as a Firebase backend would: no

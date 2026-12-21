@@ -7,8 +7,8 @@ import type {
   PlayerSwitch,
   AdoptionReceipt,
   SignInOutcome,
-} from '../lib/storage/game-account';
-import type { GameStorage } from '../lib/storage/game-storage';
+} from '../lib/game-account';
+import type { GameStorage } from '../lib/game-storage';
 import { LateGameStorage } from './late-game-storage';
 
 /** Where what is stored while nobody plays lands in the fake. */

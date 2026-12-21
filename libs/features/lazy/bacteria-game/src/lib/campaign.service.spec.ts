@@ -9,8 +9,8 @@ import {
   levelTitle,
   ONLINE_LOCKS,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { GameStorage } from './storage/game-storage';
-import { LateGameStorage } from '../testing/late-game-storage';
+import { GameStorage } from '@wolsok/feat-bacteria-cloud';
+import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 
 describe('CampaignService', () => {
   let gameState: GameStateService;

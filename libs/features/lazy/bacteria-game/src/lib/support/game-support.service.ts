@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { injectGameAnalytics } from '../analytics/game-analytics';
-import { beforeRetry } from '../storage/retry';
+import { beforeRetry } from '@wolsok/feat-bacteria-cloud';
 import { buyMeACoffeeUrl, GAME_SUPPORT } from './game-support';
 import { PlayBillingService, TipProduct } from './play-billing.service';
 import { isTwaSession } from './twa-session';

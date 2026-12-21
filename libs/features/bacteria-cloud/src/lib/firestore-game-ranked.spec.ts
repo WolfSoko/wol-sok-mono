@@ -9,7 +9,7 @@ import {
   FakeTimestamp,
   SERVER_TIMESTAMP,
   timestampAt,
-} from '../../testing/fake-firebase-sdk';
+} from '../testing/fake-firebase-sdk';
 import { FirestoreGameRanked } from './firestore-game-ranked';
 import { DECLARE_TIMEOUT_MS, LOAD_TIMEOUT_MS } from './game-ranked';
 

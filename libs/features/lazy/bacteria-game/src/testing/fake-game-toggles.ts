@@ -7,7 +7,7 @@ import {
 import { isObservable, type Observable, of } from 'rxjs';
 import { FeatureTogglesService } from '../lib/feature-toggles.service';
 import type { FeatureToggleStates } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { GameToggles } from '../lib/storage/game-toggles';
+import { GameToggles } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * The owner's feature toggles for a spec: their states as the port says them -

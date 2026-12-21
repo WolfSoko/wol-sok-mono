@@ -5,7 +5,7 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { settle } from '../../testing/fullscreen-stubs';
-import { LateGameStorage } from '../../testing/late-game-storage';
+import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 import { setPageHidden, stubReducedMotion } from '../../testing/media-stubs';
 import { GameSettingsService } from '../settings.service';
 import {
@@ -15,7 +15,7 @@ import {
   SPLASH_HIDDEN_CLASS,
   SPLASH_ID,
 } from '../splash';
-import { DeviceStorage } from '../storage/device-storage';
+import { DeviceStorage } from '@wolsok/feat-bacteria-cloud';
 import { type FilmEnding, FilmScreen, type FilmShowing } from './film-screen';
 import { INTRO_START_TIMEOUT_MS, IntroFilm } from './intro-film';
 

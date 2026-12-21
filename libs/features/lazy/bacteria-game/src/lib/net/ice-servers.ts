@@ -1,4 +1,4 @@
-import type { RelayServer } from '../storage/game-relay';
+import type { RelayServer } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * Public STUN servers, which tell a device the address the internet sees it

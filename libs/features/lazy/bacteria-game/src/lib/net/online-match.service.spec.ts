@@ -5,17 +5,19 @@ import {
   RecordingAnalytics,
 } from '@wolsok/shared-analytics/testing';
 import type { Ruleset } from '@wolsok/feat-shared-bacteria-engine';
-import { FakeGameAccount } from '../../testing/fake-game-account';
-import { FakeGameRooms } from '../../testing/fake-game-rooms';
+import {
+  FakeGameAccount,
+  FakeGameRooms,
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import {
   flush,
   pairedTransport,
   type PairedTransport,
 } from '../../testing/paired-transport';
 import { PlayerService } from '../state/player.service';
-import { GameAccount } from '../storage/game-account';
-import type { RelayServer } from '../storage/game-relay';
-import { provideFakeGameCloud } from '../../testing/fake-game-cloud';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
+import type { RelayServer } from '@wolsok/feat-bacteria-cloud';
 import type { OnlineSetup, OnlineStart } from './net-message';
 import { NET_VERSION } from './net-message';
 import {

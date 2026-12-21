@@ -10,8 +10,8 @@ import {
   SETTINGS_STORAGE_KEY,
 } from '../../settings.service';
 import { SettingsComponent } from './settings.component';
-import { FakeGameAccount } from '../../../testing/fake-game-account';
-import { GameAccount } from '../../storage/game-account';
+import { FakeGameAccount } from '@wolsok/feat-bacteria-cloud/testing';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { GlDebugService } from '../../gl-debug/gl-debug.service';
 import type { SettingsPage } from '../../flow/stage-screens';
 import { StatsConsent } from '../../analytics/stats-consent.service';

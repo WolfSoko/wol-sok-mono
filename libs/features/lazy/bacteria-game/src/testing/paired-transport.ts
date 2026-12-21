@@ -6,7 +6,7 @@ import {
   PeerUnreachableError,
   type UnreachableKind,
 } from '../lib/net/peer-transport';
-import type { RelayServer } from '../lib/storage/game-relay';
+import type { RelayServer } from '@wolsok/feat-bacteria-cloud';
 
 /** Lets every message under way arrive, and the promises it settles. */
 export const flush = (): Promise<void> =>

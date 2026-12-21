@@ -1,8 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { GameAccount } from '../storage/game-account';
-import { DeviceStorage } from '../storage/device-storage';
+import { DeviceStorage, GameAccount } from '@wolsok/feat-bacteria-cloud';
 import {
   dismissedLately,
   GUEST_NOTICE_KEY,

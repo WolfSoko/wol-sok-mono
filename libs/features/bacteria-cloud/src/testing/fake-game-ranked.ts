@@ -4,7 +4,7 @@ import type {
   Declaration,
   DeclarationMiss,
   GameRanked,
-} from '../lib/storage/game-ranked';
+} from '../lib/game-ranked';
 
 /**
  * Declared attempts in memory, for specs, keeping what the rules check of

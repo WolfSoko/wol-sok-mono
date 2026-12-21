@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { BALANCE_VERSION } from '@wolsok/feat-shared-bacteria-engine';
 import { GPU_SELF_TEST_VERSION } from '@wolsok/feat-shared-bacteria-engine/gpu';
-import { DeviceStorage } from '../storage/device-storage';
-import { LateGameStorage } from '../../testing/late-game-storage';
+import { DeviceStorage } from '@wolsok/feat-bacteria-cloud';
+import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 import {
   GpuSelfTestResult,
   GPU_SELF_TEST_STORAGE_KEY,

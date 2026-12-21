@@ -1,9 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../testing/fake-game-account';
-import { LateGameStorage } from '../../testing/late-game-storage';
-import { GameAccount, PlayerProfile } from '../storage/game-account';
-import { GameStorage } from '../storage/game-storage';
-import { DeviceStorage } from '../storage/device-storage';
+import {
+  FakeGameAccount,
+  LateGameStorage,
+} from '@wolsok/feat-bacteria-cloud/testing';
+import {
+  DeviceStorage,
+  GameAccount,
+  GameStorage,
+  PlayerProfile,
+} from '@wolsok/feat-bacteria-cloud';
 import { GuestSignInComponent } from './guest-sign-in.component';
 
 describe('GuestSignInComponent', () => {

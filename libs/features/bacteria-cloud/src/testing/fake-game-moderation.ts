@@ -3,7 +3,7 @@ import type {
   GameModeration,
   PlayerBan,
   PlayerNotice,
-} from '../lib/storage/game-moderation';
+} from '../lib/game-moderation';
 
 /**
  * The player's ban and notices in memory, for specs: a spec bans

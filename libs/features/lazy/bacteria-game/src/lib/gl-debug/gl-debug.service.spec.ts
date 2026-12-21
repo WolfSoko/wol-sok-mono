@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../testing/fake-game-account';
+import { FakeGameAccount } from '@wolsok/feat-bacteria-cloud/testing';
 import { GameSettingsService } from '../settings.service';
-import { GameAccount } from '../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { GlDebugService } from './gl-debug.service';
 
 describe('GlDebugService', () => {

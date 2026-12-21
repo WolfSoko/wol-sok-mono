@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, untracked } from '@angular/core';
 import { dropQueryParam } from '../drop-query-param';
 import { GameSettingsService } from '../settings.service';
-import { GameAccount } from '../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 
 /** The URL query that turns the GL diagnostic on: `?gldebug`. */
 export const GL_DEBUG_PARAM = 'gldebug';

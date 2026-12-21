@@ -9,9 +9,9 @@ import { GameStateService } from '../state/game-state.service';
 import { isBigMap, LEVELS } from '@wolsok/feat-shared-bacteria-engine';
 import { PlayerService } from '../state/player.service';
 import * as layerSheet from '../gl-debug/layer-sheet';
-import { FakeGameAccount } from '../../testing/fake-game-account';
+import { FakeGameAccount } from '@wolsok/feat-bacteria-cloud/testing';
 import { GameSettingsService } from '../settings.service';
-import { GameAccount } from '../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { ArenaStage } from './arena-stage';
 import { StageFrame } from './stage-frame';
 

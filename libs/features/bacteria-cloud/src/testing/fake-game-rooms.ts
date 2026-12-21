@@ -4,7 +4,7 @@ import {
   type JoinedRoom,
   type OpenRoom,
   roomCode,
-} from '../lib/storage/game-rooms';
+} from '../lib/game-rooms';
 
 /** A room as the fake keeps it. */
 interface FakeRoom {

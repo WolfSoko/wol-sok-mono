@@ -13,9 +13,9 @@ export {
   WATCH_PARAM,
   WATCH_PATH,
 } from '@wolsok/feat-shared-bacteria-engine/site';
-export { provideGameCloud } from './lib/storage/provide-game-cloud';
-export { gameFirebaseApp } from './lib/storage/game-firebase-app';
-export type { GameCloudOptions } from './lib/storage/game-cloud';
+export { gameFirebaseApp } from '@wolsok/feat-bacteria-cloud';
+export { provideGameCloud } from '@wolsok/feat-bacteria-cloud/provide';
+export type { GameCloudOptions } from '@wolsok/feat-bacteria-cloud';
 export { StatsConsent } from './lib/analytics/stats-consent.service';
 export { provideGameSupport } from './lib/support/provide-game-support';
 export { GameAds } from './lib/support/ads/game-ads.service';

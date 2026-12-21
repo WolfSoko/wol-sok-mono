@@ -84,6 +84,9 @@
       "@wolsok/feat-bacteria-cloud": [
         "./libs/features/bacteria-cloud/src/index.ts"
       ],
+      "@wolsok/feat-bacteria-cloud/provide": [
+        "./libs/features/bacteria-cloud/src/provide.ts"
+      ],
       "@wolsok/feat-bacteria-cloud/public-replays": [
         "./libs/features/bacteria-cloud/src/public-replays.ts"
       ],

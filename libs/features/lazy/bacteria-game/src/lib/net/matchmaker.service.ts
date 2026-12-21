@@ -16,8 +16,8 @@ import {
   PickedMatchLevel,
   pickMatchLevel,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { GameCloud } from '../storage/game-cloud';
-import type { GameSocial, Waiting } from '../storage/game-social';
+import { GameCloud } from '@wolsok/feat-bacteria-cloud';
+import type { GameSocial, Waiting } from '@wolsok/feat-bacteria-cloud';
 import { SocialService } from '../social/social.service';
 import { OnlineMatchService } from './online-match.service';
 import { CONNECT_TIMEOUT_MS } from './peer-link';

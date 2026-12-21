@@ -24,9 +24,8 @@ import {
 import { injectGameAnalytics } from '../analytics/game-analytics';
 import { ModerationService } from '../moderation/moderation.service';
 import { OnlineMatchService } from '../net/online-match.service';
-import { GameAccount } from '../storage/game-account';
-import { GameCloud } from '../storage/game-cloud';
-import type { GameSocial, PresenceState } from '../storage/game-social';
+import { GameAccount, GameCloud } from '@wolsok/feat-bacteria-cloud';
+import type { GameSocial, PresenceState } from '@wolsok/feat-bacteria-cloud';
 import { GameStateStore, isMatchOn } from '../state/game.states';
 import {
   defaultProfile,

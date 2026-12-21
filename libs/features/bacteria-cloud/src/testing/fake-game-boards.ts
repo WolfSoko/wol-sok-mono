@@ -13,7 +13,7 @@ import type {
   GameBoards,
   OwnEntry,
   PagedEntry,
-} from '../lib/storage/game-boards';
+} from '../lib/game-boards';
 
 /**
  * The boards in memory, for specs: a spec sets the top documents, the

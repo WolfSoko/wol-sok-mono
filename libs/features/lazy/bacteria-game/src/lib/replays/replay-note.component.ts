@@ -30,7 +30,7 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine';
 import { MatchRecorder } from '../state/match-recorder';
 import { GameStateStore } from '../state/game.states';
-import { GameReplays } from '../storage/game-replays';
+import { GameReplays } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * The line under a match's result about its recording (ADR 0011): whether

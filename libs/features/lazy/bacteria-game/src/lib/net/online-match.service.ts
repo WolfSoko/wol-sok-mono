@@ -2,9 +2,13 @@ import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, Observable, Subject } from 'rxjs';
 import { injectGameAnalytics } from '../analytics/game-analytics';
-import { GameAccount } from '../storage/game-account';
-import { GameCloud } from '../storage/game-cloud';
-import { type OpenRoom, normalizeRoomCode } from '../storage/game-rooms';
+import {
+  errorCode,
+  GameAccount,
+  GameCloud,
+  normalizeRoomCode,
+  type OpenRoom,
+} from '@wolsok/feat-bacteria-cloud';
 import { Lockstep } from './lockstep';
 import {
   type GuestRoomState,
@@ -28,9 +32,8 @@ import {
 } from './peer-transport';
 import { PlayerService } from '../state/player.service';
 import type { Ruleset } from '@wolsok/feat-shared-bacteria-engine';
-import { errorCode } from '../storage/retry';
 import type { GameText } from '../i18n/game-texts';
-import type { RelayServer } from '../storage/game-relay';
+import type { RelayServer } from '@wolsok/feat-bacteria-cloud';
 
 /** Where the lobby of an online match stands. */
 export type OnlinePhase =

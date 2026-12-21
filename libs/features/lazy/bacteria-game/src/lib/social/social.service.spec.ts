@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, NEVER, take, throwError, toArray } from 'rxjs';
 import { FakeOnlineMatch } from '../../testing/fake-online-match';
-import { FakeGameAccount } from '../../testing/fake-game-account';
-import { FakeGameModeration } from '../../testing/fake-game-moderation';
 import {
+  FakeGameAccount,
+  FakeGameModeration,
   FakeGamePresence,
   FakeGameSocial,
-} from '../../testing/fake-game-social';
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { OnlineMatchService } from '../net/online-match.service';
-import { GameAccount } from '../storage/game-account';
-import { provideFakeGameCloud } from '../../testing/fake-game-cloud';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { GameState, GameStateStore } from '../state/game.states';
 import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';
 import { FriendView, SocialService } from './social.service';

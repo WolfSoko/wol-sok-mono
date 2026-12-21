@@ -1,4 +1,4 @@
-import { FakeFirebase, timestampAt } from '../../testing/fake-firebase-sdk';
+import { FakeFirebase, timestampAt } from '../testing/fake-firebase-sdk';
 import {
   CLOCK_SLACK_MS,
   FirestoreGameRelay,

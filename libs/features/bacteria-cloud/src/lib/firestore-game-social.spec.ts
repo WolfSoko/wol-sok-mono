@@ -5,7 +5,7 @@ import {
   FakeTimestamp,
   SERVER_TIMESTAMP,
   settleSnapshots,
-} from '../../testing/fake-firebase-sdk';
+} from '../testing/fake-firebase-sdk';
 import { FirestoreGameSocial, inviteToken } from './firestore-game-social';
 import type { QueueEntry } from './game-social';
 import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';

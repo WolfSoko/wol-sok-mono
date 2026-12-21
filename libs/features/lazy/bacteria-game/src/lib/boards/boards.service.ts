@@ -17,9 +17,8 @@ import {
   dailyBoardId,
   PAGE_ROWS,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { GameAccount } from '../storage/game-account';
-import type { BoardTop } from '../storage/game-boards';
-import { GameCloud } from '../storage/game-cloud';
+import { GameAccount, GameCloud } from '@wolsok/feat-bacteria-cloud';
+import type { BoardTop } from '@wolsok/feat-bacteria-cloud';
 
 /** The player's own row on a board, as the screen pins it at the bottom. */
 export type OwnStanding =

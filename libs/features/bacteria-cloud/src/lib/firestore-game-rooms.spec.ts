@@ -1,5 +1,5 @@
 import { BehaviorSubject } from 'rxjs';
-import { FakeFirebase, FakeTimestamp } from '../../testing/fake-firebase-sdk';
+import { FakeFirebase, FakeTimestamp } from '../testing/fake-firebase-sdk';
 import { FirestoreGameRooms, STUB_TTL_SECONDS } from './firestore-game-rooms';
 
 /** The rooms of whoever plays, on the fake. */

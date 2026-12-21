@@ -1,6 +1,5 @@
 import { firstValueFrom } from 'rxjs';
-import { LateGameStorage } from '../../testing/late-game-storage';
-import { SETTLE_LIMIT_MS } from '../../testing/settle-until';
+import { LateGameStorage } from '../testing/late-game-storage';
 import {
   type MatchPlan,
   replayFromBytes,
@@ -15,6 +14,9 @@ import {
   parseLocalReplays,
   type ReadPlayback,
 } from './local-game-replays';
+
+/** How long a spec waits for the replays to answer before it fails. */
+const ANSWER_LIMIT_MS = 3_000;
 
 const PLAN: MatchPlan = {
   levelId: 'petri-dish',
@@ -47,7 +49,7 @@ describe('LocalGameReplays', () => {
    * Answers the storage on every turn until `work` is done, then once more
    * for what it asked last. The replays' compression runs on Node's thread
    * pool, so no fixed number of turns covers it on a busy machine. Fails
-   * once `SETTLE_LIMIT_MS` ran out, so a hung call names itself and stops
+   * once `ANSWER_LIMIT_MS` ran out, so a hung call names itself and stops
    * answering before the next test's storage comes.
    */
   async function answered<T>(work: Promise<T>): Promise<T> {
@@ -56,7 +58,7 @@ describe('LocalGameReplays', () => {
       () => (done = true),
       () => (done = true)
     );
-    const deadline = Date.now() + SETTLE_LIMIT_MS;
+    const deadline = Date.now() + ANSWER_LIMIT_MS;
     while (!done) {
       if (Date.now() >= deadline) {
         throw new Error('Timed out waiting for the replays to answer');

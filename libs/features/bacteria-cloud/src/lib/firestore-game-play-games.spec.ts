@@ -2,7 +2,7 @@ import { BehaviorSubject } from 'rxjs';
 import {
   FakeFirebase,
   settleSnapshots as settle,
-} from '../../testing/fake-firebase-sdk';
+} from '../testing/fake-firebase-sdk';
 import {
   FirestoreGamePlayGames,
   PLAY_GAMES_ANSWER_MS,

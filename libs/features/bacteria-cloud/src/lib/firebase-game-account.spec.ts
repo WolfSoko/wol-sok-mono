@@ -7,11 +7,11 @@ import {
   googleUser,
   guestUser,
   playGamesUser,
-} from '../../testing/fake-firebase-auth';
+} from '../testing/fake-firebase-auth';
 import {
   FakeFirebase,
   settleSnapshots as settle,
-} from '../../testing/fake-firebase-sdk';
+} from '../testing/fake-firebase-sdk';
 import {
   ACCOUNT_DELETION_ANSWER_MS,
   ACCOUNT_DELETION_WRITE_MS,

@@ -13,7 +13,7 @@ import {
   FakeTimestamp,
   settleSnapshots,
   timestampAt,
-} from '../../testing/fake-firebase-sdk';
+} from '../testing/fake-firebase-sdk';
 import { FirestoreGameReplays, listingOf } from './firestore-game-replays';
 
 const PLAN: MatchPlan = {

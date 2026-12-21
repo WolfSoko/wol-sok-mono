@@ -9,9 +9,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
-import { FakeGameAccount } from '../../../testing/fake-game-account';
+import { FakeGameAccount } from '@wolsok/feat-bacteria-cloud/testing';
 import { GAME_SUPPORT_OPTIONS } from '../../../testing/game-support-options';
-import { GameAccount } from '../../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { provideGameToggles } from '../../../testing/fake-game-toggles';
 import {
   BOT_DIFFICULTIES,

@@ -34,7 +34,7 @@ import {
   showsName,
   TOP_ROWS,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import type { BoardTop } from '../storage/game-boards';
+import type { BoardTop } from '@wolsok/feat-bacteria-cloud';
 import { boardSections, WIN_RATE_AFTER } from './board-rows';
 import {
   BoardsService,

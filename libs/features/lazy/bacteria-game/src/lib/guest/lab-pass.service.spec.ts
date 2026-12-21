@@ -12,7 +12,7 @@ import {
   GameAccount,
   PlayerProfile,
   PlayerSwitch,
-} from '../storage/game-account';
+} from '@wolsok/feat-bacteria-cloud';
 import { GuestNotice } from './guest-notice.service';
 import { LabPass } from './lab-pass.service';
 import { SignIn } from './sign-in.service';

@@ -1,4 +1,4 @@
-import type { FirebaseConnection } from '../lib/storage/firebase-connection';
+import type { FirebaseConnection } from '../lib/firebase-connection';
 import { later, never, sdkError } from './fake-callbacks';
 import { FakeFirebaseAuth } from './fake-firebase-auth';
 import { FakeRealtimeDatabase } from './fake-realtime-database';

@@ -2,11 +2,11 @@ import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { SignIn } from '../guest/sign-in.service';
-import { GameCloud } from '../storage/game-cloud';
+import { GameCloud } from '@wolsok/feat-bacteria-cloud';
 import type {
   GamePlayGames,
   PlayGamesAnswer,
-} from '../storage/game-play-games';
+} from '@wolsok/feat-bacteria-cloud';
 import { PlayGamesHandover } from './play-games-handover';
 
 describe('PlayGamesHandover', () => {

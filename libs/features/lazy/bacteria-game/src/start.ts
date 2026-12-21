@@ -11,9 +11,9 @@ export type { GameSupportOptions } from './lib/support/game-support';
 export { provideGameTexts } from './lib/i18n/provide-game-texts';
 export { I18nService } from './lib/i18n/i18n.service';
 export { PlayInProgress } from './lib/play-in-progress';
-export { gameFirebaseApp } from './lib/storage/game-firebase-app';
-export type { GameCloudOptions } from './lib/storage/game-cloud';
+export { gameFirebaseApp } from '@wolsok/feat-bacteria-cloud/start';
+export type { GameCloudOptions } from '@wolsok/feat-bacteria-cloud/start';
 // Nothing at start uses it: exported so esbuild places it in a start chunk
 // rather than the cloud's, whose engine imports would rename the Firebase
 // SDK's chunk on every engine change (#3427).
-export { CloudConnection } from './lib/storage/cloud-connection';
+export { CloudConnection } from '@wolsok/feat-bacteria-cloud/start';

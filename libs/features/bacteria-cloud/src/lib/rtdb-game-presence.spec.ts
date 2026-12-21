@@ -3,11 +3,11 @@ import {
   FAKE_SERVER_TIME,
   FakeFirebase,
   settleSnapshots,
-} from '../../testing/fake-firebase-sdk';
+} from '../testing/fake-firebase-sdk';
 import {
   RTDB_PERMISSION_DENIED,
   RTDB_SERVER_TIMESTAMP,
-} from '../../testing/fake-realtime-database';
+} from '../testing/fake-realtime-database';
 import type { FirebaseConnection } from './firebase-connection';
 import type { PresenceState } from './game-social';
 import {

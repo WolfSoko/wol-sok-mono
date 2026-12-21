@@ -6,8 +6,11 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { BehaviorSubject } from 'rxjs';
 import { MATCH_LEVELS } from '@wolsok/feat-shared-bacteria-engine';
 import { type FeatureToggleStates } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { FakeGameAccount } from '../../../../testing/fake-game-account';
-import { FakeGameModeration } from '../../../../testing/fake-game-moderation';
+import {
+  FakeGameAccount,
+  FakeGameModeration,
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { I18nService } from '../../../i18n/i18n.service';
 import {
   MatchLevel,
@@ -16,8 +19,7 @@ import {
 } from '../../../net/matchmaker.service';
 import { IDLE_LOBBY, OnlineLobby } from '../../../net/online-match.service';
 import { GameSettingsService } from '../../../settings.service';
-import { GameAccount } from '../../../storage/game-account';
-import { provideFakeGameCloud } from '../../../../testing/fake-game-cloud';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { provideGameToggles } from '../../../../testing/fake-game-toggles';
 import { OnlineLobbyComponent } from './online-lobby.component';
 

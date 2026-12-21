@@ -7,15 +7,15 @@
  */
 
 // The project: the same one the game uses, one sign-in for both.
-export { provideGameCloud } from './lib/storage/provide-game-cloud';
-export { GameCloud } from './lib/storage/game-cloud';
-export type { GameCloudOptions } from './lib/storage/game-cloud';
+export { provideGameCloud } from '@wolsok/feat-bacteria-cloud/provide';
+export { GameCloud } from '@wolsok/feat-bacteria-cloud';
+export type { GameCloudOptions } from '@wolsok/feat-bacteria-cloud';
 export type {
   FirebaseConnection,
   RemoteConfigConnection,
-} from './lib/storage/firebase-connection';
-export { isOwnerToken } from './lib/storage/owner-token';
-export { readToggles } from './lib/storage/remote-config-game-toggles';
+} from '@wolsok/feat-bacteria-cloud';
+export { isOwnerToken } from '@wolsok/feat-bacteria-cloud';
+export { readToggles } from '@wolsok/feat-bacteria-cloud';
 
 // The page's loading splash, which only the game itself takes down.
 export { SPLASH_ID } from './lib/splash';
@@ -65,7 +65,7 @@ export type {
   CommandResult,
   CurationCommandType,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-export { commandEnvelope } from './lib/storage/command-envelope';
+export { commandEnvelope } from '@wolsok/feat-bacteria-cloud';
 export {
   ADMIN_COMMAND_TYPES,
   BAN_REASONS,

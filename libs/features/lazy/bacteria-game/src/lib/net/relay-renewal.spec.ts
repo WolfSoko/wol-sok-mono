@@ -1,4 +1,4 @@
-import type { RelayServer } from '../storage/game-relay';
+import type { RelayServer } from '@wolsok/feat-bacteria-cloud';
 import {
   RELAY_RENEW_MS,
   RelayRenewal,

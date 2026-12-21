@@ -10,7 +10,7 @@ import {
   GameAccount,
   PlayerProfile,
   SignInOutcome,
-} from '../storage/game-account';
+} from '@wolsok/feat-bacteria-cloud';
 import { SignIn } from './sign-in.service';
 
 describe('SignIn', () => {

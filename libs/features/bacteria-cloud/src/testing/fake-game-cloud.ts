@@ -1,5 +1,5 @@
 import type { Provider } from '@angular/core';
-import { GameCloud } from '../lib/storage/game-cloud';
+import { GameCloud } from '../lib/game-cloud';
 
 /** The backends a spec gives the fake game cloud, each as the cloud returns it. */
 export type FakeGameBackends = Partial<{

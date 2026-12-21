@@ -5,14 +5,14 @@ import {
   type ReplayCommandType,
   storedPlaybackOf,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import type { GameReplays } from '../lib/storage/game-replays';
+import type { GameReplays } from '../lib/game-replays';
 import {
   hintOf,
   MAX_REPLAY_LIST,
   onlineIdOf,
   ReplayListing,
   ReplaySubmission,
-} from '../lib/storage/replay-records';
+} from '../lib/replay-records';
 
 /**
  * Recorded matches in memory, for specs: what was submitted, in order, and

@@ -3,7 +3,7 @@ import {
   FakeFirebase,
   settleSnapshots,
   timestampAt,
-} from '../../testing/fake-firebase-sdk';
+} from '../testing/fake-firebase-sdk';
 import { FirestoreGameModeration } from './firestore-game-moderation';
 import type { PlayerBan, PlayerNotice } from './game-moderation';
 

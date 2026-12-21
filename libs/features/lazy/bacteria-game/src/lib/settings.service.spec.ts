@@ -17,8 +17,8 @@ import { I18nService } from './i18n/i18n.service';
 import { GameStateService } from './state/game-state.service';
 import { MatchRecorder } from './state/match-recorder';
 import { GameStateStore } from './state/game.states';
-import { DeviceStorage } from './storage/device-storage';
-import { LateGameStorage } from '../testing/late-game-storage';
+import { DeviceStorage } from '@wolsok/feat-bacteria-cloud';
+import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 
 /**
  * How the service ties the settings to the storage, the statistics and the
