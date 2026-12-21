@@ -31,7 +31,7 @@ import {
 } from '../match/player.model';
 import { CpuGrid, EMPTY_CELL } from './cpu/cpu-grid';
 import { NEIGHBOUR_X, NEIGHBOUR_Y, NEIGHBOURS } from './cpu/neighbours';
-import { Capture, compact, Death } from './cpu/removals';
+import { Capture, compact, Death, Removal } from './cpu/removals';
 import {
   colonyLayers,
   countBlocks,
@@ -433,7 +433,7 @@ export class BacteriaSimulation implements Simulation {
     const captures = this.runCombat(deltaTimeSec, attackFactor, deaths, hits);
     this.applyCaptures(captures);
     this.clearDeaths(deaths);
-    compact(this.colonies, captures, deaths);
+    this.compact(captures, deaths);
     if (effects.length > 0) {
       this.strikePhages(hits);
     }
@@ -1006,6 +1006,14 @@ export class BacteriaSimulation implements Simulation {
     for (const { x, y } of deaths) {
       this.grid.owner[y * this.grid.width + x] = EMPTY_CELL;
     }
+  }
+
+  /**
+   * Removes the bacteria in the lists from their colonies - a phase of its
+   * own, which the CPU bench times by name.
+   */
+  private compact(...lists: (readonly Removal[])[]): void {
+    compact(this.colonies, ...lists);
   }
 
   /**

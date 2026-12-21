@@ -72,6 +72,13 @@ Each step's spec and plan are agreed before it is built.
    arena-sized arrays, `buildGrid` the per-colony fields on a colony count
    change: both call `CpuGrid`'s methods from step 1 on (`buildGrid` itself
    moves to `cpu/occupancy.ts` in step 2).
+6. **Each phase the bench times stays a private method of the root.** The
+   CPU bench (`libs/features/lazy/bacteria-game/perf/cpu-simulation.bench.ts`)
+   wraps `buildGrid`, `updateNutrients`, `runCombat`, `applyCaptures`,
+   `compact`, `divide` and `move` by name. Every step keeps those names as
+   one-line private methods that call the module's function, so the bench
+   still reports per phase. It throws on a missing phase, so a step that
+   breaks this shows up as soon as the bench is run.
 
 ## Acceptance (whole issue)
 
