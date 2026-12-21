@@ -1,0 +1,112 @@
+# #3502 Split the CPU `BacteriaSimulation` into a composition root and one module per rule
+
+## Goal
+
+`libs/features/bacteria-engine/src/lib/state/simulation/bacteria-simulation.ts`
+(1,720 lines, one class with about 30 typed-array fields and 45 methods) becomes
+a composition root of under ~400 lines that owns one state object, `CpuGrid`,
+and calls one module per rule in the existing step order. Every module lives in
+`state/simulation/cpu/`, stays under ~300 lines and has a spec of its own. A
+rule change is then local, testable on its own and reviewable, and the CPU
+simulation takes the shape of the GPU mirror's passes (`grid/cell-passes.ts`).
+
+## Non-goals
+
+- No rule change: the match plays bit for bit as before. `golden-replay.spec.ts`
+  (`cpu`) stays green unchanged, without a `BALANCE_VERSION` bump.
+- No public API change: `src/index.ts`, `/balance` and every name
+  `bacteria-simulation.ts` exports today (`EMPTY_CELL`, `WALL_CELL`, `Colony`,
+  `ColonySpawn`, `StepEvents`, `attackOf`, `colonyIntent`, `paceSteps`, …)
+  keep their import path. `variant` stays `'cpu'`.
+- No shared code with the GPU simulation's passes beyond what is shared today.
+- No perf baseline raise.
+
+## Steps (one PR each, "Part of #3502")
+
+1. **State, read model, walls** (this PR):
+   - `cpu/cpu-grid.ts`: `CpuGrid`, every typed array of the class with its
+     sizes and scratch counters, allocated by `resize(width, height,
+     cellSize)` and `prepareColonyFields(colonyCount)` (the per-colony coarse fields), plus
+     `isOpen(x, y)`. No rule logic.
+   - `cpu/neighbours.ts`: `NEIGHBOURS`, `NEIGHBOUR_X`, `NEIGHBOUR_Y`.
+   - `cpu/removals.ts`: `Removal`, `Death`, `Capture` and `compact` (removes
+     marked bacteria from their colonies), shared by walls and combat.
+   - `cpu/simulation-view.ts`: `summarize`, `countBlocks`, `nearestEnemy`,
+     `colonyLayers` as plain functions of the grid and the colonies.
+   - `cpu/walls.ts`: `stampWalls`, `stampDynamicWalls`, `advanceDynamicWalls`,
+     `evictFromWalls`, `findEscape`.
+2. **Grid, hunt field, nutrients and feed**: `cpu/occupancy.ts` (`buildGrid`,
+   `buildHuntField`, `crowdedCells`) and `cpu/nutrients.ts`
+   (`updateNutrients`, `clearNutrientBonus`, `leaveFood`).
+3. **Weapons and combat**: `cpu/weapon-strikes.ts` (`WeaponHits`, `HIT_LISTS`,
+   `weaponHits`, `strikePhages`, `effectDivideFactor`) and `cpu/combat.ts`
+   (`runCombat`, `strongestEnemy`, `applyCaptures`, `clearDeaths`).
+4. **Division and movement**: `cpu/division.ts`, `cpu/movement.ts`; the
+   free-standing helpers at the top of the file (`attackOf`, `colonyIntent`,
+   `paceSteps`, …) move to `cpu/colony-rules.ts`, re-exported from
+   `bacteria-simulation.ts`. The root ends under ~400 lines.
+
+Each step's spec and plan are agreed before it is built.
+
+## Decisions
+
+1. **One mutable state object, `CpuGrid`, passed explicitly.** All rules read
+   and write the same arrays (`owner` is the occupancy every rule asks), so
+   splitting the state per module would only move the coupling into getters.
+   One plain class without logic makes the shared state visible in every
+   signature instead of hiding it behind `this`. Reason over closures or a
+   pass class per rule: plain functions are the cheapest to call and to test.
+2. **Modules are plain functions taking `(grid, colonies, …)`**, with
+   `GameBalance`, `random` and the `ArenaFixtures` as parameters where needed.
+   No per-cell getter, closure or allocation: each function reads the arrays
+   it needs into locals once per call, as the methods do today (the issue's
+   perf risk).
+3. **The composition root keeps the order.** `BacteriaSimulation.step()` calls
+   the same phases in the same order and draws `random` in the same order, so
+   the random stream and therefore every replay checksum stays the same.
+4. **Specs per module test the rule directly** on a small `CpuGrid` (eviction
+   from a moving wall, crushing when packed, the escape search radius, block
+   counts, the hill count), next to the `step()`-level spec, which stays as it
+   is.
+5. **Reallocation stays where it was triggered.** `resize` reallocates the
+   arena-sized arrays, `buildGrid` the per-colony fields on a colony count
+   change: both call `CpuGrid`'s methods from step 1 on (`buildGrid` itself
+   moves to `cpu/occupancy.ts` in step 2).
+6. **Each phase the bench times stays a private method of the root.** The
+   CPU bench (`libs/features/lazy/bacteria-game/perf/cpu-simulation.bench.ts`)
+   wraps `buildGrid`, `updateNutrients`, `runCombat`, `applyCaptures`,
+   `compact`, `divide` and `move` by name. Every step keeps those names as
+   one-line private methods that call the module's function, so the bench
+   still reports per phase. It throws on a missing phase, so a step that
+   breaks this shows up as soon as the bench is run.
+
+## Acceptance (whole issue)
+
+- `bacteria-simulation.ts` is a composition root under ~400 lines; no module
+  in `cpu/` above ~300 lines.
+- Each concern of the issue's table lives in its own file under
+  `state/simulation/cpu/` with a spec of its own.
+- `golden-replay.spec.ts` unchanged and green; `feat-shared-bacteria-engine:perf`
+  within its baseline (no `perf(...)` baseline raise).
+- The engine's public API (`src/index.ts`, `/balance`) unchanged.
+
+## Acceptance (step 1)
+
+- `cpu/cpu-grid.ts`, `cpu/neighbours.ts`, `cpu/removals.ts`,
+  `cpu/simulation-view.ts` and `cpu/walls.ts` exist, each under ~300 lines,
+  each with a spec (`neighbours.ts` is constants only and needs none).
+- `BacteriaSimulation` holds no typed array of its own: every one lives in its
+  `CpuGrid`.
+- `bacteria-simulation.spec.ts`, `golden-replay.spec.ts` and the rest of the
+  engine's specs pass unchanged; lint, `typecheck-specs` and the build of the
+  dependents pass.
+- `feat-shared-bacteria-engine:perf` reports every replay within +10% of its
+  baseline locally against `main` measured on the same machine (CI's numbers
+  are report-only).
+- The public exports of `bacteria-simulation.ts` and `src/index.ts` are
+  unchanged.
+
+## Open questions
+
+- None for step 1. Whether `CpuGrid` should later be shared with the replay
+  viewer's read side is out of scope.
