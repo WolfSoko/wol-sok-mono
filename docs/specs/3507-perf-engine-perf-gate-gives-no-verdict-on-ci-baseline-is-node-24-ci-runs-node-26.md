@@ -29,16 +29,21 @@ movement, the hot loops) need a real verdict.
   (v26.14.0 to v26.15.1 since 2026-12-04), so the baseline has to be a
   Node 26 one; nothing in the workspace runs the bench on Node 24 any more.
 - The checksums, ticks and outcomes of the current baseline still hold on
-  `main`: a local run on Node 24 (the baseline's major) after #3504 reports
+  `main`: a local run on Node 24 (the baseline's major) after [#3504](https://github.com/WolfSoko/wol-sok-mono/pull/3504) reports
   `faster: lower the baseline` for all three fixtures, never
   `played differently`.
 - Every `main` CI/CD run since 2026-12-04 was read (107 runs, the `perf`
   table of job `main`; runs that replayed the Nx cache repeat a table and
-  count once). Between c635594d1 (2026-12-06) and 3a3589d3d (#3504,
-  2026-12-21) nothing the CPU or integer simulation runs changed
+  count once). From c635594d1 (2026-12-06) until just before
+  [#3504](https://github.com/WolfSoko/wol-sok-mono/pull/3504) nothing the CPU or integer simulation runs changed
   (`state/simulation/`, `match/`, `replay/`, `levels/`, `tools/perf/`: only
-  the i18n move #3441 and a lighthouse fix). The 11 distinct measurements in
-  that window, Node 26, 10 on AMD EPYC 7B13 and 1 on an Intel Xeon:
+  the i18n move [#3441](https://github.com/WolfSoko/wol-sok-mono/pull/3441) and a lighthouse fix); those are the first
+  10 measurements below. The 11th, 3a3589d3d, is [#3504](https://github.com/WolfSoko/wol-sok-mono/pull/3504) itself
+  (step 1 of [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502)): a refactor of the CPU simulation that keeps every
+  checksum (the golden replay spec and the local bench above), whose ratios
+  lie inside the spread of the 10 before it, and which is what `main` runs
+  now. The 11 distinct measurements, Node 26, 10 on AMD EPYC 7B13 and 1 on
+  an Intel Xeon:
 
   | run         | head      | CPU  | calibration ms | golden-cpu | golden-gpu-int |  heavy-cpu |
   | ----------- | --------- | ---- | -------------: | ---------: | -------------: | ---------: |
@@ -63,14 +68,17 @@ movement, the hot loops) need a real verdict.
 
 1. **Per-fixture median of those 11 `main` runs, not run 50926461391.**
    The issue proposes the ratios of run 50926461391 (13.182, 36.402,
-   47.782). That run measured PR #3506's head (step 2 of #3502, not on
+   47.782). That run measured PR [#3506](https://github.com/WolfSoko/wol-sok-mono/pull/3506)'s head (step 2 of [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502), not on
    `main`), whose golden-cpu lies above every `main` run; a baseline from it
    would let step 2 and the steps after it in unseen. The issue's trap (one
    worker 40% slow, take the fixtures' relation from one run) does not hold
    on this data: the relation between fixtures scatters as much as the
-   level. A median over 11 runs of unchanged code is the least noisy level
+   level. A median over 11 runs of `main` (10 on unchanged simulation code,
+   the last on step 1, which plays the same) is the least noisy level
    available without changing the bench, and each fixture's median is a
-   real measured value.
+   real measured value. Taking step 1's run in and leaving step 2's out is
+   no double standard: step 1 is on `main`, which the baseline describes;
+   step 2 is not, and its PR is what the gate has to judge.
 2. **One baseline for Node 26, replacing the Node 24 one.** The file holds
    one Node major and nothing runs the bench on 24 any more; `node` becomes
    `v26.15.1`, the version CI runs now (the major is all the bench reads).
@@ -82,9 +90,12 @@ movement, the hot loops) need a real verdict.
 4. **`CLAUDE.md`** (Performance Gates, phase 2): the baseline holds the CI
    workers' ratios on Node 26, the per-fixture median of several CI runs,
    since one run's ratios scatter up to about 3x, and the verdict stays
-   advisory until #3509; a new baseline takes its ratios the same way.
+   advisory until [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509); a new baseline takes its ratios the same way.
+   The paragraph's old "blocking after two weeks" goes: the two weeks ran
+   out in November without a decision, and that issue now decides when
+   it blocks.
 5. **No tuning to this PR's own run.** A `slower` or `faster` verdict on the
-   PR's CI run is the scatter of #3509 and is reported, not fed back into the
+   PR's CI run is the scatter of [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) and is reported, not fed back into the
    baseline. A `played differently` would mean the checksums differ on
    Node 26: then the work stops and the manager decides before any checksum
    changes.
