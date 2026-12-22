@@ -17,8 +17,9 @@ export const GAME_TEXTS = new InjectionToken<GameDictionaries>('GAME_TEXTS');
  * its. Reading {@link t} inside a template, a `computed` or an `effect`
  * follows a switch.
  *
- * Neither keeps the choice beyond memory, and neither depends on more than
- * the other, so any service can inject it. The settings screen picks the language through
+ * It keeps no choice of its own and injects only `GameLanguage` (which
+ * needs only `DOCUMENT`) and the optional `GAME_TEXTS`, so any service can
+ * inject it. The settings screen picks the language through
  * `GameSettingsService.set('language', …)`, which owns the choice, stores
  * it on the device and sets it here again once the game loads on a visit.
  */

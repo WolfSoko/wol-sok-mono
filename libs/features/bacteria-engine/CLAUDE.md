@@ -39,7 +39,8 @@ determinism, replays, balance and texts hold here too.
     `state/simulation/grid-format.ts`: the GPU mirror of the simulation
     (ADR 0015) is `@wolsok/feat-shared-bacteria-engine/gpu` (`src/gpu.ts`)
     only, taken by `feat-bacteria-rendering` and specs;
-  - in `lib/site/` (`/site`, the site's paths and URLs and the id of its loading splash, `SPLASH_ID`, which the admin area takes too, #3218), in
+  - in `lib/site/` (`/site`, the site's paths and URLs and the id of its
+    loading splash, `SPLASH_ID`, which the admin area takes too, #3218), in
     `lib/i18n/engine-texts.ts` (`/texts`, `ENGINE_EN`) or in
     `lib/state/is-object.ts` (`/guards`): the game's start (`app.routes.ts`,
     the footer, the dictionaries, the install offer) takes these, and the
