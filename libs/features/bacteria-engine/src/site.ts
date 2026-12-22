@@ -1,11 +1,10 @@
 /**
  * The game site's paths and URLs (`lib/site/`): the legal pages, the admin
  * area, the replay viewer and the gallery, and the id of its loading
- * splash. Imported as `@wolsok/feat-shared-bacteria-engine/site` by what
- * loads at start (the app's routes, the game's footer and splash, the legal
- * pages) and by the admin area and the functions' pages: the main entry
- * would put the whole engine into the start's chunks, so an engine change
- * renamed them all (#3427). A name enters it with its first consumer
+ * splash. Imported as `@wolsok/feat-shared-bacteria-engine/site`, among
+ * others by the app's routes and the game's footer, which load at start:
+ * the main entry would put the whole engine into the start's chunks, so an
+ * engine change renamed them all (#3427). A name enters it with its first consumer
  * outside the engine.
  */
 export {
