@@ -18,6 +18,7 @@ import { GameStateService } from './state/game-state.service';
 import { MatchRecorder } from './state/match-recorder';
 import { GameStateStore } from './state/game.states';
 import { DeviceStorage } from '@wolsok/feat-bacteria-cloud';
+import { GameLanguage } from '@wolsok/feat-bacteria-game-kit/language';
 import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 
 /**
@@ -186,6 +187,10 @@ describe('GameSettingsService', () => {
     );
     TestBed.inject(GameSettingsService);
     expect(TestBed.inject(I18nService).language()).toBe('de');
+    // The language the admin area reads (#3218): the same choice, from the
+    // same stored entry.
+    expect(TestBed.inject(GameLanguage).language()).toBe('de');
+    expect(TestBed.inject(GameLanguage).locale()).toBe('de-DE');
 
     TestBed.resetTestingModule();
     localStorage.setItem(

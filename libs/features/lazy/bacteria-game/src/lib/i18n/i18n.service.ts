@@ -1,18 +1,6 @@
-import { DOCUMENT } from '@angular/common';
-import {
-  computed,
-  inject,
-  Injectable,
-  InjectionToken,
-  signal,
-} from '@angular/core';
-import {
-  detectLanguage,
-  Language,
-  LOCALES,
-  translate,
-  TranslationParams,
-} from '@wolsok/utils-i18n';
+import { inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { GameLanguage } from '@wolsok/feat-bacteria-game-kit/language';
+import { Language, translate, TranslationParams } from '@wolsok/utils-i18n';
 import type { GameDictionaries, TranslationKey } from './texts/dictionaries';
 
 /**
@@ -23,9 +11,11 @@ import type { GameDictionaries, TranslationKey } from './texts/dictionaries';
 export const GAME_TEXTS = new InjectionToken<GameDictionaries>('GAME_TEXTS');
 
 /**
- * The language the game speaks, switched at runtime: the player's choice,
- * or the browser's preferred language while there is none. Reading
- * {@link t} inside a template, a `computed` or an `effect` follows a switch.
+ * The game's texts in the language the game speaks. The language itself is
+ * `GameLanguage`'s (`@wolsok/feat-bacteria-game-kit`), which the admin area
+ * reads too; {@link language}, {@link locale} and {@link setLanguage} are
+ * its. Reading {@link t} inside a template, a `computed` or an `effect`
+ * follows a switch.
  *
  * It keeps the choice only in memory and depends on nothing else, so any
  * service can inject it. The settings screen picks the language through
@@ -34,22 +24,19 @@ export const GAME_TEXTS = new InjectionToken<GameDictionaries>('GAME_TEXTS');
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-  private readonly detected = detectLanguage(
-    inject(DOCUMENT).defaultView?.navigator.languages ?? []
-  );
-  private readonly chosen = signal<Language | null>(null);
+  private readonly spoken = inject(GameLanguage);
   private readonly dictionaries = signal<GameDictionaries | null>(
     inject(GAME_TEXTS, { optional: true })
   );
 
   /** The language the game speaks. */
-  public readonly language = computed(() => this.chosen() ?? this.detected);
+  public readonly language = this.spoken.language;
   /** The locale for `Intl` number and date formatting, such as `'de-DE'`. */
-  public readonly locale = computed(() => LOCALES[this.language()]);
+  public readonly locale = this.spoken.locale;
 
   /** Speaks a language from now on, or follows the browser again for null. */
   public setLanguage(language: Language | null): void {
-    this.chosen.set(language);
+    this.spoken.setLanguage(language);
   }
 
   /**
