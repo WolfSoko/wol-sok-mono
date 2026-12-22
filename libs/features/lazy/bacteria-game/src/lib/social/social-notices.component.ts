@@ -12,7 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { of, switchMap } from 'rxjs';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import { AvatarComponent } from './avatar.component';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import { ChallengeView, SocialService } from './social.service';
 
 /** An invitation link someone opened: its token and who made it. */
@@ -31,7 +31,7 @@ export interface InviteOffer {
   template: `
     @if (challenge(); as call) {
       <div class="notice" role="alert">
-        <feat-lazy-bac-game-avatar
+        <feat-bac-kit-avatar
           [avatar]="call.card.avatar"
           [label]="call.card.name"
         />
@@ -61,10 +61,7 @@ export interface InviteOffer {
     @if (invite() !== null) {
       @if (inviter(); as card) {
         <div class="notice" role="alert">
-          <feat-lazy-bac-game-avatar
-            [avatar]="card.avatar"
-            [label]="card.name"
-          />
+          <feat-bac-kit-avatar [avatar]="card.avatar" [label]="card.name" />
           <span class="text"
             >{{ 'social.notices.inviteBefore' | t }}
             <strong>{{ card.name }}</strong>

@@ -8,7 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import { AvatarComponent } from '../social/avatar.component';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import { SocialService } from '../social/social.service';
 import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { SignIn } from './sign-in.service';
@@ -58,7 +58,7 @@ import { SignIn } from './sign-in.service';
             (click)="profile.emit()"
           >
             @if (avatar(); as chosen) {
-              <feat-lazy-bac-game-avatar [avatar]="chosen" [size]="28" />
+              <feat-bac-kit-avatar [avatar]="chosen" [size]="28" />
             } @else if (player.photoUrl; as photo) {
               <img
                 class="photo"

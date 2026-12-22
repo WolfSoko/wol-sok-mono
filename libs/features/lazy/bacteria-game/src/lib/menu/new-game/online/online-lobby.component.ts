@@ -32,7 +32,7 @@ import {
   MATCH_LEVELS,
 } from '@wolsok/feat-shared-bacteria-engine';
 import type { OnlineLobby } from '../../../net/online-match.service';
-import { AvatarComponent } from '../../../social/avatar.component';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import { FriendsComponent } from '../../../social/friends.component';
 import { SocialService } from '../../../social/social.service';
 import { CODE_LENGTH } from '@wolsok/feat-bacteria-cloud';

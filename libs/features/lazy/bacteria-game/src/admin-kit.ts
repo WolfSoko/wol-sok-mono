@@ -16,4 +16,4 @@ export { I18nService } from './lib/i18n/i18n.service';
 export type { TranslationKey } from './lib/i18n/game-texts';
 
 // Players.
-export { AvatarComponent } from './lib/social/avatar.component';
+export { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';

@@ -5,7 +5,7 @@
     </p>
   }
   <div class="card">
-    <feat-lazy-bac-game-avatar
+    <feat-bac-kit-avatar
       [avatar]="profile.avatar"
       [size]="72"
       [label]="profile.name"
@@ -53,7 +53,7 @@
         [attr.aria-label]="'profile.editor.preset' | t: { number: $index + 1 }"
         (click)="pick(avatar)"
       >
-        <feat-lazy-bac-game-avatar [avatar]="avatar" [size]="44" />
+        <feat-bac-kit-avatar [avatar]="avatar" [size]="44" />
       </button>
     }
     @if (photo(); as google) {
@@ -65,7 +65,7 @@
         [attr.aria-checked]="isPicked(google)"
         (click)="pick(google)"
       >
-        <feat-lazy-bac-game-avatar [avatar]="google" [size]="44" />
+        <feat-bac-kit-avatar [avatar]="google" [size]="44" />
       </button>
     }
     <label class="picture upload" [title]="'profile.editor.upload' | t">

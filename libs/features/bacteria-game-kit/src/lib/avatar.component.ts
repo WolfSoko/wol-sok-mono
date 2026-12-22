@@ -6,13 +6,24 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { I18nService } from '../i18n/i18n.service';
-import { avatarArt } from './avatar-art';
 import { Avatar } from '@wolsok/feat-shared-bacteria-engine';
+import type { Language } from '@wolsok/utils-i18n';
+import { avatarArt } from './avatar-art';
+import { GameLanguage } from './game-language';
+
+/**
+ * What a picture is called for screen readers when not told whose it is,
+ * in each language the game speaks. The kit's own, so the avatar needs
+ * none of the game's texts (#3218).
+ */
+const AVATAR_LABEL: Readonly<Record<Language, string>> = {
+  en: 'Avatar',
+  de: 'Avatar',
+};
 
 /** A player's picture in a circle: a drawn bacterium, a photo or an upload. */
 @Component({
-  selector: 'feat-lazy-bac-game-avatar',
+  selector: 'feat-bac-kit-avatar',
   template: `
     @let shown = avatar();
     @if (shown.kind === 'preset' || broken() === shown) {
@@ -90,12 +101,12 @@ import { Avatar } from '@wolsok/feat-shared-bacteria-engine';
 export class AvatarComponent {
   public readonly avatar = input.required<Avatar>();
   public readonly size = input(40);
-  private readonly i18n = inject(I18nService);
+  private readonly spoken = inject(GameLanguage);
 
   /** Whose picture it is, for screen readers - "Avatar" when not told. */
   public readonly label = input<string | null>(null);
   protected readonly name = computed(
-    () => this.label() ?? this.i18n.t('social.avatar')
+    () => this.label() ?? AVATAR_LABEL[this.spoken.language()]
   );
 
   /** The image that failed to load - a bacterium stands in for it. */

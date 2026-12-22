@@ -101,10 +101,7 @@ import { PagedList } from '../moderation/paged-list';
           </th>
           <td mat-cell *matCellDef="let row">
             <a class="player" [routerLink]="['../player', row.uid]">
-              <feat-lazy-bac-game-avatar
-                [avatar]="row.profile.avatar"
-                [size]="32"
-              />
+              <feat-bac-kit-avatar [avatar]="row.profile.avatar" [size]="32" />
               <span>
                 <strong>{{ row.profile.name }}</strong>
                 @if (row.profile.motto) {

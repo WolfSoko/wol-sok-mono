@@ -15,7 +15,7 @@ import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { TranslationKey } from '../i18n/game-texts';
 import { ModerationService } from '../moderation/moderation.service';
-import { AvatarComponent } from './avatar.component';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import { FriendView, SocialService } from './social.service';
 
 /**

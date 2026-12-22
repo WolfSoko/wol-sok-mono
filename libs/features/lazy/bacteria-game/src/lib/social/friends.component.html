@@ -3,7 +3,7 @@
   <ul class="people">
     @for (caller of social.requests(); track caller.uid) {
       <li class="person">
-        <feat-lazy-bac-game-avatar
+        <feat-bac-kit-avatar
           [avatar]="caller.card.avatar"
           [label]="caller.card.name"
         />
@@ -46,7 +46,7 @@
         "
       >
         <span class="face">
-          <feat-lazy-bac-game-avatar
+          <feat-bac-kit-avatar
             [avatar]="friend.card.avatar"
             [label]="friend.card.name"
           />

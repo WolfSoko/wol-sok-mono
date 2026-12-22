@@ -21,7 +21,7 @@ import { TranslationKey } from '../i18n/game-texts';
 import { LabPass } from '../guest/lab-pass.service';
 import { ModerationService } from '../moderation/moderation.service';
 import { GameAccount } from '@wolsok/feat-bacteria-cloud';
-import { AvatarComponent } from './avatar.component';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import {
   Avatar,
   AVATAR_COUNT,

@@ -1,7 +1,6 @@
 /** Friends, their requests and challenges, invitations and avatars. */
 export const social = {
   failed: 'That did not work - try again.',
-  avatar: 'Avatar',
   friends: {
     title: 'Friends',
     region: 'Your friends',
