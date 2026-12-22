@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.2...v74.234.3) (2026-12-22)
+
+### Refactorings
+
+* **feat-shared-bacteria-engine:** move the CPU occupancy, hunt field, nutrients and feed into cpu/ modules ([#3506](https://github.com/WolfSoko/wol-sok-mono/issues/3506)) ([4b3eb67](https://github.com/WolfSoko/wol-sok-mono/commit/4b3eb672f6559e034aae7c82e3fb2926d92fa50c)), references [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502) [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502)
+
+### Testing
+
+* **feat-lazy-bacteria-game:** pin the clock for the stage's paced block read ([#3514](https://github.com/WolfSoko/wol-sok-mono/issues/3514)) ([9a43585](https://github.com/WolfSoko/wol-sok-mono/commit/9a4358545463eb10fd7ab72045c64fdbd58415e5)), closes [#3513](https://github.com/WolfSoko/wol-sok-mono/issues/3513)
+
 ## [74.234.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.1...v74.234.2) (2026-12-22)
 
 ### Refactorings
