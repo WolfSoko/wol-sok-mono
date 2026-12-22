@@ -4,8 +4,8 @@
  * splash. Imported as `@wolsok/feat-shared-bacteria-engine/site`, among
  * others by the app's routes and the game's footer, which load at start:
  * the main entry would put the whole engine into the start's chunks, so an
- * engine change renamed them all (#3427). A name enters it with its first consumer
- * outside the engine.
+ * engine change renamed them all (#3427). A name enters it with its first
+ * consumer outside the engine.
  */
 export {
   ADMIN_PATH,
