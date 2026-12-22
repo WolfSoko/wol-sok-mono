@@ -7,7 +7,7 @@ Generated from the Nx project graph, the module boundary rules in
 the architecture routine; for the narrative overview see
 [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-**80 projects · 238 internal dependencies · 2 federated remotes**
+**84 projects · 251 internal dependencies · 2 federated remotes**
 
 ## Contents
 
@@ -25,35 +25,35 @@ dependencies).
 
 ```mermaid
 flowchart TD
-  infra["Infrastructure (CDK)<br/>6 projects"]
-  apps["Apps<br/>13 projects"]
+  infra["Infrastructure (CDK)<br/>7 projects"]
+  apps["Apps<br/>14 projects"]
   public["libs/public (published)<br/>4 projects"]
   features["libs/features<br/>24 projects"]
-  shared["libs/shared<br/>9 projects"]
+  shared["libs/shared<br/>10 projects"]
   utils["libs/utils<br/>13 projects"]
-  cdkLibs["libs/infra (CDK)<br/>1 projects"]
+  cdkLibs["libs/infra (CDK)<br/>2 projects"]
   other["libs (other)<br/>10 projects"]
   apps -- 22 --> features
   apps -- 17 --> other
   apps -- 6 --> public
-  apps -- 26 --> shared
+  apps -- 30 --> shared
   apps -- 16 --> utils
-  cdkLibs -- 1 --> other
+  cdkLibs -- 2 --> other
   features -- 36 --> other
   features -- 3 --> public
-  features -- 4 --> shared
+  features -- 5 --> shared
   features -- 22 --> utils
   infra -- 4 --> apps
-  infra -- 2 --> cdkLibs
-  infra -- 6 --> other
-  infra -- 6 --> public
+  infra -- 9 --> cdkLibs
+  infra -- 7 --> other
+  infra -- 4 --> public
   infra -- 1 --> utils
   other -- 3 --> apps
   other -- 1 --> features
   other -- 2 --> shared
   other -- 1 --> utils
   public -- 4 --> other
-  shared -- 9 --> other
+  shared -- 10 --> other
   shared -- 5 --> utils
   utils -- 13 --> other
 ```
@@ -162,6 +162,7 @@ flowchart LR
     angular_examples_cdk["angular-examples-cdk"]
     bacteria_game_remote_cdk["bacteria-game-remote-cdk"]
     fourier_analysis_remote_cdk["fourier-analysis-remote-cdk"]
+    github_oidc_cdk["github-oidc-cdk"]
     pacetrainer_cdk["pacetrainer-cdk"]
     portfolio_cdk["portfolio-cdk"]
     shader_examples_remote_cdk["shader-examples-remote-cdk"]
@@ -179,6 +180,7 @@ flowchart LR
     rollapolla_analog["rollapolla-analog"]
     shader_examples_remote["shader-examples-remote"]
     tools["tools"]
+    wol_sok_infra["wol-sok-infra"]
     ws_thanos_test_app["ws-thanos-test-app"]
   end
   subgraph public["libs/public (published)"]
@@ -221,6 +223,7 @@ flowchart LR
     shared_error_reports["shared-error-reports"]
     shared_firebase_emulator["shared-firebase-emulator"]
     shared_legal["shared-legal"]
+    shared_page_tags["shared-page-tags"]
     shared_theme["shared-theme"]
     ws_gl["ws-gl"]
   end
@@ -240,6 +243,7 @@ flowchart LR
     utils_webgl["utils-webgl"]
   end
   subgraph cdkLibs["libs/infra (CDK)"]
+    infra_cdk_app["infra-cdk-app"]
     infra_firebase_domain_cdk["infra-firebase-domain-cdk"]
   end
   subgraph other["libs (other)"]
@@ -277,6 +281,7 @@ flowchart LR
   angular_examples --> shared_error_reports
   angular_examples --> shared_firebase_emulator
   angular_examples --> shared_legal
+  angular_examples --> shared_page_tags
   angular_examples --> tools_federation
   angular_examples --> ui_kit
   angular_examples --> utils_browser_storage
@@ -287,6 +292,7 @@ flowchart LR
   angular_examples --> ws_loading_wave
   angular_examples --> ws_thanos
   angular_examples_cdk ==> angular_examples
+  angular_examples_cdk --> infra_cdk_app
   angular_examples_cdk ==> oxlint_workspace_rules
   angular_examples_cdk --> spa_cdk_stack
   angular_examples_cdk --> utils_version
@@ -299,11 +305,12 @@ flowchart LR
   bacteria_game_remote --> shared_error_reports
   bacteria_game_remote --> shared_firebase_emulator
   bacteria_game_remote --> shared_legal
+  bacteria_game_remote --> shared_page_tags
   bacteria_game_remote --> utils_stale_bundle
   bacteria_game_remote --> utils_version
+  bacteria_game_remote_cdk --> infra_cdk_app
   bacteria_game_remote_cdk --> infra_firebase_domain_cdk
   bacteria_game_remote_cdk ==> oxlint_workspace_rules
-  bacteria_game_remote_cdk --> spa_cdk_stack
   bacteria_wars_functions --> feat_shared_bacteria_engine
   bacteria_wars_functions ==> oxlint_workspace_rules
   bacteria_wars_functions --> shared_firebase_emulator
@@ -323,6 +330,7 @@ flowchart LR
   feat_lazy_bacteria_game --> feat_shared_bacteria_engine
   feat_lazy_bacteria_game ==> oxlint_workspace_rules
   feat_lazy_bacteria_game --> shared_analytics
+  feat_lazy_bacteria_game --> shared_page_tags
   feat_lazy_bacteria_game --> ui_kit
   feat_lazy_bacteria_game --> utils_browser_storage
   feat_lazy_bacteria_game --> utils_i18n
@@ -397,9 +405,13 @@ flowchart LR
   fourier_analysis_remote --> tools_federation
   fourier_analysis_remote --> utils_p5_translations
   fourier_analysis_remote_cdk ==> fourier_analysis_remote
+  fourier_analysis_remote_cdk --> infra_cdk_app
   fourier_analysis_remote_cdk ==> oxlint_workspace_rules
   fourier_analysis_remote_cdk --> spa_cdk_stack
+  github_oidc_cdk --> infra_cdk_app
+  github_oidc_cdk ==> oxlint_workspace_rules
   headline_animation ==> oxlint_workspace_rules
+  infra_cdk_app ==> oxlint_workspace_rules
   infra_firebase_domain_cdk ==> oxlint_workspace_rules
   math ==> oxlint_workspace_rules
   neural_networks ==> oxlint_workspace_rules
@@ -413,16 +425,18 @@ flowchart LR
   pacetrainer --> utils_browser_storage
   pacetrainer --> utils_json
   pacetrainer --> utils_time
+  pacetrainer_cdk --> infra_cdk_app
   pacetrainer_cdk --> infra_firebase_domain_cdk
   pacetrainer_cdk ==> oxlint_workspace_rules
-  pacetrainer_cdk --> spa_cdk_stack
   portfolio ==> angular_examples
   portfolio ==> oxlint_workspace_rules
   portfolio --> shared_legal
+  portfolio --> shared_page_tags
   portfolio --> shared_theme
   portfolio --> utils_browser_storage
   portfolio --> utils_i18n
   portfolio --> ws_loading_wave
+  portfolio_cdk --> infra_cdk_app
   portfolio_cdk ==> oxlint_workspace_rules
   portfolio_cdk ==> portfolio
   portfolio_cdk --> spa_cdk_stack
@@ -431,6 +445,7 @@ flowchart LR
   rollapolla_analog --> shared_data_access
   rollapolla_analog --> shared_e2e_server
   rollapolla_analog --> shared_legal
+  rollapolla_analog --> shared_page_tags
   rollapolla_analog --> tools_vite
   rollapolla_analog --> utils_browser_storage
   rollapolla_analog --> ws_loading_wave
@@ -440,6 +455,7 @@ flowchart LR
   shader_examples_remote --> shared_e2e_server
   shader_examples_remote --> shared_legal
   shader_examples_remote --> tools_federation
+  shader_examples_remote_cdk --> infra_cdk_app
   shader_examples_remote_cdk ==> oxlint_workspace_rules
   shader_examples_remote_cdk ==> shader_examples_remote
   shader_examples_remote_cdk --> spa_cdk_stack
@@ -452,6 +468,7 @@ flowchart LR
   shared_firebase_emulator ==> oxlint_workspace_rules
   shared_legal ==> oxlint_workspace_rules
   shared_legal --> utils_i18n
+  shared_page_tags ==> oxlint_workspace_rules
   shared_theme ==> oxlint_workspace_rules
   shared_theme --> utils_browser_storage
   spa_cdk_stack ==> oxlint_workspace_rules
@@ -504,32 +521,34 @@ flowchart LR
 
 | Project                                  | Group    | Tags                                    | Fan-in (Ca) | Fan-out (Ce) | Instability |
 | ---------------------------------------- | -------- | --------------------------------------- | ----------- | ------------ | ----------- |
-| `oxlint-workspace-rules`                 | other    | tools                                   | 77          | 0            | 0           |
-| `angular-examples`                       | apps     | app, type:host                          | 3           | 32           | 0.91        |
-| `feat-lazy-bacteria-game`                | features | feature:lazy                            | 2           | 12           | 0.86        |
+| `oxlint-workspace-rules`                 | other    | tools                                   | 80          | 0            | 0           |
+| `angular-examples`                       | apps     | app, type:host                          | 3           | 33           | 0.92        |
+| `feat-lazy-bacteria-game`                | features | feature:lazy                            | 2           | 13           | 0.87        |
 | `ui-kit`                                 | other    | shared, ui                              | 11          | 3            | 0.21        |
+| `bacteria-game-remote`                   | apps     | app, type:firebase                      | 0           | 12           | 1           |
 | `utils-browser-storage`                  | utils    | utils                                   | 10          | 2            | 0.17        |
-| `bacteria-game-remote`                   | apps     | app, type:firebase                      | 0           | 11           | 1           |
 | `feat-shared-bacteria-engine`            | features | feat-shared                             | 7           | 2            | 0.22        |
 | `fourier-analysis-remote`                | apps     | app, type:remote                        | 3           | 6            | 0.67        |
+| `portfolio`                              | apps     | app, type:portfolio                     | 1           | 8            | 0.89        |
+| `rollapolla-analog`                      | apps     | app, type:firebase                      | 0           | 9            | 1           |
 | `shader-examples-remote`                 | apps     | app, scope:shader-examples, type:remote | 3           | 6            | 0.67        |
 | `shared-legal`                           | shared   | shared                                  | 7           | 2            | 0.22        |
-| `portfolio`                              | apps     | app, type:portfolio                     | 1           | 7            | 0.88        |
-| `rollapolla-analog`                      | apps     | app, type:firebase                      | 0           | 8            | 1           |
+| `infra-cdk-app`                          | cdkLibs  | infra-shared                            | 7           | 1            | 0.13        |
 | `shared-e2e-server`                      | shared   | shared                                  | 7           | 1            | 0.13        |
 | `feat-lazy-react-diff`                   | features | feature:lazy                            | 1           | 6            | 0.86        |
-| `spa-cdk-stack`                          | public   | infra-shared, published                 | 6           | 1            | 0.14        |
 | `utils-i18n`                             | utils    | utils                                   | 6           | 1            | 0.14        |
 | `utils-version`                          | utils    | infra-shared, utils                     | 6           | 1            | 0.14        |
 | `feat-lazy-shader-examples`              | features | feature:lazy                            | 1           | 5            | 0.83        |
 | `feat-lazy-some-gpu-calculation`         | features | feature:lazy                            | 1           | 5            | 0.83        |
 | `pacetrainer`                            | apps     | app, type:firebase                      | 0           | 6            | 1           |
+| `shared-page-tags`                       | shared   | shared                                  | 5           | 1            | 0.17        |
 | `utils-measure-fps`                      | utils    | utils                                   | 4           | 2            | 0.33        |
 | `bacteria-wars-functions`                | apps     | app, type:firebase, type:functions      | 0           | 5            | 1           |
 | `feat-lazy-gravity-rocks`                | features | feature:lazy                            | 1           | 4            | 0.8         |
 | `feat-lazy-poisson`                      | features | feature:lazy                            | 1           | 4            | 0.8         |
 | `shared-analytics`                       | shared   | shared                                  | 3           | 2            | 0.4         |
 | `shared-data-access`                     | shared   | shared                                  | 4           | 1            | 0.2         |
+| `spa-cdk-stack`                          | public   | infra-shared, published                 | 4           | 1            | 0.2         |
 | `utils-operators`                        | utils    | utils                                   | 4           | 1            | 0.2         |
 | `utils-p5-translations`                  | utils    | utils                                   | 3           | 2            | 0.4         |
 | `ws-loading-wave`                        | public   | published, shared, ui                   | 4           | 1            | 0.2         |
@@ -578,6 +597,7 @@ flowchart LR
 | `tools-deploy`                           | other    | tools                                   | 0           | 1            | 1           |
 | `bacteria-wars-android`                  | apps     | type:android                            | 0           | 0            | –           |
 | `bacteria-wars-cinematic`                | apps     | type:blender                            | 0           | 0            | –           |
+| `wol-sok-infra`                          | apps     | infra-terraform                         | 0           | 0            | –           |
 
 ## Automated findings
 
@@ -591,8 +611,9 @@ flowchart LR
   - `shader-examples-remote` → `tools-federation`
 - **Unused libraries:** none
 - **Projects without tags:** none
-- **Libraries with high fan-out (≥ 5):** 4
-  - `feat-lazy-bacteria-game` (12)
+- **Libraries with high fan-out (≥ 5):** 5
+  - `angular-examples-cdk` (5)
+  - `feat-lazy-bacteria-game` (13)
   - `feat-lazy-react-diff` (6)
   - `feat-lazy-shader-examples` (5)
   - `feat-lazy-some-gpu-calculation` (5)
