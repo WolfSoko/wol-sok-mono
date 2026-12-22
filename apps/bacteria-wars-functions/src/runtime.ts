@@ -1,13 +1,14 @@
 /**
  * What the triggers of several domains in `triggers/` share: Firestore,
- * the Realtime Database, the ban tombstones' key, the Auth helpers and the
- * retry and link checks. Free of side effects: the app's setup is
+ * the Realtime Database, the ban tombstones' key, the Auth helpers, the
+ * account deletion and the retry and link checks. Free of side effects: the app's setup is
  * `setup.ts`. What one trigger module alone uses stays in that module.
  */
 import type { Auth, UserRecord } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/logger';
 import { defineSecret } from 'firebase-functions/params';
+import { markDeleted } from './admin/account-sweep';
 import { isOwnerRecord } from './admin/command';
 import { realtimeOf } from './admin/realtime';
 import {
@@ -21,7 +22,7 @@ import type { AccountInfo } from './boards/verify-slice';
 import { logCaughtError } from './caught-errors';
 import { RETRY_FOR_MS, RTDB_URL } from './config';
 import type { ErasureContext } from './erasure/context';
-import type { AccountDeletionPorts } from './erasure/delete-account';
+import type { PlayerDeletionPorts } from './erasure/delete-account';
 import { erasePlayer } from './erasure/erase';
 import { tooOldToRetry } from './limits';
 
@@ -146,10 +147,10 @@ export function erasureOf(
 
 /**
  * The deletion of an account on Auth and the game's stores, for
- * `deletePlayerAccount` - sparing the command at `runningCommand`. Needs
+ * `erasure/delete-account.ts` - sparing the command at `runningCommand`. Needs
  * {@link BAN_TOMBSTONE_KEY}.
  */
-export function accountDeletion(runningCommand?: string): AccountDeletionPorts {
+export function accountDeletion(runningCommand?: string): PlayerDeletionPorts {
   return {
     tombstoneOf,
     erase: (uid, tombstone, keepBans) =>
@@ -162,6 +163,7 @@ export function accountDeletion(runningCommand?: string): AccountDeletionPorts {
         },
         uid
       ),
+    markDeleted: (uid) => markDeleted(db(), uid, Date.now()),
     deleteUser: async (uid) => deleteUserOf(await auth(), uid),
   };
 }

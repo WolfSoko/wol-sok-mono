@@ -11,6 +11,7 @@ import { erasePart, erasePlayer } from '../erasure/erase';
 import { erasureAt } from '../testing/erasure';
 import { useEmulatorDb } from '../testing/emulator';
 import { fakeRealtime } from '../testing/fake-realtime';
+import { markDeleted } from './account-sweep';
 import { countAccount } from './accounts';
 import { expireBans } from './bans';
 import { type AdminContext, runAdminCommand } from './command';
@@ -87,6 +88,7 @@ function context(
           },
           uid
         ),
+      markDeleted: (uid) => markDeleted(db, uid, NOW),
       deleteUser: async (uid) => {
         accounts.splice(
           accounts.findIndex((account) => account.uid === uid),
@@ -103,6 +105,10 @@ const playOnly = (uid: string, displayName: string): SearchedAccount => ({
   displayName,
   providerData: [],
   customClaims: { playGames: true },
+  metadata: {
+    creationTime: new Date(NOW - DAY).toUTCString(),
+    lastSignInTime: new Date(NOW - HOUR).toUTCString(),
+  },
 });
 
 /** Stores a command as the owner's client would, then runs it. */
@@ -192,7 +198,14 @@ describe('accounts.find', () => {
 
     const stored = await entry('adminCommands/f1');
     expect(stored.get('found')).toEqual({
-      accounts: [{ uid: 'ada', name: 'Ada' }],
+      accounts: [
+        {
+          uid: 'ada',
+          name: 'Ada',
+          createdAt: NOW - DAY,
+          activeAt: NOW - HOUR,
+        },
+      ],
       uids: ['ada'],
       total: 1,
     });
@@ -254,7 +267,7 @@ describe('player.delete', () => {
     });
   });
 
-  it('keeps a ban as the tombstone of the Play Games player', async () => {
+  it('leaves the account to the sweep, which erases what a game still open wrote, the ban last', async () => {
     await db.doc('playGamesLinks/p1').set({ uid: 'ada' });
     await db.doc('bans/ada').set({
       since: Timestamp.fromMillis(NOW - DAY),
@@ -264,7 +277,24 @@ describe('player.delete', () => {
     const ctx = context(undefined, undefined, [], [playOnly('ada', 'Ada')]);
     await command('d1', remove('ada'), ctx);
     expect((await entry('banTombstones/pg-p1')).get('reason')).toBe('cheating');
-    expect((await entry('bans/ada')).exists).toBe(false);
+    // The token lives on for up to an hour, and the ban must hold for it.
+    expect((await entry('bans/ada')).exists).toBe(true);
+    expect((await entry('boardMembers/ada')).get('deletedAt').toMillis()).toBe(
+      NOW
+    );
+
+    await db.doc('profiles/ada').set({ name: 'Ada' });
+    await erasePlayer(erasureAt(db, NOW + DAY), 'ada');
+
+    for (const path of [
+      'profiles/ada',
+      'bans/ada',
+      'moderation/ada',
+      'boardMembers/ada',
+    ]) {
+      expect([path, (await entry(path)).exists]).toEqual([path, false]);
+    }
+    expect((await entry('banTombstones/pg-p1')).exists).toBe(true);
   });
 
   it('refuses an admin’s account and one Auth does not hold', async () => {

@@ -1,10 +1,17 @@
 import { findAccounts, type SearchedAccount } from './find-accounts';
 
+const CREATED = Date.UTC(2026, 9, 1);
+const USED = Date.UTC(2026, 11, 1);
+
 const playOnly = (uid: string, displayName?: string): SearchedAccount => ({
   uid,
   displayName,
   providerData: [],
   customClaims: { playGames: true },
+  metadata: {
+    creationTime: new Date(CREATED).toUTCString(),
+    lastSignInTime: new Date(USED).toUTCString(),
+  },
 });
 
 async function* listed(...users: SearchedAccount[]) {
@@ -22,8 +29,8 @@ describe('findAccounts', () => {
       playOnly('u3', 'Nevada'),
     ];
     expect(await find(' AD ', ...users)).toEqual([
-      { uid: 'u2', name: 'Ada' },
-      { uid: 'u1', name: 'adam' },
+      { uid: 'u2', name: 'Ada', createdAt: CREATED, activeAt: USED },
+      { uid: 'u1', name: 'adam', createdAt: CREATED, activeAt: USED },
     ]);
   });
 
@@ -38,7 +45,7 @@ describe('findAccounts', () => {
       await find(
         'a',
         { ...playOnly('google', 'Ada'), providerData: [{}] },
-        { uid: 'guest', displayName: 'Ada', providerData: [] },
+        { ...playOnly('guest', 'Ada'), customClaims: undefined },
         playOnly('nameless'),
         playOnly('blank', ' ')
       )

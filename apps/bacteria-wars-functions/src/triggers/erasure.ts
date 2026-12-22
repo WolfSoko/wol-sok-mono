@@ -88,7 +88,7 @@ export const accountSweep = onSchedule(
       uncounted: (uids) => uncountedOf(db(), uids),
       count: (user) =>
         countAccount(db(), realtime, user.uid, newAccountOf(user), now),
-      members: () => memberIdsOf(db()),
+      members: () => memberIdsOf(db(), now),
       exists: async (uid) => (await userRecord(uid)) !== null,
       erase: (uid, uncounted) =>
         erasePlayer(

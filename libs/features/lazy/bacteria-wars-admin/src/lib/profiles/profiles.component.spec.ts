@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { defaultProfile } from '@wolsok/feat-lazy-bac-game/admin-kit';
@@ -31,14 +32,17 @@ function render() {
   }));
   const run = jest.fn(async () => ({ ok: true }));
   const findAccounts = jest.fn(async () => ({
-    accounts: [{ uid: 'u1', name: 'Adele' }],
+    accounts: [{ uid: 'u1', name: 'Adele', createdAt: null, activeAt: null }],
     total: 1,
   }));
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: AdminRecordsService, useValue: { profiles } },
-      { provide: AdminActionsService, useValue: { run } },
+      {
+        provide: AdminActionsService,
+        useValue: { run, deleting: signal(new Set<string>()) },
+      },
       { provide: AdminCommandsService, useValue: { findAccounts } },
     ],
   });

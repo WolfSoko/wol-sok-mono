@@ -101,6 +101,8 @@ export const DE: Translation<typeof EN> = {
     actions: 'Aktionen',
   },
   accounts: {
+    created: 'Erstellt',
+    active: 'Zuletzt aktiv',
     hint: 'Konten, die sich nur über Play Games anmelden und deren Name mit „{prefix}“ beginnt.',
     more: 'Die ersten {shown} von {total}. Gib mehr vom Anfang des Namens ein, um die Suche einzugrenzen.',
   },

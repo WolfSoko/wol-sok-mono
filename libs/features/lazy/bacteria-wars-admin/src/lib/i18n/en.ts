@@ -98,6 +98,8 @@ export const EN = {
     actions: 'Actions',
   },
   accounts: {
+    created: 'Created',
+    active: 'Last active',
     hint: 'Accounts that sign in through Play Games alone, with a name that starts with "{prefix}".',
     more: 'Showing the first {shown} of {total}. Type a longer start of the name to narrow it down.',
   },

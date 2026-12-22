@@ -122,7 +122,7 @@ describe('AdminCommandsService', () => {
       path: 'adminCommands/auto1',
       data: { type: 'accounts.find', target: null, args: { prefix: 'Ad' } },
     });
-    const accounts = [{ uid: 'u1', name: 'Ada' }];
+    const accounts = [{ uid: 'u1', name: 'Ada', createdAt: 1, activeAt: null }];
     answer({ ok: true }, { found: { accounts, uids: ['u1'], total: 1 } });
     expect(await found).toEqual({ accounts, total: 1 });
   });

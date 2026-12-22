@@ -12,6 +12,9 @@ import { isObject } from '../../is-object';
 export interface FoundAccount {
   uid: string;
   name: string;
+  /** When it was made and last used, in ms - null when Auth does not say. */
+  createdAt: number | null;
+  activeAt: number | null;
 }
 
 export interface FoundAccounts {
@@ -36,7 +39,12 @@ export function storedFoundAccounts(
   const accounts = [...matches]
     .sort((a, b) => a.name.localeCompare(b.name) || (a.uid < b.uid ? -1 : 1))
     .slice(0, FOUND_ACCOUNTS_MAX)
-    .map(({ uid, name }) => ({ uid, name }));
+    .map(({ uid, name, createdAt, activeAt }) => ({
+      uid,
+      name,
+      createdAt,
+      activeAt,
+    }));
   return {
     accounts,
     uids: accounts.map(({ uid }) => uid),
@@ -58,9 +66,20 @@ export function parseFoundAccounts(value: unknown): FoundAccounts | null {
       isObject(account) &&
       isUid(account['uid']) &&
       typeof account['name'] === 'string'
-        ? [{ uid: account['uid'], name: account['name'] }]
+        ? [
+            {
+              uid: account['uid'],
+              name: account['name'],
+              createdAt: millisOrNull(account['createdAt']),
+              activeAt: millisOrNull(account['activeAt']),
+            },
+          ]
         : []
     ),
     total: total as number,
   };
+}
+
+function millisOrNull(value: unknown): number | null {
+  return Number.isSafeInteger(value) ? (value as number) : null;
 }

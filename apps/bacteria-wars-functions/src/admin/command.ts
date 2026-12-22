@@ -9,8 +9,8 @@ import {
 import type { Firestore } from 'firebase-admin/firestore';
 import { runCommandDocument } from '../commands/run-command-document';
 import {
-  type AccountDeletionPorts,
-  deletePlayerAccount,
+  deletePlayerForOwner,
+  type PlayerDeletionPorts,
 } from '../erasure/delete-account';
 import { banPlayer, liftBan } from './bans';
 import { findAccounts, type SearchedAccount } from './find-accounts';
@@ -43,7 +43,7 @@ export interface AdminContext {
   /** The account, read afresh - null for none; other failures throw. */
   account(uid: string): Promise<Pick<OwnerRecord, 'customClaims'> | null>;
   /** Deletes an account for the command at `runningCommand` (`ErasureContext`). */
-  deletion(runningCommand: string): AccountDeletionPorts;
+  deletion(runningCommand: string): PlayerDeletionPorts;
 }
 
 /** An action, and what it writes on its command beside the result. */
@@ -309,7 +309,7 @@ async function deletePlayer(
   if (account.customClaims?.['admin'] === true) {
     return 'is-admin';
   }
-  await deletePlayerAccount(context.deletion(pathOf(commandId)), uid);
+  await deletePlayerForOwner(context.deletion(pathOf(commandId)), uid);
   return { before: null, after: null };
 }
 

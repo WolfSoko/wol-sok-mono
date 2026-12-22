@@ -2,6 +2,7 @@ import {
   FieldPath,
   type Firestore,
   type QueryDocumentSnapshot,
+  Timestamp,
 } from 'firebase-admin/firestore';
 import { logCaughtError } from '../caught-errors';
 import type { ProviderInfo } from './tombstones';
@@ -21,6 +22,13 @@ import type { ProviderInfo } from './tombstones';
 
 /** Accounts whose `boardMembers` one read takes, and members a page lists. */
 export const SWEEP_PAGE = 500;
+
+/**
+ * How long after an account's deletion for the owner (`player.delete`,
+ * #3394) the sweep leaves it: a game still signed in writes on until its
+ * token ends, an hour at most, with an hour to spare.
+ */
+export const DELETED_REST_MS = 2 * 60 * 60 * 1000;
 
 /** Accounts counted, or orphans erased, at once. */
 const PARALLEL = 10;
@@ -230,20 +238,48 @@ export async function uncountedOf(
     .map((member) => member.id);
 }
 
-/** Every `boardMembers` id, {@link SWEEP_PAGE} a query, in id order. */
-export async function* memberIdsOf(db: Firestore): AsyncGenerator<string> {
+/**
+ * Notes when the owner deletes the account, on its `boardMembers`, which
+ * it makes where there is none, so the sweep finds the account.
+ */
+export async function markDeleted(
+  db: Firestore,
+  uid: string,
+  now: number
+): Promise<void> {
+  await db
+    .doc(`boardMembers/${uid}`)
+    .set({ deletedAt: Timestamp.fromMillis(now) }, { merge: true });
+}
+
+/**
+ * Every `boardMembers` id, {@link SWEEP_PAGE} a query, in id order - but
+ * those marked as deleted less than {@link DELETED_REST_MS} ago, which the
+ * next sweep takes.
+ */
+export async function* memberIdsOf(
+  db: Firestore,
+  now: number
+): AsyncGenerator<string> {
+  const rested = (member: QueryDocumentSnapshot) => {
+    const deletedAt: unknown = member.get('deletedAt');
+    return !(
+      deletedAt instanceof Timestamp &&
+      now - deletedAt.toMillis() < DELETED_REST_MS
+    );
+  };
   let last: QueryDocumentSnapshot | undefined;
   do {
     let query = db
       .collection('boardMembers')
       .orderBy(FieldPath.documentId())
-      .select()
+      .select('deletedAt')
       .limit(SWEEP_PAGE);
     if (last !== undefined) {
       query = query.startAfter(last);
     }
     const page = await query.get();
-    yield* page.docs.map((member) => member.id);
+    yield* page.docs.filter(rested).map((member) => member.id);
     last = page.size === SWEEP_PAGE ? page.docs[page.size - 1] : undefined;
   } while (last !== undefined);
 }

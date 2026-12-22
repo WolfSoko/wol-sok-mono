@@ -4,18 +4,25 @@ import {
   storedFoundAccounts,
 } from './found-accounts';
 
+const account = (uid: string, name: string) => ({
+  uid,
+  name,
+  createdAt: 1,
+  activeAt: null,
+});
+
 describe('found accounts', () => {
   it('stores them by name, with their uids and nothing else', () => {
     const matches = [
-      { uid: 'u2', name: 'Bob', email: 'private' },
-      { uid: 'u3', name: 'Ada' },
-      { uid: 'u1', name: 'Ada' },
+      { ...account('u2', 'Bob'), email: 'private' },
+      account('u3', 'Ada'),
+      account('u1', 'Ada'),
     ];
     expect(storedFoundAccounts(matches)).toEqual({
       accounts: [
-        { uid: 'u1', name: 'Ada' },
-        { uid: 'u3', name: 'Ada' },
-        { uid: 'u2', name: 'Bob' },
+        account('u1', 'Ada'),
+        account('u3', 'Ada'),
+        account('u2', 'Bob'),
       ],
       uids: ['u1', 'u3', 'u2'],
       total: 3,
@@ -23,10 +30,9 @@ describe('found accounts', () => {
   });
 
   it('names a limited number and counts all', () => {
-    const matches = Array.from({ length: FOUND_ACCOUNTS_MAX + 5 }, (_, i) => ({
-      uid: `u${i}`,
-      name: 'Ada',
-    }));
+    const matches = Array.from({ length: FOUND_ACCOUNTS_MAX + 5 }, (_, i) =>
+      account(`u${i}`, 'Ada')
+    );
     const stored = storedFoundAccounts(matches);
     expect(stored.accounts).toHaveLength(FOUND_ACCOUNTS_MAX);
     expect(stored.uids).toHaveLength(FOUND_ACCOUNTS_MAX);
@@ -34,9 +40,9 @@ describe('found accounts', () => {
   });
 
   it('reads back what was stored, leaving out an unreadable account', () => {
-    const stored = storedFoundAccounts([{ uid: 'u1', name: 'Ada' }]);
+    const stored = storedFoundAccounts([account('u1', 'Ada')]);
     expect(parseFoundAccounts(stored)).toEqual({
-      accounts: [{ uid: 'u1', name: 'Ada' }],
+      accounts: [account('u1', 'Ada')],
       total: 1,
     });
     expect(

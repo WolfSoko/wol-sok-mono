@@ -78,6 +78,7 @@
           <button
             mat-stroked-button
             type="button"
+            [disabled]="deleting().has(uid())"
             (click)="deleteAccount(profile.name)"
           >
             {{ "type.player.delete" | adminT }}

@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRoute,
@@ -59,7 +60,10 @@ function render(player: PlayerRecord = PLAYER) {
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { paramMap: params } },
       { provide: AdminRecordsService, useValue: { watchPlayer, audit } },
-      { provide: AdminActionsService, useValue: { run, deleteAccount } },
+      {
+        provide: AdminActionsService,
+        useValue: { run, deleteAccount, deleting: signal(new Set<string>()) },
+      },
     ],
   });
   const fixture = TestBed.createComponent(PlayerComponent);

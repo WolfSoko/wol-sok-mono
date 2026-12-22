@@ -70,7 +70,10 @@ describe('AdminActionsService', () => {
       { reason: 'Asked by email', args: {} },
       { ok: true }
     );
-    expect(await service.deleteAccount('u1', 'Ada')).toEqual({ ok: true });
+    const deleted = service.deleteAccount('u1', 'Ada');
+    expect([...service.deleting()]).toEqual(['u1']);
+    expect(await deleted).toEqual({ ok: true });
+    expect([...service.deleting()]).toEqual([]);
     expect(open).toHaveBeenCalledWith(expect.anything(), {
       data: expect.objectContaining({
         type: 'player.delete',

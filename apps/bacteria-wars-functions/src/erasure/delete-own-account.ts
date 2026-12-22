@@ -5,15 +5,12 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import type { Firestore } from 'firebase-admin/firestore';
 import { runCommandDocument } from '../commands/run-command-document';
-import {
-  type AccountDeletionPorts,
-  deletePlayerAccount,
-} from './delete-account';
+import { type AccountDeletionPorts, deleteOwnPlayer } from './delete-account';
 
 /**
  * Runs `accountDeletions/{id}` (#3303) through `runCommandDocument`, which
  * checks that the writer is the command's `uid`, catches and writes the
- * result back: deletes the writer's account (`deletePlayerAccount`). One
+ * result back: deletes the writer's account (`deleteOwnPlayer`). One
  * that fails answers `internal`, and the player may ask again. The game
  * stays signed in until it reads the answer. A command with a field of its
  * own answers `malformed`. Allowed while banned, like every deletion. The
@@ -35,7 +32,7 @@ export function runAccountDeletion(
       if (!isAccountDeletion(data)) {
         return { ok: false, error: 'malformed' };
       }
-      await deletePlayerAccount(ports, uid);
+      await deleteOwnPlayer(ports, uid);
       return { ok: true };
     }
   );

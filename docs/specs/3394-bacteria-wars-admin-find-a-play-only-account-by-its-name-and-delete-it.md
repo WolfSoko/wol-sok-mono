@@ -38,7 +38,7 @@ command runs the same code as the player's own deletion.
 - Why a command: the client never calls a function, and rules, owner check,
   audit and once-only run are there already. Auth has no search by name.
 - The answer goes back on the command as
-  `found: { accounts: [{ uid, name }], uids, total }`, sorted by name, 50
+  `found: { accounts: [{ uid, name, createdAt, activeAt }], uids, total }`, sorted by name, 50
   accounts at most, `total` counting all. The shape and its parser live in the
   engine's `/cloud` (`records/found-accounts.ts`).
 - The audit keeps that a search ran and how many it found, never the prefix
@@ -51,11 +51,15 @@ command runs the same code as the player's own deletion.
 - Server: `not-found` when Auth holds no such account, `is-admin` for an
   account with the `admin` claim. The lookup reads Auth afresh, and a failing
   lookup fails the command rather than passing the check.
-- Then it does what `deleteOwnAccount` does, through one shared function
-  `deletePlayerAccount(ports, uid)`: read the ban tombstone, erase keeping the
-  ban, delete the Auth account, erase once more with the ban. A failure before
-  the Auth deletion keeps the account and answers `internal`; the owner may
-  send it again.
+- Then it does what `deleteOwnAccount` does up to the Auth deletion, through
+  shared code (`erasure/delete-account.ts`): read the ban tombstone, erase
+  keeping the ban, delete the Auth account. A failure keeps the account and
+  answers `internal`; the owner may send it again.
+- The second erasure is the daily `accountSweep`'s, not the command's (changed
+  in review): the player's game learns nothing of the deletion and its token
+  writes on for up to an hour. The command marks `boardMembers/{uid}` with
+  `deletedAt`, the sweep leaves a mark younger than two hours to its next run,
+  then erases the account again, the ban last.
 - It takes any account but the owner's, not only Play-only ones, since players
   with a profile write the same email.
 
@@ -76,7 +80,8 @@ that led to a deletion does not keep the name until TTL takes it. The
 ### D5: The admin area
 
 - **Profiles**: beside "Search", a button "Search Play accounts" takes the
-  same text field and shows the matches (name, uid, "Delete account") in place
+  same text field and shows the matches (name, uid, created, last active, "Delete
+  account") in place
   of the profile table, with a hint when only the first 50 are shown. A row
   links to the player view.
 - **Player view**: "Delete account" among the actions, where a profile gives
@@ -109,9 +114,8 @@ the same erasure.
 
 ## Known limits
 
-- A deleted player's game may stay signed in for up to an hour (its token).
-  What it writes after the second erasure is found by the daily
-  `accountSweep`, as for a deletion in the console today.
+- What a game still open writes in the hour after the deletion stays until the
+  sweep takes it: a day at most, two if the sweep runs within two hours.
 - A search reads every Auth account. That is a page of 1,000 a request, no
   Firestore reads, and searches are rare.
 

@@ -64,6 +64,7 @@ export class PlayerComponent {
   private readonly actions = inject(AdminActionsService);
   protected readonly i18n = inject(AdminI18n);
 
+  protected readonly deleting = this.actions.deleting;
   protected readonly uid = signal('');
   protected readonly player = signal<PlayerRecord | null>(null);
   protected readonly audit = new PagedList<AuditRecord>();

@@ -11,7 +11,7 @@ One PR, `Closes #3394`. Every task is test first; before each commit
    `parseFoundAccounts`. Specs beside them, exports through `/cloud`.
    Commit `feat(feat-shared-bacteria-engine): ...`.
 2. **Erasure** (`apps/bacteria-wars-functions`). `erasure/delete-account.ts`:
-   `deletePlayerAccount` and its ports, taken out of
+   `deleteOwnPlayer`, `deletePlayerForOwner` and their ports, taken out of
    `delete-own-account.ts`; `ErasureContext.runningCommand` and the second
    array field in `eraseListed` and `PLAYER_DATA`. Specs:
    `erasure.emulator.ts`, `player-data.spec.ts`; the existing

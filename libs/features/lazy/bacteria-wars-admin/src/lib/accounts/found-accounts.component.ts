@@ -12,7 +12,7 @@ import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import type { FoundAccount } from '@wolsok/feat-lazy-bac-game/admin-kit';
 import { AdminCommandsService } from '../commands/admin-commands.service';
-import { AdminTextPipe } from '../i18n/admin-i18n.service';
+import { AdminI18n, AdminTextPipe } from '../i18n/admin-i18n.service';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import { ListFooterComponent } from '../moderation/list-footer.component';
 import { PagedList } from '../moderation/paged-list';
@@ -65,12 +65,33 @@ export interface AccountSearch {
           <code>{{ row.uid }}</code>
         </td>
       </ng-container>
+      <ng-container matColumnDef="created">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ 'accounts.created' | adminT }}
+        </th>
+        <td mat-cell *matCellDef="let row">
+          {{ row.createdAt === null ? '' : i18n.dateTime(row.createdAt) }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="active">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ 'accounts.active' | adminT }}
+        </th>
+        <td mat-cell *matCellDef="let row">
+          {{ row.activeAt === null ? '' : i18n.dateTime(row.activeAt) }}
+        </td>
+      </ng-container>
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>
           {{ 'profiles.actions' | adminT }}
         </th>
         <td mat-cell *matCellDef="let row">
-          <button mat-button type="button" (click)="deleteAccount(row)">
+          <button
+            mat-button
+            type="button"
+            [disabled]="deleting().has(row.uid)"
+            (click)="deleteAccount(row)"
+          >
             {{ 'type.player.delete' | adminT }}
           </button>
         </td>
@@ -97,9 +118,12 @@ export class FoundAccountsComponent {
   private readonly commands = inject(AdminCommandsService);
   private readonly actions = inject(AdminActionsService);
 
+  protected readonly i18n = inject(AdminI18n);
+  protected readonly deleting = this.actions.deleting;
+
   public readonly search = input.required<AccountSearch>();
 
-  protected readonly columns = ['name', 'uid', 'actions'];
+  protected readonly columns = ['name', 'uid', 'created', 'active', 'actions'];
   protected readonly list = new PagedList<FoundAccount>();
   /** How many accounts match, of which the list shows the first. */
   protected readonly total = signal(0);

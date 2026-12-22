@@ -46,7 +46,9 @@ export interface GuestRecord {
  * refresh (a guest signs in once and then only refreshes), its last
  * sign-in and its creation - null when Auth says none of them.
  */
-export function lastActiveAt(user: GuestRecord): number | null {
+export function lastActiveAt(
+  user: Pick<GuestRecord, 'metadata'>
+): number | null {
   const { lastRefreshTime, lastSignInTime, creationTime } = user.metadata;
   const times = [lastRefreshTime, lastSignInTime, creationTime]
     .map((time) => (typeof time === 'string' ? Date.parse(time) : NaN))

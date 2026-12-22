@@ -4,13 +4,11 @@ import {
   type StoredFoundAccounts,
   storedFoundAccounts,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
+import { type GuestRecord, lastActiveAt } from './guests';
 
 /** The parts of an Auth user the search reads. */
-export interface SearchedAccount {
-  uid: string;
+export interface SearchedAccount extends GuestRecord {
   displayName?: string;
-  providerData: readonly unknown[];
-  customClaims?: Record<string, unknown>;
 }
 
 /**
@@ -42,7 +40,13 @@ export async function findAccounts(
   for await (const user of users) {
     const name = user.displayName?.trim() ?? '';
     if (name !== '' && isPlayOnly(user) && comparable(name).startsWith(start)) {
-      matches.push({ uid: user.uid, name });
+      const createdAt = Date.parse(user.metadata.creationTime);
+      matches.push({
+        uid: user.uid,
+        name,
+        createdAt: Number.isFinite(createdAt) ? createdAt : null,
+        activeAt: lastActiveAt(user),
+      });
     }
   }
   return storedFoundAccounts(matches);
