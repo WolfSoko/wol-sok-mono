@@ -17,6 +17,7 @@ function divideOnce(
     balance?: Partial<GameBalance>;
     prepare?: (grid: CpuGrid) => void;
     bloom?: boolean;
+    freeze?: boolean;
   } = {}
 ) {
   const balance = { ...gameBalance, ...options.balance };
@@ -24,19 +25,16 @@ function divideOnce(
   grid.resize(SIZE, SIZE, 4);
   options.prepare?.(grid);
   buildGrid(grid, [colony]);
-  const effects = options.bloom
-    ? [
-        {
-          weapon: 'agar-bloom' as const,
-          owner: colony.playerId,
-          x: 5,
-          y: 5,
-          radius: 2,
-          remainingSec: 1,
-          durationSec: 1,
-        },
-      ]
-    : [];
+  const over = { x: 5, y: 5, radius: 2, remainingSec: 1, durationSec: 1 };
+  const effects = [
+    ...(options.bloom
+      ? [{ weapon: 'agar-bloom' as const, owner: colony.playerId, ...over }]
+      : []),
+    // An enemy's pulse: owned by a seat that is not the colony's.
+    ...(options.freeze
+      ? [{ weapon: 'cryo-pulse' as const, owner: colony.playerId + 1, ...over }]
+      : []),
+  ];
   const hits = weaponHits([colony], effects, []);
   const { random, used } = drawsOf(draws);
   divide(grid, [colony], [colony], hits, balance, random, 1);
@@ -78,8 +76,9 @@ describe('divide', () => {
     const plain = colonyOf(0, [[5, 5]], 1);
     const onAgar = colonyOf(0, [[5, 5]], 1);
 
-    divideOnce(plain, [0.4], { balance });
-    divideOnce(onAgar, [0.4, 0], {
+    // Just under twice the plain chance of 0.3.
+    divideOnce(plain, [0.59], { balance });
+    divideOnce(onAgar, [0.59, 0], {
       balance,
       prepare: (grid) => {
         grid.hasZones = true;
@@ -99,5 +98,18 @@ describe('divide', () => {
     divideOnce(red, [draw, 0], { balance, bloom: true });
 
     expect(red.cells.length).toBe(2);
+  });
+
+  it('lets an enemy freeze lower the chance', () => {
+    const balance = { divideChancePerSec: 0.3 };
+    const draw = 0.3 * WEAPON_EFFECTS.cryoDivideFactor + 0.01;
+    const plain = colonyOf(0, [[5, 5]], 1);
+    const frozen = colonyOf(0, [[5, 5]], 1);
+
+    divideOnce(plain, [draw, 0], { balance });
+    divideOnce(frozen, [draw], { balance, freeze: true });
+
+    expect(plain.cells.length).toBe(2);
+    expect(frozen.cells.length).toBe(1);
   });
 });

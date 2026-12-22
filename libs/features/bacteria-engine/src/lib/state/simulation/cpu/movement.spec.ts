@@ -20,6 +20,8 @@ function moveOnce(
   draws: number[],
   options: {
     prepare?: (grid: CpuGrid) => void;
+    /** Runs after the grid and its fields are built. */
+    built?: (grid: CpuGrid) => void;
     effects?: ActiveEffect[];
     balance?: Partial<GameBalance>;
   } = {}
@@ -33,6 +35,7 @@ function moveOnce(
   options.prepare?.(grid);
   const colonies = [colony, colonyOf(1, [])];
   buildGrid(grid, colonies);
+  options.built?.(grid);
   const hits = weaponHits(colonies, options.effects ?? [], []);
   const player = createPlayer({ id: colony.playerId, ...target });
   const { random, used } = drawsOf(draws);
@@ -138,5 +141,30 @@ describe('move', () => {
 
     expect(used).toBe(1);
     expect(placesOf(red)).toEqual([[3, 5]]);
+  });
+
+  /** Where (3, 5) ends heading right with this hunt in its coarse cell. */
+  function huntedTo(huntX: number, huntY: number): [number, number][] {
+    const red = colonyOf(0, [[3, 5]]);
+    moveOnce(red, { x: 19, y: 5 }, STEADY, {
+      built: (grid) => {
+        const cell = grid.coarseRow[5] + grid.coarseColumn[3];
+        grid.huntFieldX[cell] = huntX;
+        grid.huntFieldY[cell] = huntY;
+      },
+    });
+    return placesOf(red);
+  }
+
+  it('bends the course towards the enemies', () => {
+    const [[, y]] = huntedTo(0, 1);
+
+    expect(y).toBeGreaterThan(5);
+  });
+
+  it('never drags it back against its crosshair, only sideways', () => {
+    // The backward part of (-0.6, 0.8) is dropped: it hunts as (0, 0.8).
+    expect(huntedTo(-0.6, 0.8)).toEqual(huntedTo(0, 0.8));
+    expect(huntedTo(-0.6, 0.8)).not.toEqual(huntedTo(0, 0));
   });
 });

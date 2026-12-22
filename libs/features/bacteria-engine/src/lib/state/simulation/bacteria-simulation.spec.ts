@@ -1378,22 +1378,38 @@ describe('BacteriaSimulation with evolution', () => {
 });
 
 describe('the order of the random draws in a step', () => {
-  /** A random number that records which function asked for it. */
-  function recordingRandom(value: number) {
+  /**
+   * Once armed, hands out these draws and records which function asked for
+   * each - before, while the match is set up, a steady 0.5.
+   */
+  function scriptedRandom(draws: readonly number[]) {
     const callers: string[] = [];
+    let armed = false;
     const random = () => {
+      if (!armed) {
+        return 0.5;
+      }
       const frame = new Error().stack?.split('\n')[2] ?? '';
       callers.push(/at (?:\S+\.)?(\w+) /.exec(frame)?.[1] ?? frame);
-      return value;
+      if (callers.length > draws.length) {
+        throw new Error(`draw ${callers.length} of ${draws.length}`);
+      }
+      return draws[callers.length - 1];
     };
-    return { random, callers };
+    return { random, callers, arm: () => (armed = true) };
   }
 
-  it('shuffles before division and again before movement', () => {
-    const { random, callers } = recordingRandom(0.4);
-    // Two lone bacteria far apart; chance per frame below the draws, so
-    // nobody divides and every bacterium of the division draws once.
-    const { simulation, players } = setup(
+  it('divides and moves in the order the two shuffles drew', () => {
+    const { random, callers, arm } = scriptedRandom([
+      // The division's shuffle: 0.1 swaps the two colonies.
+      0.1,
+      // Blue now comes first and divides (0 < chance 0.1), its child
+      // looking from neighbour 4 (east) on; red then misses (0.99).
+      0, 0.5, 0.99,
+      // The movement's shuffle, then two draws of jitter per bacterium.
+      0.9, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
+    ]);
+    const { simulation, colonies, players } = setup(
       [[bacterium(40, 70)], [bacterium(280, 70)]],
       {
         balance: { divideChancePerSec: 1, jitter: 0 },
@@ -1404,20 +1420,26 @@ describe('the order of the random draws in a step', () => {
         ],
       }
     );
-    callers.length = 0;
+    arm();
 
     simulation.step(players, 0.1);
 
     expect(callers).toEqual([
       'shuffled',
       'divide',
+      'findFreeNeighbour',
       'divide',
       'shuffled',
-      // Two draws of jitter per moving bacterium.
       'move',
       'move',
       'move',
       'move',
+      'move',
+      'move',
+    ]);
+    // Had division walked the colonies unshuffled, red would have divided.
+    expect([colonies[0].cells.length, colonies[1].cells.length]).toEqual([
+      1, 2,
     ]);
   });
 });
