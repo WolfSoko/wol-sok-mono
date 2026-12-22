@@ -1,3 +1,4 @@
+import { EU_CENTRAL_1, wolsokEnv } from '@wolsok/infra-cdk-app';
 import { SpaStack } from '@wolsok/spa-cdk-stack';
 import { App, RemovalPolicy } from 'aws-cdk-lib';
 
@@ -23,10 +24,7 @@ export function createPortfolioStack(
   buildOutputPath: string
 ): SpaStack {
   return new SpaStack(app, STACK_NAME, {
-    env: {
-      region: 'eu-central-1',
-      account: '088632064895',
-    },
+    env: wolsokEnv(EU_CENTRAL_1),
     buildOutputPath,
     domainName: 'wolsok.de',
     bucketRemovalPolicy: RemovalPolicy.DESTROY,
