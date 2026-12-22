@@ -19,7 +19,9 @@ so the admin needs nothing of the game lib.
   and `setLanguage` on to it, the admin's `AdminI18n` reads it for its own
   dictionaries. It keeps the choice in memory only; the game's
   `GameSettingsService` stores it (the `language` setting of
-  `bacteria-game.settings`) and sets it again on every visit.
+  `bacteria-game.settings`) and sets it again once the game loads on a
+  visit; until then, as on an `/admin` opened by itself, it follows the
+  browser.
 - **`AvatarComponent`** (`feat-bac-kit-avatar`) draws a player's picture:
   a bacterium from `avatar-art.ts`, a photo or an upload, with the drawn
   bacterium standing in for an image that fails to load. Its screen-reader

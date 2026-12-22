@@ -17,10 +17,10 @@ export const GAME_TEXTS = new InjectionToken<GameDictionaries>('GAME_TEXTS');
  * its. Reading {@link t} inside a template, a `computed` or an `effect`
  * follows a switch.
  *
- * It keeps the choice only in memory and depends on nothing else, so any
- * service can inject it. The settings screen picks the language through
+ * Neither keeps the choice beyond memory, and neither depends on more than
+ * the other, so any service can inject it. The settings screen picks the language through
  * `GameSettingsService.set('language', …)`, which owns the choice, stores
- * it on the device and sets it here again on the next visit.
+ * it on the device and sets it here again once the game loads on a visit.
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {

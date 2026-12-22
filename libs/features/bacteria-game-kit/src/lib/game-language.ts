@@ -12,8 +12,9 @@ import { detectLanguage, Language, LOCALES } from '@wolsok/utils-i18n';
  * what the game speaks without importing the game (#3218). It holds no
  * texts: the game's `I18nService` translates the game's, the admin's
  * `AdminI18n` its own. It keeps the choice only in memory; the game's
- * settings own the choice, store it on the device and set it here again on
- * the next visit (through `I18nService.setLanguage`).
+ * settings own the choice, store it on the device and set it here again
+ * once the game loads on a visit (through `I18nService.setLanguage`); until
+ * then, as on an `/admin` opened by itself, it follows the browser.
  */
 @Injectable({ providedIn: 'root' })
 export class GameLanguage {
