@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.3...v74.234.0) (2026-12-22)
+
+### Features
+
+* **feat-lazy-bacteria-wars-admin:** find a Play-only account by its name and delete it ([#3511](https://github.com/WolfSoko/wol-sok-mono/issues/3511)) ([22d7058](https://github.com/WolfSoko/wol-sok-mono/commit/22d7058f1d99d9ff05e4027aff28f30ba6357365)), references [#3394](https://github.com/WolfSoko/wol-sok-mono/issues/3394) [#3394](https://github.com/WolfSoko/wol-sok-mono/issues/3394) [#3394](https://github.com/WolfSoko/wol-sok-mono/issues/3394) [#3394](https://github.com/WolfSoko/wol-sok-mono/issues/3394)
+
+### Performance
+
+* **feat-shared-bacteria-engine:** ⚡️ Node 26 engine baseline from 11 main CI runs ([#3510](https://github.com/WolfSoko/wol-sok-mono/issues/3510)) ([35979d6](https://github.com/WolfSoko/wol-sok-mono/commit/35979d607ce2beb1b61090735525da2995a1b241)), closes [#3507](https://github.com/WolfSoko/wol-sok-mono/issues/3507), references [#3279](https://github.com/WolfSoko/wol-sok-mono/issues/3279) [#3504](https://github.com/WolfSoko/wol-sok-mono/issues/3504) [#3504](https://github.com/WolfSoko/wol-sok-mono/issues/3504) [#3506](https://github.com/WolfSoko/wol-sok-mono/issues/3506) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509)
+
 ## [74.233.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.2...v74.233.3) (2026-12-22)
 
 ### Refactorings
