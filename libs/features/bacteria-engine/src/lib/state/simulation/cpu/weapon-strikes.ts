@@ -29,7 +29,7 @@ export interface WeaponHits {
  * The list of {@link WeaponHits} each weapon's effects go into - the shield
  * goes into none: it acts through the toughness.
  */
-export const HIT_LISTS: Readonly<
+const HIT_LISTS: Readonly<
   Partial<Record<WeaponId, Exclude<keyof WeaponHits, 'toughness'>>>
 > = {
   'toxin-bomb': 'toxins',

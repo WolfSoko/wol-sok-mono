@@ -1,4 +1,4 @@
-import { colonyOf } from '../../../../testing/cpu-colonies';
+import { colonyOf, placesOf } from '../../../../testing/cpu-colonies';
 import { ArenaFixtures } from '../arena-fixtures';
 import { ActiveEffect, WEAPON_EFFECTS, WeaponId } from '../evolution';
 import { gameBalance } from '../game-balance';
@@ -92,7 +92,12 @@ describe('strikePhages', () => {
     buildGrid(grid, colonies);
     const hits = weaponHits(colonies, [effect('phage-strike', 0)], []);
     let next = 0;
-    const random = () => draws[next++];
+    const random = () => {
+      if (next >= draws.length) {
+        throw new Error(`draw ${next + 1} of ${draws.length}`);
+      }
+      return draws[next++];
+    };
     strikePhages(grid, colonies, hits, fixtures, random, 0.25);
     return { grid, fixtures, red, blue, draws: next };
   }
@@ -103,7 +108,7 @@ describe('strikePhages', () => {
 
     expect(draws).toBe(2);
     expect(red.cells.toBacteria()).toContainEqual({ x: 5, y: 5, energy: 0.8 });
-    expect(blue.cells.toBacteria().map(({ x, y }) => [x, y])).toEqual([
+    expect(placesOf(blue)).toEqual([
       [9, 9],
       [6, 5],
     ]);

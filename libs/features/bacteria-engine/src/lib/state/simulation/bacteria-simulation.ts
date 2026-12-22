@@ -39,9 +39,9 @@ import { updateNutrients } from './cpu/nutrients';
 import { applyCaptures, clearDeaths, runCombat } from './cpu/combat';
 import {
   effectDivideFactor,
+  strikePhages,
   weaponHits,
   WeaponHits,
-  strikePhages,
 } from './cpu/weapon-strikes';
 
 export { EMPTY_CELL, WALL_CELL } from './cpu/cpu-grid';

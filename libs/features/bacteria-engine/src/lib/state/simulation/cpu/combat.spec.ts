@@ -1,4 +1,4 @@
-import { colonyOf } from '../../../../testing/cpu-colonies';
+import { colonyOf, placesOf } from '../../../../testing/cpu-colonies';
 import { ZONE_CODE } from '../../levels/zones';
 import { ArenaFixtures } from '../arena-fixtures';
 import type { Colony } from '../bacteria-simulation';
@@ -6,10 +6,46 @@ import { GameBalance, gameBalance } from '../game-balance';
 import { applyCaptures, clearDeaths, runCombat } from './combat';
 import { CpuGrid, EMPTY_CELL } from './cpu-grid';
 import { buildGrid } from './occupancy';
-import { Capture, Death } from './removals';
+import { Capture, compact, Death } from './removals';
 import { strikePhages, WeaponHits, weaponHits } from './weapon-strikes';
 
 const SIZE = 12;
+
+/** Hands out these draws in order, and fails on one more. */
+function drawsOf(draws: readonly number[]): {
+  random: () => number;
+  used: () => number;
+} {
+  let next = 0;
+  return {
+    random: () => {
+      if (next >= draws.length) {
+        throw new Error(`draw ${next + 1} of ${draws.length}`);
+      }
+      return draws[next++];
+    },
+    used: () => next,
+  };
+}
+
+/** A toxin cloud or cryo pulse of colony 1 over (5, 5). */
+function hitsOf(weapon: 'toxin-bomb' | 'cryo-pulse', colonies: Colony[]) {
+  return weaponHits(
+    colonies,
+    [
+      {
+        weapon,
+        owner: 1,
+        x: 5,
+        y: 5,
+        radius: 2,
+        remainingSec: 1,
+        durationSec: 1,
+      },
+    ],
+    []
+  );
+}
 const DT = 0.1;
 const balance: GameBalance = gameBalance;
 
@@ -114,27 +150,63 @@ describe('runCombat', () => {
     // Frozen, it does not regenerate: at no energy and with nobody to
     // take it over, it lives on.
     const red = colonyOf(0, [[5, 5]], 0);
-    const cryo = weaponHits(
-      [red, colonyOf(1, [])],
-      [
-        {
-          weapon: 'cryo-pulse',
-          owner: 1,
-          x: 5,
-          y: 5,
-          radius: 2,
-          remainingSec: 1,
-          durationSec: 1,
-        },
-      ],
-      []
-    );
+    const cryo = hitsOf('cryo-pulse', [red, colonyOf(1, [])]);
 
     const { captures, deaths } = fight([red], [1], undefined, cryo);
 
     expect([captures, deaths]).toEqual([[], []]);
     expect(red.cells.energy[0]).toBeCloseTo(balance.energyRegenPerSec * DT);
     expect(red.lost).toBe(0);
+  });
+
+  it('lets a stronger attack press harder', () => {
+    const red = colonyOf(0, [[5, 5]], 1);
+    const blue = colonyOf(1, [[6, 5]], 1);
+
+    fight([red, blue], [1, 2]);
+
+    const pressure = 2 + balance.frontlinePressure;
+    expect(red.cells.energy[0]).toBeCloseTo(
+      1 - pressure * balance.combatDrainPerSec * DT
+    );
+  });
+
+  it('adds the food and the pellet bonus on its cell before it regenerates', () => {
+    const red = colonyOf(0, [[5, 5]], 0.2);
+
+    fight([red], [1], (grid) => {
+      grid.feed[5 * SIZE + 5] = 0.1;
+      grid.nutrientBonus[5 * SIZE + 5] = 0.05;
+    });
+
+    expect(red.cells.energy[0]).toBeCloseTo(
+      0.2 + 0.1 + 0.05 + balance.energyRegenPerSec * DT
+    );
+  });
+
+  it('hands a tie to the enemy colony that comes first', () => {
+    const red = colonyOf(0, [[5, 5]], 0.01);
+    const blue = colonyOf(1, [[6, 5]], 1);
+    const green = colonyOf(2, [[4, 5]], 1);
+
+    const { captures } = fight([red, blue, green]);
+
+    expect(captures.map(({ winner }) => winner)).toEqual([1]);
+  });
+
+  it('lets a toxin cloud kill a bacterium, captured by nobody', () => {
+    const red = colonyOf(0, [[5, 5]], 0.01);
+
+    const { captures, deaths } = fight(
+      [red],
+      [1],
+      undefined,
+      hitsOf('toxin-bomb', [red, colonyOf(1, [])])
+    );
+
+    expect(captures).toEqual([]);
+    expect(deaths).toEqual([{ x: 5, y: 5, victim: 0, victimIndex: 0 }]);
+    expect(red.lost).toBe(1);
   });
 
   it('lets antibiotic ground kill a bacterium, captured by nobody', () => {
@@ -247,28 +319,26 @@ describe('the order of the random draws', () => {
       []
     );
     // Captures digest below consumeChance; phages turn below the share.
-    const draws = [0.99, 0, 0.99, 0];
-    const log: string[] = [];
-    let next = 0;
-    const random = () => draws[next++];
+    const { random, used } = drawsOf([0.99, 0, 0.99, 0]);
     const captures: Capture[] = [
       { x: 10, y: 10, victim: 1, victimIndex: 2, winner: 0 },
       { x: 1, y: 1, victim: 0, victimIndex: 0, winner: 1 },
     ];
 
     applyCaptures(grid, colonies, captures, fixtures, balance, random);
-    log.push(`captures ${next}`);
+    expect(used()).toBe(2);
+    // As the step does: the captured leave their colonies before the strike.
+    compact(colonies, captures);
     strikePhages(grid, colonies, hits, fixtures, random, 0.25);
-    log.push(`strike ${next}`);
+    expect(used()).toBe(4);
 
-    expect(log).toEqual(['captures 2', 'strike 4']);
     // Draw 0.99: red keeps (10, 10); draw 0: blue's capture of (1, 1) is
     // digested; draw 0.99 spares (5, 5); draw 0 turns (6, 5).
-    expect(red.cells.toBacteria().map(({ x, y }) => [x, y])).toEqual([
-      [1, 1],
+    expect(placesOf(red)).toEqual([
       [10, 10],
       [6, 5],
     ]);
+    expect(placesOf(blue)).toEqual([[5, 5]]);
     expect(grid.owner[1 * SIZE + 1]).toBe(EMPTY_CELL);
   });
 });
