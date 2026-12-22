@@ -3,7 +3,7 @@
 Spec: the "Step 4" section of `docs/specs/3502-…-movement.md`. The paths are
 under `libs/features/bacteria-engine/src/lib/state/simulation/`. Before each
 commit: run the engine's Jest (`cpu/`, then all of it in the background),
-type-aware oxlint on the engine, `tsc -p tsconfig.spec.json` and oxfmt.
+type-aware oxlint on the engine, `npx tsc -p libs/features/bacteria-engine/tsconfig.spec.json --noEmit` and oxfmt.
 
 1. **`cpu/colony.ts` and `cpu/colony-rules.ts` + specs.** Move the shapes
    and the free-standing rules. The root re-exports them, the `cpu/` modules
@@ -21,7 +21,7 @@ type-aware oxlint on the engine, `tsc -p tsconfig.spec.json` and oxfmt.
    one-liner. Commit `refactor(...): move the CPU movement into
    cpu/movement`.
 4. **Verify.** Run the full engine Jest and the CPU bench (all phases). Run
-   `engine-bench.mjs --report-only` three times each on `main` and on the
+   `node --expose-gc tools/perf/engine-bench.mjs --report-only` three times each on `main` and on the
    branch, alternating. Check `wc -l` against the limits.
 5. **PR** "Part of #3502" (the last step). Then a review by a fresh subagent
    and a short review of the fix commits. Merge the current main in before
