@@ -43,6 +43,8 @@ export interface ByField extends Erased {
   field: string;
   /** The field is an array, and holds the uid among others. */
   contains?: true;
+  /** An array field of other documents there that holds it among others. */
+  alsoContainedIn?: string;
 }
 
 /**
@@ -207,6 +209,8 @@ export const PLAYER_DATA: readonly PlayerData[] = [
     erase: 'field',
     // Written on a command by board entry once it ran (`runAdminCommand`).
     field: 'target.uid',
+    // The accounts a search by name found (`accounts.find`, #3394).
+    alsoContainedIn: 'found.uids',
   },
   {
     store: 'firestore',

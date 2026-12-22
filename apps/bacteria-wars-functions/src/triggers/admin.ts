@@ -2,12 +2,14 @@
 import { runAdminCommand } from '../admin/command';
 import { remoteTogglesOf } from '../admin/toggles';
 import {
+  accountDeletion,
   authUsers,
   BAN_TOMBSTONE_KEY,
   db,
   isOwner,
   realtime,
   tombstoneOf,
+  userRecord,
 } from '../runtime';
 import { commandTrigger } from './command-trigger';
 
@@ -31,10 +33,11 @@ async function accountUids(): Promise<string[]> {
  */
 export const adminCommand = commandTrigger(
   // Up to the trigger's limit: a ban walks every board entry of the
-  // player and clears out what others meet them in.
+  // player and clears out what others meet them in. The memory is
+  // `deleteOwnAccount`'s, as `player.delete` runs the same erasure.
   {
     document: 'adminCommands/{id}',
-    memory: '256MiB',
+    memory: '512MiB',
     cpu: 'gcf_gen1',
     timeoutSeconds: 540,
     secrets: [BAN_TOMBSTONE_KEY],
@@ -46,6 +49,9 @@ export const adminCommand = commandTrigger(
       realtime,
       tombstoneOf,
       accountUids,
+      users: authUsers,
+      account: userRecord,
+      deletion: accountDeletion,
       toggles,
     })
 );

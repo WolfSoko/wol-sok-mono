@@ -26,12 +26,18 @@ export interface ErasureContext extends Stores {
    * Leaves the ban (`bans/{uid}` and its mirror), `moderation/{uid}` and
    * `boardMembers/{uid}` in place, its tombstones written all the same and
    * noted there - for
-   * `deleteOwnAccount`, which deletes the Auth account after the erasure
-   * and lifts the ban only once that succeeded, so an account that stays
+   * the account deletions (`delete-account.ts`), which delete the Auth account
+   * after the erasure and lift the ban only once that succeeded, so an account that stays
    * stays banned, its unban takes every tombstone back, and a failed
    * later erasure leaves `boardMembers` for `accountSweep` to find.
    */
   keepBans?: boolean;
+  /**
+   * The document of the command that runs this erasure, if the erasure
+   * would delete it (`player.delete`, #3394): it stays, since it carries the
+   * result back, and goes with its TTL.
+   */
+  runningCommand?: string;
   /**
    * Told instead of lowering `stats/accounts`, when the caller sums the
    * accounts it erased and lowers the count once (`guestCleanup`).

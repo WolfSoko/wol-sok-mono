@@ -8,7 +8,12 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import type { Firestore } from 'firebase-admin/firestore';
 import { runCommandDocument } from '../commands/run-command-document';
+import {
+  deletePlayerForOwner,
+  type PlayerDeletionPorts,
+} from '../erasure/delete-account';
 import { banPlayer, liftBan } from './bans';
+import { findAccounts, type SearchedAccount } from './find-accounts';
 import {
   moderateBoards,
   moderateProfile,
@@ -33,7 +38,21 @@ export interface AdminContext {
   toggles: RemoteToggles;
   /** The uids of every account Auth holds, for `stats.recount`. */
   accountUids(): Promise<readonly string[]>;
+  /** Every account Auth holds, for `accounts.find`. */
+  users(): AsyncIterable<SearchedAccount>;
+  /** The account, read afresh - null for none; other failures throw. */
+  account(uid: string): Promise<Pick<OwnerRecord, 'customClaims'> | null>;
+  /** Deletes an account for the command at `runningCommand` (`ErasureContext`). */
+  deletion(runningCommand: string): PlayerDeletionPorts;
 }
+
+/** An action, and what it writes on its command beside the result. */
+interface CommandAction extends AuditedAction {
+  answer?: Record<string, unknown>;
+}
+
+/** Where a command's document is. */
+const pathOf = (commandId: string) => `adminCommands/${commandId}`;
 
 /** The parts of an Auth user the owner check reads. */
 export interface OwnerRecord {
@@ -71,10 +90,12 @@ export function isOwnerRecord(user: OwnerRecord): boolean {
  *    result.
  * The target as found, with the player's `uid`, goes back on the command
  * with its result, so a command by board entry names its player for the
- * account erasure (`PLAYER_DATA`).
+ * account erasure (`PLAYER_DATA`); so does what `accounts.find` found
+ * (`found`), which the audit never keeps.
  * Every type runs: `bans.ts`, `moderation.ts`, `stats.ts`, `toggles.ts`,
  * the boards' `verify-now.ts` and the friend lists' mirror
- * (`social/mirror.ts`, `presence.backfill`).
+ * (`social/mirror.ts`, `presence.backfill`), `find-accounts.ts` and the
+ * account deletion (`erasure/delete-account.ts`, `player.delete`).
  */
 export function runAdminCommand(
   db: Firestore,
@@ -84,17 +105,17 @@ export function runAdminCommand(
   context: AdminContext,
   now: number = Date.now()
 ): Promise<CommandResult | null> {
-  let found: Record<string, unknown> | undefined;
+  let answer: Record<string, unknown> = {};
   return runCommandDocument(
     db,
-    `adminCommands/${commandId}`,
+    pathOf(commandId),
     data,
     authId,
     (uid) =>
-      run(db, commandId, uid, data, context, now, (target) => {
-        found = target;
+      run(db, commandId, uid, data, context, now, (fields) => {
+        answer = fields;
       }),
-    () => (found === undefined ? {} : { target: found })
+    () => answer
   );
 }
 
@@ -105,8 +126,8 @@ async function run(
   data: Record<string, unknown>,
   context: AdminContext,
   now: number,
-  /** Called with the target once it names the player it found. */
-  onFound: (target: Record<string, unknown>) => void
+  /** Called with what goes back on the command beside its result. */
+  onAnswer: (fields: Record<string, unknown>) => void
 ): Promise<CommandResult | null> {
   if (!(await context.isOwner(uid))) {
     return { ok: false, error: 'not-admin' };
@@ -126,10 +147,20 @@ async function run(
       source: 'adminCommand',
     },
     async () => {
-      const action = await act(db, commandId, command, context, now);
-      if (action.target != null && 'uid' in action.target) {
-        onFound(action.target);
-      }
+      const { answer, ...action } = await act(
+        db,
+        commandId,
+        command,
+        context,
+        now
+      );
+      onAnswer({
+        ...answer,
+        // The target as found, once it names its player.
+        ...(action.target != null && 'uid' in action.target
+          ? { target: action.target }
+          : {}),
+      });
       return action;
     },
     now
@@ -142,7 +173,7 @@ async function act(
   command: AdminCommand,
   context: AdminContext,
   now: number
-): Promise<AuditedAction> {
+): Promise<CommandAction> {
   switch (command.type) {
     case 'stats.refresh':
       return {
@@ -166,6 +197,14 @@ async function act(
           after: await backfillMirrors(db, context.realtime),
         },
       };
+  }
+  if (command.type === 'accounts.find') {
+    const found = await findAccounts(context.users(), command.args.prefix);
+    return {
+      target: null,
+      change: { before: null, after: { total: found.total } },
+      answer: { found },
+    };
   }
   if (command.type === 'toggles.set') {
     return {
@@ -224,6 +263,8 @@ async function act(
         typeof result === 'string' ? result : { before: null, after: result }
       );
     }
+    case 'player.delete':
+      return done(await deletePlayer(commandId, uid, context));
     case 'player.unban':
       return done(
         await liftBan(db, context.realtime, uid, commandId, now, {
@@ -249,6 +290,27 @@ async function act(
       );
     }
   }
+}
+
+/**
+ * Deletes a player's account for the owner (#3394) - refused for one Auth
+ * does not hold (`not-found`) and for an admin's (`is-admin`). The audit
+ * keeps the uid and the reason, never a name.
+ */
+async function deletePlayer(
+  commandId: string,
+  uid: string,
+  context: AdminContext
+): Promise<ModerationChange | string> {
+  const account = await context.account(uid);
+  if (account === null) {
+    return 'not-found';
+  }
+  if (account.customClaims?.['admin'] === true) {
+    return 'is-admin';
+  }
+  await deletePlayerForOwner(context.deletion(pathOf(commandId)), uid);
+  return { before: null, after: null };
 }
 
 /**

@@ -5,10 +5,8 @@ import { reportCaughtErrorsTo } from '../caught-errors';
 import { useEmulatorDb } from '../testing/emulator';
 import { erasureAt } from '../testing/erasure';
 import { fakeRealtime } from '../testing/fake-realtime';
-import {
-  type AccountDeletionPorts,
-  runAccountDeletion,
-} from './delete-own-account';
+import type { AccountDeletionPorts } from './delete-account';
+import { runAccountDeletion } from './delete-own-account';
 import { erasePlayer } from './erase';
 
 /**

@@ -39,6 +39,7 @@ export const DE: Translation<typeof EN> = {
     player: {
       ban: 'Sperren',
       unban: 'Sperre aufheben',
+      delete: 'Konto löschen',
     },
     stats: {
       refresh: 'Statistik aktualisieren',
@@ -49,6 +50,9 @@ export const DE: Translation<typeof EN> = {
     },
     presence: {
       backfill: 'Freundeslisten spiegeln',
+    },
+    accounts: {
+      find: 'Play-Konten suchen',
     },
     replay: {
       feature: 'In der Galerie zeigen',
@@ -63,6 +67,8 @@ export const DE: Translation<typeof EN> = {
     reason: 'Warum (bleibt im Protokoll)',
     cancel: 'Abbrechen',
     confirm: 'Bestätigen',
+    deleteWarning:
+      'Löscht das Konto und alle seine Daten endgültig. Das lässt sich nicht rückgängig machen.',
     end: {
       day: 'In einem Tag',
       week: 'In einer Woche',
@@ -93,6 +99,12 @@ export const DE: Translation<typeof EN> = {
     uid: 'Uid',
     updated: 'Geändert',
     actions: 'Aktionen',
+  },
+  accounts: {
+    created: 'Erstellt',
+    active: 'Zuletzt aktiv',
+    hint: 'Konten, die sich nur über Play Games anmelden und deren Name mit „{prefix}“ beginnt.',
+    more: 'Die ersten {shown} von {total}. Gib mehr vom Anfang des Namens ein, um die Suche einzugrenzen.',
   },
   player: {
     back: 'Profile',

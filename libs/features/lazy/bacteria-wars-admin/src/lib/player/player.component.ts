@@ -64,6 +64,7 @@ export class PlayerComponent {
   private readonly actions = inject(AdminActionsService);
   protected readonly i18n = inject(AdminI18n);
 
+  protected readonly deleting = this.actions.deleting;
   protected readonly uid = signal('');
   protected readonly player = signal<PlayerRecord | null>(null);
   protected readonly audit = new PagedList<AuditRecord>();
@@ -134,6 +135,14 @@ export class PlayerComponent {
 
   protected unban(): Promise<void> {
     return this.act({ type: 'player.unban' });
+  }
+
+  /** Offered where a profile gives the name the confirmation names. */
+  protected async deleteAccount(name: string): Promise<void> {
+    const result = await this.actions.deleteAccount(this.uid(), name);
+    if (result !== null) {
+      await this.audit.reload();
+    }
   }
 
   protected hideEntry(entry: PlayerEntry): Promise<void> {

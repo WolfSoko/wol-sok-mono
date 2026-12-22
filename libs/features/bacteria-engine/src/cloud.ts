@@ -11,6 +11,7 @@ export {
   BAN_REASONS,
   DESTRUCTIVE_COMMAND_TYPES,
   isUid,
+  NAME_PREFIX_MAX,
   parseAdminCommand,
   REASON_MAX,
 } from './lib/state/cloud/admin-commands';
@@ -33,6 +34,15 @@ export {
   parseMirroredBan,
 } from './lib/state/cloud/records/ban';
 export type { CloudBan } from './lib/state/cloud/records/ban';
+export {
+  parseFoundAccounts,
+  storedFoundAccounts,
+} from './lib/state/cloud/records/found-accounts';
+export type {
+  FoundAccount,
+  FoundAccounts,
+  StoredFoundAccounts,
+} from './lib/state/cloud/records/found-accounts';
 export { HIDE_REASONS } from './lib/state/cloud/records/hide-reasons';
 export type { HideReason } from './lib/state/cloud/records/hide-reasons';
 export { NOTICE_TYPES } from './lib/state/cloud/records/notices';

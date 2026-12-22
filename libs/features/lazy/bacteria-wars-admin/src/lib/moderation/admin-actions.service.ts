@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
@@ -40,6 +40,13 @@ export class AdminActionsService {
   private readonly commands = inject(AdminCommandsService);
   private readonly access = inject(AdminAccessService);
   private readonly i18n = inject(AdminI18n);
+  private readonly deletingUids = signal<ReadonlySet<string>>(new Set());
+
+  /**
+   * The players whose deletion is asked for and not answered yet: a second
+   * one would erase the first one's command before its result is read.
+   */
+  public readonly deleting = this.deletingUids.asReadonly();
 
   public async run(action: ModerationAction): Promise<CommandResult | null> {
     const confirmed = await this.confirm(action);
@@ -53,6 +60,29 @@ export class AdminActionsService {
             args: { ...action.args, ...confirmed.args },
           })
         );
+  }
+
+  /**
+   * Deletes a player's account and data (#3394) - the confirmation names
+   * the account by its name and its uid.
+   */
+  public async deleteAccount(
+    uid: string,
+    name: string
+  ): Promise<CommandResult | null> {
+    this.deletingUids.update((uids) => new Set([...uids, uid]));
+    try {
+      return await this.run({
+        type: 'player.delete',
+        target: { uid },
+        subject: `${name} (${uid})`,
+        warning: 'dialog.deleteWarning',
+      });
+    } finally {
+      this.deletingUids.update(
+        (uids) => new Set([...uids].filter((other) => other !== uid))
+      );
+    }
   }
 
   /** The same for the gallery's curation (`replayCommands`), without a reason. */

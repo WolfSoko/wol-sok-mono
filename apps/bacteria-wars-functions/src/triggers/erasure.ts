@@ -20,31 +20,22 @@ import {
 } from '../admin/account-sweep';
 import { sweepGuests } from '../admin/guests';
 import { tombstoneId } from '../admin/tombstones';
-import { deleteUserOf } from '../auth-users';
 import { GUEST_CLEANUP_ON } from '../config';
-import type { ErasureContext } from '../erasure/context';
 import { runAccountDeletion } from '../erasure/delete-own-account';
 import { erasePlayer } from '../erasure/erase';
 import { withSentry } from '../error-reports';
 import {
+  accountDeletion,
   auth,
   authUsers,
   BAN_TOMBSTONE_KEY,
   db,
   playGamesTombstoneOf,
+  erasureOf,
   realtime,
-  tombstoneOf,
   userRecord,
 } from '../runtime';
 import { commandTrigger } from './command-trigger';
-
-/** What an erasure of a deleted account goes by - see `erasePart`. */
-function erasureOf(
-  tombstone: string | null,
-  now: number = Date.now()
-): ErasureContext {
-  return { db: db(), realtime, now, tombstone };
-}
 
 /**
  * The player's own account deletion (#3303): erases every part of the
@@ -60,15 +51,7 @@ export const deleteOwnAccount = commandTrigger(
   },
   { label: 'Account deletion', logEvery: true },
   (id, data, writer) =>
-    runAccountDeletion(db(), id, data, writer, {
-      tombstoneOf,
-      erase: (uid, tombstone, keepBans) =>
-        erasePlayer(
-          { ...erasureOf(tombstone), playGamesTombstoneOf, keepBans },
-          uid
-        ),
-      deleteUser: async (uid) => deleteUserOf(await auth(), uid),
-    })
+    runAccountDeletion(db(), id, data, writer, accountDeletion())
 );
 
 /** What `countAccount` reads of an Auth account. */
@@ -105,7 +88,7 @@ export const accountSweep = onSchedule(
       uncounted: (uids) => uncountedOf(db(), uids),
       count: (user) =>
         countAccount(db(), realtime, user.uid, newAccountOf(user), now),
-      members: () => memberIdsOf(db()),
+      members: () => memberIdsOf(db(), now),
       exists: async (uid) => (await userRecord(uid)) !== null,
       erase: (uid, uncounted) =>
         erasePlayer(

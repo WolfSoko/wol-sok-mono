@@ -62,7 +62,7 @@ exports[`the exported functions keep every function with its trigger, options an
     "vpc": null,
   },
   "adminCommand": {
-    "availableMemoryMb": 256,
+    "availableMemoryMb": 512,
     "concurrency": null,
     "cpu": "gcf_gen1",
     "eventTrigger": {
