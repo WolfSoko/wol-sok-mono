@@ -32,7 +32,7 @@ libs/
   utils/                # Pure utilities (minimal deps)
   ui-kit/               # Reusable UI components
   public/               # Published npm packages (e.g. @wolsok/thanos)
-  infra/                # CDK constructs for the infra apps (Node runtime, tag infra-shared)
+  infra/                # CDK constructs and the CDK apps' bootstrap (Node runtime, tag infra-shared)
   fib-wasm/             # WebAssembly modules
   test-helper/          # Testing utilities
 tools/                  # Build/deploy node scripts
@@ -127,7 +127,7 @@ infra-shared  → infra-shared
 published     → published (own deps only)
 ```
 
-The block summarises the layers by folder; the rules themselves are tag constraints in `.oxlintrc.json`'s `depConstraints` (the generated [architecture report](docs/architecture/README.md#allowed-dependencies-module-boundaries) draws all of them), and a project satisfies the constraints of every tag it carries. `infra` are the CDK apps (`apps/*-cdk`), `infra-shared` what they may use: `libs/infra/` (CDK constructs), the published `spa-cdk-stack` and `nx-aws-cdk-v2`, and `utils-version`.
+The block summarises the layers by folder; the rules themselves are tag constraints in `.oxlintrc.json`'s `depConstraints` (the generated [architecture report](docs/architecture/README.md#allowed-dependencies-module-boundaries) draws all of them), and a project satisfies the constraints of every tag it carries. `infra` are the CDK apps (`apps/*-cdk`), `infra-shared` what they may use: `libs/infra/` (`cdk-app`, the bootstrap every CDK app's `main.ts` takes: `createCdkApp(name)` with the `app` and `version` tags, `wolsokEnv(region)` with the one AWS account id, and `envOrDie`; and `firebase-domain-cdk`, a CDK construct), the published `spa-cdk-stack` (only for `SpaStack`; its `envOrDie` is deprecated, kept for npm consumers) and `nx-aws-cdk-v2`, and `utils-version`.
 
 Every project under `libs/public/` carries `published`, which lets it import only other published packages (listed in its `package.json`), whatever its second tag (`shared`, `infra-shared`) allows: inside the monorepo the path alias resolves any `@wolsok/*` lib, so an import of an unpublished one passes lint and build and breaks the npm package (#3300). `tools/ci/published-boundaries.test.mjs` (`npx nx test tools`) keeps the constraint and the tag on every `libs/public` project, and fails where an override, a package's own `.oxlintrc.json`, an `allow` entry or an `ignorePatterns` entry would switch the rule off for a package's sources (oxlint reads a `files` glob without a `/` at any depth); its `tools:test` inputs name `libs/public/**/*`, since the override check depends on the files there. Bundling a workspace lib into a package is allowed only once the package's build inlines it: the PR that first does it adds a `bundled` tag (`published → published, bundled`, `bundled → bundled`), the build change and a check of the built package for unpublished `@wolsok/*` imports, together.
 

@@ -1,14 +1,12 @@
-import { envOrDie, SpaStack } from '@wolsok/spa-cdk-stack';
-import { App, RemovalPolicy, Tags } from 'aws-cdk-lib';
+import { createCdkApp, EU_CENTRAL_1, wolsokEnv } from '@wolsok/infra-cdk-app';
+import { SpaStack } from '@wolsok/spa-cdk-stack';
+import { RemovalPolicy } from 'aws-cdk-lib';
 
-const app = new App();
+const app = createCdkApp('FourierAnalysis');
 
 const stackName = 'FourierAnalysis';
 new SpaStack(app, stackName, {
-  env: {
-    region: 'eu-central-1',
-    account: '088632064895',
-  },
+  env: wolsokEnv(EU_CENTRAL_1),
   buildOutputPath: 'dist/apps/fourier-analysis-remote',
   domainName: 'fourier-analysis.wolsok.de',
   bucketRemovalPolicy: RemovalPolicy.DESTROY,
@@ -16,7 +14,3 @@ new SpaStack(app, stackName, {
   // The import map keeps its name across releases.
   noCacheFiles: ['remoteEntry.json'],
 });
-
-const tags: Tags = Tags.of(app);
-tags.add('app', 'FourierAnalysis');
-tags.add('version', envOrDie('RELEASE_VERSION'));

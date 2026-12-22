@@ -1,0 +1,9 @@
+{
+  "name": "@wolsok/infra-cdk-app",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "peerDependencies": {
+    "aws-cdk-lib": "2.278.0"
+  }
+}
