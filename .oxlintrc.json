@@ -120,7 +120,6 @@
           {
             "sourceTag": "feature:admin",
             "onlyDependOnLibsWithTags": [
-              "feature:lazy",
               "feature:game-cloud",
               "feature:game-kit",
               "feat-shared",

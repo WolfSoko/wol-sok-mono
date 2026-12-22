@@ -149,10 +149,8 @@ function workspaceFederation(config) {
       // Angular app since #3368: no federated app imports them any more, and
       // skipped they stay out of every import map.
       '@wolsok/feat-lazy-bac-game',
-      // The admin area and the narrow entry it takes from the game belong
-      // to it too, as does the narrow entry of the public replay viewer
-      // (`/watch`).
-      '@wolsok/feat-lazy-bac-game/admin-kit',
+      // The admin area belongs to it too, as does the narrow entry of the
+      // public replay viewer (`/watch`).
       '@wolsok/feat-lazy-bac-game/watch',
       '@wolsok/feat-lazy-bac-game/testing',
       '@wolsok/feat-lazy-bac-wars-admin',
