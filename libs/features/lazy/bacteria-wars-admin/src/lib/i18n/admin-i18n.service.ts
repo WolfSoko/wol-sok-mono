@@ -1,9 +1,6 @@
 import { inject, Injectable, Pipe, PipeTransform } from '@angular/core';
 import { type HideReason } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import {
-  I18nService,
-  type TranslationKey,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { GameLanguage } from '@wolsok/feat-bacteria-game-kit';
 import {
   type Dictionary,
   type EntryPath,
@@ -14,22 +11,28 @@ import {
 import { DE } from './de';
 import { EN } from './en';
 
+/** A simulation resolution the admin's texts name (`grids`). */
+function isGrid(grid: string): grid is keyof typeof EN.grids {
+  return Object.hasOwn(EN.grids, grid);
+}
+
 /** The dotted path of an admin text, such as `'overview.refresh'`. */
 export type AdminTextKey = EntryPath<typeof EN>;
 
 const DICTIONARIES: Readonly<Record<Language, Dictionary>> = { en: EN, de: DE };
 
 /**
- * The admin area's texts, in the language the game speaks (its
- * `I18nService`), from the admin's own dictionaries - so none of them
- * lands in the game's chunk.
+ * The admin area's texts, in the language the game speaks (the one
+ * `GameLanguage` of the game kit, #3218), from the admin's own
+ * dictionaries - so none of them lands in the game's chunk, and the admin
+ * needs none of the game's.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminI18n {
-  private readonly i18n = inject(I18nService);
+  private readonly spoken = inject(GameLanguage);
 
   /** The locale for dates and numbers, such as `'de-DE'`. */
-  public readonly locale = this.i18n.locale;
+  public readonly locale = this.spoken.locale;
 
   /** A count, grouped for the locale. */
   public number(value: number): string {
@@ -55,14 +58,12 @@ export class AdminI18n {
    * "Ultra" - its id for one the game does not name.
    */
   public gridName(grid: string): string {
-    const key = `settings.display.simResolutions.${grid}`;
-    const name = this.i18n.t(key as TranslationKey);
-    return name === key ? grid : name;
+    return isGrid(grid) ? this.t(`grids.${grid}`) : grid;
   }
 
   public t(key: AdminTextKey, params?: TranslationParams): string {
     return translate(
-      DICTIONARIES[this.i18n.language()],
+      DICTIONARIES[this.spoken.language()],
       EN,
       key,
       this.locale(),

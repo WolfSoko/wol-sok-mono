@@ -3,7 +3,6 @@ import type { social as en } from '../en/social';
 
 export const social: Translation<typeof en> = {
   failed: 'Das hat nicht geklappt – versuch es noch mal.',
-  avatar: 'Avatar',
   friends: {
     title: 'Freunde',
     region: 'Deine Freunde',

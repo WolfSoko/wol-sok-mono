@@ -11,7 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AvatarComponent } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import {
   isUid,
   NAME_PREFIX_MAX,
@@ -101,10 +101,7 @@ import { PagedList } from '../moderation/paged-list';
           </th>
           <td mat-cell *matCellDef="let row">
             <a class="player" [routerLink]="['../player', row.uid]">
-              <feat-lazy-bac-game-avatar
-                [avatar]="row.profile.avatar"
-                [size]="32"
-              />
+              <feat-bac-kit-avatar [avatar]="row.profile.avatar" [size]="32" />
               <span>
                 <strong>{{ row.profile.name }}</strong>
                 @if (row.profile.motto) {

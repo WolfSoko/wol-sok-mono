@@ -21,7 +21,7 @@ import { GuestRoom } from '../../../net/guest-room';
 import { OnlineMatchService } from '../../../net/online-match.service';
 import { ProgressService } from '../../../progress.service';
 import { RoomTally } from '../../../net/room-tally';
-import { AvatarComponent } from '../../../social/avatar.component';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import { SocialService } from '../../../social/social.service';
 import { GameStateService } from '../../../state/game-state.service';
 import { GameStateStore } from '../../../state/game.states';

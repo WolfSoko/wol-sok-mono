@@ -17,7 +17,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { SPLASH_ID } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { SPLASH_ID } from '@wolsok/feat-shared-bacteria-engine/site';
 import { AdminAccessService } from './access/admin-access.service';
 import {
   AdminI18n,

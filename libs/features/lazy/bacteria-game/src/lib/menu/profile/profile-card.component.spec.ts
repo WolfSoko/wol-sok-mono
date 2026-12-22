@@ -52,9 +52,7 @@ describe('ProfileCardComponent', () => {
       expect(host.querySelector('.motto')?.textContent).toContain(
         'Divide and conquer'
       );
-      expect(
-        host.querySelector('.emblem feat-lazy-bac-game-avatar')
-      ).not.toBeNull();
+      expect(host.querySelector('.emblem feat-bac-kit-avatar')).not.toBeNull();
       expect(
         host
           .querySelector('.emblem feat-lazy-bac-game-rank-badge')
@@ -79,7 +77,7 @@ describe('ProfileCardComponent', () => {
       const { host } = await render();
 
       expect(host.querySelector('.name')?.textContent).toContain('Your colony');
-      expect(host.querySelector('feat-lazy-bac-game-avatar')).toBeNull();
+      expect(host.querySelector('feat-bac-kit-avatar')).toBeNull();
       expect(
         host.querySelector('.emblem feat-lazy-bac-game-rank-badge')
       ).not.toBeNull();

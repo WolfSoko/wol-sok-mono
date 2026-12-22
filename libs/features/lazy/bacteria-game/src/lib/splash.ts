@@ -4,10 +4,15 @@ import {
   isSkipKey,
   isSkipKeyName,
 } from './films/skip-keys';
+import { SPLASH_ID } from '@wolsok/feat-shared-bacteria-engine/site';
 import { fullscreenElementOf } from './fullscreen';
 
-/** The id of the loading screen an app may put into its index.html. */
-export const SPLASH_ID = 'bacteria-game-splash';
+/**
+ * The id of the loading screen an app may put into its index.html: the
+ * game site's, kept with its paths so the admin area takes it down too
+ * without the game (#3218).
+ */
+export { SPLASH_ID };
 
 /** The class on which the app's stylesheet fades the loading screen out. */
 export const SPLASH_HIDDEN_CLASS = 'done';

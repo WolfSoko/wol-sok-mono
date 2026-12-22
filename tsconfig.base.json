@@ -26,9 +26,6 @@
       "@wolsok/feat-lazy-bac-game": [
         "./libs/features/lazy/bacteria-game/src/index.ts"
       ],
-      "@wolsok/feat-lazy-bac-game/admin-kit": [
-        "./libs/features/lazy/bacteria-game/src/admin-kit.ts"
-      ],
       "@wolsok/feat-lazy-bac-game/legal": [
         "./libs/features/lazy/bacteria-game/src/legal.ts"
       ],
@@ -95,6 +92,12 @@
       ],
       "@wolsok/feat-bacteria-cloud/testing": [
         "./libs/features/bacteria-cloud/src/testing.ts"
+      ],
+      "@wolsok/feat-bacteria-game-kit": [
+        "./libs/features/bacteria-game-kit/src/index.ts"
+      ],
+      "@wolsok/feat-bacteria-game-kit/language": [
+        "./libs/features/bacteria-game-kit/src/language.ts"
       ],
       "@wolsok/feat-bacteria-rendering": [
         "./libs/features/bacteria-rendering/src/index.ts"

@@ -9,7 +9,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AvatarComponent } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import {
   banHolds,
   type BanReason,

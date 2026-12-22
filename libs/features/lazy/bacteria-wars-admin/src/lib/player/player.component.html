@@ -3,7 +3,7 @@
 
 <header class="head">
   @if (current?.profile; as profile) {
-    <feat-lazy-bac-game-avatar [avatar]="profile.avatar" [size]="64" />
+    <feat-bac-kit-avatar [avatar]="profile.avatar" [size]="64" />
     <div>
       <h2>{{ profile.name }}</h2>
       @if (profile.motto) {

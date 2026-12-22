@@ -186,6 +186,14 @@ export const DE: Translation<typeof EN> = {
     dayStats: '{published} veröffentlicht, {checked} nachgespielt',
     noCandidates: 'An diesem Tag keine Zweitplatzierten.',
   },
+  // The simulation resolutions as the game's settings name them
+  // (settings.display.simResolutions in the game lib's texts/de/settings.ts).
+  grids: {
+    low: 'Niedrig',
+    normal: 'Normal',
+    high: 'Hoch',
+    ultra: 'Ultra',
+  },
   balance: {
     version: 'Balance-Version',
     hint: 'Gezählt aus gespeicherten lokalen Partien gegen den Computer, jede Simulationsauflösung für sich; die Medaillen nur aus den Partien, die der Server nachgespielt hat.',

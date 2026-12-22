@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { GameLanguage } from '@wolsok/feat-bacteria-game-kit/language';
 import { I18nService } from './i18n.service';
 
 describe('I18nService', () => {
@@ -38,6 +39,19 @@ describe('I18nService', () => {
 
     i18n.setLanguage(null);
     expect(i18n.t('settings.title')).toBe('Einstellungen');
+  });
+
+  it('speaks the language GameLanguage holds, the one the admin reads too', () => {
+    const i18n = TestBed.inject(I18nService);
+    const language = TestBed.inject(GameLanguage);
+
+    language.setLanguage('de');
+    expect(i18n.language()).toBe('de');
+    expect(i18n.t('settings.title')).toBe('Einstellungen');
+
+    i18n.setLanguage('en');
+    expect(language.language()).toBe('en');
+    expect(language.locale()).toBe('en-GB');
   });
 
   it('fills placeholders with numbers for the locale', () => {

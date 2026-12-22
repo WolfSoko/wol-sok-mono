@@ -1,6 +1,9 @@
 import { isObject } from '../state/is-object';
 
-/** The avatars the game draws: a bacterium per id - see `avatar-art.ts`. */
+/**
+ * The avatars the game draws: a bacterium per id - see `avatar-art.ts` of
+ * `@wolsok/feat-bacteria-game-kit`.
+ */
 export const AVATAR_COUNT = 12;
 
 /** A player's picture. */

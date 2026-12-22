@@ -181,6 +181,14 @@ export const EN = {
     dayStats: '{published} published, {checked} re-run',
     noCandidates: 'No runners-up that day.',
   },
+  // The simulation resolutions as the game's settings name them
+  // (settings.display.simResolutions in the game lib's texts/en/settings.ts).
+  grids: {
+    low: 'Low',
+    normal: 'Normal',
+    high: 'High',
+    ultra: 'Ultra',
+  },
   balance: {
     version: 'Balance version',
     hint: 'Counted from stored local matches against the computer, each simulation resolution apart; the medallions only from the matches the server re-ran.',

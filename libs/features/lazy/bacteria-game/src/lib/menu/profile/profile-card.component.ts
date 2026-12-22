@@ -12,7 +12,7 @@ import { rankKey } from '../../i18n/game-texts';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { RankBadgeComponent } from '../../rank/rank-badge.component';
 import { RankStandingComponent } from '../../rank/rank-standing.component';
-import { AvatarComponent } from '../../social/avatar.component';
+import { AvatarComponent } from '@wolsok/feat-bacteria-game-kit';
 import { SocialService } from '../../social/social.service';
 import { AchievementCountComponent } from '../kit/achievement-count.component';
 

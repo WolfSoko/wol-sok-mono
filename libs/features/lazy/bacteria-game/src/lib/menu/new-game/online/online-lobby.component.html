@@ -95,7 +95,7 @@
     @case ("waiting") {
       @if (social.challenged(); as friend) {
         <p class="status">
-          <feat-lazy-bac-game-avatar
+          <feat-bac-kit-avatar
             [avatar]="friend.card.avatar"
             [label]="friend.card.name"
             [size]="32"
@@ -125,7 +125,7 @@
     @case ("connected") {
       <p class="status connected">
         @if (social.opponent(); as opponent) {
-          <feat-lazy-bac-game-avatar
+          <feat-bac-kit-avatar
             [avatar]="opponent.card.avatar"
             [label]="opponent.card.name"
             [size]="32"

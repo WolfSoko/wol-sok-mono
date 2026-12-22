@@ -112,9 +112,7 @@ describe('AccountChipComponent', () => {
     const element: HTMLElement = fixture.nativeElement;
     expect(element.querySelector('img.photo')).toBeNull();
     expect(
-      element
-        .querySelector('feat-lazy-bac-game-avatar img')
-        ?.getAttribute('src')
+      element.querySelector('feat-bac-kit-avatar img')?.getAttribute('src')
     ).toBe(upload);
   });
 
@@ -130,7 +128,7 @@ describe('AccountChipComponent', () => {
     await fixture.whenStable();
 
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector('feat-lazy-bac-game-avatar')).toBeNull();
+    expect(element.querySelector('feat-bac-kit-avatar')).toBeNull();
     expect(element.querySelector('img.photo')?.getAttribute('src')).toBe(
       'https://lh3.googleusercontent.com/ada'
     );
