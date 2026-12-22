@@ -1,5 +1,5 @@
 import type { ActiveEffect } from './evolution';
-import { ColonySpawn, Nutrient, StepEvents } from './bacteria-simulation';
+import { ColonySpawn, Nutrient, StepEvents } from './cpu/colony';
 import { GameBalance } from './game-balance';
 import { CellBounds, Point } from '../geometry';
 import { DynamicWall, GameMap } from '../levels/maps';

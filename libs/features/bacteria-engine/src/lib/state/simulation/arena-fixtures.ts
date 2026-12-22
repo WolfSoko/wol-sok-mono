@@ -1,4 +1,4 @@
-import { noEvents, StepEvents } from './bacteria-simulation';
+import { noEvents, StepEvents } from './cpu/colony';
 import { GameBalance } from './game-balance';
 import { getMap } from '../levels/game-maps';
 import { compareDynamicWalls, DynamicWall, GameMap } from '../levels/maps';

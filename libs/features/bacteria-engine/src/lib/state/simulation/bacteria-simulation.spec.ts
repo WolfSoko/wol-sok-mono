@@ -1376,3 +1376,48 @@ describe('BacteriaSimulation with evolution', () => {
     });
   });
 });
+
+describe('the order of the random draws in a step', () => {
+  /** A random number that records which function asked for it. */
+  function recordingRandom(value: number) {
+    const callers: string[] = [];
+    const random = () => {
+      const frame = new Error().stack?.split('\n')[2] ?? '';
+      callers.push(/at (?:\S+\.)?(\w+) /.exec(frame)?.[1] ?? frame);
+      return value;
+    };
+    return { random, callers };
+  }
+
+  it('shuffles before division and again before movement', () => {
+    const { random, callers } = recordingRandom(0.4);
+    // Two lone bacteria far apart; chance per frame below the draws, so
+    // nobody divides and every bacterium of the division draws once.
+    const { simulation, players } = setup(
+      [[bacterium(40, 70)], [bacterium(280, 70)]],
+      {
+        balance: { divideChancePerSec: 1, jitter: 0 },
+        random,
+        targets: [
+          { x: 60, y: 70 },
+          { x: 260, y: 70 },
+        ],
+      }
+    );
+    callers.length = 0;
+
+    simulation.step(players, 0.1);
+
+    expect(callers).toEqual([
+      'shuffled',
+      'divide',
+      'divide',
+      'shuffled',
+      // Two draws of jitter per moving bacterium.
+      'move',
+      'move',
+      'move',
+      'move',
+    ]);
+  });
+});

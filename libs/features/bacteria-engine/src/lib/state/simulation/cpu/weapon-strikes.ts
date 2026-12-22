@@ -1,5 +1,5 @@
 import type { ArenaFixtures } from '../arena-fixtures';
-import type { Colony } from '../bacteria-simulation';
+import type { Colony } from './colony';
 import { ActiveEffect, WEAPON_EFFECTS, WeaponId } from '../evolution';
 import { actsOn, anyCovers, covers, toughnessOf } from '../weapon-effects';
 import { CpuGrid } from './cpu-grid';

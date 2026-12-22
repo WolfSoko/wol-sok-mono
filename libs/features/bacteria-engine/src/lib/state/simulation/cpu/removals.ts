@@ -1,4 +1,4 @@
-import type { Colony } from '../bacteria-simulation';
+import type { Colony } from './colony';
 
 /** A bacterium leaving its colony. */
 export interface Removal {
