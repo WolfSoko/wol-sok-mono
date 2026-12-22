@@ -5,7 +5,7 @@ The bootstrap every CDK app of the workspace (`apps/*-cdk`) shares:
 - `createCdkApp(name)`: the `App`, tagging every resource with `app=<name>`
   and `version=<RELEASE_VERSION>` (the deploy executor sets the variable; the
   process exits without it).
-- `wolsokEnv(region)`: a stack's `env` in the workspace account
+- `wolsokEnv(region: WolsokRegion)`: a stack's `env` in the workspace account
   (`WOLSOK_AWS_ACCOUNT`), with `EU_CENTRAL_1` or `US_EAST_1`.
 - `envOrDie(key)`: an environment variable, or exit code 1.
 

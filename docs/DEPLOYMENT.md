@@ -648,13 +648,14 @@ Typical CDK stack includes:
 
 ```typescript
 // apps/fourier-analysis-remote-cdk/src/main.ts
+import { createCdkApp, EU_CENTRAL_1, wolsokEnv } from '@wolsok/infra-cdk-app';
 import { SpaStack } from '@wolsok/spa-cdk-stack';
-import { App } from 'aws-cdk-lib';
 
-const app = new App();
+// Tags every resource with app=FourierAnalysis and version=$RELEASE_VERSION.
+const app = createCdkApp('FourierAnalysis');
 
 new SpaStack(app, 'FourierAnalysis', {
-  env: { region: 'eu-central-1', account: '088632064895' },
+  env: wolsokEnv(EU_CENTRAL_1),
   buildOutputPath: 'dist/apps/fourier-analysis-remote',
   domainName: 'fourier-analysis.wolsok.de',
 });
