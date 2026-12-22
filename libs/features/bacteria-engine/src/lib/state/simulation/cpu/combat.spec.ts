@@ -1,4 +1,4 @@
-import { colonyOf, placesOf } from '../../../../testing/cpu-colonies';
+import { colonyOf, drawsOf, placesOf } from '../../../../testing/cpu-colonies';
 import { ZONE_CODE } from '../../levels/zones';
 import { ArenaFixtures } from '../arena-fixtures';
 import type { Colony } from '../bacteria-simulation';
@@ -8,25 +8,6 @@ import { CpuGrid, EMPTY_CELL } from './cpu-grid';
 import { buildGrid } from './occupancy';
 import { Capture, compact, Death } from './removals';
 import { strikePhages, WeaponHits, weaponHits } from './weapon-strikes';
-
-const SIZE = 12;
-
-/** Hands out these draws in order, and fails on one more. */
-function drawsOf(draws: readonly number[]): {
-  random: () => number;
-  used: () => number;
-} {
-  let next = 0;
-  return {
-    random: () => {
-      if (next >= draws.length) {
-        throw new Error(`draw ${next + 1} of ${draws.length}`);
-      }
-      return draws[next++];
-    },
-    used: () => next,
-  };
-}
 
 /** A toxin cloud or cryo pulse of colony 1 over (5, 5). */
 function hitsOf(weapon: 'toxin-bomb' | 'cryo-pulse', colonies: Colony[]) {
@@ -46,6 +27,7 @@ function hitsOf(weapon: 'toxin-bomb' | 'cryo-pulse', colonies: Colony[]) {
     []
   );
 }
+const SIZE = 12;
 const DT = 0.1;
 const balance: GameBalance = gameBalance;
 
@@ -172,7 +154,9 @@ describe('runCombat', () => {
   });
 
   it('adds the food and the pellet bonus on its cell before it regenerates', () => {
-    const red = colonyOf(0, [[5, 5]], 0.2);
+    // From near the cap the food lifts it over full energy, so it does not
+    // regenerate but bleeds the overcharge away.
+    const red = colonyOf(0, [[5, 5]], 0.9);
 
     fight([red], [1], (grid) => {
       grid.feed[5 * SIZE + 5] = 0.1;
@@ -180,7 +164,8 @@ describe('runCombat', () => {
     });
 
     expect(red.cells.energy[0]).toBeCloseTo(
-      0.2 + 0.1 + 0.05 + balance.energyRegenPerSec * DT
+      0.9 + 0.1 + 0.05 - balance.overchargeDecayPerSec * DT,
+      6
     );
   });
 

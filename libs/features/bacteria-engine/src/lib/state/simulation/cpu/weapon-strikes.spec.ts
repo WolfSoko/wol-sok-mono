@@ -1,4 +1,4 @@
-import { colonyOf, placesOf } from '../../../../testing/cpu-colonies';
+import { colonyOf, drawsOf, placesOf } from '../../../../testing/cpu-colonies';
 import { ArenaFixtures } from '../arena-fixtures';
 import { ActiveEffect, WEAPON_EFFECTS, WeaponId } from '../evolution';
 import { gameBalance } from '../game-balance';
@@ -91,15 +91,9 @@ describe('strikePhages', () => {
     const colonies = [red, blue];
     buildGrid(grid, colonies);
     const hits = weaponHits(colonies, [effect('phage-strike', 0)], []);
-    let next = 0;
-    const random = () => {
-      if (next >= draws.length) {
-        throw new Error(`draw ${next + 1} of ${draws.length}`);
-      }
-      return draws[next++];
-    };
+    const { random, used } = drawsOf(draws);
     strikePhages(grid, colonies, hits, fixtures, random, 0.25);
-    return { grid, fixtures, red, blue, draws: next };
+    return { grid, fixtures, red, blue, draws: used() };
   }
 
   it('turns the covered enemies the draw picks, with their energy', () => {
