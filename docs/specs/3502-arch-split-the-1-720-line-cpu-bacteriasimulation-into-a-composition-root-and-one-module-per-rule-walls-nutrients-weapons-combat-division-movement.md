@@ -110,3 +110,47 @@ Each step's spec and plan are agreed before it is built.
 
 - None for step 1. Whether `CpuGrid` should later be shared with the replay
   viewer's read side is out of scope.
+
+## Step 2: occupancy, hunt field, nutrients and feed
+
+Step 1 shipped in #3504 (`cpu-grid.ts`, `neighbours.ts`, `removals.ts`,
+`simulation-view.ts`, `walls.ts`).
+
+- `cpu/occupancy.ts`: `buildGrid(grid, colonies)` (occupancy, energy
+  snapshot, coarse density, then the hunt field), `buildHuntField(grid,
+  colonyCount)` and `crowdedCells(grid)`. Plain functions of the grid, which
+  clamp the bacteria into the arena as before.
+- `cpu/nutrients.ts`: `updateNutrients(grid, colonies, arena, balance,
+  deltaTimeSec)` with `clearNutrientBonus(grid, pelletCount)`, and the feed
+  of kills: `leaveFood(grid, x, y, winner, feedEnergyPerCapture)` and
+  `clearFeed(grid)`. `clearFeed` is today's first block of `applyCaptures`,
+  which still calls it first, so the order is unchanged.
+- The root keeps `buildGrid` and `updateNutrients` as one-line private phases
+  (Decision 6) and calls the module functions for the hunt field and the
+  feed. `leaveFood` is called by `strikePhages` and `applyCaptures`, which
+  stay in the root until step 3.
+- No random draw in these passes; the order of the calls in `step()` is
+  unchanged.
+- Comparing CPU bench numbers across steps: since #3504 the bench's
+  `compact` phase no longer counts the removals of a wall's eviction
+  (`walls.ts` calls the module's `compact` itself), so it reads a little
+  lower than before #3504 on maps with gates.
+
+### Acceptance (step 2)
+
+- `cpu/occupancy.ts` and `cpu/nutrients.ts` exist, each under ~300 lines,
+  each with a spec of its own: the occupancy and energy snapshot with a
+  clamped bacterium, the coarse density per colony and in total, the
+  crowded cells (a cell and its eight around), the hunt direction pointing
+  at the enemies and `enemiesNear` only where an enemy is in or around the
+  coarse cell; the bonus inside a pellet's box and its clearing next tick,
+  the eaters counted per colony and a pellet eaten up credited, the feed of
+  a kill on its cell and on the winner's neighbours only, cleared by
+  `clearFeed`.
+- The engine's specs pass unchanged, the golden replay included, with no
+  `BALANCE_VERSION` bump. The CPU bench
+  (`libs/features/lazy/bacteria-game/perf/cpu-simulation.bench.ts`) still
+  reports all seven phases.
+- The `perf` bench ratios are within +10% of `main` on the same machine,
+  with no baseline change.
+- The public exports are unchanged.
