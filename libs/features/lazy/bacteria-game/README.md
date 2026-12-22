@@ -161,9 +161,13 @@ these settings.
 
 The game speaks English and German ([`i18n/`](./src/lib/i18n)), switched at
 runtime: one build of the PWA serves both.
-[`I18nService`](./src/lib/i18n/i18n.service.ts) follows the browser's
-preferred language (German if it starts with `de`, English otherwise) until
-the player picks one under Settings > Language; the choice is a setting of
+The language follows the browser's preferred one (German if it starts with
+`de`, English otherwise) until the player picks one under Settings >
+Language; it is held by `GameLanguage` of
+[`feat-bacteria-game-kit`](../../bacteria-game-kit/src/lib/game-language.ts),
+which the admin area reads too, and
+[`I18nService`](./src/lib/i18n/i18n.service.ts) speaks the game's texts in
+it; the choice is a setting of
 the device (`GameSettingsService.set('language', …)`). The game's root element
 carries the active language as its `lang`.
 
@@ -368,7 +372,7 @@ Online play has people behind it ([ADR 0010](../../../../docs/adr/0010-bacteria-
 
 - **Profile** - in _Profile_, every player, guests too, has a name, a motto
   and a picture: one of twelve bacteria the game draws
-  ([`avatar-art.ts`](./src/lib/social/avatar-art.ts)), their Google photo
+  ([`avatar-art.ts`](../../bacteria-game-kit/src/lib/avatar-art.ts) of the game kit), their Google photo
   once signed in with Google, or an image they upload, scaled down to
   96 px in the browser ([`shrink-image.ts`](./src/lib/social/shrink-image.ts))
   and kept in the profile document. A player without a saved profile goes

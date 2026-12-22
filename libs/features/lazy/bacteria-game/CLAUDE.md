@@ -703,6 +703,14 @@ play each other.
   fills `{steerLeft}`, `{steerRight}` and `{boost}` with the keys in force
   (`controls/training-tip-params.ts`, [#3327](https://github.com/WolfSoko/wol-sok-mono/issues/3327)).
   No literal user-facing strings in templates or notices.
+- The language itself (the browser's, the player's choice, the locale) is
+  `GameLanguage` of `feat-bacteria-game-kit` (`libs/features/bacteria-game-kit`,
+  #3218), which the admin area reads too; `I18nService` hands `language`,
+  `locale` and `setLanguage` on to it and keeps only the texts. The player's
+  choice is still stored by `GameSettingsService` (the `language` setting).
+  The avatar (`AvatarComponent`, `feat-bac-kit-avatar`, and its art) is the
+  kit's too; the game takes both from `@wolsok/feat-bacteria-game-kit`, a
+  file the start loads only from its `/language`.
 - `I18nService` imports no texts: the remote hands them over with
   `provideGameTexts(GAME_DICTIONARIES)` (from the entry
   `@wolsok/feat-lazy-bac-game/texts`) in its app config. Imported by the service, the texts shared a

@@ -7,7 +7,7 @@ Generated from the Nx project graph, the module boundary rules in
 the architecture routine; for the narrative overview see
 [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-**84 projects · 253 internal dependencies · 2 federated remotes**
+**86 projects · 263 internal dependencies · 2 federated remotes**
 
 ## Contents
 
@@ -28,25 +28,25 @@ flowchart TD
   infra["Infrastructure (CDK)<br/>7 projects"]
   apps["Apps<br/>14 projects"]
   public["libs/public (published)<br/>4 projects"]
-  features["libs/features<br/>25 projects"]
+  features["libs/features<br/>26 projects"]
   shared["libs/shared<br/>10 projects"]
   utils["libs/utils<br/>13 projects"]
-  cdkLibs["libs/infra (CDK)<br/>1 projects"]
+  cdkLibs["libs/infra (CDK)<br/>2 projects"]
   other["libs (other)<br/>10 projects"]
-  apps -- 22 --> features
+  apps -- 23 --> features
   apps -- 17 --> other
   apps -- 6 --> public
   apps -- 30 --> shared
   apps -- 16 --> utils
-  cdkLibs -- 1 --> other
-  features -- 37 --> other
+  cdkLibs -- 2 --> other
+  features -- 38 --> other
   features -- 3 --> public
   features -- 5 --> shared
-  features -- 24 --> utils
+  features -- 25 --> utils
   infra -- 4 --> apps
-  infra -- 2 --> cdkLibs
+  infra -- 9 --> cdkLibs
   infra -- 7 --> other
-  infra -- 7 --> public
+  infra -- 4 --> public
   infra -- 1 --> utils
   other -- 3 --> apps
   other -- 1 --> features
@@ -108,7 +108,6 @@ flowchart TD
   feature_lazy --> shared
   feature_lazy --> utils
   feature_lazy --> api
-  feature_admin --> feature_lazy
   feature_admin --> feature_game_cloud
   feature_admin --> feature_game_kit
   feature_admin --> feat_shared
@@ -200,6 +199,7 @@ flowchart LR
     feat_api_account["feat-api-account"]
     feat_api_auth["feat-api-auth"]
     feat_bacteria_cloud["feat-bacteria-cloud"]
+    feat_bacteria_game_kit["feat-bacteria-game-kit"]
     feat_bacteria_rendering["feat-bacteria-rendering"]
     feat_bacteria_sound["feat-bacteria-sound"]
     feat_lazy_bacteria_game["feat-lazy-bacteria-game"]
@@ -251,6 +251,7 @@ flowchart LR
     utils_webgl["utils-webgl"]
   end
   subgraph cdkLibs["libs/infra (CDK)"]
+    infra_cdk_app["infra-cdk-app"]
     infra_firebase_domain_cdk["infra-firebase-domain-cdk"]
   end
   subgraph other["libs (other)"]
@@ -299,9 +300,11 @@ flowchart LR
   angular_examples --> ws_loading_wave
   angular_examples --> ws_thanos
   angular_examples_cdk ==> angular_examples
+  angular_examples_cdk --> infra_cdk_app
   angular_examples_cdk ==> oxlint_workspace_rules
   angular_examples_cdk --> spa_cdk_stack
   angular_examples_cdk --> utils_version
+  bacteria_game_remote --> feat_bacteria_game_kit
   bacteria_game_remote --> feat_lazy_bacteria_game
   bacteria_game_remote -.-> feat_lazy_bacteria_wars_admin
   bacteria_game_remote --> feat_shared_bacteria_engine
@@ -314,9 +317,9 @@ flowchart LR
   bacteria_game_remote --> shared_page_tags
   bacteria_game_remote --> utils_stale_bundle
   bacteria_game_remote --> utils_version
+  bacteria_game_remote_cdk --> infra_cdk_app
   bacteria_game_remote_cdk --> infra_firebase_domain_cdk
   bacteria_game_remote_cdk ==> oxlint_workspace_rules
-  bacteria_game_remote_cdk --> spa_cdk_stack
   bacteria_wars_functions --> feat_shared_bacteria_engine
   bacteria_wars_functions ==> oxlint_workspace_rules
   bacteria_wars_functions --> shared_firebase_emulator
@@ -329,12 +332,16 @@ flowchart LR
   feat_bacteria_cloud ==> oxlint_workspace_rules
   feat_bacteria_cloud --> utils_browser_storage
   feat_bacteria_cloud --> utils_json
+  feat_bacteria_game_kit --> feat_shared_bacteria_engine
+  feat_bacteria_game_kit ==> oxlint_workspace_rules
+  feat_bacteria_game_kit --> utils_i18n
   feat_bacteria_rendering --> feat_shared_bacteria_engine
   feat_bacteria_rendering ==> oxlint_workspace_rules
   feat_bacteria_rendering --> utils_webgl
   feat_bacteria_sound --> feat_shared_bacteria_engine
   feat_bacteria_sound ==> oxlint_workspace_rules
   feat_lazy_bacteria_game --> feat_bacteria_cloud
+  feat_lazy_bacteria_game --> feat_bacteria_game_kit
   feat_lazy_bacteria_game --> feat_bacteria_rendering
   feat_lazy_bacteria_game --> feat_bacteria_sound
   feat_lazy_bacteria_game --> feat_shared_bacteria_art
@@ -349,7 +356,7 @@ flowchart LR
   feat_lazy_bacteria_game --> utils_measure_fps
   feat_lazy_bacteria_game --> ws_thanos
   feat_lazy_bacteria_wars_admin --> feat_bacteria_cloud
-  feat_lazy_bacteria_wars_admin --> feat_lazy_bacteria_game
+  feat_lazy_bacteria_wars_admin --> feat_bacteria_game_kit
   feat_lazy_bacteria_wars_admin --> feat_shared_bacteria_engine
   feat_lazy_bacteria_wars_admin ==> oxlint_workspace_rules
   feat_lazy_bacteria_wars_admin --> utils_i18n
@@ -418,11 +425,13 @@ flowchart LR
   fourier_analysis_remote --> tools_federation
   fourier_analysis_remote --> utils_p5_translations
   fourier_analysis_remote_cdk ==> fourier_analysis_remote
+  fourier_analysis_remote_cdk --> infra_cdk_app
   fourier_analysis_remote_cdk ==> oxlint_workspace_rules
   fourier_analysis_remote_cdk --> spa_cdk_stack
+  github_oidc_cdk --> infra_cdk_app
   github_oidc_cdk ==> oxlint_workspace_rules
-  github_oidc_cdk --> spa_cdk_stack
   headline_animation ==> oxlint_workspace_rules
+  infra_cdk_app ==> oxlint_workspace_rules
   infra_firebase_domain_cdk ==> oxlint_workspace_rules
   math ==> oxlint_workspace_rules
   neural_networks ==> oxlint_workspace_rules
@@ -436,9 +445,9 @@ flowchart LR
   pacetrainer --> utils_browser_storage
   pacetrainer --> utils_json
   pacetrainer --> utils_time
+  pacetrainer_cdk --> infra_cdk_app
   pacetrainer_cdk --> infra_firebase_domain_cdk
   pacetrainer_cdk ==> oxlint_workspace_rules
-  pacetrainer_cdk --> spa_cdk_stack
   portfolio ==> angular_examples
   portfolio ==> oxlint_workspace_rules
   portfolio --> shared_legal
@@ -447,6 +456,7 @@ flowchart LR
   portfolio --> utils_browser_storage
   portfolio --> utils_i18n
   portfolio --> ws_loading_wave
+  portfolio_cdk --> infra_cdk_app
   portfolio_cdk ==> oxlint_workspace_rules
   portfolio_cdk ==> portfolio
   portfolio_cdk --> spa_cdk_stack
@@ -465,6 +475,7 @@ flowchart LR
   shader_examples_remote --> shared_e2e_server
   shader_examples_remote --> shared_legal
   shader_examples_remote --> tools_federation
+  shader_examples_remote_cdk --> infra_cdk_app
   shader_examples_remote_cdk ==> oxlint_workspace_rules
   shader_examples_remote_cdk ==> shader_examples_remote
   shader_examples_remote_cdk --> spa_cdk_stack
@@ -530,24 +541,25 @@ flowchart LR
 
 | Project                                  | Group    | Tags                                    | Fan-in (Ca) | Fan-out (Ce) | Instability |
 | ---------------------------------------- | -------- | --------------------------------------- | ----------- | ------------ | ----------- |
-| `oxlint-workspace-rules`                 | other    | tools                                   | 80          | 0            | 0           |
+| `oxlint-workspace-rules`                 | other    | tools                                   | 82          | 0            | 0           |
 | `angular-examples`                       | apps     | app, type:host                          | 3           | 33           | 0.92        |
-| `feat-lazy-bacteria-game`                | features | feature:lazy                            | 2           | 14           | 0.88        |
+| `feat-lazy-bacteria-game`                | features | feature:lazy                            | 1           | 15           | 0.94        |
 | `ui-kit`                                 | other    | shared, ui                              | 11          | 3            | 0.21        |
+| `bacteria-game-remote`                   | apps     | app, type:firebase                      | 0           | 13           | 1           |
 | `utils-browser-storage`                  | utils    | utils                                   | 11          | 2            | 0.15        |
-| `bacteria-game-remote`                   | apps     | app, type:firebase                      | 0           | 12           | 1           |
-| `feat-shared-bacteria-engine`            | features | feat-shared                             | 9           | 2            | 0.18        |
+| `feat-shared-bacteria-engine`            | features | feat-shared                             | 10          | 2            | 0.17        |
 | `fourier-analysis-remote`                | apps     | app, type:remote                        | 3           | 6            | 0.67        |
 | `portfolio`                              | apps     | app, type:portfolio                     | 1           | 8            | 0.89        |
 | `rollapolla-analog`                      | apps     | app, type:firebase                      | 0           | 9            | 1           |
 | `shader-examples-remote`                 | apps     | app, scope:shader-examples, type:remote | 3           | 6            | 0.67        |
 | `shared-legal`                           | shared   | shared                                  | 7           | 2            | 0.22        |
+| `infra-cdk-app`                          | cdkLibs  | infra-shared                            | 7           | 1            | 0.13        |
 | `shared-e2e-server`                      | shared   | shared                                  | 7           | 1            | 0.13        |
-| `spa-cdk-stack`                          | public   | infra-shared, published                 | 7           | 1            | 0.13        |
+| `utils-i18n`                             | utils    | utils                                   | 7           | 1            | 0.13        |
 | `feat-lazy-react-diff`                   | features | feature:lazy                            | 1           | 6            | 0.86        |
-| `utils-i18n`                             | utils    | utils                                   | 6           | 1            | 0.14        |
 | `utils-version`                          | utils    | infra-shared, utils                     | 6           | 1            | 0.14        |
 | `feat-bacteria-cloud`                    | features | feature:game-cloud                      | 2           | 4            | 0.67        |
+| `feat-bacteria-game-kit`                 | features | feature:game-kit                        | 3           | 3            | 0.5         |
 | `feat-lazy-bacteria-wars-admin`          | features | feature:admin                           | 1           | 5            | 0.83        |
 | `feat-lazy-shader-examples`              | features | feature:lazy                            | 1           | 5            | 0.83        |
 | `feat-lazy-some-gpu-calculation`         | features | feature:lazy                            | 1           | 5            | 0.83        |
@@ -559,6 +571,7 @@ flowchart LR
 | `feat-lazy-poisson`                      | features | feature:lazy                            | 1           | 4            | 0.8         |
 | `shared-analytics`                       | shared   | shared                                  | 3           | 2            | 0.4         |
 | `shared-data-access`                     | shared   | shared                                  | 4           | 1            | 0.2         |
+| `spa-cdk-stack`                          | public   | infra-shared, published                 | 4           | 1            | 0.2         |
 | `utils-json`                             | utils    | utils                                   | 4           | 1            | 0.2         |
 | `utils-operators`                        | utils    | utils                                   | 4           | 1            | 0.2         |
 | `utils-p5-translations`                  | utils    | utils                                   | 3           | 2            | 0.4         |
@@ -620,8 +633,9 @@ flowchart LR
   - `shader-examples-remote` → `tools-federation`
 - **Unused libraries:** none
 - **Projects without tags:** none
-- **Libraries with high fan-out (≥ 5):** 5
-  - `feat-lazy-bacteria-game` (14)
+- **Libraries with high fan-out (≥ 5):** 6
+  - `angular-examples-cdk` (5)
+  - `feat-lazy-bacteria-game` (15)
   - `feat-lazy-bacteria-wars-admin` (5)
   - `feat-lazy-react-diff` (6)
   - `feat-lazy-shader-examples` (5)
