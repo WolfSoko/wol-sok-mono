@@ -1406,13 +1406,15 @@ describe('the order of the random draws in a step', () => {
       // Blue now comes first and divides (0 < chance 0.1), its child
       // looking from neighbour 4 (east) on; red then misses (0.99).
       0, 0.5, 0.99,
-      // The movement's shuffle, then two draws of jitter per bacterium.
-      0.9, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
+      // The movement's shuffle: 0.1 swaps them again, so blue's two
+      // bacteria move first, straight (0.5, no jitter); red last, bent
+      // off its course by its second draw.
+      0.1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.99,
     ]);
     const { simulation, colonies, players } = setup(
       [[bacterium(40, 70)], [bacterium(280, 70)]],
       {
-        balance: { divideChancePerSec: 1, jitter: 0 },
+        balance: { divideChancePerSec: 1, jitter: 1 },
         random,
         targets: [
           { x: 60, y: 70 },
@@ -1441,5 +1443,9 @@ describe('the order of the random draws in a step', () => {
     expect([colonies[0].cells.length, colonies[1].cells.length]).toEqual([
       1, 2,
     ]);
+    // Had movement walked them unshuffled, blue's child would be the one
+    // bent off its course.
+    expect(colonies[0].cells.y[0]).toBeGreaterThan(70);
+    expect([...colonies[1].cells.y.subarray(0, 2)]).toEqual([70, 70]);
   });
 });
