@@ -1,10 +1,5 @@
-import {
-  ActiveEffect,
-  EvolvedTraits,
-  WEAPON_EFFECTS,
-  WeaponId,
-} from './evolution';
-import { actsOn, anyCovers, covers, toughnessOf } from './weapon-effects';
+import { ActiveEffect, EvolvedTraits, WEAPON_EFFECTS } from './evolution';
+import { anyCovers } from './weapon-effects';
 import { heatedAggression, ZONE_CODE, ZONE_EFFECTS } from '../levels/zones';
 import {
   colonyCapacity,
@@ -40,7 +35,14 @@ import {
 } from './cpu/simulation-view';
 import { advanceDynamicWalls, stampWalls } from './cpu/walls';
 import { buildGrid } from './cpu/occupancy';
-import { clearFeed, leaveFood, updateNutrients } from './cpu/nutrients';
+import { updateNutrients } from './cpu/nutrients';
+import { applyCaptures, clearDeaths, runCombat } from './cpu/combat';
+import {
+  effectDivideFactor,
+  weaponHits,
+  WeaponHits,
+  strikePhages,
+} from './cpu/weapon-strikes';
 
 export { EMPTY_CELL, WALL_CELL } from './cpu/cpu-grid';
 
@@ -427,17 +429,24 @@ export class BacteriaSimulation implements Simulation {
       );
     });
 
-    const hits = this.weaponHits(effects);
+    const hits = weaponHits(this.colonies, effects, this.hits);
 
     this.buildGrid();
     this.updateNutrients(deltaTimeSec);
     const deaths: Death[] = [];
     const captures = this.runCombat(deltaTimeSec, attackFactor, deaths, hits);
     this.applyCaptures(captures);
-    this.clearDeaths(deaths);
+    clearDeaths(this.grid, deaths);
     this.compact(captures, deaths);
     if (effects.length > 0) {
-      this.strikePhages(hits);
+      strikePhages(
+        this.grid,
+        this.colonies,
+        hits,
+        this.arena,
+        this.random,
+        this.balance.feedEnergyPerCapture
+      );
     }
     // Division and movement compete for the same free cells, so whoever is
     // handled first has an edge - shuffle to keep the colonies symmetric.
@@ -453,88 +462,6 @@ export class BacteriaSimulation implements Simulation {
       }
       colony.totalEnergy = totalEnergy;
     }
-  }
-
-  /**
-   * Which effects act on each colony this step, by colony index, sorted in
-   * one pass into lists kept from step to step - a plain match allocates
-   * nothing here, and every list stays empty.
-   */
-  private weaponHits(effects: readonly ActiveEffect[]): readonly WeaponHits[] {
-    const hits = this.hits;
-    const count = this.colonies.length;
-    while (hits.length < count) {
-      hits.push({ toughness: 1, toxins: [], cryo: [], phages: [], blooms: [] });
-    }
-    hits.length = count;
-    for (let index = 0; index < count; index++) {
-      const { playerId, traits } = this.colonies[index];
-      const hit = hits[index];
-      hit.toughness = toughnessOf(traits, effects, playerId);
-      hit.toxins.length = 0;
-      hit.cryo.length = 0;
-      hit.phages.length = 0;
-      hit.blooms.length = 0;
-    }
-    for (let e = 0; e < effects.length; e++) {
-      const effect = effects[e];
-      const list = HIT_LISTS[effect.weapon];
-      if (list === undefined) {
-        continue;
-      }
-      for (let index = 0; index < count; index++) {
-        if (actsOn(effect, this.colonies[index].playerId)) {
-          hits[index][list].push(effect);
-        }
-      }
-    }
-    return hits;
-  }
-
-  /**
-   * Phages turn a share of the enemy bacteria in their circle - each one by
-   * the simulation's own random numbers - into the striking colony's, with
-   * the energy they have. They leave food behind as a capture does.
-   */
-  private strikePhages(hits: readonly WeaponHits[]): void {
-    hits.forEach(({ phages }, victim) => {
-      if (phages.length === 0) {
-        return;
-      }
-      const colony = this.colonies[victim];
-      // The striking colony of each phage, looked up once per strike.
-      const strikers = phages.map((phage) =>
-        this.colonies.findIndex(({ playerId }) => playerId === phage.owner)
-      );
-      const cells = colony.cells;
-      const turned = new Uint8Array(cells.length);
-      let turnedCount = 0;
-      for (let i = 0; i < cells.length; i++) {
-        const x = cells.x[i];
-        const y = cells.y[i];
-        let winner = -1;
-        for (let p = 0; p < phages.length; p++) {
-          if (covers(phages[p], x, y)) {
-            winner = strikers[p];
-            break;
-          }
-        }
-        if (winner < 0 || this.random() >= WEAPON_EFFECTS.phageConvertShare) {
-          continue;
-        }
-        turned[i] = 1;
-        turnedCount++;
-        this.colonies[winner].cells.push(x, y, cells.energy[i]);
-        this.colonies[winner].captured++;
-        colony.lost++;
-        this.arena.events.captures++;
-        this.grid.owner[y * this.grid.width + x] = winner;
-        leaveFood(this.grid, x, y, winner, this.balance.feedEnergyPerCapture);
-      }
-      if (turnedCount > 0) {
-        cells.keep(turned);
-      }
-    });
   }
 
   /** The colonies in random order, so no colony is always handled first. */
@@ -563,209 +490,34 @@ export class BacteriaSimulation implements Simulation {
     );
   }
 
-  /**
-   * Applies nutrient gain, combat drain and regeneration to every bacterium and
-   * collects the ones that ran out of energy.
-   *
-   * `attackFactor` scales the pressure each colony exerts - a boosted colony's
-   * bacteria count for more than their energy alone. The ones an antibiotic
-   * killed go into `deaths`.
-   */
+  /** The fight, bacterium by bacterium - a phase the CPU bench times. */
   private runCombat(
     deltaTimeSec: number,
     attackFactor: Float32Array,
     deaths: Death[],
     hits: readonly WeaponHits[]
   ): Capture[] {
-    const {
-      defenceFactor,
-      frontlinePressure,
-      combatDrainPerSec,
-      energyRegenPerSec,
-      overchargeDecayPerSec,
-      maxEnergy,
-      superChargedMaxEnergy,
-    } = this.balance;
-
-    const captures: Capture[] = [];
-    const enemyStrength = new Float32Array(this.colonies.length);
-    /** False while `enemyStrength` holds zeros only. */
-    let strengthSet = false;
-    const { width, height, owner, nutrientBonus, feed, neighbourOffsets } =
-      this.grid;
-    const energyAt = this.grid.energy;
-    const zone = this.grid.hasZones ? this.grid.zone : null;
-    const { coarseColumn, coarseRow, enemiesNear } = this.grid;
-    const coarseCells = this.grid.influenceWidth * this.grid.influenceHeight;
-
-    for (
-      let colonyIndex = 0;
-      colonyIndex < this.colonies.length;
-      colonyIndex++
-    ) {
-      const {
-        x: xs,
-        y: ys,
-        energy: energies,
-        length,
-      } = this.colonies[colonyIndex].cells;
-      // 1 for a plain colony: the pressure times 1 is the pressure, exactly.
-      const { toughness, toxins, cryo } = hits[colonyIndex];
-      const nearOffset = colonyIndex * coarseCells;
-      for (let i = 0; i < length; i++) {
-        const x = xs[i];
-        const y = ys[i];
-        const index = y * width + x;
-
-        if (strengthSet) {
-          enemyStrength.fill(0);
-          strengthSet = false;
-        }
-        let enemy = 0;
-        let own = 0;
-        // Its neighbours count in a fight only: without an enemy among
-        // them there is no pressure, whatever its own colony holds. They
-        // lie in its coarse cell or the ones around it, which the density
-        // field of this tick counted - so deep inside a colony, where most
-        // bacteria are, none of them is looked at.
-        const fights =
-          enemiesNear[nearOffset + coarseRow[y] + coarseColumn[x]] === 1;
-        // Away from the edges every neighbour is in the arena.
-        const inner = x > 0 && y > 0 && x < width - 1 && y < height - 1;
-        for (let k = 0; fights && k < NEIGHBOURS.length; k++) {
-          let neighbourIndex: number;
-          if (inner) {
-            neighbourIndex = index + neighbourOffsets[k];
-          } else {
-            const nx = x + NEIGHBOUR_X[k];
-            const ny = y + NEIGHBOUR_Y[k];
-            if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
-              continue;
-            }
-            neighbourIndex = ny * width + nx;
-          }
-          const neighbour = owner[neighbourIndex];
-          if (neighbour < 0) {
-            continue;
-          }
-          const neighbourEnergy = energyAt[neighbourIndex];
-          if (neighbour === colonyIndex) {
-            own += neighbourEnergy;
-          } else {
-            const strength = neighbourEnergy * attackFactor[neighbour];
-            enemy += strength;
-            enemyStrength[neighbour] += strength;
-            strengthSet = true;
-          }
-        }
-
-        let energy = energies[i] + nutrientBonus[index] + feed[index];
-
-        const antibiotic =
-          zone !== null && zone[index] === ZONE_CODE.antibiotic;
-        if (antibiotic) {
-          energy -= ZONE_EFFECTS.antibioticDrainPerSec * deltaTimeSec;
-        }
-        // An enemy's toxin cloud drains like antibiotic ground, only harder.
-        const toxic = toxins.length > 0 && anyCovers(toxins, x, y);
-        if (toxic) {
-          energy -= WEAPON_EFFECTS.toxinDrainPerSec * deltaTimeSec;
-        }
-        const poisoned = antibiotic || toxic;
-        // Frozen by an enemy's cryo pulse, it does not recover either.
-        const frozen = cryo.length > 0 && anyCovers(cryo, x, y);
-        const pressure =
-          enemy > 0 ? enemy + frontlinePressure - own * defenceFactor : 0;
-        if (pressure > 0) {
-          energy -= pressure * toughness * combatDrainPerSec * deltaTimeSec;
-        } else if (energy < maxEnergy && !poisoned && !frozen) {
-          energy = Math.min(
-            maxEnergy,
-            energy + energyRegenPerSec * deltaTimeSec
-          );
-        }
-
-        if (energy > maxEnergy) {
-          energy = Math.min(
-            superChargedMaxEnergy,
-            Math.max(maxEnergy, energy - overchargeDecayPerSec * deltaTimeSec)
-          );
-        }
-
-        if (energy > 0) {
-          energies[i] = energy;
-          continue;
-        }
-
-        const winner = strongestEnemy(enemyStrength, colonyIndex);
-        if (winner < 0 && poisoned) {
-          // The antibiotic or the toxin killed it: lost, and nobody
-          // captured it.
-          this.colonies[colonyIndex].lost++;
-          deaths.push({ x, y, victim: colonyIndex, victimIndex: i });
-          continue;
-        }
-        if (winner < 0) {
-          // Nothing around that could take over - stay alive on fumes.
-          energies[i] = Math.min(maxEnergy, energyRegenPerSec * deltaTimeSec);
-          continue;
-        }
-        this.colonies[colonyIndex].lost++;
-        captures.push({
-          x,
-          y,
-          victim: colonyIndex,
-          victimIndex: i,
-          winner,
-        });
-      }
-    }
-
-    return captures;
+    return runCombat(
+      this.grid,
+      this.colonies,
+      hits,
+      attackFactor,
+      deaths,
+      this.balance,
+      deltaTimeSec
+    );
   }
 
-  /**
-   * Hands every killed bacterium to its killer, or digests it entirely, and
-   * leaves energy behind on the cell either way.
-   */
+  /** Hands the killed to their killers - a phase the CPU bench times. */
   private applyCaptures(captures: Capture[]): void {
-    clearFeed(this.grid);
-    if (captures.length === 0) {
-      return;
-    }
-    const { captureEnergy, consumeChance } = this.balance;
-    this.arena.events.captures += captures.length;
-
-    for (const capture of captures) {
-      const colony = this.colonies[capture.winner];
-      const { x, y } = capture;
-      const index = y * this.grid.width + x;
-      colony.captured++;
-
-      if (this.random() < consumeChance) {
-        // Digested completely: the cell frees up and the carrying capacity of
-        // the arena drops, so both sides can grow into the gap again.
-        this.grid.owner[index] = EMPTY_CELL;
-      } else {
-        colony.cells.push(x, y, captureEnergy);
-        this.grid.owner[index] = capture.winner;
-      }
-
-      leaveFood(
-        this.grid,
-        x,
-        y,
-        capture.winner,
-        this.balance.feedEnergyPerCapture
-      );
-    }
-  }
-
-  /** Frees the cells of the bacteria that died without a captor. */
-  private clearDeaths(deaths: readonly Death[]): void {
-    for (const { x, y } of deaths) {
-      this.grid.owner[y * this.grid.width + x] = EMPTY_CELL;
-    }
+    applyCaptures(
+      this.grid,
+      this.colonies,
+      captures,
+      this.arena,
+      this.balance,
+      this.random
+    );
   }
 
   /**
@@ -1102,60 +854,4 @@ export class BacteriaSimulation implements Simulation {
     cells.y[i] = toY;
     return true;
   }
-}
-
-/** The weapons' effects acting on one colony in a step. */
-interface WeaponHits {
-  /** Times the pressure on its bacteria. */
-  toughness: number;
-  /** Enemies' toxin clouds. */
-  toxins: ActiveEffect[];
-  /** Enemies' cryo pulses. */
-  cryo: ActiveEffect[];
-  /** Enemies' phage strikes - a strike acts in one step only. */
-  phages: ActiveEffect[];
-  /** Its own agar blooms. */
-  blooms: ActiveEffect[];
-}
-
-/**
- * The list of {@link WeaponHits} each weapon's effects go into - the shield
- * goes into none: it acts through the toughness.
- */
-const HIT_LISTS: Readonly<
-  Partial<Record<WeaponId, Exclude<keyof WeaponHits, 'toughness'>>>
-> = {
-  'toxin-bomb': 'toxins',
-  'cryo-pulse': 'cryo',
-  'phage-strike': 'phages',
-  'agar-bloom': 'blooms',
-};
-
-/** Times a bacterium's chance to divide from a bloom and a freeze. */
-function effectDivideFactor(
-  x: number,
-  y: number,
-  blooms: readonly ActiveEffect[],
-  cryo: readonly ActiveEffect[]
-): number {
-  return (
-    (anyCovers(blooms, x, y) ? WEAPON_EFFECTS.agarBloomDivideFactor : 1) *
-    (anyCovers(cryo, x, y) ? WEAPON_EFFECTS.cryoDivideFactor : 1)
-  );
-}
-
-/** Index of the enemy colony with the most energy around a cell, else -1. */
-function strongestEnemy(enemyStrength: Float32Array, ownIndex: number): number {
-  let winner = -1;
-  let best = 0;
-  for (let i = 0; i < enemyStrength.length; i++) {
-    if (i === ownIndex) {
-      continue;
-    }
-    if (enemyStrength[i] > best) {
-      best = enemyStrength[i];
-      winner = i;
-    }
-  }
-  return winner;
 }
