@@ -1,6 +1,6 @@
 import { deleteAll, deleteRefs } from '../deletes';
 import { settleAll } from '../settle';
-import type { Stores } from './context';
+import type { ErasureContext, Stores } from './context';
 import { type ByField, type ErasurePart, plainEntriesOf } from './player-data';
 
 /**
@@ -8,12 +8,17 @@ import { type ByField, type ErasurePart, plainEntriesOf } from './player-data';
  * (`doc`, `tree`, `field`, `node`). The part's own code does its `custom`
  * entries and calls this where its order needs it; Realtime Database
  * paths it finds itself go as `alsoRemove`, in the same all-or-none update
- * as the listed nodes; the entries whose paths `keep` names stay. Every
+ * as the listed nodes; the entries whose paths `keep` names stay, and so
+ * does the command that runs the erasure (`runningCommand`). Every
  * delete runs, then the first failure is thrown. The number of documents
  * it deleted, the trees' not counted.
  */
 export async function eraseListed(
-  { db, realtime }: Stores,
+  {
+    db,
+    realtime,
+    runningCommand,
+  }: Stores & Pick<ErasureContext, 'runningCommand'>,
   uid: string,
   part: ErasurePart,
   {
@@ -37,14 +42,16 @@ export async function eraseListed(
       pathsOf('doc').map((path) => db.doc(path))
     ),
     settleAll(
-      byField.map(({ path, field, contains }) =>
-        deleteAll(
-          db,
-          db
-            .collection(path.split('/')[0])
-            .where(field, contains ? 'array-contains' : '==', uid)
-        )
-      )
+      byField.flatMap(({ path, field, contains, alsoContainedIn }) => {
+        const documents = db.collection(path.split('/')[0]);
+        const queries = [
+          documents.where(field, contains ? 'array-contains' : '==', uid),
+          ...(alsoContainedIn === undefined
+            ? []
+            : [documents.where(alsoContainedIn, 'array-contains', uid)]),
+        ];
+        return queries.map((query) => deleteAll(db, query, runningCommand));
+      })
     ),
     settleAll(pathsOf('tree').map((path) => db.recursiveDelete(db.doc(path)))),
     nodes.length === 0

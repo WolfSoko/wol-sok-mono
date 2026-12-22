@@ -71,6 +71,7 @@ export {
   BAN_REASONS,
   DESTRUCTIVE_COMMAND_TYPES,
   isUid,
+  NAME_PREFIX_MAX,
   parseAdminCommand,
   REASON_MAX,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
@@ -86,11 +87,14 @@ export {
   banHolds,
   HIDE_REASONS,
   parseBan,
+  parseFoundAccounts,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
 export type {
   AdminStats,
   AdminStatsFigure,
   CloudBan,
+  FoundAccount,
+  FoundAccounts,
   HideReason,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
 export {

@@ -53,12 +53,13 @@ function render(player: PlayerRecord = PLAYER) {
   );
   const audit = jest.fn(async () => ({ rows: [], next: null }));
   const run = jest.fn(async () => ({ ok: true }));
+  const deleteAccount = jest.fn(async () => ({ ok: true }));
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { paramMap: params } },
       { provide: AdminRecordsService, useValue: { watchPlayer, audit } },
-      { provide: AdminActionsService, useValue: { run } },
+      { provide: AdminActionsService, useValue: { run, deleteAccount } },
     ],
   });
   const fixture = TestBed.createComponent(PlayerComponent);
@@ -68,7 +69,17 @@ function render(player: PlayerRecord = PLAYER) {
     [...from.querySelectorAll('button')].find((b) =>
       b.textContent?.trim().startsWith(label)
     ) as HTMLButtonElement;
-  return { fixture, element, params, stop, watchPlayer, audit, run, button };
+  return {
+    fixture,
+    element,
+    params,
+    stop,
+    watchPlayer,
+    audit,
+    run,
+    deleteAccount,
+    button,
+  };
 }
 
 describe('PlayerComponent', () => {
@@ -117,6 +128,19 @@ describe('PlayerComponent', () => {
       subject: 'Ada',
       target: { boardId: 'endless', entryId: 'e1' },
     });
+  });
+
+  it('deletes the account by its uid and profile name', async () => {
+    const { fixture, audit, deleteAccount, button } = render();
+    button('Delete account').click();
+    await fixture.whenStable();
+    expect(deleteAccount).toHaveBeenCalledWith('ada', 'Ada');
+    expect(audit).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers no deletion without a profile to name', () => {
+    const { button } = render({ ...PLAYER, profile: null });
+    expect(button('Delete account')).toBeUndefined();
   });
 
   it('offers to lift a ban, and says when it ended', async () => {

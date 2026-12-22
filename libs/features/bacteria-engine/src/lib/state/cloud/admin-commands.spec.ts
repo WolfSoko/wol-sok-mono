@@ -1,6 +1,7 @@
 import {
   ADMIN_COMMAND_TYPES,
   DESTRUCTIVE_COMMAND_TYPES,
+  NAME_PREFIX_MAX,
   parseAdminCommand,
 } from './admin-commands';
 
@@ -71,6 +72,13 @@ describe('admin commands', () => {
         args: { values: { rankedDaily: 'off' } },
       },
       { type: 'presence.backfill', target: null, args: {} },
+      { type: 'accounts.find', target: null, args: { prefix: 'Ad' } },
+      {
+        type: 'player.delete',
+        target: { uid: UID },
+        reason: 'Asked by email',
+        args: {},
+      },
     ];
 
     for (const command of valid) {
@@ -121,6 +129,33 @@ describe('admin commands', () => {
         args: { until, reason: 'other' },
       })?.args
     ).toEqual({ until: 1_800_000_000_000, reason: 'other' });
+  });
+
+  it('reads a name prefix only as a text of a few characters', () => {
+    const find = (args: object) =>
+      parseAdminCommand({ type: 'accounts.find', target: null, args });
+    expect(find({ prefix: 'Ad' })?.args).toEqual({ prefix: 'Ad' });
+    for (const args of [
+      {},
+      { prefix: '' },
+      { prefix: '  ' },
+      { prefix: 7 },
+      { prefix: 'a'.repeat(NAME_PREFIX_MAX + 1) },
+    ]) {
+      expect(find(args)).toBeNull();
+    }
+  });
+
+  it('deletes a player only by uid and with a reason', () => {
+    const command = {
+      type: 'player.delete',
+      target: { uid: UID },
+      reason: 'Asked by email',
+      args: {},
+    };
+    expect(parseAdminCommand({ ...command, target: ENTRY })).toBeNull();
+    expect(parseAdminCommand({ ...command, reason: ' ' })).toBeNull();
+    expect(DESTRUCTIVE_COMMAND_TYPES).toContain('player.delete');
   });
 
   it('refuses unknown types and anything not an object', () => {
@@ -280,6 +315,7 @@ describe('admin commands', () => {
       'board.hideEntry',
       'board.hidePlayer',
       'player.ban',
+      'player.delete',
       'profile.removeImage',
       'profile.reset',
       'toggles.set',

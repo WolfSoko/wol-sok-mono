@@ -28,9 +28,13 @@ function setUp({ uid = 'owner' as string | null, lately = true } = {}) {
     ],
   });
   /** The function writes its result onto the command, as the first one. */
-  const answer = (result: unknown) => {
+  const answer = (result: unknown, fields: object = {}) => {
     const [command] = fake.writes;
-    fake.put(command.path, { ...fake.docs.get(command.path), result });
+    fake.put(command.path, {
+      ...fake.docs.get(command.path),
+      ...fields,
+      result,
+    });
   };
   return { fake, answer };
 }
@@ -108,6 +112,27 @@ describe('AdminCommandsService', () => {
 
     answer({ ok: false, error: 'not-public' });
     expect(await sent).toEqual({ ok: false, error: 'not-public' });
+  });
+
+  it('reads the accounts a search found off its command', async () => {
+    const { fake, answer } = setUp({ lately: false });
+    const found = TestBed.inject(AdminCommandsService).findAccounts('Ad', NOW);
+    await settleSnapshots();
+    expect(fake.writes[0]).toMatchObject({
+      path: 'adminCommands/auto1',
+      data: { type: 'accounts.find', target: null, args: { prefix: 'Ad' } },
+    });
+    const accounts = [{ uid: 'u1', name: 'Ada' }];
+    answer({ ok: true }, { found: { accounts, uids: ['u1'], total: 1 } });
+    expect(await found).toEqual({ accounts, total: 1 });
+  });
+
+  it('throws when the search is refused', async () => {
+    const { answer } = setUp();
+    const found = TestBed.inject(AdminCommandsService).findAccounts('Ad', NOW);
+    await settleSnapshots();
+    answer({ ok: false, error: 'internal' });
+    await expect(found).rejects.toThrow('internal');
   });
 
   it('gives up when no result comes', async () => {

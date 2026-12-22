@@ -136,6 +136,14 @@ export class PlayerComponent {
     return this.act({ type: 'player.unban' });
   }
 
+  /** Offered where a profile gives the name the confirmation names. */
+  protected async deleteAccount(name: string): Promise<void> {
+    const result = await this.actions.deleteAccount(this.uid(), name);
+    if (result !== null) {
+      await this.audit.reload();
+    }
+  }
+
   protected hideEntry(entry: PlayerEntry): Promise<void> {
     return this.act({
       type: 'board.hideEntry',

@@ -36,6 +36,7 @@ export const EN = {
     player: {
       ban: 'Ban',
       unban: 'Lift ban',
+      delete: 'Delete account',
     },
     stats: {
       refresh: 'Refresh statistics',
@@ -46,6 +47,9 @@ export const EN = {
     },
     presence: {
       backfill: 'Mirror friend lists',
+    },
+    accounts: {
+      find: 'Search Play accounts',
     },
     replay: {
       feature: 'Feature in the gallery',
@@ -60,6 +64,8 @@ export const EN = {
     reason: 'Why (kept in the audit)',
     cancel: 'Cancel',
     confirm: 'Confirm',
+    deleteWarning:
+      'Deletes the account and all its data for good. This cannot be undone.',
     end: {
       day: 'In a day',
       week: 'In a week',
@@ -90,6 +96,10 @@ export const EN = {
     uid: 'Uid',
     updated: 'Changed',
     actions: 'Actions',
+  },
+  accounts: {
+    hint: 'Accounts that sign in through Play Games alone, with a name that starts with "{prefix}".',
+    more: 'Showing the first {shown} of {total}. Type a longer start of the name to narrow it down.',
   },
   player: {
     back: 'Profiles',

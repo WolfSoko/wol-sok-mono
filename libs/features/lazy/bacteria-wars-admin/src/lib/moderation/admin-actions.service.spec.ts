@@ -26,11 +26,12 @@ function setUp(confirmed: unknown, result: CommandResult | Error) {
     answer
   );
   const signIn = jest.fn(async () => true);
+  const open = jest.fn(() => ({ afterClosed: () => of(confirmed) }));
   TestBed.configureTestingModule({
     providers: [
       {
         provide: MatDialog,
-        useValue: { open: () => ({ afterClosed: () => of(confirmed) }) },
+        useValue: { open },
       },
       { provide: MatSnackBar, useValue: snackBar },
       { provide: AdminCommandsService, useValue: { send, sendReplay } },
@@ -39,6 +40,7 @@ function setUp(confirmed: unknown, result: CommandResult | Error) {
   });
   return {
     service: TestBed.inject(AdminActionsService),
+    open,
     snackBar,
     send,
     sendReplay,
@@ -61,6 +63,27 @@ describe('AdminActionsService', () => {
     const { service, send } = setUp(undefined, { ok: true });
     expect(await service.run(ban)).toBeNull();
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('deletes an account after a confirmation naming its name and uid', async () => {
+    const { service, open, send } = setUp(
+      { reason: 'Asked by email', args: {} },
+      { ok: true }
+    );
+    expect(await service.deleteAccount('u1', 'Ada')).toEqual({ ok: true });
+    expect(open).toHaveBeenCalledWith(expect.anything(), {
+      data: expect.objectContaining({
+        type: 'player.delete',
+        subject: 'Ada (u1)',
+        warning: 'dialog.deleteWarning',
+      }),
+    });
+    expect(send).toHaveBeenCalledWith({
+      type: 'player.delete',
+      target: { uid: 'u1' },
+      reason: 'Asked by email',
+      args: {},
+    });
   });
 
   it('sends the command with the reason and arguments confirmed', async () => {

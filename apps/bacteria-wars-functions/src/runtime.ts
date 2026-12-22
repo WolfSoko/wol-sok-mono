@@ -16,10 +16,13 @@ import {
   playGamesTombstoneId,
   tombstoneId,
 } from './admin/tombstones';
-import { userRecordOf } from './auth-users';
+import { deleteUserOf, userRecordOf } from './auth-users';
 import type { AccountInfo } from './boards/verify-slice';
 import { logCaughtError } from './caught-errors';
 import { RETRY_FOR_MS, RTDB_URL } from './config';
+import type { ErasureContext } from './erasure/context';
+import type { AccountDeletionPorts } from './erasure/delete-account';
+import { erasePlayer } from './erasure/erase';
 import { tooOldToRetry } from './limits';
 
 export const db = () => getFirestore();
@@ -131,4 +134,34 @@ export async function checkLink(uid: string, now: number): Promise<void> {
   } catch (error) {
     logCaughtError('Could not check a Google link', { uid, error });
   }
+}
+
+/** What an erasure of a deleted account goes by - see `erasePart`. */
+export function erasureOf(
+  tombstone: string | null,
+  now: number = Date.now()
+): ErasureContext {
+  return { db: db(), realtime, now, tombstone };
+}
+
+/**
+ * The deletion of an account on Auth and the game's stores, for
+ * `deletePlayerAccount` - sparing the command at `runningCommand`. Needs
+ * {@link BAN_TOMBSTONE_KEY}.
+ */
+export function accountDeletion(runningCommand?: string): AccountDeletionPorts {
+  return {
+    tombstoneOf,
+    erase: (uid, tombstone, keepBans) =>
+      erasePlayer(
+        {
+          ...erasureOf(tombstone),
+          playGamesTombstoneOf,
+          keepBans,
+          runningCommand,
+        },
+        uid
+      ),
+    deleteUser: async (uid) => deleteUserOf(await auth(), uid),
+  };
 }

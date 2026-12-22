@@ -1026,7 +1026,7 @@ describe('adminCommands', () => {
       )
     );
     await assertFails(send(adminCommand({ result: { ok: true } })));
-    await assertFails(send(adminCommand({ type: 'player.delete' })));
+    await assertFails(send(adminCommand({ type: 'player.erase', args: {} })));
   });
 
   it('wants a reason, but not for statistics', async () => {
@@ -1126,6 +1126,52 @@ describe('adminCommands', () => {
     await assertFails(send(backfill({ args: { all: true } })));
     await assertFails(
       send(backfill(), { auth_time: fresh().auth_time }, 'eve')
+    );
+  });
+
+  it('takes the search for an account by the start of its name', async () => {
+    const find = (args: object, extra: object = {}) => {
+      const { reason: _reason, ...data } = adminCommand({
+        type: 'accounts.find',
+        target: null,
+        args,
+      });
+      return { ...data, ...extra };
+    };
+    // Not destructive: no fresh sign-in needed.
+    await assertSucceeds(send(find({ prefix: 'Ad' }), OWNER_TOKEN));
+    await assertFails(send(find({})));
+    await assertFails(send(find({ prefix: '  ' })));
+    await assertFails(send(find({ prefix: 7 })));
+    await assertFails(send(find({ prefix: 'a'.repeat(101) })));
+    await assertFails(send(find({ prefix: 'Ad', all: true })));
+    await assertFails(send(find({ prefix: 'Ad' }, { target: { uid: 'eve' } })));
+    await assertFails(
+      send(
+        find({ prefix: 'Ad' }, { uid: 'eve' }),
+        { auth_time: fresh().auth_time },
+        'eve'
+      )
+    );
+  });
+
+  it('takes the deletion of a player by uid, with a reason and a recent sign-in', async () => {
+    const remove = (extra: object = {}) =>
+      adminCommand({ type: 'player.delete', args: {}, ...extra });
+    await assertSucceeds(send(remove()));
+    await assertFails(send(remove({ reason: '' })));
+    await assertFails(
+      send(remove({ target: { boardId: 'xp', entryId: 'e1' } }))
+    );
+    await assertFails(send(remove({ args: { uid: 'bob' } })));
+    await assertFails(
+      send(remove(), {
+        ...OWNER_TOKEN,
+        auth_time: Math.floor((Date.now() - 2 * HOUR) / 1000),
+      })
+    );
+    await assertFails(
+      send(remove({ uid: 'eve' }), { auth_time: fresh().auth_time }, 'eve')
     );
   });
 

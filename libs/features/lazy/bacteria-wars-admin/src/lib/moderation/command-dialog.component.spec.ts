@@ -51,6 +51,17 @@ describe('CommandDialogComponent', () => {
     expect(close).toHaveBeenCalledWith({ reason: 'rude name', args: {} });
   });
 
+  it('warns before what cannot be undone', async () => {
+    const { element, confirm } = await render({
+      type: 'player.delete',
+      subject: 'Ada (u1)',
+      warning: 'dialog.deleteWarning',
+    });
+    expect(element.textContent).toContain('Delete account - Ada (u1)');
+    expect(element.textContent).toContain('This cannot be undone.');
+    expect(confirm().disabled).toBe(true);
+  });
+
   it('asks a ban for its end and reason', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(1_000);
     const { close, confirm, typeReason } = await render({

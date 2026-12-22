@@ -7,13 +7,14 @@ import {
 import { Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/logger';
 import { clearBanCache, isBanned } from '../limits';
-import { erasePart } from '../erasure/erase';
+import { erasePart, erasePlayer } from '../erasure/erase';
 import { erasureAt } from '../testing/erasure';
 import { useEmulatorDb } from '../testing/emulator';
 import { fakeRealtime } from '../testing/fake-realtime';
 import { countAccount } from './accounts';
 import { expireBans } from './bans';
 import { type AdminContext, runAdminCommand } from './command';
+import type { SearchedAccount } from './find-accounts';
 import type { Realtime } from './realtime';
 import type { RemoteToggles } from './toggles';
 import { refreshStats } from './stats';
@@ -54,7 +55,9 @@ function context(
   realtime: Realtime = fakeRealtime(),
   owners: readonly string[] = ['owner'],
   /** The accounts with a Google provider. */
-  google: readonly string[] = []
+  google: readonly string[] = [],
+  /** The accounts Auth holds beside the owners. */
+  accounts: SearchedAccount[] = []
 ): AdminContext {
   return {
     isOwner: async (uid) => owners.includes(uid),
@@ -63,8 +66,44 @@ function context(
       google.includes(uid) ? tombstoneOfUid(uid) : null,
     toggles: fakeToggles(),
     accountUids: async () => ['ada', 'bob', 'eve'],
+    users: async function* () {
+      yield* accounts;
+    },
+    account: async (uid) =>
+      owners.includes(uid)
+        ? { customClaims: { admin: true } }
+        : (accounts.find((account) => account.uid === uid) ?? null),
+    deletion: (runningCommand) => ({
+      tombstoneOf: async (uid) =>
+        google.includes(uid) ? tombstoneOfUid(uid) : null,
+      erase: (uid, tombstone, keepBans) =>
+        erasePlayer(
+          {
+            ...erasureAt(db, NOW, realtime),
+            tombstone,
+            keepBans,
+            runningCommand,
+            playGamesTombstoneOf: (playerId) => `pg-${playerId}`,
+          },
+          uid
+        ),
+      deleteUser: async (uid) => {
+        accounts.splice(
+          accounts.findIndex((account) => account.uid === uid),
+          1
+        );
+      },
+    }),
   };
 }
+
+/** A Play-only account as Auth lists it. */
+const playOnly = (uid: string, displayName: string): SearchedAccount => ({
+  uid,
+  displayName,
+  providerData: [],
+  customClaims: { playGames: true },
+});
 
 /** Stores a command as the owner's client would, then runs it. */
 async function command(
@@ -139,6 +178,123 @@ describe('a command erased with its target', () => {
       )
     ).toEqual({ ok: false, error: 'not-banned' });
     expect((await entry('adminCommands/gone')).exists).toBe(false);
+  });
+});
+
+describe('accounts.find', () => {
+  const find = { type: 'accounts.find', target: null, args: { prefix: 'ad' } };
+  const accounts = () => [playOnly('ada', 'Ada'), playOnly('bob', 'Bob')];
+
+  it('writes the Play-only accounts it found on the command, and only their number in the audit', async () => {
+    expect(
+      await command('f1', find, context(undefined, undefined, [], accounts()))
+    ).toEqual({ ok: true });
+
+    const stored = await entry('adminCommands/f1');
+    expect(stored.get('found')).toEqual({
+      accounts: [{ uid: 'ada', name: 'Ada' }],
+      uids: ['ada'],
+      total: 1,
+    });
+    expect(stored.get('result')).toMatchObject({ ok: true });
+    expect((await entry('adminAudit/f1')).data()).toMatchObject({
+      type: 'accounts.find',
+      target: null,
+      before: null,
+      after: { total: 1 },
+      ok: true,
+    });
+  });
+
+  it('finds nothing for anybody but the owner', async () => {
+    const ctx = context(undefined, [], [], accounts());
+    expect(await command('f1', find, ctx)).toEqual({
+      ok: false,
+      error: 'not-admin',
+    });
+    expect((await entry('adminCommands/f1')).get('found')).toBeUndefined();
+  });
+});
+
+describe('player.delete', () => {
+  const remove = (uid: string) => ({ type: 'player.delete', target: { uid } });
+
+  it('erases the player, deletes the account and still answers on its command', async () => {
+    await db.doc('players/ada/storage/progress').set({ json: '{}' });
+    await db.doc('playGamesLinks/p1').set({ uid: 'ada' });
+    await db.doc('adminCommands/f1').set({ found: { uids: ['ada'] } });
+    const accounts = [playOnly('ada', 'Ada'), playOnly('bob', 'Bob')];
+
+    expect(
+      await command(
+        'd1',
+        remove('ada'),
+        context(undefined, undefined, [], accounts)
+      )
+    ).toEqual({ ok: true });
+
+    expect(accounts.map(({ uid }) => uid)).toEqual(['bob']);
+    for (const path of [
+      'players/ada/storage/progress',
+      'playGamesLinks/p1',
+      'adminCommands/f1',
+    ]) {
+      expect([path, (await entry(path)).exists]).toEqual([path, false]);
+    }
+    expect((await entry('adminCommands/d1')).get('result')).toMatchObject({
+      ok: true,
+    });
+    expect((await entry('adminAudit/d1')).data()).toMatchObject({
+      type: 'player.delete',
+      target: { uid: 'ada' },
+      reason: 'test',
+      before: null,
+      after: null,
+      ok: true,
+    });
+  });
+
+  it('keeps a ban as the tombstone of the Play Games player', async () => {
+    await db.doc('playGamesLinks/p1').set({ uid: 'ada' });
+    await db.doc('bans/ada').set({
+      since: Timestamp.fromMillis(NOW - DAY),
+      until: null,
+      reason: 'cheating',
+    });
+    const ctx = context(undefined, undefined, [], [playOnly('ada', 'Ada')]);
+    await command('d1', remove('ada'), ctx);
+    expect((await entry('banTombstones/pg-p1')).get('reason')).toBe('cheating');
+    expect((await entry('bans/ada')).exists).toBe(false);
+  });
+
+  it('refuses an admin’s account and one Auth does not hold', async () => {
+    await db.doc('players/owner/storage/progress').set({ json: '{}' });
+    expect(await command('d1', remove('owner'))).toEqual({
+      ok: false,
+      error: 'is-admin',
+    });
+    expect((await entry('players/owner/storage/progress')).exists).toBe(true);
+    expect(await command('d2', remove('nobody'))).toEqual({
+      ok: false,
+      error: 'not-found',
+    });
+  });
+
+  it('keeps everything when the account cannot be looked up', async () => {
+    jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+    await db.doc('players/ada/storage/progress').set({ json: '{}' });
+    const ctx = {
+      ...context(),
+      account: () => Promise.reject(new Error('Auth is down')),
+    };
+    await expect(command('d1', remove('ada'), ctx)).rejects.toThrow(
+      'Auth is down'
+    );
+    expect((await entry('players/ada/storage/progress')).exists).toBe(true);
+    expect((await entry('adminCommands/d1')).get('result')).toMatchObject({
+      ok: false,
+      error: 'internal',
+    });
   });
 });
 

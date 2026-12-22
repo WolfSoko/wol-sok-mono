@@ -55,6 +55,22 @@ export class AdminActionsService {
         );
   }
 
+  /**
+   * Deletes a player's account and data (#3394) - the confirmation names
+   * the account by its name and its uid.
+   */
+  public deleteAccount(
+    uid: string,
+    name: string
+  ): Promise<CommandResult | null> {
+    return this.run({
+      type: 'player.delete',
+      target: { uid },
+      subject: `${name} (${uid})`,
+      warning: 'dialog.deleteWarning',
+    });
+  }
+
   /** The same for the gallery's curation (`replayCommands`), without a reason. */
   public async runReplay(
     type: CurationCommandType,

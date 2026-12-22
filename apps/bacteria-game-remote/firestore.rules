@@ -438,27 +438,28 @@ service cloud.firestore {
         data.type in ['profile.reset', 'profile.removeImage', 'board.hideEntry',
           'board.hidePlayer', 'board.restore', 'board.verify', 'player.ban',
           'player.unban', 'stats.refresh', 'stats.recount', 'toggles.set',
-          'presence.backfill'] &&
+          'presence.backfill', 'accounts.find', 'player.delete'] &&
         isAdminReason(data) &&
         (!(data.type in ['profile.reset', 'profile.removeImage', 'board.hideEntry',
-          'board.hidePlayer', 'player.ban', 'toggles.set']) || signedInLately()) &&
+          'board.hidePlayer', 'player.ban', 'toggles.set', 'player.delete']) || signedInLately()) &&
         isAdminTarget(data.type, data.target) &&
         isAdminArgs(data.type, data.args);
     }
 
-    // 1 to 200 characters, not only spaces; `stats.*` and the presence
-    // backfill may leave it out.
+    // 1 to 200 characters, not only spaces; `stats.*`, the presence
+    // backfill and the account search may leave it out.
     function isAdminReason(data) {
-      return data.type in ['stats.refresh', 'stats.recount', 'presence.backfill']
+      return data.type in ['stats.refresh', 'stats.recount', 'presence.backfill', 'accounts.find']
         ? !('reason' in data) || (data.reason is string && data.reason.size() <= 200)
         : 'reason' in data && data.reason is string &&
           data.reason.size() <= 200 && data.reason.trim().size() > 0;
     }
 
     function isAdminTarget(type, target) {
-      return type in ['profile.reset', 'profile.removeImage', 'player.unban']
+      return type in ['profile.reset', 'profile.removeImage', 'player.unban', 'player.delete']
         ? isUidTarget(target)
-        : type in ['stats.refresh', 'stats.recount', 'toggles.set', 'presence.backfill']
+        : type in ['stats.refresh', 'stats.recount', 'toggles.set', 'presence.backfill',
+          'accounts.find']
           ? target == null
           : type == 'board.hideEntry'
             ? isEntryTarget(target, false)
@@ -492,7 +493,16 @@ service cloud.firestore {
           ? isBanArgs(args)
           : type == 'toggles.set'
             ? isToggleArgs(args)
-            : args.keys().size() == 0);
+            : type == 'accounts.find'
+              ? isSearchArgs(args)
+              : args.keys().size() == 0);
+    }
+
+    // The start of a name (`NAME_PREFIX_MAX`), not only spaces.
+    function isSearchArgs(args) {
+      return args.keys().hasOnly(['prefix']) && args.keys().hasAll(['prefix']) &&
+        args.prefix is string && args.prefix.size() <= 100 &&
+        args.prefix.trim().size() > 0;
     }
 
     // One or more of the game's feature toggles (`FEATURE_TOGGLES`, which

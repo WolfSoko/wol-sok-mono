@@ -1,0 +1,104 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type {
+  CommandResult,
+  FoundAccounts,
+} from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { AdminCommandsService } from '../commands/admin-commands.service';
+import { AdminActionsService } from '../moderation/admin-actions.service';
+import { FoundAccountsComponent } from './found-accounts.component';
+
+const FOUND: FoundAccounts = {
+  accounts: [
+    { uid: 'u1', name: 'Ada' },
+    { uid: 'u2', name: 'Adam' },
+  ],
+  total: 2,
+};
+
+async function render(
+  found: FoundAccounts | Error = FOUND,
+  result: CommandResult | null = { ok: true }
+) {
+  const findAccounts = jest.fn(async (_prefix: string) => {
+    if (found instanceof Error) {
+      throw found;
+    }
+    return found;
+  });
+  const deleteAccount = jest.fn(async () => result);
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: AdminCommandsService, useValue: { findAccounts } },
+      { provide: AdminActionsService, useValue: { deleteAccount } },
+    ],
+  });
+  const fixture = TestBed.createComponent(FoundAccountsComponent);
+  fixture.componentRef.setInput('search', { prefix: 'Ad' });
+  const element: HTMLElement = fixture.nativeElement;
+  const settle = async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  await settle();
+  const deleteFirst = async () => {
+    (
+      [...element.querySelectorAll('button')].find((button) =>
+        button.textContent?.includes('Delete account')
+      ) as HTMLButtonElement
+    ).click();
+    await settle();
+  };
+  return { fixture, element, findAccounts, deleteAccount, settle, deleteFirst };
+}
+
+describe('FoundAccountsComponent', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+  afterEach(() => jest.restoreAllMocks());
+
+  it('lists the accounts by name and uid, linking to the player', async () => {
+    const { element, findAccounts } = await render();
+    expect(findAccounts).toHaveBeenCalledWith('Ad');
+    expect(element.textContent).toContain('Adam');
+    expect(element.textContent).toContain('u2');
+    expect(element.querySelector('a')?.getAttribute('href')).toBe('/player/u1');
+    expect(element.textContent).not.toContain('longer start');
+  });
+
+  it('tells when there are more than it shows', async () => {
+    const { element } = await render({ ...FOUND, total: 70 });
+    expect(element.textContent).toContain('2 of 70');
+    expect(element.textContent).toContain('longer start');
+  });
+
+  it('deletes an account by uid and name, and takes it off the list', async () => {
+    const { element, deleteAccount, deleteFirst } = await render();
+    await deleteFirst();
+    expect(deleteAccount).toHaveBeenCalledWith('u1', 'Ada');
+    expect(element.textContent).not.toContain('u1');
+    expect(element.textContent).toContain('u2');
+  });
+
+  it.each([null, { ok: false, error: 'is-admin' }])(
+    'keeps the account on the list when it stays (%j)',
+    async (result) => {
+      const { element, deleteFirst } = await render(FOUND, result);
+      await deleteFirst();
+      expect(element.textContent).toContain('u1');
+    }
+  );
+
+  it('searches again when asked for the same name', async () => {
+    const { fixture, findAccounts, settle } = await render();
+    fixture.componentRef.setInput('search', { prefix: 'Ad' });
+    await settle();
+    expect(findAccounts).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when the search failed', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { element } = await render(new Error('timeout'));
+    expect(element.textContent).toContain('Could not load the list.');
+  });
+});

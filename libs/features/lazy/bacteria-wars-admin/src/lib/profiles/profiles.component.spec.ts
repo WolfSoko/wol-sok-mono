@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { defaultProfile } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { AdminCommandsService } from '../commands/admin-commands.service';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import {
   AdminRecordsService,
@@ -29,11 +30,16 @@ function render() {
     next: null,
   }));
   const run = jest.fn(async () => ({ ok: true }));
+  const findAccounts = jest.fn(async () => ({
+    accounts: [{ uid: 'u1', name: 'Adele' }],
+    total: 1,
+  }));
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: AdminRecordsService, useValue: { profiles } },
       { provide: AdminActionsService, useValue: { run } },
+      { provide: AdminCommandsService, useValue: { findAccounts } },
     ],
   });
   const fixture = TestBed.createComponent(ProfilesComponent);
@@ -52,7 +58,16 @@ function render() {
     input.dispatchEvent(new Event('input'));
     await settle();
   };
-  return { fixture, element, profiles, run, settle, button, type };
+  return {
+    fixture,
+    element,
+    profiles,
+    run,
+    findAccounts,
+    settle,
+    button,
+    type,
+  };
 }
 
 describe('ProfilesComponent', () => {
@@ -85,6 +100,24 @@ describe('ProfilesComponent', () => {
       target: { uid: 'ada' },
     });
     expect(profiles).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows the Play accounts of a name instead of the profiles, until the next list', async () => {
+    const { element, findAccounts, settle, button, type } = render();
+    await settle();
+    expect(button('Search Play accounts').disabled).toBe(true);
+    await type(' Ad ');
+    button('Search Play accounts').click();
+    await settle();
+    await settle();
+    expect(findAccounts).toHaveBeenCalledWith('Ad');
+    expect(element.textContent).toContain('Adele');
+    expect(element.querySelectorAll('table')).toHaveLength(1);
+
+    button('Newest').click();
+    await settle();
+    expect(element.textContent).not.toContain('Adele');
+    expect(element.textContent).toContain('Ada');
   });
 
   it('searches by name, and opens a uid', async () => {
