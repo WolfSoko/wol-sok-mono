@@ -126,21 +126,44 @@ describe('StageFrame', () => {
     });
   });
 
-  it('hands the fronts one paced read of the block counts, shared with the minimap', () => {
-    startMatch(LEVELS[0].id);
-    frame.onPainterChange(painter());
-    const simulation = TestBed.inject(PlayerService).getSimulation();
-    const counted = jest.spyOn(simulation, 'blockCounts');
+  describe('the paced block counts', () => {
+    /** Well past the cadence of the paced reads (`BLOCK_READ_MS`, 100 ms). */
+    const PAST_THE_CADENCE_MS = 1000;
+    let now: number;
 
-    const blockReads = frame.scene.content(1).blockSource;
-    expect(blockReads).toBeInstanceOf(PacedBlockSource);
-    expect((blockReads as PacedBlockSource).source).toBe(simulation);
-    // The next frame reads through the same pacing - as the minimap does.
-    expect(frame.scene.content(1).blockSource).toBe(blockReads);
+    // The page's clock is pinned before the stage is set up again, so no
+    // real time passing between two reads decides whether the simulation
+    // is read once more - a loaded CI agent took longer than the cadence.
+    beforeEach(() => {
+      now = 1000;
+      jest.spyOn(performance, 'now').mockImplementation(() => now);
+      TestBed.resetTestingModule();
+      setUp();
+    });
 
-    blockReads?.blockCounts();
-    blockReads?.blockCounts();
-    expect(counted).toHaveBeenCalledTimes(1);
+    afterEach(() => jest.restoreAllMocks());
+
+    it('hands the fronts one paced read of the block counts, shared with the minimap', () => {
+      startMatch(LEVELS[0].id);
+      frame.onPainterChange(painter());
+      const simulation = TestBed.inject(PlayerService).getSimulation();
+      const counted = jest.spyOn(simulation, 'blockCounts');
+
+      const blockReads = frame.scene.content(1).blockSource;
+      expect(blockReads).toBeInstanceOf(PacedBlockSource);
+      expect((blockReads as PacedBlockSource).source).toBe(simulation);
+      // The next frame reads through the same pacing - as the minimap does.
+      expect(frame.scene.content(1).blockSource).toBe(blockReads);
+
+      blockReads?.blockCounts();
+      blockReads?.blockCounts();
+      expect(counted).toHaveBeenCalledTimes(1);
+
+      // The pinned clock, not the real one, paces the reads.
+      now += PAST_THE_CADENCE_MS;
+      blockReads?.blockCounts();
+      expect(counted).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('readies the arena for a fresh match', () => {
