@@ -125,6 +125,7 @@
       "@wolsok/headline-animation": [
         "./libs/shared/headline-animation/src/index.ts"
       ],
+      "@wolsok/infra-cdk-app": ["./libs/infra/cdk-app/src/index.ts"],
       "@wolsok/infra-firebase-domain-cdk": [
         "./libs/infra/firebase-domain-cdk/src/index.ts"
       ],

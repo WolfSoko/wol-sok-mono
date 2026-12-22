@@ -1,0 +1,12 @@
+{
+  "name": "infra-cdk-app",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/infra/cdk-app/src",
+  "projectType": "library",
+  "tags": ["infra-shared"],
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals", "cdkTsconfig"],
+    "cdkTsconfig": ["{workspaceRoot}/tsconfig.cdk.json"]
+  },
+  "targets": {}
+}
