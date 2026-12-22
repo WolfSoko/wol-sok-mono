@@ -131,9 +131,11 @@ describe('StageFrame', () => {
     const PAST_THE_CADENCE_MS = 1000;
     let now: number;
 
-    // The page's clock is pinned before the stage is set up again, so no
-    // real time passing between two reads decides whether the simulation
-    // is read once more - a loaded CI agent took longer than the cadence.
+    // The page's clock is pinned, so no real time passing between two reads
+    // decides whether the simulation is read once more - a loaded CI agent
+    // took longer than the cadence. The paced reader looks the clock up on
+    // every read; the stage is set up again after the pin only as a
+    // precaution, should a reader ever take the clock as it is built.
     beforeEach(() => {
       now = 1000;
       jest.spyOn(performance, 'now').mockImplementation(() => now);
