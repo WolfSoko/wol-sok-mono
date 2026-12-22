@@ -20,9 +20,9 @@ import {
   type EntryShow,
   formatTag,
   isUtcDay,
-  utcDay,
   VISIBLE_STATUSES,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
+import { utcDay } from '@wolsok/feat-shared-bacteria-engine';
 import {
   AdminI18n,
   type AdminTextKey,

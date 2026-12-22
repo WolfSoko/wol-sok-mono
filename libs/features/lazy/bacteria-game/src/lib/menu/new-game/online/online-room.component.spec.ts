@@ -1,12 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { MATCH_LEVELS } from '@wolsok/feat-shared-bacteria-engine';
-import { FakeGameAccount } from '../../../../testing/fake-game-account';
-import { provideFakeGameCloud } from '../../../../testing/fake-game-cloud';
+import {
+  FakeGameAccount,
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { FakeOnlineMatch } from '../../../../testing/fake-online-match';
 import { OnlineMatchService } from '../../../net/online-match.service';
 import { GuestRoom } from '../../../net/guest-room';
 import { RoomTally } from '../../../net/room-tally';
-import { GameAccount } from '../../../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { GameStateService } from '../../../state/game-state.service';
 import { GameStateStore, type OnlineSeat } from '../../../state/game.states';
 import { levelColors } from '../menu-cards';

@@ -31,6 +31,17 @@ here is the root `GameSoundService`, a `GameSound` over the device settings
 
 ## Persistence: local storage or Firebase, behind ports
 
+The ports and their adapters are the lib `feat-bacteria-cloud`
+(`libs/features/bacteria-cloud`, #3218, see its `CLAUDE.md`); paths below
+starting with `storage/` or naming a file of `src/lib/storage/` are in its
+`src/lib/`, and the fakes of the cloud and the Firebase SDK
+(`fake-firebase-sdk.ts`, `fake-game-*.ts` but `fake-game-toggles.ts`,
+`late-game-storage.ts`) in its `src/testing/`. The game takes it through
+`@wolsok/feat-bacteria-cloud` (its route's `provideGameCloud` through
+`/provide`, the start through `/start`, the watch entry through
+`/public-replays`, specs the fakes through `/testing`); it imports nothing of
+the game.
+
 The game keeps the player's progress (medallions, campaign, XP, achievements,
 totals) in its own Firebase project once one is configured, and in local
 storage until then. Settings stay with the device either way.
@@ -297,7 +308,7 @@ storage until then. Settings stay with the device either way.
   the specs never load the SDK.
 - The specs of the Firebase adapters (`firestore-game-*.spec.ts`,
   `rtdb-game-presence.spec.ts`, `firebase-game-account.spec.ts`, and the
-  admin lib's, through `@wolsok/feat-lazy-bac-game/testing`) run on
+  admin lib's, through `@wolsok/feat-bacteria-cloud/testing`) run on
   `FakeFirebase` (`src/testing/fake-firebase-sdk.ts`), the one fake of the
   SDK surface `FirebaseConnection` hands them. Firestore: documents by
   path, auto ids (`doc(collection)`, `addDoc`), the server's time as a

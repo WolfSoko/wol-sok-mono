@@ -1,5 +1,5 @@
 import type { Observable } from 'rxjs';
-import type { RelayServer } from '../storage/game-relay';
+import type { RelayServer } from '@wolsok/feat-bacteria-cloud';
 import type { ConnectionRoute } from './connection-route';
 
 /**

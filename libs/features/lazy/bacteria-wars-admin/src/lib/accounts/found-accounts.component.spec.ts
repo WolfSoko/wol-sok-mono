@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import type {
   CommandResult,
   FoundAccounts,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { AdminCommandsService } from '../commands/admin-commands.service';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import { FoundAccountsComponent } from './found-accounts.component';

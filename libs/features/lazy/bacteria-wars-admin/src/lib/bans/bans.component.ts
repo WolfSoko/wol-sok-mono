@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
-import { banHolds, type BanReason } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import {
+  banHolds,
+  type BanReason,
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
   AdminI18n,
   type AdminTextKey,

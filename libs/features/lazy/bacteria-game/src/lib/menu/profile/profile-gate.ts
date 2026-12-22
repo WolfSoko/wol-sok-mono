@@ -5,7 +5,7 @@ import { EVOLUTION_WAIT_MS, EvolutionService } from '../../evolution.service';
 import { ProgressService } from '../../progress.service';
 import { GameSettingsService } from '../../settings.service';
 import { SocialService } from '../../social/social.service';
-import { GameAccount } from '../../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * How long the menu waits for the player profile at most, in ms, from the

@@ -20,7 +20,7 @@ import {
   BAN_REASONS,
   type BanReason,
   REASON_MAX,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import type { OwnerActionType } from '../commands/command-types';
 import { AdminTextPipe, type AdminTextKey } from '../i18n/admin-i18n.service';
 

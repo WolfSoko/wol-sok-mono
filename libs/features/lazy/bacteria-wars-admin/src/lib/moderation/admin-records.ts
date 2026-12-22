@@ -1,15 +1,15 @@
 import {
-  BOARD_KINDS,
   type BanReason,
+  BOARD_KINDS,
   type BoardKind,
   type EntryShow,
   type EntryStatus,
   HIDE_REASONS,
   type HideReason,
-  ONLINE_SIM_RESOLUTION,
   parseBan as parseCloudBan,
   parseBoardId,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
+import { ONLINE_SIM_RESOLUTION } from '@wolsok/feat-shared-bacteria-engine';
 
 /**
  * The records the moderation views read (ADR 0012), as the functions write

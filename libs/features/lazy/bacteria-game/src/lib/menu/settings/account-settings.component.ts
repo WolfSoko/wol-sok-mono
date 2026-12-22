@@ -19,7 +19,7 @@ import {
   GameAccount,
   type DeleteOutcome,
   type PlayerProfile,
-} from '../../storage/game-account';
+} from '@wolsok/feat-bacteria-cloud';
 
 /** What the page says once a deletion ended, by how it ended. */
 const OUTCOME_TEXTS: Readonly<Record<DeleteOutcome, TranslationKey>> = {

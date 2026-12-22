@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { GameCloud, isOwnerToken } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { GameCloud, isOwnerToken } from '@wolsok/feat-bacteria-cloud';
 
 /** Where the visitor stands with the admin area. */
 export type AdminAccess =

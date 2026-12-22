@@ -40,7 +40,7 @@ import {
   withSkin,
   withWeapon,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { playerDocument } from './storage/player-document';
+import { playerDocument } from '@wolsok/feat-bacteria-cloud';
 
 export const EVOLUTION_STORAGE_KEY = 'bacteria-game.evolution';
 

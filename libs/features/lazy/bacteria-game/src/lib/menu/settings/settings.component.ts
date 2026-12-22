@@ -14,7 +14,7 @@ import { ControlsSettingsComponent } from '../../controls/controls-settings.comp
 import type { SettingsPage } from '../../flow/stage-screens';
 import { Size } from '../../fullscreen';
 import { TranslatePipe } from '../../i18n/translate.pipe';
-import { GameAccount } from '../../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { ScreenHeaderComponent } from '../kit/screen-header.component';
 import { AccountSettingsComponent } from './account-settings.component';
 import { DisplaySettingsComponent } from './display-settings.component';

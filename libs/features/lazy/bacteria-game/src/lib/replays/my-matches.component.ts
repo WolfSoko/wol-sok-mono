@@ -41,9 +41,12 @@ import {
   TICKS_PER_SEC,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { storedPlaybackRefusal } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { GameAccount } from '../storage/game-account';
-import { GameReplays } from '../storage/game-replays';
-import { isCounted, type ReplayListing } from '../storage/replay-records';
+import {
+  GameAccount,
+  GameReplays,
+  isCounted,
+  type ReplayListing,
+} from '@wolsok/feat-bacteria-cloud';
 import { armedTap } from '../armed-tap';
 import { ReplayViewerComponent } from './replay-viewer.component';
 import { GameSettingsService } from '../settings.service';

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { LateGameStorage } from '../../testing/late-game-storage';
-import { DeviceStorage } from '../storage/device-storage';
+import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
+import { DeviceStorage } from '@wolsok/feat-bacteria-cloud';
 import {
   overrideFromQuery,
   parseSimulationOverride,

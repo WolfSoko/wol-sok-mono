@@ -9,12 +9,13 @@ import {
   EvolutionService,
 } from './evolution.service';
 import { GameSettingsService } from './settings.service';
-import { GameAccount } from './storage/game-account';
-import { GameStorage } from './storage/game-storage';
-import { FakeGameAccount } from '../testing/fake-game-account';
+import { GameAccount, GameStorage } from '@wolsok/feat-bacteria-cloud';
+import {
+  FakeGameAccount,
+  LateGameStorage,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { PROGRESS_STORAGE_KEY } from './progress.service';
 import { earnXp as earn, progressWorth } from '../testing/earn-xp';
-import { LateGameStorage } from '../testing/late-game-storage';
 
 describe('EvolutionService', () => {
   beforeEach(() => {

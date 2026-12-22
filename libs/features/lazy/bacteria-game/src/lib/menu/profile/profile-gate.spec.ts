@@ -1,12 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER } from 'rxjs';
-import { FakeGameAccount } from '../../../testing/fake-game-account';
+import { FakeGameAccount } from '@wolsok/feat-bacteria-cloud/testing';
 import { EvolutionService } from '../../evolution.service';
 import { ProgressService } from '../../progress.service';
 import { GameSettingsService } from '../../settings.service';
 import { SocialService } from '../../social/social.service';
-import { GameAccount } from '../../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import {
   PROFILE_WAIT_MS,
   ProfileGate,

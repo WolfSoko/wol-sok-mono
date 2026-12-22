@@ -7,10 +7,11 @@ import {
   MatchRecord,
   MISSIONS,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { GameAccount } from './storage/game-account';
-import { GameStorage } from './storage/game-storage';
-import { FakeGameAccount } from '../testing/fake-game-account';
-import { LateGameStorage } from '../testing/late-game-storage';
+import { GameAccount, GameStorage } from '@wolsok/feat-bacteria-cloud';
+import {
+  FakeGameAccount,
+  LateGameStorage,
+} from '@wolsok/feat-bacteria-cloud/testing';
 
 const LIMITS = getLevel('hourglass').medal;
 

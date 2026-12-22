@@ -2,12 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import { MATCH_LEVELS } from '@wolsok/feat-shared-bacteria-engine';
 import { type FeatureToggleStates } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { FakeGameAccount } from '../../testing/fake-game-account';
+import {
+  FakeGameAccount,
+  FakeGameModeration,
+  FakeGameSocial,
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { FakeOnlineMatch } from '../../testing/fake-online-match';
-import { FakeGameSocial } from '../../testing/fake-game-social';
-import { FakeGameModeration } from '../../testing/fake-game-moderation';
-import { GameAccount } from '../storage/game-account';
-import { provideFakeGameCloud } from '../../testing/fake-game-cloud';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { provideGameToggles } from '../../testing/fake-game-toggles';
 import { claimable, MatchmakerService } from './matchmaker.service';
 import { OnlineMatchService } from './online-match.service';

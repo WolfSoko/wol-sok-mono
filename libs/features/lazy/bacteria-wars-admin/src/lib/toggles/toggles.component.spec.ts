@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FEATURE_TOGGLES } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { FEATURE_TOGGLES } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import { AdminTogglesService, type TogglesRead } from './admin-toggles.service';
 import { TogglesComponent } from './toggles.component';

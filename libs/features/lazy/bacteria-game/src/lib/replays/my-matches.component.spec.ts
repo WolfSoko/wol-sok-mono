@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../testing/fake-game-account';
-import { FakeGameReplays } from '../../testing/fake-game-replays';
+import {
+  FakeGameAccount,
+  FakeGameReplays,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { recordedReplay } from '@wolsok/feat-shared-bacteria-engine/testing';
 import { recordingPainters } from '../../testing/recording-painter';
 import { ARMED_MS } from '../armed-tap';
@@ -12,8 +14,7 @@ import {
   LADDER_VERSION,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { type StoredPlayback } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { GameAccount } from '../storage/game-account';
-import { GameReplays } from '../storage/game-replays';
+import { GameAccount, GameReplays } from '@wolsok/feat-bacteria-cloud';
 import { NEVER, of, throwError } from 'rxjs';
 import { COMMAND_TIMEOUT_MS, MyMatchesComponent } from './my-matches.component';
 import { settleTurn, settleUntil } from '../../testing/settle-until';

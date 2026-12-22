@@ -4,7 +4,7 @@ import { I18nService } from '../i18n/i18n.service';
 import { ProgressService } from '../progress.service';
 import { GameSettingsService } from '../settings.service';
 import { rankFor } from '@wolsok/feat-shared-bacteria-engine';
-import { GameAccount, type PlayerProfile } from '../storage/game-account';
+import { GameAccount, type PlayerProfile } from '@wolsok/feat-bacteria-cloud';
 import { GAME_SUPPORT, GameSupportOptions } from '../support/game-support';
 import { isInstalledWebApp } from '../support/install-offer.service';
 import { isTwaSession } from '../support/twa-session';

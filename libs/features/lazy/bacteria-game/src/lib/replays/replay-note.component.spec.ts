@@ -1,12 +1,12 @@
 import { of, throwError } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FakeGameReplays } from '../../testing/fake-game-replays';
+import { FakeGameReplays } from '@wolsok/feat-bacteria-cloud/testing';
 import { recordedReplay } from '@wolsok/feat-shared-bacteria-engine/testing';
 import { I18nService } from '../i18n/i18n.service';
 import { GameSettingsService, SETTINGS_STORAGE_KEY } from '../settings.service';
 import { BALANCE_VERSION } from '@wolsok/feat-shared-bacteria-engine';
 import { MatchRecorder } from '../state/match-recorder';
-import { GameReplays } from '../storage/game-replays';
+import { GameReplays } from '@wolsok/feat-bacteria-cloud';
 import { ReplayNoteComponent } from './replay-note.component';
 
 describe('ReplayNoteComponent', () => {

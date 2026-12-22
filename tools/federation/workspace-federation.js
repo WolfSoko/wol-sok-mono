@@ -176,6 +176,12 @@ function workspaceFederation(config) {
       '@wolsok/feat-bacteria-sound',
       // And its pictures (the achievements' icons).
       '@wolsok/feat-shared-bacteria-art',
+      // And its cloud client (the ports and Firebase adapters, #3218).
+      '@wolsok/feat-bacteria-cloud',
+      '@wolsok/feat-bacteria-cloud/provide',
+      '@wolsok/feat-bacteria-cloud/public-replays',
+      '@wolsok/feat-bacteria-cloud/start',
+      '@wolsok/feat-bacteria-cloud/testing',
       '@wolsok/feat-shader-examples',
       ...(config.skip ?? []),
     ],

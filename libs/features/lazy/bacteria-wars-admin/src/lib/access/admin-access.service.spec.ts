@@ -2,12 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import {
   FAKE_AUTH_TIME,
   FakeFirebase,
-  type FakeUser,
   fakeToken,
+  type FakeUser,
   googleUser,
   guestUser,
   provideFakeGameCloud,
-} from '@wolsok/feat-lazy-bac-game/testing';
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { AdminAccessService } from './admin-access.service';
 
 /** A minute after the fake's sign-in. */

@@ -3,8 +3,8 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
 import { injectGameAnalytics } from '../analytics/game-analytics';
 import { ProgressService } from '../progress.service';
-import { type DeleteOutcome, GameAccount } from '../storage/game-account';
-import type { PlayGamesToken } from '../storage/game-play-games';
+import { type DeleteOutcome, GameAccount } from '@wolsok/feat-bacteria-cloud';
+import type { PlayGamesToken } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * Signing in with Google and out again, for every button that offers it

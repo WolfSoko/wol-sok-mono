@@ -3,7 +3,7 @@ import { canPlayBack, type Replay } from '@wolsok/feat-shared-bacteria-engine';
 import {
   loadPublicReplay,
   type PublicReplayAnswer,
-} from '../storage/public-replays';
+} from '@wolsok/feat-bacteria-cloud/public-replays';
 
 /**
  * Why a public replay does not play: what {@link loadPublicReplay} found

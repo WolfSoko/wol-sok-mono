@@ -1,8 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import {
-  FEATURE_TOGGLES,
-  GameCloud,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { FEATURE_TOGGLES } from '@wolsok/feat-shared-bacteria-engine/cloud';
+import { GameCloud } from '@wolsok/feat-bacteria-cloud';
 import { AdminTogglesService } from './admin-toggles.service';
 
 /** Remote Config holding `matchmaking` off, the rest unset (static). */

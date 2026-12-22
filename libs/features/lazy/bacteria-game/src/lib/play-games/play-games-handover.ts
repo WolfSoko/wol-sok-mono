@@ -6,7 +6,7 @@ import { playGamesCodeOf } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { dropHash } from '../flow/drop-hash';
 import { hashLinks } from '../flow/hash-links';
 import { SignIn } from '../guest/sign-in.service';
-import { GameCloud } from '../storage/game-cloud';
+import { GameCloud } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * The Play Games sign-in of the Android app (#3175): the app launches the

@@ -187,14 +187,14 @@ buttons that open it take as well.
 ## Storage
 
 Everything the game remembers goes through the ports in
-[`src/lib/storage/`](./src/lib/storage/game-storage.ts):
+[`feat-bacteria-cloud`](../../bacteria-cloud/src/lib/game-storage.ts):
 
 - **Progress** (medallions, campaign, XP, achievements, totals) goes through
   `GameStorage` and belongs to the player. With a Firebase project configured
   it lives in Firestore
-  ([`FirestoreGameStorage`](./src/lib/storage/firestore-game-storage.ts)),
+  ([`FirestoreGameStorage`](../../bacteria-cloud/src/lib/firestore-game-storage.ts)),
   otherwise in local storage
-  ([`LocalGameStorage`](./src/lib/storage/local-game-storage.ts)).
+  ([`LocalGameStorage`](../../bacteria-cloud/src/lib/local-game-storage.ts)).
 - **Settings** go through `DeviceStorage` and always stay in this browser's
   local storage, whoever signs in.
 
@@ -351,7 +351,7 @@ Two players on two devices, through the game's Firebase project
   ([`WebRtcTransport`](./src/lib/net/peer-link.ts), behind the
   [`PeerTransport`](./src/lib/net/peer-transport.ts) port). The host writes its offer
   into `rooms/{code}` in Firestore, the guest its answer
-  ([`FirestoreGameRooms`](./src/lib/storage/firestore-game-rooms.ts)); the
+  ([`FirestoreGameRooms`](../../bacteria-cloud/src/lib/firestore-game-rooms.ts)); the
   rules let anyone signed in read a room by its code, never list them, and
   one guest answer it. There is no TURN server, so two devices behind
   strict NATs cannot connect. A room expires an hour after it was opened
@@ -385,7 +385,7 @@ Online play has people behind it ([ADR 0010](../../../../docs/adr/0010-bacteria-
   and the player can remove one there.
 - **Online status** - friends who share it show as online or playing, from
   the Realtime Database, which clears it the moment a connection drops
-  ([`RtdbGamePresence`](./src/lib/storage/rtdb-game-presence.ts)). The
+  ([`RtdbGamePresence`](../../bacteria-cloud/src/lib/rtdb-game-presence.ts)). The
   profile has the switch.
 - **Challenges** - _Challenge_ on an online friend opens a room and leaves
   its code with them; they see it on any menu screen and _Play_ joins it.

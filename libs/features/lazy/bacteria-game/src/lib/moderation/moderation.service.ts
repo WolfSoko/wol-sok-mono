@@ -1,8 +1,8 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
-import { GameCloud } from '../storage/game-cloud';
-import type { PlayerBan, PlayerNotice } from '../storage/game-moderation';
+import { GameCloud } from '@wolsok/feat-bacteria-cloud';
+import type { PlayerBan, PlayerNotice } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * The owner's moderation as the player meets it (ADR 0012): the ban holding

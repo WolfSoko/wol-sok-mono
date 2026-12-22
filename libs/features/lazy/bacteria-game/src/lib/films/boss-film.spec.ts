@@ -2,12 +2,12 @@ import { type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LEVELS } from '@wolsok/feat-shared-bacteria-engine';
 import { settle } from '../../testing/fullscreen-stubs';
-import { LateGameStorage } from '../../testing/late-game-storage';
+import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 import { stubReducedMotion } from '../../testing/media-stubs';
 import type { PlayKind } from '../flow/play-modes';
 import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import { GameSettingsService, SETTINGS_STORAGE_KEY } from '../settings.service';
-import { DeviceStorage } from '../storage/device-storage';
+import { DeviceStorage } from '@wolsok/feat-bacteria-cloud';
 import { BossFilm } from './boss-film';
 import {
   BOSS_FILM_IDS,

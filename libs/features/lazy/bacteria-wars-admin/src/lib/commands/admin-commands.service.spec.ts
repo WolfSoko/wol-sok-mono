@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import {
   FakeFirebase,
-  provideFakeGameCloud,
   FakeTimestamp,
+  provideFakeGameCloud,
   SERVER_TIMESTAMP,
   settleSnapshots,
-} from '@wolsok/feat-lazy-bac-game/testing';
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { AdminAccessService } from '../access/admin-access.service';
 import {
   AdminCommandsService,

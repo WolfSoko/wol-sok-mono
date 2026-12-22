@@ -1,22 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { throwError } from 'rxjs';
-import { FakeGameAccount } from '../../testing/fake-game-account';
-import { FakeGameBoards, topRowsOf } from '../../testing/fake-game-boards';
 import {
+  FakeGameAccount,
+  FakeGameBoards,
   FakeGamePresence,
   FakeGameSocial,
-} from '../../testing/fake-game-social';
+  LateGameStorage,
+  provideFakeGameCloud,
+  topRowsOf,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { I18nService } from '../i18n/i18n.service';
 import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';
 import {
   type BoardEntry,
   type BoardRef,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { GameAccount } from '../storage/game-account';
-import type { PagedEntry } from '../storage/game-boards';
-import { LateGameStorage } from '../../testing/late-game-storage';
-import { GameStorage } from '../storage/game-storage';
-import { provideFakeGameCloud } from '../../testing/fake-game-cloud';
+import { GameAccount, GameStorage } from '@wolsok/feat-bacteria-cloud';
+import type { PagedEntry } from '@wolsok/feat-bacteria-cloud';
 import { BoardViewComponent } from './board-view.component';
 import { BoardsService } from './boards.service';
 import { LeaderboardsComponent } from './leaderboards.component';

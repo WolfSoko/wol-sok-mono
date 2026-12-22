@@ -1,9 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../testing/fake-game-account';
-import { LateGameStorage } from '../../testing/late-game-storage';
-import { GameAccount } from '../storage/game-account';
-import { GameStorage } from '../storage/game-storage';
-import { DeviceStorage } from '../storage/device-storage';
+import {
+  FakeGameAccount,
+  LateGameStorage,
+} from '@wolsok/feat-bacteria-cloud/testing';
+import {
+  DeviceStorage,
+  GameAccount,
+  GameStorage,
+} from '@wolsok/feat-bacteria-cloud';
 import { GuestNotice } from './guest-notice.service';
 import { GUEST_NOTICE_KEY, GuestVisits, localDay } from './guest-visits';
 

@@ -10,7 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { AvatarComponent } from '../social/avatar.component';
 import { SocialService } from '../social/social.service';
-import { GameAccount } from '../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { SignIn } from './sign-in.service';
 
 /**

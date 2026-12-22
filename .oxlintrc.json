@@ -109,6 +109,7 @@
           {
             "sourceTag": "feature:lazy",
             "onlyDependOnLibsWithTags": [
+              "feature:game-cloud",
               "feature:game-kit",
               "feat-shared",
               "shared",
@@ -120,6 +121,7 @@
             "sourceTag": "feature:admin",
             "onlyDependOnLibsWithTags": [
               "feature:lazy",
+              "feature:game-cloud",
               "feature:game-kit",
               "feat-shared",
               "shared",
@@ -143,6 +145,20 @@
               "firebase-admin/*",
               "@angular/fire",
               "@angular/fire/*",
+              "@ngrx/*"
+            ]
+          },
+          {
+            "sourceTag": "feature:game-cloud",
+            "onlyDependOnLibsWithTags": [
+              "feat-shared",
+              "shared",
+              "utils",
+              "api"
+            ],
+            "bannedExternalImports": [
+              "firebase-admin",
+              "firebase-admin/*",
               "@ngrx/*"
             ]
           },
@@ -280,9 +296,37 @@
     },
     {
       "files": [
+        "libs/features/bacteria-cloud/src/public-replays.ts",
+        "libs/features/bacteria-cloud/src/lib/public-replays.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "firebase",
+                  "firebase/*",
+                  "@angular/fire",
+                  "@angular/fire/*",
+                  "./lib/*",
+                  "!./lib/public-replays",
+                  "./*",
+                  "!./public-replays",
+                  "../**"
+                ],
+                "message": "The public replay reader is the watch entry's (ADR 0011): it loads without the cloud backends or Firebase, so it imports the engine only."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "libs/features/lazy/bacteria-game/src/watch.ts",
         "libs/features/lazy/bacteria-game/src/lib/replays/{watch-page.component,public-replays,replay-viewer.component,replay-scene,watch-gpu}.ts",
-        "libs/features/lazy/bacteria-game/src/lib/storage/public-replays.ts",
         "libs/features/lazy/bacteria-game/src/lib/fullscreen.ts",
         "libs/features/lazy/bacteria-game/src/lib/play-in-progress.ts"
       ],
@@ -297,8 +341,9 @@
                   "firebase/*",
                   "@angular/fire",
                   "@angular/fire/*",
-                  "**/storage/*",
-                  "!**/storage/public-replays",
+                  "@wolsok/feat-bacteria-cloud",
+                  "@wolsok/feat-bacteria-cloud/*",
+                  "!@wolsok/feat-bacteria-cloud/public-replays",
                   "**/net/*",
                   "**/menu/**",
                   "**/bacteria-game.component",
@@ -306,7 +351,7 @@
                   "**/settings.service",
                   "**/evolution.service"
                 ],
-                "message": "The watch entry (watch.ts, ADR 0011) loads without the stage, the storage backends or Firebase: it reaches a public replay through loadPublicReplay only."
+                "message": "The watch entry (watch.ts, ADR 0011) loads without the stage, the cloud backends or Firebase: it reaches a public replay through loadPublicReplay of @wolsok/feat-bacteria-cloud/public-replays only."
               },
               {
                 "group": [

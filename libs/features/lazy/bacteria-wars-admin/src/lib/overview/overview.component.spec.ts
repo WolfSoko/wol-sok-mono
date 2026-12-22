@@ -5,8 +5,8 @@ import {
   provideFakeGameCloud,
   settleSnapshots,
   timestampAt,
-} from '@wolsok/feat-lazy-bac-game/testing';
-import type { CommandResult } from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-bacteria-cloud/testing';
+import type { CommandResult } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { AdminCommandsService } from '../commands/admin-commands.service';
 import { OverviewComponent } from './overview.component';
 

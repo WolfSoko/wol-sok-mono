@@ -1,16 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { FakeGameAccount } from '../../testing/fake-game-account';
-import { FakeGameBoards, topRowsOf } from '../../testing/fake-game-boards';
 import {
+  FakeGameAccount,
+  FakeGameBoards,
   FakeGamePresence,
   FakeGameSocial,
-} from '../../testing/fake-game-social';
+  provideFakeGameCloud,
+  topRowsOf,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';
 import { type BoardEntry } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { GameAccount } from '../storage/game-account';
-import type { BoardTop, PagedEntry } from '../storage/game-boards';
-import { provideFakeGameCloud } from '../../testing/fake-game-cloud';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
+import type { BoardTop, PagedEntry } from '@wolsok/feat-bacteria-cloud';
 import { BoardsService, idOfBoard, ownPlace } from './boards.service';
 
 function anEntry(

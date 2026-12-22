@@ -44,9 +44,8 @@ import type { OnlineStart } from '../net/net-message';
 import { OnlineMatchService } from '../net/online-match.service';
 import { RoomTally } from '../net/room-tally';
 import { FakeOnlineMatch } from '../../testing/fake-online-match';
-import { FakeGameReplays } from '../../testing/fake-game-replays';
-import { GameReplays } from '../storage/game-replays';
-import { onlineIdOf } from '../storage/replay-records';
+import { FakeGameReplays } from '@wolsok/feat-bacteria-cloud/testing';
+import { GameReplays, onlineIdOf } from '@wolsok/feat-bacteria-cloud';
 import type { NetMessage } from '../net/net-message';
 
 /** Most specs drive the match tick by tick from its start. */

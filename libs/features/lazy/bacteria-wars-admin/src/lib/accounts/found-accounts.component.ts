@@ -10,7 +10,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
-import type { FoundAccount } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import type { FoundAccount } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { AdminCommandsService } from '../commands/admin-commands.service';
 import { AdminI18n, AdminTextPipe } from '../i18n/admin-i18n.service';
 import { AdminActionsService } from '../moderation/admin-actions.service';

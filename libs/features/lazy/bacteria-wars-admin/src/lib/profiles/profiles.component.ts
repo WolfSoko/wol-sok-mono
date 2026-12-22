@@ -11,11 +11,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AvatarComponent } from '@wolsok/feat-lazy-bac-game/admin-kit';
 import {
-  AvatarComponent,
   isUid,
   NAME_PREFIX_MAX,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
   type AccountSearch,
   FoundAccountsComponent,

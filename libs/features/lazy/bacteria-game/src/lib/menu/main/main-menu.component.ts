@@ -44,7 +44,7 @@ import {
   type BacteriumItemId,
   bacteriumItems,
 } from './bacterium/bacterium-items';
-import { GameAccount } from '../../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { GAME_SUPPORT } from '../../support/game-support';
 import { GameSupport } from '../../support/game-support.service';
 import { AccountChipComponent } from '../../guest/account-chip.component';

@@ -1,13 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../testing/fake-game-account';
 import {
+  FakeGameAccount,
   FakeGamePresence,
   FakeGameSocial,
-} from '../../testing/fake-game-social';
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';
-import { provideFakeGameCloud } from '../../testing/fake-game-cloud';
-import { GameAccount, PlayerProfile } from '../storage/game-account';
-import { GameStorage } from '../storage/game-storage';
+import {
+  GameAccount,
+  GameStorage,
+  PlayerProfile,
+} from '@wolsok/feat-bacteria-cloud';
 import { AccountChipComponent } from './account-chip.component';
 
 describe('AccountChipComponent', () => {

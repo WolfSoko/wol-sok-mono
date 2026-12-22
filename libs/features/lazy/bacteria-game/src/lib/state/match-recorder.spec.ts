@@ -16,8 +16,8 @@ import {
   type RankedMatch,
   rankedPlan,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { FakeGameReplays } from '../../testing/fake-game-replays';
-import { GameReplays } from '../storage/game-replays';
+import { FakeGameReplays } from '@wolsok/feat-bacteria-cloud/testing';
+import { GameReplays } from '@wolsok/feat-bacteria-cloud';
 import { MatchRecorder, MatchTape } from './match-recorder';
 
 const TIME_UP: MatchOutcome = { winner: null, reason: 'time' };

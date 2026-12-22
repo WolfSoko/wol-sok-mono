@@ -6,8 +6,7 @@ import {
   type FeatureToggleStates,
   resolveToggles,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { GameAccount } from './storage/game-account';
-import { GameToggles } from './storage/game-toggles';
+import { GameAccount, GameToggles } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * The owner's feature toggles as the game reads them (ADR 0012): the

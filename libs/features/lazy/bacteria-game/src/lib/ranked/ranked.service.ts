@@ -25,8 +25,7 @@ import {
   type UnrankedReason,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { PlayerService } from '../state/player.service';
-import { GameAccount } from '../storage/game-account';
-import { GameCloud } from '../storage/game-cloud';
+import { GameAccount, GameCloud } from '@wolsok/feat-bacteria-cloud';
 
 /** The two ranked modes. */
 export type RankedKind = 'daily' | 'endless';

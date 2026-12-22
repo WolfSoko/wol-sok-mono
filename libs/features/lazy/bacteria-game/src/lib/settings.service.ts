@@ -19,7 +19,7 @@ import {
 import { GameStateService } from './state/game-state.service';
 import { MatchRecorder } from './state/match-recorder';
 import { GameStateStore } from './state/game.states';
-import { DeviceStorage } from './storage/device-storage';
+import { DeviceStorage } from '@wolsok/feat-bacteria-cloud';
 
 export {
   DEFAULT_EFFECTS_VOLUME,

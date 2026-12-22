@@ -8,7 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import type { PlayerNotice } from '../storage/game-moderation';
+import type { PlayerNotice } from '@wolsok/feat-bacteria-cloud';
 import { ModerationService } from './moderation.service';
 
 /**

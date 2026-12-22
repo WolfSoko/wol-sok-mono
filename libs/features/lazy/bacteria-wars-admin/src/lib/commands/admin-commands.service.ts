@@ -1,16 +1,18 @@
 import { inject, Injectable } from '@angular/core';
 import {
-  type AdminCommandType,
   commandEnvelope,
+  type FirebaseConnection,
+  GameCloud,
+} from '@wolsok/feat-bacteria-cloud';
+import {
+  type AdminCommandType,
   type CommandResult,
   type CurationCommandType,
   DESTRUCTIVE_COMMAND_TYPES,
-  type FirebaseConnection,
   type FoundAccounts,
-  GameCloud,
   parseCommandResult,
   parseFoundAccounts,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import type { DocumentReference } from 'firebase/firestore';
 import { AdminAccessService } from '../access/admin-access.service';
 import { DESTRUCTIVE_REPLAY_TYPES } from './command-types';

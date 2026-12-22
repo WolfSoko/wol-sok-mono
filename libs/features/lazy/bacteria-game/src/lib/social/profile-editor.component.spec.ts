@@ -1,13 +1,13 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../testing/fake-game-account';
 import {
+  FakeGameAccount,
   FakeGamePresence,
   FakeGameSocial,
-} from '../../testing/fake-game-social';
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { I18nService } from '../i18n/i18n.service';
-import { GameAccount } from '../storage/game-account';
-import { provideFakeGameCloud } from '../../testing/fake-game-cloud';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';
 import { LabPass } from '../guest/lab-pass.service';
 import { SignIn } from '../guest/sign-in.service';

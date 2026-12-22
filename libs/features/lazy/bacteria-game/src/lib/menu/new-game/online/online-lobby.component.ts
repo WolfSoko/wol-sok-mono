@@ -35,7 +35,7 @@ import type { OnlineLobby } from '../../../net/online-match.service';
 import { AvatarComponent } from '../../../social/avatar.component';
 import { FriendsComponent } from '../../../social/friends.component';
 import { SocialService } from '../../../social/social.service';
-import { CODE_LENGTH } from '../../../storage/game-rooms';
+import { CODE_LENGTH } from '@wolsok/feat-bacteria-cloud';
 import { OnlineRoomComponent } from './online-room.component';
 
 /**

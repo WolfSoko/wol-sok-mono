@@ -17,7 +17,7 @@ import {
 import { type RankedMatch } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { MatchAnalytics } from '../analytics/match-analytics';
 import type { OnlineMatchRef } from '../net/online-match.service';
-import { GameReplays } from '../storage/game-replays';
+import { GameReplays } from '@wolsok/feat-bacteria-cloud';
 
 /** A recorded match (ADR 0011), as the last match left it. */
 export interface MatchRecording {

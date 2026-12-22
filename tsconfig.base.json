@@ -81,6 +81,21 @@
       "@wolsok/feat-shader-examples": [
         "./libs/features/lazy/shader-examples/src/index.ts"
       ],
+      "@wolsok/feat-bacteria-cloud": [
+        "./libs/features/bacteria-cloud/src/index.ts"
+      ],
+      "@wolsok/feat-bacteria-cloud/provide": [
+        "./libs/features/bacteria-cloud/src/provide.ts"
+      ],
+      "@wolsok/feat-bacteria-cloud/public-replays": [
+        "./libs/features/bacteria-cloud/src/public-replays.ts"
+      ],
+      "@wolsok/feat-bacteria-cloud/start": [
+        "./libs/features/bacteria-cloud/src/start.ts"
+      ],
+      "@wolsok/feat-bacteria-cloud/testing": [
+        "./libs/features/bacteria-cloud/src/testing.ts"
+      ],
       "@wolsok/feat-bacteria-rendering": [
         "./libs/features/bacteria-rendering/src/index.ts"
       ],

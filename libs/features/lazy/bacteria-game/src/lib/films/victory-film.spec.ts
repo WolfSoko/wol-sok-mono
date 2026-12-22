@@ -7,12 +7,12 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine';
 import { aMatchRecord } from '@wolsok/feat-shared-bacteria-engine/testing';
 import { settle } from '../../testing/fullscreen-stubs';
-import { LateGameStorage } from '../../testing/late-game-storage';
+import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 import { stubReducedMotion } from '../../testing/media-stubs';
 import { PROGRESS_STORAGE_KEY, ProgressService } from '../progress.service';
 import { GameStateService } from '../state/game-state.service';
 import { GameStateStore } from '../state/game.states';
-import { GameStorage } from '../storage/game-storage';
+import { GameStorage } from '@wolsok/feat-bacteria-cloud';
 import { FilmScreen } from './film-screen';
 import {
   isFirstWin,

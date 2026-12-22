@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { injectGameAnalytics } from '../analytics/game-analytics';
 import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
-import { DeviceStorage } from '../storage/device-storage';
+import { DeviceStorage } from '@wolsok/feat-bacteria-cloud/start';
 import { GAME_SUPPORT } from './game-support';
 import { isTwaSession } from './twa-session';
 

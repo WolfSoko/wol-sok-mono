@@ -20,7 +20,7 @@ import { TranslatePipe } from '../i18n/translate.pipe';
 import { TranslationKey } from '../i18n/game-texts';
 import { LabPass } from '../guest/lab-pass.service';
 import { ModerationService } from '../moderation/moderation.service';
-import { GameAccount } from '../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { AvatarComponent } from './avatar.component';
 import {
   Avatar,

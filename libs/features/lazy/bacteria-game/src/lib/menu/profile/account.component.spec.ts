@@ -1,9 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { I18nService } from '../../i18n/i18n.service';
 import { AccountComponent } from './account.component';
-import { GameAccount, SignInOutcome } from '../../storage/game-account';
-import { GameStorage } from '../../storage/game-storage';
-import { FakeGameAccount } from '../../../testing/fake-game-account';
+import {
+  GameAccount,
+  GameStorage,
+  SignInOutcome,
+} from '@wolsok/feat-bacteria-cloud';
+import { FakeGameAccount } from '@wolsok/feat-bacteria-cloud/testing';
 
 describe('AccountComponent', () => {
   let account: FakeGameAccount;

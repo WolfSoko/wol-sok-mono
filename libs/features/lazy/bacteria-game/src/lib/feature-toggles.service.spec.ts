@@ -8,11 +8,13 @@ import {
   resolveToggles,
   toggleText,
 } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import { FakeGameAccount } from '../testing/fake-game-account';
-import { GameAccount } from './storage/game-account';
-import { GameCloud } from './storage/game-cloud';
-import { GameToggles } from './storage/game-toggles';
-import type { FirebaseConnection } from './storage/firebase-connection';
+import { FakeGameAccount } from '@wolsok/feat-bacteria-cloud/testing';
+import {
+  GameAccount,
+  GameCloud,
+  GameToggles,
+} from '@wolsok/feat-bacteria-cloud';
+import type { FirebaseConnection } from '@wolsok/feat-bacteria-cloud';
 
 describe('FeatureTogglesService', () => {
   let set: Subject<Partial<FeatureToggleStates>>;

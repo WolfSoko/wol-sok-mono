@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../../testing/fake-game-account';
-import { provideFakeGameCloud } from '../../../testing/fake-game-cloud';
 import {
+  FakeGameAccount,
   FakeGamePresence,
   FakeGameSocial,
-} from '../../../testing/fake-game-social';
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { I18nService } from '../../i18n/i18n.service';
-import { GameAccount } from '../../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { ACHIEVEMENT_IDS, LEVELS } from '@wolsok/feat-shared-bacteria-engine';
 import { ProfileComponent } from './profile.component';
 

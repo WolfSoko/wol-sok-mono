@@ -5,7 +5,7 @@ import {
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
-import { defaultProfile } from '@wolsok/feat-lazy-bac-game/admin-kit';
+import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';
 import { BehaviorSubject } from 'rxjs';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import {

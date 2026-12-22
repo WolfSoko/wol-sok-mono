@@ -1,16 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeGameAccount } from '../../../testing/fake-game-account';
 import {
+  FakeGameAccount,
   FakeGamePresence,
   FakeGameSocial,
-} from '../../../testing/fake-game-social';
+  LateGameStorage,
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { I18nService } from '../../i18n/i18n.service';
 import { defaultProfile } from '@wolsok/feat-shared-bacteria-engine';
 import { FriendView } from '../../social/social.service';
-import { GameAccount } from '../../storage/game-account';
-import { LateGameStorage } from '../../../testing/late-game-storage';
-import { GameStorage } from '../../storage/game-storage';
-import { provideFakeGameCloud } from '../../../testing/fake-game-cloud';
+import { GameAccount, GameStorage } from '@wolsok/feat-bacteria-cloud';
 import { FriendsScreenComponent } from './friends-screen.component';
 
 describe('FriendsScreenComponent', () => {

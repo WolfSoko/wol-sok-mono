@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { GUEST_IDLE_DAYS } from '../../guest/guest-visits';
 import { SignIn } from '../../guest/sign-in.service';
-import { GameAccount } from '../../storage/game-account';
+import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 
 /**
  * Where the progress is kept, and the way to sign in to keep it on every

@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeGameModeration } from '../../testing/fake-game-moderation';
-import { provideFakeGameCloud } from '../../testing/fake-game-cloud';
+import {
+  FakeGameModeration,
+  provideFakeGameCloud,
+} from '@wolsok/feat-bacteria-cloud/testing';
 import { ModerationService } from './moderation.service';
 
 describe('ModerationService', () => {

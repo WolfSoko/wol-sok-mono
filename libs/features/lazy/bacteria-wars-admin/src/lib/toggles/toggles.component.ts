@@ -14,7 +14,7 @@ import {
   type FeatureToggleStates,
   TOGGLE_STATES,
   type ToggleState,
-} from '@wolsok/feat-lazy-bac-game/admin-kit';
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
 import {
   AdminI18n,
   type AdminTextKey,
