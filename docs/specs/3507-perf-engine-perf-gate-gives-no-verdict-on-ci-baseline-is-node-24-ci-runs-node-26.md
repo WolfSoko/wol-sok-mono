@@ -89,7 +89,7 @@ movement, the hot loops) need a real verdict.
    PR here does; `CLAUDE.md`'s line belongs to the change it describes.
 4. **`CLAUDE.md`** (Performance Gates, phase 2): the baseline holds the CI
    workers' ratios on Node 26, the per-fixture median of several CI runs,
-   since one run's ratios scatter up to about 3x, and the verdict stays
+   since the ratios of runs on the same code scatter up to about 3.4x, and the verdict stays
    advisory until [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509); a new baseline takes its ratios the same way.
    The paragraph's old "blocking after two weeks" goes: the two weeks ran
    out in November without a decision, and that issue now decides when

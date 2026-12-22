@@ -12,7 +12,7 @@ Spec: `docs/specs/3507-perf-engine-perf-gate-gives-no-verdict-on-ci-baseline-is-
    shows the major check reads the new file.
 2. **CLAUDE.md** (Performance Gates, phase 2): "the baseline holds the CI
    workers' ratios on Node 26, the per-fixture median of several CI runs
-   (one run's ratios scatter up to about 3x), advisory until [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509)" (replacing "blocking after two weeks"), and a new baseline takes its
+   (the ratios of runs on the same code scatter up to about 3.4x), advisory until [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509)" (replacing "blocking after two weeks"), and a new baseline takes its
    ratios from several CI runs' `perf` output the same way.
 3. **Checks and commit**: `npx nx format:write`, lint of the touched
    projects; one commit
