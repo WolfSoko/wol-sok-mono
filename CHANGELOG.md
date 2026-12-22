@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.0...v74.234.1) (2026-12-22)
+
+### Refactorings
+
+* **feat-bacteria-cloud:** move the game's cloud client into a lib of its own ([#3505](https://github.com/WolfSoko/wol-sok-mono/issues/3505)) ([e48ceb3](https://github.com/WolfSoko/wol-sok-mono/commit/e48ceb3aac9df18870aaac1c388bea7305853143)), references [#3218](https://github.com/WolfSoko/wol-sok-mono/issues/3218) [#3218](https://github.com/WolfSoko/wol-sok-mono/issues/3218) [#3218](https://github.com/WolfSoko/wol-sok-mono/issues/3218) [#3427](https://github.com/WolfSoko/wol-sok-mono/issues/3427)
+
 ## [74.234.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.3...v74.234.0) (2026-12-22)
 
 ### Features
