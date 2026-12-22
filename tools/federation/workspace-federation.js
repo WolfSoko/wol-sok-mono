@@ -182,6 +182,9 @@ function workspaceFederation(config) {
       '@wolsok/feat-bacteria-cloud/public-replays',
       '@wolsok/feat-bacteria-cloud/start',
       '@wolsok/feat-bacteria-cloud/testing',
+      // And the language and the avatar it shares with the admin (#3218).
+      '@wolsok/feat-bacteria-game-kit',
+      '@wolsok/feat-bacteria-game-kit/language',
       '@wolsok/feat-shader-examples',
       ...(config.skip ?? []),
     ],

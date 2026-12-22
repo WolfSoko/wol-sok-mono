@@ -96,6 +96,12 @@
       "@wolsok/feat-bacteria-cloud/testing": [
         "./libs/features/bacteria-cloud/src/testing.ts"
       ],
+      "@wolsok/feat-bacteria-game-kit": [
+        "./libs/features/bacteria-game-kit/src/index.ts"
+      ],
+      "@wolsok/feat-bacteria-game-kit/language": [
+        "./libs/features/bacteria-game-kit/src/language.ts"
+      ],
       "@wolsok/feat-bacteria-rendering": [
         "./libs/features/bacteria-rendering/src/index.ts"
       ],

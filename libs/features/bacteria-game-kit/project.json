@@ -1,0 +1,30 @@
+{
+  "name": "feat-bacteria-game-kit",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "prefix": "feat-bac-kit",
+  "sourceRoot": "libs/features/bacteria-game-kit/src",
+  "tags": ["feature:game-kit"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/libs/features/bacteria-game-kit"],
+      "options": {
+        "project": "libs/features/bacteria-game-kit/ng-package.json",
+        "tsConfig": "libs/features/bacteria-game-kit/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/bacteria-game-kit/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    },
+    "test": {
+      "options": {
+        "coverage": true
+      }
+    }
+  }
+}
