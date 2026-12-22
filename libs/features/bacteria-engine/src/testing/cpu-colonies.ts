@@ -24,3 +24,20 @@ export function colonyOf(
 export function placesOf(colony: Colony): [number, number][] {
   return colony.cells.toBacteria().map(({ x, y }) => [x, y]);
 }
+
+/** Hands out these draws in order, and fails on one more. */
+export function drawsOf(draws: readonly number[]): {
+  random: () => number;
+  used: () => number;
+} {
+  let next = 0;
+  return {
+    random: () => {
+      if (next >= draws.length) {
+        throw new Error(`draw ${next + 1} of ${draws.length}`);
+      }
+      return draws[next++];
+    },
+    used: () => next,
+  };
+}

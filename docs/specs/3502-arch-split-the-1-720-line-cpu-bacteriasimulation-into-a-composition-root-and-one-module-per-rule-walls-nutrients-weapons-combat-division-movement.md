@@ -154,3 +154,47 @@ Step 1 shipped in #3504 (`cpu-grid.ts`, `neighbours.ts`, `removals.ts`,
 - The `perf` bench ratios are within +10% of `main` on the same machine,
   with no baseline change.
 - The public exports are unchanged.
+
+## Step 3: weapon strikes and combat
+
+Step 2 shipped in #3506 (`occupancy.ts`, `nutrients.ts`).
+
+- `cpu/weapon-strikes.ts`: `WeaponHits` and `HIT_LISTS` (exported for the
+  combat, division and movement passes), `weaponHits(colonies, effects,
+  hits)` (sorts the step's effects into the lists kept from step to step,
+  allocating nothing in a plain match), `strikePhages(grid, colonies, hits,
+  arena, random, feedEnergyPerCapture)` and `effectDivideFactor`.
+- `cpu/combat.ts`: `runCombat(grid, colonies, hits, attackFactor, deaths,
+  balance, deltaTimeSec)` (the pressure, drain, regeneration and overcharge
+  per bacterium; returns the captures and collects the deaths),
+  `strongestEnemy`, `applyCaptures(grid, colonies, captures, arena, balance,
+  random)` and `clearDeaths(grid, deaths)`.
+- The root keeps `runCombat` and `applyCaptures` as one-line private phases
+  (Decision 6), `weaponHits`, `strikePhages` and `clearDeaths` as calls in
+  `step()`. `effectDivideFactor` and the hit lists are read by `divide` and
+  `move` until step 4.
+- Random draws: `strikePhages` draws once per covered bacterium and
+  `applyCaptures` once per capture, in the same order as before.
+- The combat loop is the hottest of the step (about 45% of a tick in the CPU
+  bench): it keeps reading every array into locals once per call, takes the
+  colonies' columns once per colony, and adds no call, closure or allocation
+  per bacterium.
+
+### Acceptance (step 3)
+
+- `cpu/weapon-strikes.ts` and `cpu/combat.ts` exist, each under ~300 lines,
+  each with a spec of its own: hit lists per weapon, owner excluded, the
+  shield only through the toughness, and lists reused; a phage turning a
+  bacterium (pinned random) with its energy, captured/lost/events and food,
+  and leaving it alone when the draw misses; the drain of a bacterium under
+  pressure, regeneration without pressure, the overcharge decay, toxin and
+  antibiotic deaths with no captor, a capture by the strongest enemy and a
+  tie on fumes; the capture converting or digesting by the draw, the feed
+  cleared first; deaths freeing their cells.
+- The engine's specs pass unchanged, the golden replay included, with no
+  `BALANCE_VERSION` bump; the CPU bench reports all seven phases.
+- Perf: at least three same-machine runs of `engine-bench.mjs` of `main`
+  against the branch per fixture show no slowdown beyond the noise, and the
+  PR's CI `perf` lines (now against the Node 26 baseline from #3510) are
+  quoted with their verdicts.
+- The public exports are unchanged.
