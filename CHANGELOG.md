@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.3...v74.234.4) (2026-12-22)
+
+### Refactorings
+
+* **feat-shared-bacteria-engine:** move the CPU weapon strikes and combat into cpu/ modules ([#3515](https://github.com/WolfSoko/wol-sok-mono/issues/3515)) ([9cdcd76](https://github.com/WolfSoko/wol-sok-mono/commit/9cdcd7688ce832ca690d922a8459f538c2915ab4)), references [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502) [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502)
+
 ## [74.234.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.2...v74.234.3) (2026-12-22)
 
 ### Refactorings
