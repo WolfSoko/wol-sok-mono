@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.1...v74.234.2) (2026-12-22)
+
+### Refactorings
+
+* **feat-bacteria-game-kit:** move the language and the avatar into a game-kit lib, so the admin takes nothing from the game ([#3512](https://github.com/WolfSoko/wol-sok-mono/issues/3512)) ([002f95a](https://github.com/WolfSoko/wol-sok-mono/commit/002f95a93c927e95d19d35649140f520dde3fe1c)), references [#3218](https://github.com/WolfSoko/wol-sok-mono/issues/3218) [#3218](https://github.com/WolfSoko/wol-sok-mono/issues/3218)
+
 ## [74.234.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.0...v74.234.1) (2026-12-22)
 
 ### Refactorings
