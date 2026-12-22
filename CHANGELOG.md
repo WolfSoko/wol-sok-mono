@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.233.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.2...v74.233.3) (2026-12-22)
+
+### Refactorings
+
+* **infra-cdk-app:** take the CDK apps' bootstrap from one lib ([#3508](https://github.com/WolfSoko/wol-sok-mono/issues/3508)) ([ed9ee0f](https://github.com/WolfSoko/wol-sok-mono/commit/ed9ee0f0ce66f4be94b5ea6f6d7adba347156515)), references [#3503](https://github.com/WolfSoko/wol-sok-mono/issues/3503)
+
 ## [74.233.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.1...v74.233.2) (2026-12-21)
 
 ### Bug Fixes
