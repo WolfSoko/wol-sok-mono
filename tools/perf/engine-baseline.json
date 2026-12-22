@@ -1,21 +1,21 @@
 {
   "balanceVersion": 7,
-  "node": "v24.21.0",
+  "node": "v26.15.1",
   "fixtures": {
     "golden-cpu": {
-      "ratio": 8.868,
+      "ratio": 8.095,
       "checksum": 3394093791,
       "ticks": 360,
       "outcome": null
     },
     "golden-gpu-int": {
-      "ratio": 34.375,
+      "ratio": 30.265,
       "checksum": 3330364408,
       "ticks": 360,
       "outcome": null
     },
     "heavy-cpu": {
-      "ratio": 32.095,
+      "ratio": 34.965,
       "checksum": 2356925357,
       "ticks": 600,
       "outcome": null
