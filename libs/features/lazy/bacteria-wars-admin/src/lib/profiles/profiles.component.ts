@@ -12,7 +12,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AvatarComponent } from '@wolsok/feat-lazy-bac-game/admin-kit';
-import { isUid } from '@wolsok/feat-shared-bacteria-engine/cloud';
+import {
+  isUid,
+  NAME_PREFIX_MAX,
+} from '@wolsok/feat-shared-bacteria-engine/cloud';
+import {
+  type AccountSearch,
+  FoundAccountsComponent,
+} from '../accounts/found-accounts.component';
 import { AdminI18n, AdminTextPipe } from '../i18n/admin-i18n.service';
 import { AdminActionsService } from '../moderation/admin-actions.service';
 import {
@@ -26,7 +33,8 @@ import { PagedList } from '../moderation/paged-list';
 /**
  * The profiles (ADR 0012): the newest, the uploaded pictures - which the
  * owner can remove right here - or those whose name starts with a text;
- * a uid opens that player.
+ * a uid opens that player. The Play-only accounts by name, profile or not
+ * (#3394), show in place of the profiles.
  */
 @Component({
   selector: 'feat-lazy-bac-admin-profiles',
@@ -35,6 +43,7 @@ import { PagedList } from '../moderation/paged-list';
     AdminTextPipe,
     AvatarComponent,
     FormsModule,
+    FoundAccountsComponent,
     ListFooterComponent,
     MatButtonModule,
     MatButtonToggleModule,
@@ -59,10 +68,18 @@ import { PagedList } from '../moderation/paged-list';
       </mat-button-toggle-group>
       <mat-form-field subscriptSizing="dynamic">
         <mat-label>{{ 'profiles.search' | adminT }}</mat-label>
-        <input matInput name="text" [(ngModel)]="text" />
+        <input matInput name="text" [maxlength]="textMax" [(ngModel)]="text" />
       </mat-form-field>
       <button mat-stroked-button type="submit" [disabled]="!text.trim()">
         {{ 'profiles.find' | adminT }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="!text.trim()"
+        (click)="searchAccounts()"
+      >
+        {{ 'type.accounts.find' | adminT }}
       </button>
       <button
         mat-stroked-button
@@ -74,58 +91,62 @@ import { PagedList } from '../moderation/paged-list';
       </button>
     </form>
 
-    <table mat-table [dataSource]="list.rows()">
-      <ng-container matColumnDef="player">
-        <th mat-header-cell *matHeaderCellDef>
-          {{ 'profiles.player' | adminT }}
-        </th>
-        <td mat-cell *matCellDef="let row">
-          <a class="player" [routerLink]="['../player', row.uid]">
-            <feat-lazy-bac-game-avatar
-              [avatar]="row.profile.avatar"
-              [size]="32"
-            />
-            <span>
-              <strong>{{ row.profile.name }}</strong>
-              @if (row.profile.motto) {
-                <br /><small>{{ row.profile.motto }}</small>
-              }
-            </span>
-          </a>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="uid">
-        <th mat-header-cell *matHeaderCellDef>
-          {{ 'profiles.uid' | adminT }}
-        </th>
-        <td mat-cell *matCellDef="let row">
-          <code>{{ row.uid }}</code>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="updated">
-        <th mat-header-cell *matHeaderCellDef>
-          {{ 'profiles.updated' | adminT }}
-        </th>
-        <td mat-cell *matCellDef="let row">
-          {{ row.updatedAt === null ? '' : i18n.dateTime(row.updatedAt) }}
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>
-          {{ 'profiles.actions' | adminT }}
-        </th>
-        <td mat-cell *matCellDef="let row">
-          @if (row.profile.avatar.kind === 'image') {
-            <button mat-button type="button" (click)="removeImage(row)">
-              {{ 'type.profile.removeImage' | adminT }}
-            </button>
-          }
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
-    </table>
-    <feat-lazy-bac-admin-list-footer [list]="list" />
+    @if (accountSearch(); as search) {
+      <feat-lazy-bac-admin-found-accounts [search]="search" />
+    } @else {
+      <table mat-table [dataSource]="list.rows()">
+        <ng-container matColumnDef="player">
+          <th mat-header-cell *matHeaderCellDef>
+            {{ 'profiles.player' | adminT }}
+          </th>
+          <td mat-cell *matCellDef="let row">
+            <a class="player" [routerLink]="['../player', row.uid]">
+              <feat-lazy-bac-game-avatar
+                [avatar]="row.profile.avatar"
+                [size]="32"
+              />
+              <span>
+                <strong>{{ row.profile.name }}</strong>
+                @if (row.profile.motto) {
+                  <br /><small>{{ row.profile.motto }}</small>
+                }
+              </span>
+            </a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="uid">
+          <th mat-header-cell *matHeaderCellDef>
+            {{ 'profiles.uid' | adminT }}
+          </th>
+          <td mat-cell *matCellDef="let row">
+            <code>{{ row.uid }}</code>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="updated">
+          <th mat-header-cell *matHeaderCellDef>
+            {{ 'profiles.updated' | adminT }}
+          </th>
+          <td mat-cell *matCellDef="let row">
+            {{ row.updatedAt === null ? '' : i18n.dateTime(row.updatedAt) }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>
+            {{ 'profiles.actions' | adminT }}
+          </th>
+          <td mat-cell *matCellDef="let row">
+            @if (row.profile.avatar.kind === 'image') {
+              <button mat-button type="button" (click)="removeImage(row)">
+                {{ 'type.profile.removeImage' | adminT }}
+              </button>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+      <feat-lazy-bac-admin-list-footer [list]="list" />
+    }
   `,
   styles: `
     .filters {
@@ -160,9 +181,12 @@ export class ProfilesComponent {
   protected readonly i18n = inject(AdminI18n);
 
   protected readonly isUid = isUid;
+  protected readonly textMax = NAME_PREFIX_MAX;
   protected readonly columns = ['player', 'uid', 'updated', 'actions'];
   protected readonly list = new PagedList<ProfileRow>();
-  protected readonly mode = signal<ProfileFilter['by']>('newest');
+  protected readonly mode = signal<ProfileFilter['by'] | 'accounts'>('newest');
+  /** The search whose accounts show instead of the profiles. */
+  protected readonly accountSearch = signal<AccountSearch | null>(null);
   protected text = '';
 
   public constructor() {
@@ -177,6 +201,14 @@ export class ProfilesComponent {
     const prefix = this.text.trim();
     if (prefix !== '') {
       void this.load({ by: 'name', prefix });
+    }
+  }
+
+  protected searchAccounts(): void {
+    const prefix = this.text.trim();
+    if (prefix !== '') {
+      this.mode.set('accounts');
+      this.accountSearch.set({ prefix });
     }
   }
 
@@ -200,6 +232,7 @@ export class ProfilesComponent {
 
   private load(filter: ProfileFilter): Promise<void> {
     this.mode.set(filter.by);
+    this.accountSearch.set(null);
     return this.list.load((after) => this.records.profiles(filter, after));
   }
 }

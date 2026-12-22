@@ -74,6 +74,16 @@
             {{ "type.player.unban" | adminT }}
           </button>
         }
+        @if (current.profile; as profile) {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="deleting().has(uid())"
+            (click)="deleteAccount(profile.name)"
+          >
+            {{ "type.player.delete" | adminT }}
+          </button>
+        }
       </mat-card-content>
     </mat-card>
 

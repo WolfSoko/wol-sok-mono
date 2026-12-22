@@ -25,14 +25,21 @@ export async function deleteRefs(
   return refs.length;
 }
 
-/** Deletes what the query finds, page by page. The number of documents. */
-export async function deleteAll(db: Firestore, query: Query): Promise<number> {
+/**
+ * Deletes what the query finds, page by page, but the document at `spare`.
+ * The number of documents.
+ */
+export async function deleteAll(
+  db: Firestore,
+  query: Query,
+  spare?: string
+): Promise<number> {
   let deleted = 0;
   for (;;) {
     const page = await query.select().limit(PAGE).get();
     deleted += await deleteRefs(
       db,
-      page.docs.map((doc) => doc.ref)
+      page.docs.map((doc) => doc.ref).filter((ref) => ref.path !== spare)
     );
     if (page.size < PAGE) {
       return deleted;

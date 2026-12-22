@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.233.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.2...v74.233.3) (2026-12-22)
+
+### Refactorings
+
+* **infra-cdk-app:** take the CDK apps' bootstrap from one lib ([#3508](https://github.com/WolfSoko/wol-sok-mono/issues/3508)) ([ed9ee0f](https://github.com/WolfSoko/wol-sok-mono/commit/ed9ee0f0ce66f4be94b5ea6f6d7adba347156515)), references [#3503](https://github.com/WolfSoko/wol-sok-mono/issues/3503)
+
+## [74.233.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.1...v74.233.2) (2026-12-21)
+
+### Bug Fixes
+
+* **github:** pin Renovate's npm below 12 for lockfile updates ([#3499](https://github.com/WolfSoko/wol-sok-mono/issues/3499)) ([5de4195](https://github.com/WolfSoko/wol-sok-mono/commit/5de419507c2a1d7da86b52dbcf0ddf59a3944fa1)), closes [#3494](https://github.com/WolfSoko/wol-sok-mono/issues/3494), references [npm/cli#9800](https://github.com/WolfSoko/wol-sok-mono/issues/9800) [#3255](https://github.com/WolfSoko/wol-sok-mono/issues/3255)
+
+### Refactorings
+
+* **feat-shared-bacteria-engine:** move the CPU simulation's state, read model and walls into cpu/ modules ([#3504](https://github.com/WolfSoko/wol-sok-mono/issues/3504)) ([3a3589d](https://github.com/WolfSoko/wol-sok-mono/commit/3a3589d3d909ab6a5a1cac18aa1b2f32d024dc52)), references [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502) [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502) [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502)
+* **tools:** one esbuild module graph for the build checks ([#3500](https://github.com/WolfSoko/wol-sok-mono/issues/3500)) ([31a8f98](https://github.com/WolfSoko/wol-sok-mono/commit/31a8f98f972a1f6379b835e8f11f4b5498379099)), closes [#3391](https://github.com/WolfSoko/wol-sok-mono/issues/3391)
+
 ## [74.233.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.233.0...v74.233.1) (2026-12-18)
 
 ### Bug Fixes

@@ -30,7 +30,8 @@ export async function erasePart(
 
 /**
  * Every part of a deleted account's erasure in one call - for
- * `deleteOwnAccount`, `guestCleanup` and `accountSweep` (#3303). The parts
+ * `deleteOwnAccount`, the owner's `player.delete`, `guestCleanup` and
+ * `accountSweep` (#3303, #3394). The parts
  * but `account` run at once, then `account`, only once they all went: its
  * `boardMembers/{uid}` is how `accountSweep` finds an account deleted
  * outside the game, so it stays for the next run while anything else of

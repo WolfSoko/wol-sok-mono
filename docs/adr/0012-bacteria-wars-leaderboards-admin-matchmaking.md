@@ -712,7 +712,7 @@ All of it is written by functions only, except `attempts`,
 - **Rules** check the same three facts (`isAdmin()`) on every admin read
   and on `adminCommands`, plus `uid == request.auth.uid` and
   `createdAt == request.time`. Destructive types (`profile.*`,
-  `board.hide*`, `player.ban`) also need a sign-in within the last hour
+  `board.hide*`, `player.ban`, `player.delete`) also need a sign-in within the last hour
   (`request.auth.token.auth_time`), which limits what a stolen session can
   do; the view asks the owner to sign in again when it is older.
 - **The `adminCommand` function** uses the auth-context variant of the
@@ -725,7 +725,8 @@ All of it is written by functions only, except `attempts`,
 
 - `adminCommands/{auto}` = `{ uid, type, target, reason, args, createdAt,
   expireAt }`, create only by `isAdmin()`.
-  - `reason` is 1-200 characters (not required for `stats.*`).
+  - `reason` is 1-200 characters (not required for `stats.*` and
+    `accounts.find`).
   - `type` is from a fixed list, and the keys are checked with `hasOnly`.
 - `adminCommand` (a trigger on create) does the following, in order:
   1. checks the admin;
@@ -744,8 +745,10 @@ All of it is written by functions only, except `attempts`,
 | `board.verify`        | `boardId`, `entryId`           |                                                       | Re-runs the entry's best attempt, or up to 6 match-minutes of a run, now, from the admin budget (inside the trigger's 540 s). The rest of a deep run is queued first for the hourly function.                                                        |
 | `player.ban`          | `uid` or `boardId` + `entryId` | `until: timestamp \| null`, `reason: 'cheating' \| …` | See Bans. On a player already banned it changes only `until` and `reason`.                                                                                                                                                                           |
 | `player.unban`        | `uid`                          |                                                       | See Bans.                                                                                                                                                                                                                                            |
+| `player.delete`       | `uid`                          |                                                       | Added 2026-12-22 (#3394): deletes the account and its data as the player's own deletion does, the second erasure left to `accountSweep` (`deletePlayerForOwner`). `not-found` without an Auth account, `is-admin` for the owner's.                   |
 | `stats.refresh`       |                                |                                                       | Recomputes `adminStats/now`.                                                                                                                                                                                                                         |
 | `stats.recount`       |                                |                                                       | Pages through `listUsers()` (1,000 at a time) to set `stats/accounts` exactly. Once after launch, then when in doubt.                                                                                                                                |
+| `accounts.find`       |                                | `prefix: string`                                      | Added 2026-12-22 (#3394): the Play-only accounts whose Auth name starts with `prefix`, 50 at most, written back on the command as `found`. The audit keeps their number only.                                                                        |
 
 - Replay curation (feature, unfeature, anonymise) stays a `replayCommands`
   type, as ADR 0011 decided. `replayCommand` now also writes
@@ -766,6 +769,9 @@ admin text lands in the game chunk.
   - lists: newest changes first, "uploaded pictures only"
     (`avatar.kind == 'image'`), a name prefix search
     (`orderBy(name)`, case-sensitive), or a uid;
+  - "Search Play accounts" (#3394): Play-only accounts by the start of their
+    Auth name (`accounts.find`), with "Delete account", for a deletion asked
+    for by email by a player without an online profile;
   - 25 per page, showing name, motto, picture, uid and `updatedAt`;
   - actions: reset, remove picture, ban, open the player.
 

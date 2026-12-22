@@ -1,16 +1,14 @@
-import { envOrDie, SpaStack } from '@wolsok/spa-cdk-stack';
+import { createCdkApp, EU_CENTRAL_1, wolsokEnv } from '@wolsok/infra-cdk-app';
+import { SpaStack } from '@wolsok/spa-cdk-stack';
 import { WORKSPACE_VERSION } from '@wolsok/utils-version';
-import { App, Duration, RemovalPolicy, Tags } from 'aws-cdk-lib';
+import { Duration, RemovalPolicy } from 'aws-cdk-lib';
 import { CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment';
 
-const app = new App();
+const app = createCdkApp('AngularExamples');
 
 const stackName = 'AngularExamples';
 const stack = new SpaStack(app, stackName, {
-  env: {
-    region: 'eu-central-1',
-    account: '088632064895',
-  },
+  env: wolsokEnv(EU_CENTRAL_1),
   // The CDK executors run from the workspace root.
   buildOutputPath: 'dist/apps/angular-examples',
   domainName: 'angularexamples.wolsok.de',
@@ -31,7 +29,3 @@ stack.spa.addExtraAssets(
   [Source.jsonData('version.json', WORKSPACE_VERSION)],
   CacheControl.noCache()
 );
-
-const tags: Tags = Tags.of(app);
-tags.add('app', 'AngularExamples');
-tags.add('version', envOrDie('RELEASE_VERSION'));

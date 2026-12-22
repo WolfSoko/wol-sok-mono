@@ -1,11 +1,6 @@
-import { envOrDie } from '@wolsok/spa-cdk-stack';
-import { App, Tags } from 'aws-cdk-lib';
+import { createCdkApp } from '@wolsok/infra-cdk-app';
 import { createPortfolioStack } from './portfolio.stack';
 
-const app = new App();
+const app = createCdkApp('Portfolio');
 
 createPortfolioStack(app, 'dist/apps/portfolio');
-
-const tags: Tags = Tags.of(app);
-tags.add('app', 'Portfolio');
-tags.add('version', envOrDie('RELEASE_VERSION'));

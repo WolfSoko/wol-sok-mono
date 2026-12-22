@@ -6,6 +6,8 @@ import { fakeRealtime } from '../testing/fake-realtime';
 import { ACCOUNTS_DOC, accountsChange, countAccount } from './accounts';
 import {
   type AccountSweepPorts,
+  DELETED_REST_MS,
+  markDeleted,
   memberIdsOf,
   SWEEP_PAGE,
   type SweptAccount,
@@ -61,7 +63,7 @@ function portsOf(
         },
         NOW
       ),
-    members: () => memberIdsOf(db),
+    members: () => memberIdsOf(db, NOW),
     exists: async (uid) => accounts.some((user) => user.uid === uid),
     erase: (uid, uncounted) =>
       erasePlayer({ ...erasureAt(db, NOW, realtime), uncounted }, uid),
@@ -147,6 +149,22 @@ describe('uncountedOf', () => {
 });
 
 describe('memberIdsOf', () => {
+  it('leaves an account the owner just deleted to the next sweep', async () => {
+    await db.doc('boardMembers/fresh').set({ entryIds: {} });
+    await markDeleted(db, 'fresh', NOW - DELETED_REST_MS + 1);
+    await markDeleted(db, 'rested', NOW - DELETED_REST_MS);
+
+    const listed: string[] = [];
+    for await (const id of memberIdsOf(db, NOW)) {
+      listed.push(id);
+    }
+
+    expect(listed).toEqual(['rested']);
+    expect((await db.doc('boardMembers/fresh').get()).get('entryIds')).toEqual(
+      {}
+    );
+  });
+
   it('lists every member, page after page', async () => {
     const ids = Array.from(
       { length: SWEEP_PAGE + 2 },
@@ -159,7 +177,7 @@ describe('memberIdsOf', () => {
     await writer.close();
 
     const listed: string[] = [];
-    for await (const id of memberIdsOf(db)) {
+    for await (const id of memberIdsOf(db, NOW)) {
       listed.push(id);
     }
 

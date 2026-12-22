@@ -145,6 +145,9 @@ describe('the friend lists mirror', () => {
       args: {},
     };
     await db.doc('adminCommands/c1').set(data);
+    const unused = (): never => {
+      throw new Error('The backfill asks Auth for nothing');
+    };
     const result = await runAdminCommand(
       db,
       'c1',
@@ -156,6 +159,9 @@ describe('the friend lists mirror', () => {
         tombstoneOf: async () => null,
         accountUids: async () => [],
         toggles: { update: async () => ({}) as never },
+        users: unused,
+        account: unused,
+        deletion: unused,
       },
       NOW
     );

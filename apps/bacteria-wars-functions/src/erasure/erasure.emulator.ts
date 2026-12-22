@@ -120,6 +120,22 @@ describe('the account part', () => {
     }
   });
 
+  it('erases a search that found the player, and spares the command that runs the erasure', async () => {
+    await db.doc('adminCommands/find').set({ found: { uids: ['zoe', 'ada'] } });
+    await db.doc('adminCommands/other').set({ found: { uids: ['bob'] } });
+    await db.doc('adminCommands/ban').set({ target: { uid: 'ada' } });
+    await db.doc('adminCommands/delete').set({ target: { uid: 'ada' } });
+    await erasePart(
+      'account',
+      { ...erasureAt(db, NOW), runningCommand: 'adminCommands/delete' },
+      'ada'
+    );
+    expect(await exists('adminCommands/find')).toBe(false);
+    expect(await exists('adminCommands/ban')).toBe(false);
+    expect(await exists('adminCommands/other')).toBe(true);
+    expect(await exists('adminCommands/delete')).toBe(true);
+  });
+
   it('keeps the membership while an entry is left, so a retry still finds it', async () => {
     await db.doc('boardMembers/ada').set({
       entryIds: { xp: 'x1' },

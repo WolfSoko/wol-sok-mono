@@ -33,6 +33,8 @@ export interface CommandDialogData {
   ban?: boolean;
   /** Offer to bar the player from the boards' kind (`args.bar`). */
   bar?: boolean;
+  /** What to know before confirming, such as that it cannot be undone. */
+  warning?: AdminTextKey;
   /** False for a command that keeps no reason (`replayCommands`). */
   reason?: false;
 }
@@ -76,6 +78,9 @@ type BanEnd = (typeof BAN_ENDS)[number]['key'];
   template: `
     <h2 mat-dialog-title>{{ typeKey() | adminT }} - {{ data.subject }}</h2>
     <mat-dialog-content class="fields">
+      @if (data.warning; as warning) {
+        <p class="warning">{{ warning | adminT }}</p>
+      }
       @if (data.ban) {
         <mat-form-field>
           <mat-label>{{ 'dialog.banEnd' | adminT }}</mat-label>
@@ -138,6 +143,9 @@ type BanEnd = (typeof BAN_ENDS)[number]['key'];
       flex-direction: column;
       gap: 0.5rem;
       min-width: min(24rem, 80vw);
+    }
+    .warning {
+      margin: 0;
     }
   `,
 })

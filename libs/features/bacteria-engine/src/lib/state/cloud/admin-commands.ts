@@ -22,6 +22,8 @@ export const ADMIN_COMMAND_TYPES = [
   'stats.recount',
   'toggles.set',
   'presence.backfill',
+  'accounts.find',
+  'player.delete',
 ] as const;
 
 export type AdminCommandType = (typeof ADMIN_COMMAND_TYPES)[number];
@@ -34,6 +36,7 @@ export const DESTRUCTIVE_COMMAND_TYPES: readonly AdminCommandType[] = [
   'board.hidePlayer',
   'player.ban',
   'toggles.set',
+  'player.delete',
 ];
 
 /** Why a player is banned - also the reason of their notice. */
@@ -60,10 +63,13 @@ export interface EntryTarget {
 /** The longest `reason` of a command. */
 export const REASON_MAX = 200;
 
+/** The longest `prefix` of `accounts.find`. */
+export const NAME_PREFIX_MAX = 100;
+
 interface Command<T extends AdminCommandType, Target, Args> {
   type: T;
   target: Target;
-  /** Why, 1 to 200 characters; optional for `stats.*` and the backfill. */
+  /** Why, 1 to 200 characters; optional where `SCHEMA` says so. */
   reason: string;
   args: Args;
 }
@@ -86,9 +92,20 @@ export type AdminCommand =
       }
     >
   | Command<'player.unban', PlayerTarget, NoArgs>
+  /** Erases the player's data and deletes the account (#3394). */
+  | Command<'player.delete', PlayerTarget, NoArgs>
   | Command<'stats.refresh' | 'stats.recount', null, NoArgs>
   /** Mirrors every friend list into the Realtime Database (ADR 0012). */
   | Command<'presence.backfill', null, NoArgs>
+  /** Finds Play-only accounts by the start of their Auth name (#3394). */
+  | Command<
+      'accounts.find',
+      null,
+      {
+        /** 1 to {@link NAME_PREFIX_MAX} characters, not only spaces. */
+        prefix: string;
+      }
+    >
   | Command<
       'toggles.set',
       null,
@@ -122,6 +139,12 @@ const SCHEMA: Readonly<
   'stats.recount': { targets: 'none', args: [], reasonOptional: true },
   'toggles.set': { targets: 'none', args: ['values'] },
   'presence.backfill': { targets: 'none', args: [], reasonOptional: true },
+  'accounts.find': {
+    targets: 'none',
+    args: ['prefix'],
+    reasonOptional: true,
+  },
+  'player.delete': { targets: 'uid', args: [] },
 };
 
 /** The fields of the command itself. */
@@ -252,6 +275,14 @@ function parseArgs(
   if (type === 'toggles.set') {
     const values = parseToggleValues(value['values']);
     return values === null ? null : { values };
+  }
+  if (type === 'accounts.find') {
+    const prefix = value['prefix'];
+    return typeof prefix === 'string' &&
+      prefix.trim() !== '' &&
+      prefix.length <= NAME_PREFIX_MAX
+      ? { prefix }
+      : null;
   }
   if ('bar' in value) {
     return typeof value['bar'] === 'boolean' ? { bar: value['bar'] } : null;
