@@ -1,6 +1,6 @@
 /**
  * The game site's paths and URLs (`lib/site/`): the legal pages, the admin
- * area, the replay viewer and the gallery. Imported as
+ * area, the replay viewer and the gallery, and the id of its loading splash. Imported as
  * `@wolsok/feat-shared-bacteria-engine/site` by the app's routes and the
  * game's footer, which load at start: the main entry would put the whole
  * engine into the start's chunks, so an engine change renamed them all
@@ -21,3 +21,4 @@ export {
   WATCH_PARAM,
   WATCH_PATH,
 } from './lib/site/watch-links';
+export { SPLASH_ID } from './lib/site/splash';
