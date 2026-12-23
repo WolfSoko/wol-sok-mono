@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.5](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.4...v74.234.5) (2026-12-23)
+
+### Refactorings
+
+* **feat-shared-bacteria-engine:** move the CPU division, movement and colony rules into cpu/ modules ([#3516](https://github.com/WolfSoko/wol-sok-mono/issues/3516)) ([da2b24f](https://github.com/WolfSoko/wol-sok-mono/commit/da2b24f4c9b841afea0591c1f40a6e45ec8aee61)), references [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502) [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502) [#3502](https://github.com/WolfSoko/wol-sok-mono/issues/3502)
+
 ## [74.234.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.3...v74.234.4) (2026-12-22)
 
 ### Refactorings
