@@ -2,7 +2,7 @@ import { mapZones, stampZones } from '../../levels/zones';
 import { stampRect } from '../../levels/maps';
 import { escapeReach } from '../arena-size';
 import type { ArenaFixtures } from '../arena-fixtures';
-import type { Colony } from '../bacteria-simulation';
+import type { Colony } from './colony';
 import { CpuGrid, EMPTY_CELL, WALL_CELL } from './cpu-grid';
 import { compact, Removal } from './removals';
 

@@ -1,6 +1,6 @@
 import { Point } from '../../geometry';
 import { ZONE_CODE } from '../../levels/zones';
-import type { Colony } from '../bacteria-simulation';
+import type { Colony } from './colony';
 import { BlockCounts, ColonyLayer, ColonySummary } from '../simulation';
 import { CpuGrid } from './cpu-grid';
 

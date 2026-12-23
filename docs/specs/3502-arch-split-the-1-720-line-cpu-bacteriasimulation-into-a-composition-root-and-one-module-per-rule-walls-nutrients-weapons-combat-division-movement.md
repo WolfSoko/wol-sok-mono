@@ -159,8 +159,8 @@ Step 1 shipped in #3504 (`cpu-grid.ts`, `neighbours.ts`, `removals.ts`,
 
 Step 2 shipped in #3506 (`occupancy.ts`, `nutrients.ts`).
 
-- `cpu/weapon-strikes.ts`: `WeaponHits` and `HIT_LISTS` (exported for the
-  combat, division and movement passes), `weaponHits(colonies, effects,
+- `cpu/weapon-strikes.ts`: `WeaponHits` (exported for the combat, division
+  and movement passes) and the module-private `HIT_LISTS`, `weaponHits(colonies, effects,
   hits)` (sorts the step's effects into the lists kept from step to step,
   allocating nothing in a plain match), `strikePhages(grid, colonies, hits,
   arena, random, feedEnergyPerCapture)` and `effectDivideFactor`.
@@ -198,3 +198,52 @@ Step 2 shipped in #3506 (`occupancy.ts`, `nutrients.ts`).
   PR's CI `perf` lines (now against the Node 26 baseline from #3510) are
   quoted with their verdicts.
 - The public exports are unchanged.
+
+## Step 4: division, movement, and the root under 400 lines
+
+Step 3 shipped in #3515 (`weapon-strikes.ts`, `combat.ts`); the root has 857
+lines.
+
+- `cpu/free-cells.ts`: `freeNeighbour(grid, x, y, start)` and
+  `hasFreeNeighbour(grid, x, y)`, which division and movement both ask.
+- `cpu/division.ts`: `divide(grid, colonies, order, hits, balance, random,
+  deltaTimeSec)` and `findFreeNeighbour(grid, x, y, random)`. `order` is the
+  shuffled colonies the root draws, as today.
+- `cpu/movement.ts`: `move(grid, colonies, order, targets, hits, paces,
+  balance, random, deltaTimeSec)`, `tryMove` and `occupy`. The per-colony
+  pace stays the root's (`paces`), passed in.
+- `cpu/colony-rules.ts`: the free-standing rules at the top of the root
+  (`attackOf`, `divideChanceOf`, `ColonyIntent`, `colonyIntent`,
+  `paceSteps`, `maxSteps`), re-exported from `bacteria-simulation.ts`.
+- `cpu/colony.ts`: the shapes the modules share (`Nutrient`, `Colony`,
+  `ColonySpawn`, `StepEvents`, `noEvents`, `addEvents`), re-exported from
+  `bacteria-simulation.ts`. The `cpu/` modules then import them from there,
+  and the type-only import cycle with the root goes away.
+- The root keeps `divide` and `move` as one-line private phases
+  (Decision 6), and `shuffled()`: the two shuffles still draw before
+  division and before movement, in that order.
+- Hot loops: `move` asks `hasFreeNeighbour` and may call `tryMove` and
+  `occupy` per bacterium; they become plain functions that take the grid, the
+  same calls as the methods were, with no closure or allocation.
+
+### Acceptance (step 4, and the issue's)
+
+- `bacteria-simulation.ts` is under ~400 lines; no module in `cpu/` above
+  ~300 lines; every module with its own spec (`colony.ts`, types and two
+  small helpers, takes the spec of `addEvents`/`noEvents`).
+- Specs: a free neighbour from the given start and none when packed, the
+  edge of the arena; division into a free cell with the energy split, none
+  below the threshold or at the capacity, agar doubling, the bloom and the
+  freeze; movement along the ray stopping at a wall (no tunnelling), the
+  slide when blocked, the random step, ice and cryo holding back, the hunt
+  bending the course but never back against the crosshair, a bacterium with
+  no free cell drawing nothing; `colonyIntent`, `paceSteps` and `maxSteps`
+  as today. One spec fails when the order of the random draws in a step's
+  division and movement changes.
+- The engine's specs pass unchanged, the golden replay included, with no
+  `BALANCE_VERSION` bump; the CPU bench reports all seven phases.
+- Perf: at least three same-machine runs per side, no slowdown beyond the
+  noise, the PR head's CI `perf` lines quoted with their verdicts, and the
+  branch on the current main before the merge request.
+- The public exports of `bacteria-simulation.ts` and `src/index.ts` are
+  unchanged.

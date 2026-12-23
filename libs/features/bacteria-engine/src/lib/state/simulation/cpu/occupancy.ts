@@ -1,5 +1,5 @@
 import { clamp } from '../../geometry';
-import type { Colony } from '../bacteria-simulation';
+import type { Colony } from './colony';
 import { CpuGrid } from './cpu-grid';
 
 /**

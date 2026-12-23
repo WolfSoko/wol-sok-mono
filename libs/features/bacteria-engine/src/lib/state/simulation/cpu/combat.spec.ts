@@ -1,7 +1,7 @@
 import { colonyOf, drawsOf, placesOf } from '../../../../testing/cpu-colonies';
 import { ZONE_CODE } from '../../levels/zones';
 import { ArenaFixtures } from '../arena-fixtures';
-import type { Colony } from '../bacteria-simulation';
+import type { Colony } from './colony';
 import { GameBalance, gameBalance } from '../game-balance';
 import { applyCaptures, clearDeaths, runCombat } from './combat';
 import { CpuGrid, EMPTY_CELL } from './cpu-grid';

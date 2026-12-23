@@ -1,4 +1,4 @@
-import { Nutrient } from './bacteria-simulation';
+import { Nutrient } from './cpu/colony';
 import { soleLeader } from '../match/win-conditions';
 import { GameBalance } from './game-balance';
 

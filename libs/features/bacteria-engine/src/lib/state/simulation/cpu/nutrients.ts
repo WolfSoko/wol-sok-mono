@@ -1,5 +1,5 @@
 import type { ArenaFixtures } from '../arena-fixtures';
-import type { Colony } from '../bacteria-simulation';
+import type { Colony } from './colony';
 import { GameBalance } from '../game-balance';
 import { CpuGrid } from './cpu-grid';
 import { NEIGHBOUR_X, NEIGHBOUR_Y, NEIGHBOURS } from './neighbours';

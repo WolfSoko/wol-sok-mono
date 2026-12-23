@@ -1,4 +1,4 @@
-import type { Colony } from '../lib/state/simulation/bacteria-simulation';
+import type { Colony } from '../lib/state/simulation/cpu/colony';
 import { Cells } from '../lib/state/simulation/cells';
 import { PLAIN_TRAITS } from '../lib/state/simulation/game-balance';
 

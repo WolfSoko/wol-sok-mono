@@ -1376,3 +1376,101 @@ describe('BacteriaSimulation with evolution', () => {
     });
   });
 });
+
+describe('the order of the random draws in a step', () => {
+  /**
+   * Once armed, hands out these draws, logging each as `draw` - before,
+   * while the match is set up, a steady 0.5.
+   */
+  function scriptedRandom(draws: readonly number[], log: string[]) {
+    let armed = false;
+    let next = 0;
+    const random = () => {
+      if (!armed) {
+        return 0.5;
+      }
+      if (next >= draws.length) {
+        throw new Error(`draw ${next + 1} of ${draws.length}`);
+      }
+      log.push('draw');
+      return draws[next++];
+    };
+    return { random, arm: () => (armed = true) };
+  }
+
+  /** Logs the start of the root's phases that draw, which it names. */
+  function logPhases(simulation: BacteriaSimulation, log: string[]): void {
+    const phases = simulation as unknown as Record<
+      string,
+      (...args: unknown[]) => unknown
+    >;
+    for (const phase of ['shuffled', 'divide', 'move']) {
+      const original = phases[phase].bind(simulation);
+      phases[phase] = (...args: unknown[]) => {
+        log.push(phase);
+        return original(...args);
+      };
+    }
+  }
+
+  it('divides and moves in the order the two shuffles drew', () => {
+    const log: string[] = [];
+    const { random, arm } = scriptedRandom(
+      [
+        // The division's shuffle: 0.1 swaps the two colonies.
+        0.1,
+        // Blue now comes first and divides (0 < chance 0.1), its child
+        // looking from neighbour 4 (east) on; red then misses (0.99).
+        0, 0.5, 0.99,
+        // The movement's shuffle: 0.1 swaps them again, so blue's two
+        // bacteria move first, straight (0.5, no jitter); red last, bent
+        // off its course by its second draw.
+        0.1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.99,
+      ],
+      log
+    );
+    const { simulation, colonies, players } = setup(
+      [[bacterium(40, 70)], [bacterium(280, 70)]],
+      {
+        balance: { divideChancePerSec: 1, jitter: 1 },
+        random,
+        targets: [
+          { x: 60, y: 70 },
+          { x: 260, y: 70 },
+        ],
+      }
+    );
+    logPhases(simulation, log);
+    arm();
+
+    simulation.step(players, 0.1);
+
+    expect(log).toEqual([
+      'shuffled',
+      'draw',
+      // Blue's chance and its child's neighbour, then red's chance.
+      'divide',
+      'draw',
+      'draw',
+      'draw',
+      'shuffled',
+      'draw',
+      // Two draws of jitter per bacterium: blue's two, then red's.
+      'move',
+      'draw',
+      'draw',
+      'draw',
+      'draw',
+      'draw',
+      'draw',
+    ]);
+    // Had division walked the colonies unshuffled, red would have divided.
+    expect([colonies[0].cells.length, colonies[1].cells.length]).toEqual([
+      1, 2,
+    ]);
+    // Had movement walked them unshuffled, blue's child would be the one
+    // bent off its course.
+    expect(colonies[0].cells.y[0]).toBeGreaterThan(70);
+    expect([...colonies[1].cells.y.subarray(0, 2)]).toEqual([70, 70]);
+  });
+});

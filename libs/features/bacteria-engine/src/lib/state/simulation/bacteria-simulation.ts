@@ -1,14 +1,6 @@
-import { ActiveEffect, EvolvedTraits, WEAPON_EFFECTS } from './evolution';
-import { anyCovers } from './weapon-effects';
-import { heatedAggression, ZONE_CODE, ZONE_EFFECTS } from '../levels/zones';
-import {
-  colonyCapacity,
-  ColonyTraits,
-  GameBalance,
-  gameBalance,
-  PLAIN_TRAITS,
-} from './game-balance';
-import { clamp, Point } from '../geometry';
+import { ActiveEffect } from './evolution';
+import { GameBalance, gameBalance } from './game-balance';
+import { Point } from '../geometry';
 import { ArenaFixtures } from './arena-fixtures';
 import {
   BlockCounts,
@@ -17,15 +9,8 @@ import {
   Simulation,
 } from './simulation';
 import { DynamicWall, GameMap } from '../levels/maps';
-import { Cells } from './cells';
-import {
-  createBacteriaBlob,
-  isBoosted,
-  Player,
-  PlayerColorArray,
-} from '../match/player.model';
-import { CpuGrid, EMPTY_CELL } from './cpu/cpu-grid';
-import { NEIGHBOUR_X, NEIGHBOUR_Y, NEIGHBOURS } from './cpu/neighbours';
+import { isBoosted, Player } from '../match/player.model';
+import { CpuGrid } from './cpu/cpu-grid';
 import { Capture, compact, Death, Removal } from './cpu/removals';
 import {
   colonyLayers,
@@ -37,176 +22,36 @@ import { advanceDynamicWalls, stampWalls } from './cpu/walls';
 import { buildGrid } from './cpu/occupancy';
 import { updateNutrients } from './cpu/nutrients';
 import { applyCaptures, clearDeaths, runCombat } from './cpu/combat';
+import { divide } from './cpu/division';
+import { move } from './cpu/movement';
+import { attackOf } from './cpu/colony-rules';
 import {
-  effectDivideFactor,
-  strikePhages,
-  weaponHits,
-  WeaponHits,
-} from './cpu/weapon-strikes';
+  Colony,
+  ColonySpawn,
+  Nutrient,
+  spawnColony,
+  StepEvents,
+  sumEnergy,
+} from './cpu/colony';
+import { strikePhages, weaponHits, WeaponHits } from './cpu/weapon-strikes';
 
 export { EMPTY_CELL, WALL_CELL } from './cpu/cpu-grid';
-
-/** A pellet of food. Feeding on it pushes a bacterium beyond its normal limit. */
-export interface Nutrient {
-  x: number;
-  y: number;
-  amount: number;
-}
-
-/** A colony owns the mutable bacteria of one player. */
-export interface Colony {
-  playerId: number;
-  color: PlayerColorArray;
-  /** Its bacteria, in columns - what the simulation walks. */
-  cells: Cells;
-  /** Enemy bacteria eaten since the game started. */
-  captured: number;
-  /** Own bacteria lost since the game started. */
-  lost: number;
-  /** Sum of the energy of all bacteria of this colony. */
-  totalEnergy: number;
-  /** Pellets it ate up since the game started - see `NutrientPellets.drain`. */
-  pellets: number;
-  /** How it plays differently from the balance - a boss's or evolved traits. */
-  traits: EvolvedTraits;
-}
-
-export interface ColonySpawn {
-  playerId: number;
-  color: PlayerColorArray;
-  x: number;
-  y: number;
-  radius: number;
-  /** A boss's or evolved traits - plain when absent. */
-  traits?: EvolvedTraits;
-}
-
-/**
- * What happened during one step - read by the sound, which has no business
- * looking into the grid itself.
- */
-export interface StepEvents {
-  /** Bacteria that changed sides or were eaten. */
-  captures: number;
-  /** Pellets that were eaten up. */
-  pelletsEaten: number;
-  /** Bacteria a closing gate or a sliding wall had no room left for. */
-  crushed: number;
-  /** Gates that slammed shut. */
-  gatesClosed: number;
-  /** Gates that started to warn that they are about to close. */
-  gatesWarned: number;
-}
-
-/** How hard a colony's bacteria press this frame - its boost and traits. */
-export function attackOf(
-  balance: GameBalance,
-  traits: ColonyTraits,
-  boosted: boolean
-): number {
-  return traits.attackFactor * (boosted ? balance.boostAttackFactor : 1);
-}
-
-/** A bacterium's chance to divide this frame, before ground and room. */
-export function divideChanceOf(
-  balance: GameBalance,
-  traits: ColonyTraits,
-  deltaTimeSec: number
-): number {
-  return balance.divideChancePerSec * traits.divideFactor * deltaTimeSec;
-}
-
-/** How a colony heads for its crosshair this frame - see {@link colonyIntent}. */
-export interface ColonyIntent {
-  aggression: number;
-  /** The cells it travels, as a plain colony does. */
-  steps: number;
-  /**
-   * The part of a cell more its flagella make it travel - 0 without. A
-   * few percent of a step would be lost to the rounding, so the simulations
-   * carry it on from frame to frame (see {@link paceSteps}).
-   */
-  extraSteps: number;
-}
-
-/**
- * How a colony heads for its crosshair this frame: how keen it is to hunt
- * and how many cells it travels - null while it aims at nothing.
- */
-export function colonyIntent(
-  target: Player | null | undefined,
-  balance: GameBalance,
-  deltaTimeSec: number,
-  traits: EvolvedTraits = PLAIN_TRAITS
-): ColonyIntent | null {
-  if (target == null || isNaN(target.x) || isNaN(target.y)) {
-    return null;
-  }
-  const boosted = isBoosted(target);
-  const speed = boosted
-    ? target.maxSpeed * balance.boostSpeedFactor
-    : target.maxSpeed;
-  return {
-    aggression: boosted ? balance.boostAggression : balance.aggression,
-    steps: Math.max(1, Math.round(speed * deltaTimeSec)),
-    extraSteps: speed * ((traits.speedFactor ?? 1) - 1) * deltaTimeSec,
-  };
-}
-
-/**
- * The cells a colony travels this frame: a plain colony's, and the whole
- * ones its flagella have made up by now - what is left over is carried in
- * `paces`, by colony. A plain colony's pace never moves.
- */
-export function paceSteps(
-  intent: ColonyIntent,
-  paces: number[] | Float64Array,
-  index: number
-): number {
-  if (intent.extraSteps === 0) {
-    return intent.steps;
-  }
-  const pace = (paces[index] ?? 0) + intent.extraSteps;
-  const whole = Math.floor(pace);
-  paces[index] = pace - whole;
-  return Math.max(1, intent.steps + whole);
-}
-
-/**
- * The most cells a colony may travel in a frame: boosted, and with the
- * whole step its flagella add now and then (see {@link paceSteps}).
- */
-export function maxSteps(
-  target: Player,
-  balance: GameBalance,
-  deltaTimeSec: number,
-  traits: EvolvedTraits = PLAIN_TRAITS
-): number {
-  const steps = target.maxSpeed * balance.boostSpeedFactor * deltaTimeSec;
-  const flagella = Math.max(0, (traits.speedFactor ?? 1) - 1);
-  return Math.max(1, Math.round(steps) + Math.ceil(steps * flagella));
-}
-
-export function noEvents(): StepEvents {
-  return {
-    captures: 0,
-    pelletsEaten: 0,
-    crushed: 0,
-    gatesClosed: 0,
-    gatesWarned: 0,
-  };
-}
-
-/** The events of two steps together. */
-export function addEvents(a: StepEvents, b: StepEvents): StepEvents {
-  return {
-    captures: a.captures + b.captures,
-    pelletsEaten: a.pelletsEaten + b.pelletsEaten,
-    crushed: a.crushed + b.crushed,
-    gatesClosed: a.gatesClosed + b.gatesClosed,
-    gatesWarned: a.gatesWarned + b.gatesWarned,
-  };
-}
+export {
+  addEvents,
+  noEvents,
+  type Colony,
+  type ColonySpawn,
+  type Nutrient,
+  type StepEvents,
+} from './cpu/colony';
+export {
+  attackOf,
+  colonyIntent,
+  divideChanceOf,
+  maxSteps,
+  paceSteps,
+  type ColonyIntent,
+} from './cpu/colony-rules';
 
 /**
  * Grid based bacteria war simulation.
@@ -334,21 +179,9 @@ export class BacteriaSimulation implements Simulation {
 
   /** Replaces all colonies with a fresh blob per player. */
   public init(spawns: ColonySpawn[]): void {
-    this.colonies = spawns.map((spawn) => {
-      const cells = Cells.of(
-        createBacteriaBlob(spawn.x, spawn.y, spawn.radius)
-      );
-      return {
-        playerId: spawn.playerId,
-        color: spawn.color,
-        cells,
-        captured: 0,
-        lost: 0,
-        totalEnergy: cells.length * this.balance.maxEnergy,
-        pellets: 0,
-        traits: spawn.traits ?? PLAIN_TRAITS,
-      };
-    });
+    this.colonies = spawns.map((spawn) =>
+      spawnColony(spawn, this.balance.maxEnergy)
+    );
     this.colonySummaries = null;
     this.colonyBlocks = null;
     this.ticks = 0;
@@ -455,12 +288,7 @@ export class BacteriaSimulation implements Simulation {
     this.arena.weaponEffects.end(deltaTimeSec);
 
     for (const colony of this.colonies) {
-      let totalEnergy = 0;
-      const { energy, length } = colony.cells;
-      for (let i = 0; i < length; i++) {
-        totalEnergy += energy[i];
-      }
-      colony.totalEnergy = totalEnergy;
+      sumEnergy(colony);
     }
   }
 
@@ -528,330 +356,40 @@ export class BacteriaSimulation implements Simulation {
     compact(this.colonies, ...lists);
   }
 
-  /**
-   * Lets well fed bacteria clone themselves into a free neighbouring cell until
-   * the arena reaches its carrying capacity.
-   */
+  /** Lets well fed bacteria divide - a phase the CPU bench times. */
   private divide(
-    colonies: Colony[],
+    order: readonly Colony[],
     deltaTimeSec: number,
     hits: readonly WeaponHits[]
   ): void {
-    const { divideEnergyThreshold, parentEnergyShare } = this.balance;
-    const capacity = colonyCapacity(this.balance, this.colonies.length);
-    const { width, owner, hasZones, zone } = this.grid;
-
-    for (const colony of colonies) {
-      const colonyIndex = this.colonies.indexOf(colony);
-      const chance = divideChanceOf(this.balance, colony.traits, deltaTimeSec);
-      const { blooms, cryo } = hits[colonyIndex];
-      const cells = colony.cells;
-      let count = cells.length;
-      const parents = count;
-      for (let i = 0; i < parents && count < capacity; i++) {
-        // Read afresh: a child pushed may have grown the columns.
-        const energy = cells.energy[i];
-        if (energy < divideEnergyThreshold) {
-          continue;
-        }
-        const x = cells.x[i];
-        const y = cells.y[i];
-        const onAgar = hasZones && zone[y * width + x] === ZONE_CODE.agar;
-        const groundChance = onAgar
-          ? chance * ZONE_EFFECTS.agarDivideFactor
-          : chance;
-        if (
-          this.random() >=
-          (blooms.length > 0 || cryo.length > 0
-            ? groundChance * effectDivideFactor(x, y, blooms, cryo)
-            : groundChance)
-        ) {
-          continue;
-        }
-        const cell = this.findFreeNeighbour(x, y);
-        if (cell < 0) {
-          continue;
-        }
-        const childEnergy = energy * (1 - parentEnergyShare);
-        cells.energy[i] = energy * parentEnergyShare;
-        owner[cell] = colonyIndex;
-        cells.push(cell % width, Math.floor(cell / width), childEnergy);
-        count++;
-      }
-    }
-  }
-
-  /** Index of a random free neighbouring cell, or -1 when there is none. */
-  private findFreeNeighbour(x: number, y: number): number {
-    return this.freeNeighbour(
-      x,
-      y,
-      Math.floor(this.random() * NEIGHBOURS.length)
+    divide(
+      this.grid,
+      this.colonies,
+      order,
+      hits,
+      this.balance,
+      this.random,
+      deltaTimeSec
     );
   }
 
-  /**
-   * Index of the first free cell round (x, y), looking from neighbour
-   * `start` on - -1 when the arena's edge, walls and bacteria fill all
-   * eight.
-   */
-  private freeNeighbour(x: number, y: number, start: number): number {
-    const { width, height, owner, neighbourOffsets } = this.grid;
-    const index = y * width + x;
-    // Away from the edges every neighbour is in the arena.
-    const inner = x > 0 && y > 0 && x < width - 1 && y < height - 1;
-    for (let k = 0; k < NEIGHBOURS.length; k++) {
-      const neighbour = (start + k) % NEIGHBOURS.length;
-      let neighbourIndex: number;
-      if (inner) {
-        neighbourIndex = index + neighbourOffsets[neighbour];
-      } else {
-        const nx = x + NEIGHBOUR_X[neighbour];
-        const ny = y + NEIGHBOUR_Y[neighbour];
-        if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
-          continue;
-        }
-        neighbourIndex = ny * width + nx;
-      }
-      if (owner[neighbourIndex] === EMPTY_CELL) {
-        return neighbourIndex;
-      }
-    }
-    return -1;
-  }
-
-  /** True when the arena's edge, walls and bacteria do not fill all eight. */
-  private hasFreeNeighbour(x: number, y: number): boolean {
-    const { width, owner } = this.grid;
-    if (x > 0 && y > 0 && x < width - 1 && y < this.grid.height - 1) {
-      // Away from the edges the eight are read as they lie - what most
-      // bacteria, packed in, are asked and no more.
-      const index = y * width + x;
-      const up = index - width;
-      const down = index + width;
-      return (
-        owner[up - 1] === EMPTY_CELL ||
-        owner[up] === EMPTY_CELL ||
-        owner[up + 1] === EMPTY_CELL ||
-        owner[index - 1] === EMPTY_CELL ||
-        owner[index + 1] === EMPTY_CELL ||
-        owner[down - 1] === EMPTY_CELL ||
-        owner[down] === EMPTY_CELL ||
-        owner[down + 1] === EMPTY_CELL
-      );
-    }
-    return this.freeNeighbour(x, y, 0) >= 0;
-  }
-
-  /**
-   * Moves every bacterium towards its player's crosshair, biased towards nearby
-   * enemies so the colonies actively seek each other out.
-   *
-   * A boosted colony moves faster and hunts harder for as long as the boost
-   * lasts - that is the whole point of firing one.
-   *
-   * A bacterium with no free cell around stays put and draws no random
-   * numbers: every way it could go - the first cell of its ray, the slides
-   * and the random step - is one of its eight neighbours. Inside a colony
-   * that is most of them, so the step costs little more than its fronts.
-   * Whether a cell is free is asked on its turn, as the ones before it
-   * may have moved away.
-   */
+  /** Moves every bacterium - a phase the CPU bench times. */
   private move(
-    colonies: Colony[],
-    targets: (Player | null)[],
+    order: readonly Colony[],
+    targets: readonly (Player | null)[],
     deltaTimeSec: number,
     hits: readonly WeaponHits[]
   ): void {
-    const { jitter } = this.balance;
-    const cells = this.grid.influenceWidth * this.grid.influenceHeight;
-    const { coarseColumn, coarseRow, huntFieldX, huntFieldY, width } =
-      this.grid;
-    const zones = this.grid.hasZones ? this.grid.zone : null;
-
-    for (const colony of colonies) {
-      const colonyIndex = this.colonies.indexOf(colony);
-      const target = targets[colonyIndex];
-      const intent = colonyIntent(
-        target,
-        this.balance,
-        deltaTimeSec,
-        colony.traits
-      );
-      if (target == null || intent == null) {
-        continue;
-      }
-      const { cryo } = hits[colonyIndex];
-      const huntOffset = colonyIndex * cells;
-      const { x: targetX, y: targetY } = target;
-      const { aggression } = intent;
-      const maxStep = paceSteps(intent, this.paces, colonyIndex);
-
-      const bacteria = colony.cells;
-      const { x: xs, y: ys, length: count } = bacteria;
-      for (let i = 0; i < count; i++) {
-        const x = xs[i];
-        const y = ys[i];
-        if (!this.hasFreeNeighbour(x, y)) {
-          continue;
-        }
-        const zone = zones === null ? 0 : zones[y * width + x];
-        if (
-          zone === ZONE_CODE.ice &&
-          this.random() < ZONE_EFFECTS.iceStayChance
-        ) {
-          continue;
-        }
-        // Frozen by an enemy's cryo pulse, it all but sits the step out.
-        if (
-          cryo.length > 0 &&
-          anyCovers(cryo, x, y) &&
-          this.random() < WEAPON_EFFECTS.cryoStayChance
-        ) {
-          continue;
-        }
-        const hunt =
-          zone === ZONE_CODE.heat ? heatedAggression(aggression) : aggression;
-        let dirX = targetX - x;
-        let dirY = targetY - y;
-        const length = Math.sqrt(dirX * dirX + dirY * dirY);
-        if (length > 0) {
-          dirX /= length;
-          dirY /= length;
-        }
-
-        const huntCell = huntOffset + coarseRow[y] + coarseColumn[x];
-        let huntX = huntFieldX[huntCell];
-        let huntY = huntFieldY[huntCell];
-        // The hunt never drags a colony back against its crosshair: the
-        // part of it that points away from the crosshair is dropped, so a
-        // colony can always run - it only bends sideways towards the enemy.
-        const back = huntX * dirX + huntY * dirY;
-        if (back < 0) {
-          huntX -= back * dirX;
-          huntY -= back * dirY;
-        }
-        if (huntX !== 0 || huntY !== 0) {
-          dirX = dirX * (1 - hunt) + huntX * hunt;
-          dirY = dirY * (1 - hunt) + huntY * hunt;
-        }
-
-        dirX += (this.random() - 0.5) * jitter;
-        dirY += (this.random() - 0.5) * jitter;
-
-        const blended = Math.sqrt(dirX * dirX + dirY * dirY);
-        if (blended === 0) {
-          continue;
-        }
-        this.tryMove(
-          bacteria,
-          i,
-          colonyIndex,
-          dirX / blended,
-          dirY / blended,
-          maxStep
-        );
-      }
-    }
-  }
-
-  /**
-   * Moves a bacterium as far along `dir` as it can get.
-   *
-   * The ray is walked outwards cell by cell and stops at the first blocked one.
-   * Jumping straight to the furthest cell would let a bacterium tunnel through a
-   * wall whenever a long frame makes `maxStep` exceed the wall thickness.
-   */
-  private tryMove(
-    cells: Cells,
-    i: number,
-    colonyIndex: number,
-    dirX: number,
-    dirY: number,
-    maxStep: number
-  ): boolean {
-    const { width, height, owner } = this.grid;
-    const x = cells.x[i];
-    const y = cells.y[i];
-    let reachedX = 0;
-    let reachedY = 0;
-    for (let step = 1; step <= maxStep; step++) {
-      const dx = Math.round(dirX * step);
-      const dy = Math.round(dirY * step);
-      if (dx === reachedX && dy === reachedY) {
-        continue;
-      }
-      // Stops at the edge of the arena, a wall or a bacterium.
-      const toX = x + dx;
-      const toY = y + dy;
-      if (
-        toX < 0 ||
-        toY < 0 ||
-        toX >= width ||
-        toY >= height ||
-        owner[toY * width + toX] !== EMPTY_CELL
-      ) {
-        break;
-      }
-      reachedX = dx;
-      reachedY = dy;
-    }
-    if (this.occupy(cells, i, x, y, colonyIndex, reachedX, reachedY)) {
-      return true;
-    }
-    // Blocked head on - slide along the wall instead of piling up in front
-    // of it, along x or y first by a coin toss.
-    const slideX = Math.sign(dirX);
-    const slideY = Math.sign(dirY);
-    if (
-      this.random() < 0.5
-        ? this.occupy(cells, i, x, y, colonyIndex, slideX, 0) ||
-          this.occupy(cells, i, x, y, colonyIndex, 0, slideY)
-        : this.occupy(cells, i, x, y, colonyIndex, 0, slideY) ||
-          this.occupy(cells, i, x, y, colonyIndex, slideX, 0)
-    ) {
-      return true;
-    }
-    const neighbour = Math.floor(this.random() * NEIGHBOURS.length);
-    return this.occupy(
-      cells,
-      i,
-      x,
-      y,
-      colonyIndex,
-      NEIGHBOUR_X[neighbour],
-      NEIGHBOUR_Y[neighbour]
+    move(
+      this.grid,
+      this.colonies,
+      order,
+      targets,
+      hits,
+      this.paces,
+      this.balance,
+      this.random,
+      deltaTimeSec
     );
-  }
-
-  /** Moves bacterium `i`, on cell (x, y), by the offset if that cell is free. */
-  private occupy(
-    cells: Cells,
-    i: number,
-    x: number,
-    y: number,
-    colonyIndex: number,
-    dx: number,
-    dy: number
-  ): boolean {
-    if (dx === 0 && dy === 0) {
-      return false;
-    }
-    const { width, owner } = this.grid;
-    const toX = clamp(x + dx, 0, width - 1);
-    const toY = clamp(y + dy, 0, this.grid.height - 1);
-    if (toX === x && toY === y) {
-      return false;
-    }
-    const to = toY * width + toX;
-    if (owner[to] !== EMPTY_CELL) {
-      return false;
-    }
-    const from = y * width + x;
-    owner[from] = EMPTY_CELL;
-    owner[to] = colonyIndex;
-    cells.x[i] = toX;
-    cells.y[i] = toY;
-    return true;
   }
 }
