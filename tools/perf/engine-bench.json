@@ -15,15 +15,18 @@
   "fixtures": [
     {
       "name": "golden-cpu",
+      "plays": 5,
       "file": "libs/features/bacteria-engine/src/lib/state/replay/golden-replay.json"
     },
     {
       "name": "golden-gpu-int",
+      "plays": 3,
       "file": "libs/features/bacteria-engine/src/lib/state/replay/golden-replay.json",
       "gpuInt": true
     },
     {
       "name": "heavy-cpu",
+      "plays": 3,
       "file": "tools/perf/fixtures/expanse-heavy.json"
     }
   ]

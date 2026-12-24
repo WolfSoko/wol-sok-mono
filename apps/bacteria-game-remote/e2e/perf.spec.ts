@@ -103,8 +103,8 @@ test('should report the frame time of a match on the CPU simulation', async ({
 
   const numbers = await page.evaluate((): PageNumbers => {
     const scope = window as unknown as Record<string, unknown>;
-    // The calibration loop of the engine benchmark
-    // (tools/perf/engine-bench.mjs), run in the page: keep the two alike.
+    // A calibration loop of fixed work, run in the page: a rough measure of
+    // the machine (the engine benchmark gave its own up, #3509).
     const calibrate = (): number => {
       const cells = new Int32Array(1 << 16);
       const energy = new Float32Array(1 << 16);

@@ -1,5 +1,8 @@
 * text=auto eol=lf
 
+# Generated: the reference engine of the engine benchmark (ADR 0014, gate 2)
+tools/perf/engine-reference.txt linguist-generated
+
 # Git LFS: the Blender files, the rendered films and the poster stills of the cinematic
 apps/bacteria-wars-cinematic/**/*.blend filter=lfs diff=lfs merge=lfs -text
 apps/bacteria-wars-cinematic/renders/*.mp4 filter=lfs diff=lfs merge=lfs -text

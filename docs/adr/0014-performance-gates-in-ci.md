@@ -70,6 +70,11 @@ already runs in CI. Deterministic: the same code gives the same bytes.
 
 ### Gate 2: engine benchmark (blocking, phase 2)
 
+> How it measures and what it compares with changed with
+> [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509): a reference
+> engine instead of the calibration loop and `engine-baseline.json`. See
+> "Rollout", phase 2; the text here is the plan as decided.
+
 A Node benchmark of the pure engine, the code online matches, replays and
 the server all run.
 
@@ -227,8 +232,36 @@ is decided after a month, like gate 3.
      machine would write that machine's). A fixture that no
      longer parses or plays back is a failed row, so `--report-only` still
      reports it.
-   - The target runs `--report-only` (it never fails) and takes about 1.5
-     minutes. To block, drop that flag from the `perf` target.
+   - The target runs `--report-only` (no verdict fails it) and took about 1.5
+     minutes then. To block, drop that flag from the `perf` target.
+   - Reworked (2026-12-24, [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509)),
+     as "Before blocking" asks: on unchanged code the ratios to the
+     calibration loop scattered 2.4-3.4x between CI runs, far beyond ±7%. The
+     loop is gone. The bench plays a frozen reference engine
+     (`tools/perf/engine-reference.txt`, a committed bundle that names its
+     commit) and the current one side by side, 5 ticks at a time in turn,
+     so what slows the worker slows both. Whole plays in turn were tried
+     first and were too coarse for the workers' noise. Each
+     process counts once, with the median ratio of its plays, since a process
+     can be off as a whole; a round is two processes, one per load order.
+   - Noise is now a result of its own: the bench takes the median over the
+     processes with its 95% confidence interval and repeats rounds, from 3 up
+     to 6, until half its
+     width is at most 5%. A fixture that stays above reads `too noisy`
+     instead of a verdict, unless its whole interval lies above the fail
+     threshold. For now `too noisy` does not fail the target, and Nx caches
+     that result like any other, so a rerun replays it; whether it should
+     fail or run again is for the step that makes the gate block.
+   - The reference is fixed, not the PR's base, so small slowdowns add up
+     until the gate sees them; it holds for every Node version, since both
+     engines run on the same one. Renewing it (`--update`) resets that sum,
+     so it is a commit of its own with its reason in the PR: for an intended
+     change of play, a slowdown accepted on purpose or a gain to keep.
+     Weighed and not taken: more plays against the loop (the engine and the
+     loop do not slow alike) and a pinned runner (cost and upkeep). Six CI
+     runs on equal engines read `ok` on every fixture, within 1.8% of zero,
+     in 104 to 138 s. The measurements are in the spec,
+     `docs/specs/3509-*.md`.
 3. **Phase 3, browser frame time**: `perf.spec.ts` and the debug hook,
    report-only.
    - As built (2026-10-27): the fixed seed comes from the spec, not the
