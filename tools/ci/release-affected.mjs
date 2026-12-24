@@ -334,10 +334,12 @@ const REASON_KINDS = new Set([
  * @param {object} explanation what `--explain` writes
  * @returns {(project: string) => Set<string> | undefined} `undefined` for a
  *   project without such a task
- * @throws where the explanation has another shape than Nx 23's
+ * @throws where the graph or the explanation has another shape than those of
+ *   Nx 23 and 24
  */
 export function filesReadBy(taskGraph, target, explanation) {
-  const { tasks, dependencies, continuousDependencies } = taskGraph;
+  const { tasks } = taskGraph;
+  const dependenciesOf = taskDependencies(taskGraph);
   const filesByTask = matchedFiles(explanation);
   return (project) => {
     const queue = Object.keys(tasks).filter(
@@ -348,8 +350,7 @@ export function filesReadBy(taskGraph, target, explanation) {
     if (queue.length === 0) return undefined;
     const closure = new Set(queue);
     for (const id of closure) {
-      for (const next of dependencies[id] ?? []) closure.add(next);
-      for (const next of continuousDependencies?.[id] ?? []) closure.add(next);
+      for (const next of dependenciesOf.get(id)) closure.add(next);
     }
     return new Set(
       [...closure].flatMap((id) => [
@@ -357,6 +358,25 @@ export function filesReadBy(taskGraph, target, explanation) {
       ])
     );
   };
+}
+
+/**
+ * The ids of the tasks each task depends on, continuous ones included. Nx 23
+ * writes a dependency as its id, Nx 24 as `{ id }`.
+ */
+function taskDependencies({ tasks, dependencies, continuousDependencies }) {
+  return new Map(
+    Object.keys(tasks).map((task) => {
+      const ids = [
+        ...dependencies[task],
+        ...(continuousDependencies?.[task] ?? []),
+      ].map((dependency) => dependency?.id ?? dependency);
+      if (!ids.every((id) => Object.hasOwn(tasks, id))) {
+        throw new Error(`unexpected dependencies of ${task} in the task graph`);
+      }
+      return [task, ids];
+    })
+  );
 }
 
 /**

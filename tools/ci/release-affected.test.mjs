@@ -406,6 +406,36 @@ void describe('filesReadBy', () => {
     });
   });
 
+  void it('reads the dependencies as Nx 24 writes them', () => {
+    const dependencies = Object.fromEntries(
+      Object.entries(TASK_GRAPH.dependencies).map(([id, ids]) => [
+        id,
+        ids.map((dependency) => ({ id: dependency })),
+      ])
+    );
+    const graph = { ...TASK_GRAPH, dependencies };
+    assert.deepEqual(filesOf({ 'app:version': [reads('v.ts')] }, {}, graph), {
+      app: ['v.ts'],
+      other: [],
+    });
+  });
+
+  // It throws at once, where `readInputs` turns it into Nx's verdict.
+  void it('refuses a task graph it does not know', () => {
+    const dependencies = {
+      ...TASK_GRAPH.dependencies,
+      'app:deploy': [{ task: 'app:build:production' }],
+    };
+    assert.throws(
+      () =>
+        filesReadBy({ ...TASK_GRAPH, dependencies }, 'deploy', {
+          affected: {},
+          upstream: {},
+        }),
+      /unexpected dependencies of app:deploy/
+    );
+  });
+
   void it('matches a task whatever its configuration', () => {
     assert.deepEqual(filesOf({ 'app:build': [reads('main.ts')] }).app, [
       'main.ts',
