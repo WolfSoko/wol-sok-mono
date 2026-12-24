@@ -162,7 +162,7 @@ function readers(changedFiles, deletedFiles = [], inputsOf) {
     deletedFiles,
     inputsOf: inputsOf ?? ((project) => new Set(INPUTS[project])),
     parentProjects: PROJECTS,
-    commitProjects: PROJECTS,
+    headProjects: PROJECTS,
   }).readers;
 }
 
@@ -271,13 +271,28 @@ void describe('readersOf', () => {
     );
   });
 
-  void it('counts a deletion for the packages that are or depend on its project at the parent', () => {
-    assert.deepEqual(readers([], ['libs/infra/util/src/index.ts']), [
-      'spa-cdk-stack',
-    ]);
-    assert.deepEqual(readers([], ['libs/public/ws-thanos/src/old.ts']), [
+  void it('counts a deletion for the packages whose globs match it', () => {
+    assert.deepEqual(readers([], ['libs/public/ws-thanos/src/index.ts']), [
       'ws-thanos',
     ]);
+    assert.deepEqual(
+      readers([], ['libs/public/ws-thanos/src/old.spec.ts']),
+      []
+    );
+  });
+
+  // Its project may have moved since, so no glob at the head names it.
+  void it('counts a deletion in a project gone at the head for its dependents at the parent', () => {
+    const { 'infra-shared-util': _removed, ...headProjects } = PROJECTS;
+    const { readers } = readersOf({
+      packages: Object.keys(INPUTS),
+      changedFiles: [],
+      deletedFiles: ['libs/infra/util/src/old.ts'],
+      inputsOf: (project) => new Set(INPUTS[project]),
+      parentProjects: PROJECTS,
+      headProjects,
+    });
+    assert.deepEqual(readers, ['spa-cdk-stack']);
   });
 
   void it("never counts a deleted root file that keeps Nx's verdict", () => {
@@ -285,20 +300,19 @@ void describe('readersOf', () => {
   });
 
   // It may ship folded into another file of the project.
-  void it('counts a lost file for the project whose root holds it at the head', () => {
-    const lost = (file) =>
+  void it('counts a lost file for the packages whose globs match its old path', () => {
+    const lost = (file, readBy = []) =>
       readersOf({
         packages: Object.keys(INPUTS),
         changedFiles: [],
         deletedFiles: [],
         lostFiles: [file],
-        inputsOf: (project) => new Set(INPUTS[project]),
+        inputsOf: (project) => new Set(readBy.includes(project) ? [file] : []),
         headProjects: PROJECTS,
       }).readers;
-    assert.deepEqual(lost('libs/public/ws-thanos/src/lib/dust.ts'), [
-      'ws-thanos',
-    ]);
-    assert.deepEqual(lost('libs/infra/util/src/gone.ts'), ['spa-cdk-stack']);
+    const dust = 'libs/public/ws-thanos/src/lib/dust.ts';
+    assert.deepEqual(lost(dust, ['ws-thanos']), ['ws-thanos']);
+    assert.deepEqual(lost('libs/public/ws-thanos/src/lib/dust.spec.ts'), []);
     assert.deepEqual(lost('docs/old.md'), []);
     assert.deepEqual(lost('tsconfig.legacy.json'), []);
   });
