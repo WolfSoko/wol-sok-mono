@@ -11,8 +11,9 @@ and its imports should show that the rules are shared.
 ## Non-goals
 
 - No behaviour change, so no `BALANCE_VERSION` bump and no new golden.
-- No public API change: `bacteria-simulation.ts` keeps re-exporting the rules,
-  since `src/index.ts` and its spec take them from there.
+- No change to what `bacteria-simulation.ts` exports: #3502 fixed those names,
+  and `bacteria-simulation.spec.ts` takes `colonyIntent`, `maxSteps` and
+  `paceSteps` from there. The lib's entries never exported the rules.
 - `cpu/colony.ts` (`ColonySpawn`, `Nutrient`, `StepEvents`) stays where it is;
   `grid-war.ts` keeps taking those types from `bacteria-simulation.ts`.
 - The spec of #3502 keeps the old path: it records what that issue did.
@@ -23,8 +24,8 @@ and its imports should show that the rules are shared.
    already holds what both simulations share (`game-balance.ts`,
    `evolution.ts`, `weapon-effects.ts`); a `shared/` folder for one file would
    split that group.
-2. **`cpu/`, `grid/` and the root import the file directly.** Only code outside
-   `state/simulation/` goes through the re-exports.
+2. **`cpu/`, `grid/` and the root import the file directly.** No
+   source goes through the re-exports any more, only the root's own spec.
 3. **Take over PR #3518.** The nightshift run already built this move, with a
    green CI and an approving review. Its commit is cherry-picked onto this
    ticket's branch, with the review's nit fixed (the overlong doc comment,
