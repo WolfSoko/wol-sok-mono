@@ -4,16 +4,14 @@ import type { ActiveEffect, EvolvedTraits } from '../evolution';
 import { weaponOf } from '../evolution';
 import { toughnessOf, WEAPON_CODE } from '../weapon-effects';
 import { mapZones, stampZones, WALL_BIT, ZONE_SHIFT } from '../../levels/zones';
+import { ColonySpawn, Nutrient, StepEvents } from '../bacteria-simulation';
 import {
   attackOf,
-  ColonySpawn,
   colonyIntent,
   divideChanceOf,
   maxSteps,
-  Nutrient,
   paceSteps,
-  StepEvents,
-} from '../bacteria-simulation';
+} from '../colony-rules';
 import { colonyCapacity, GameBalance, PLAIN_TRAITS } from '../game-balance';
 import { CellBounds, clamp, Point } from '../../geometry';
 import { DynamicWall, GameMap, stampRect } from '../../levels/maps';

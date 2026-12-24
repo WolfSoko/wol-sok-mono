@@ -24,7 +24,7 @@ import { updateNutrients } from './cpu/nutrients';
 import { applyCaptures, clearDeaths, runCombat } from './cpu/combat';
 import { divide } from './cpu/division';
 import { move } from './cpu/movement';
-import { attackOf } from './cpu/colony-rules';
+import { attackOf } from './colony-rules';
 import {
   Colony,
   ColonySpawn,
@@ -51,7 +51,7 @@ export {
   maxSteps,
   paceSteps,
   type ColonyIntent,
-} from './cpu/colony-rules';
+} from './colony-rules';
 
 /**
  * Grid based bacteria war simulation.

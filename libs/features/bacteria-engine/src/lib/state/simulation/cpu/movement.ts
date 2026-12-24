@@ -6,7 +6,7 @@ import { WEAPON_EFFECTS } from '../evolution';
 import { GameBalance } from '../game-balance';
 import { anyCovers } from '../weapon-effects';
 import type { Colony } from './colony';
-import { colonyIntent, paceSteps } from './colony-rules';
+import { colonyIntent, paceSteps } from '../colony-rules';
 import { CpuGrid, EMPTY_CELL } from './cpu-grid';
 import { hasFreeNeighbour } from './free-cells';
 import { NEIGHBOUR_X, NEIGHBOUR_Y, NEIGHBOURS } from './neighbours';

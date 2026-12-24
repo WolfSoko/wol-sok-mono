@@ -1,7 +1,7 @@
 import { colonyCapacity, GameBalance } from '../game-balance';
 import { ZONE_CODE, ZONE_EFFECTS } from '../../levels/zones';
 import type { Colony } from './colony';
-import { divideChanceOf } from './colony-rules';
+import { divideChanceOf } from '../colony-rules';
 import { CpuGrid } from './cpu-grid';
 import { freeNeighbour } from './free-cells';
 import { NEIGHBOURS } from './neighbours';

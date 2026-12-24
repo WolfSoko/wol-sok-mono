@@ -1,11 +1,11 @@
-import { EvolvedTraits } from '../evolution';
-import { ColonyTraits, GameBalance, PLAIN_TRAITS } from '../game-balance';
-import { isBoosted, Player } from '../../match/player.model';
+import { EvolvedTraits } from './evolution';
+import { ColonyTraits, GameBalance, PLAIN_TRAITS } from './game-balance';
+import { isBoosted, Player } from '../match/player.model';
 
 /**
  * How a colony plays a frame, alike on the CPU and the GPU simulation: how
  * hard it presses, how likely it divides, and how far and keenly it heads
- * for its crosshair. Re-exported by `bacteria-simulation.ts`.
+ * for its crosshair. Shared by `cpu/`, `grid/` and the GPU simulation; re-exported by `bacteria-simulation.ts`.
  */
 
 /** How hard a colony's bacteria press this frame - its boost and traits. */
