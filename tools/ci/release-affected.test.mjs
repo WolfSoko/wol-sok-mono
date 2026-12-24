@@ -11,15 +11,17 @@ import { describe, it } from 'node:test';
 import {
   gitignoreChanges,
   isVersionBumpOnly,
+  filesReadBy,
   keepsNxVerdict,
   nxJson,
   ownerRoot,
+  readInputs,
   selectReleaseAffected,
-  tasksOf,
   tsconfigBaseChanges,
   withWorktree,
 } from './release-affected.mjs';
 import { commitChanging, commitRemoving, textAt } from './test-commits.mjs';
+import { assertToolsTestReads } from './workspace-projects.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SCRIPT_PATH = 'tools/ci/release-affected.mjs';
@@ -55,7 +57,14 @@ function select(changedFiles, deletedFiles = []) {
     deletedFiles,
     inputsOf: (project) => new Set(INPUTS[project]),
     baseProjects: PROJECTS,
+    headProjects: PROJECTS,
   }).selected;
+}
+
+/** `PROJECTS` at a head that no longer holds `removed` under its root. */
+function headWithout(removed) {
+  const { [removed]: _removed, ...rest } = PROJECTS;
+  return rest;
 }
 
 void describe('selectReleaseAffected', () => {
@@ -106,13 +115,6 @@ void describe('selectReleaseAffected', () => {
     }
   });
 
-  // At the base it lay in its own project, as every other file of it.
-  void it('counts a deleted project.json for its own project', () => {
-    assert.deepEqual(select([], ['apps/pacetrainer/project.json']), [
-      'pacetrainer',
-    ]);
-  });
-
   // #3420 moved a lib to another root: at the head nothing lies under the old
   // one, at the base the lib did.
   void it('counts a moved project for itself and its dependents at the base', () => {
@@ -133,6 +135,10 @@ void describe('selectReleaseAffected', () => {
       ],
       inputsOf: (project) => new Set(moved[project]),
       baseProjects: PROJECTS,
+      headProjects: {
+        ...PROJECTS,
+        'shared-legal': { root: 'libs/infra/legal', dependencies: [] },
+      },
     };
     assert.deepEqual(
       selectReleaseAffected({ ...move, changedFiles: [] }).reasons,
@@ -177,6 +183,7 @@ void describe('selectReleaseAffected', () => {
       ],
       inputsOf: (project) => new Set(withoutLegal[project]),
       baseProjects: PROJECTS,
+      headProjects: headWithout('shared-legal'),
     });
     assert.deepEqual(reasons, {
       pacetrainer: 'reads none of the changed files',
@@ -203,6 +210,7 @@ void describe('selectReleaseAffected', () => {
           ...(project === 'portfolio' ? ['tools/x.mjs'] : []),
         ]),
       baseProjects: PROJECTS,
+      headProjects: headWithout('tools-federation'),
     });
     assert.deepEqual(reasons, {
       pacetrainer:
@@ -211,49 +219,58 @@ void describe('selectReleaseAffected', () => {
     });
   });
 
-  void it('counts a file deleted in a project only for the candidates reading its files', () => {
-    assert.deepEqual(select([], ['apps/pacetrainer/src/old.ts']), [
-      'pacetrainer',
-    ]);
-    // No dependency on tools: only the read file under its root keeps one.
-    assert.deepEqual(
+  // Nx's own globs name it (#3087): neither the owner nor its dependents
+  // count by themselves, so a deleted spec deploys nothing.
+  void it('counts a file deleted in a project only for the candidates whose globs match it', () => {
+    const source = 'libs/shared/legal/src/old.ts';
+    const spec = 'libs/shared/legal/src/old.spec.ts';
+    const reading = (deletedFiles) =>
       selectReleaseAffected({
-        candidates: ['pacetrainer', 'portfolio'],
+        candidates: ['pacetrainer', 'portfolio', 'shared-legal'],
         changedFiles: [],
-        deletedFiles: ['tools/old.mjs'],
-        inputsOf: (project) =>
-          new Set([
-            ...INPUTS[project],
-            ...(project === 'portfolio' ? ['tools/x.mjs'] : []),
-          ]),
+        deletedFiles,
+        inputsOf: (project) => new Set(project === 'portfolio' ? [source] : []),
         baseProjects: PROJECTS,
-      }).reasons,
-      {
-        pacetrainer: 'reads none of the changed files',
-        portfolio: 'reads tools/, where tools/old.mjs was deleted',
-      }
-    );
-    assert.deepEqual(
-      select(['firebase.pacetrainer.json'], ['apps/portfolio/src/old.ts']),
-      ['pacetrainer', 'portfolio']
-    );
+        headProjects: PROJECTS,
+      }).reasons;
+    const none = 'reads none of the changed files';
+    assert.deepEqual(reading([spec, source]), {
+      pacetrainer: none,
+      portfolio: `reads ${source}, which was deleted`,
+      'shared-legal': none,
+    });
+    assert.deepEqual(reading([spec]), {
+      pacetrainer: none,
+      portfolio: none,
+      'shared-legal': none,
+    });
   });
 
-  // The filter only drops a candidate reading nothing of the owner: one
-  // importing from it reads the owner's files, so it stays.
-  void it("keeps every dependent of the deleted file's project", () => {
-    assert.deepEqual(select([], ['libs/shared/legal/src/old.ts']), [
-      'rollapolla-analog',
-      'portfolio',
-    ]);
+  void it('keeps a candidate whose glob matched only deleted files of a project it does not depend on', () => {
+    const { selected } = selectReleaseAffected({
+      candidates: ['portfolio', 'rollapolla-analog'],
+      changedFiles: [],
+      deletedFiles: ['tools/version-handling/write.ts'],
+      inputsOf: (project) =>
+        new Set(
+          project === 'portfolio' ? ['tools/version-handling/write.ts'] : []
+        ),
+      baseProjects: PROJECTS,
+      headProjects: PROJECTS,
+    });
+    assert.deepEqual(selected, ['portfolio']);
   });
 
-  // Its only file it read is gone, so it reads nothing there any more; its
-  // dependency on the owner keeps it, as Nx's own affected does.
-  void it('keeps a dependent of the owner that read only the deleted file', () => {
-    assert.deepEqual(select([], ['tools/federation/workspace-federation.js']), [
-      'pacetrainer',
-    ]);
+  void it('counts a deletion by the base graph where the graph at the head could not be read', () => {
+    const { selected } = selectReleaseAffected({
+      candidates: Object.keys(INPUTS),
+      changedFiles: [],
+      deletedFiles: ['libs/shared/legal/src/old.ts'],
+      inputsOf: (project) => new Set(INPUTS[project]),
+      baseProjects: PROJECTS,
+      headProjects: undefined,
+    });
+    assert.deepEqual(selected, ['rollapolla-analog', 'portfolio']);
   });
 
   // `gitignoreChanges` lists them from the head's tree: a project added in
@@ -269,13 +286,17 @@ void describe('selectReleaseAffected', () => {
       deletedFiles: [],
       ignoredFiles: ['apps/new-app/src/generated.json'],
       inputsOf: (project) =>
-        new Set(project === 'new-app' ? [] : INPUTS[project]),
+        new Set(
+          project === 'new-app'
+            ? ['apps/new-app/src/generated.json']
+            : INPUTS[project]
+        ),
       baseProjects: PROJECTS,
       headProjects: head,
     });
     assert.deepEqual(reasons, {
       pacetrainer: 'reads none of the changed files',
-      'new-app': 'apps/new-app/src/generated.json was deleted from it',
+      'new-app': 'reads apps/new-app/src/generated.json, which was deleted',
     });
   });
 
@@ -288,21 +309,6 @@ void describe('selectReleaseAffected', () => {
       baseProjects: undefined,
     });
     assert.deepEqual(selected, Object.keys(INPUTS));
-  });
-
-  void it('says which deletion a candidate was kept for', () => {
-    const { reasons } = selectReleaseAffected({
-      candidates: ['rollapolla-analog', 'pacetrainer'],
-      changedFiles: [],
-      deletedFiles: ['libs/shared/legal/src/old.ts'],
-      inputsOf: (project) => new Set(INPUTS[project]),
-      baseProjects: PROJECTS,
-    });
-    assert.deepEqual(reasons, {
-      'rollapolla-analog':
-        'depends on shared-legal, where libs/shared/legal/src/old.ts was deleted',
-      pacetrainer: 'reads none of the changed files',
-    });
   });
 
   void it('selects nothing without candidates', () => {
@@ -328,6 +334,95 @@ void describe('selectReleaseAffected', () => {
       pacetrainer: 'reads firebase.pacetrainer.json',
       'rollapolla-analog': 'reads none of the changed files',
     });
+  });
+});
+
+void describe('filesReadBy', () => {
+  const task = (project, target) => ({ target: { project, target } });
+  const TASK_GRAPH = {
+    tasks: {
+      'app:deploy': task('app', 'deploy'),
+      'app:build:production': task('app', 'build'),
+      'app:version': task('app', 'version'),
+      'other:deploy': task('other', 'deploy'),
+    },
+    dependencies: {
+      'app:deploy': ['app:build:production'],
+      'app:build:production': ['app:version'],
+      'app:version': [],
+      'other:deploy': [],
+    },
+    continuousDependencies: {},
+  };
+  const reads = (file) => ({ kind: 'input-file', file, pattern: file });
+  const filesOf = (affected, upstream = {}, graph = TASK_GRAPH) => {
+    const files = filesReadBy(graph, 'deploy', { affected, upstream });
+    return { app: [...files('app')], other: [...files('other')] };
+  };
+
+  void it('collects the files of a task and of every task it depends on', () => {
+    assert.deepEqual(
+      filesOf(
+        {
+          'app:deploy': [reads('firebase.json')],
+          'app:version': [reads('version.ts')],
+          'stranger:build': [reads('stranger.ts')],
+        },
+        { 'app:build:production': [reads('main.ts')] }
+      ),
+      { app: ['firebase.json', 'main.ts', 'version.ts'], other: [] }
+    );
+  });
+
+  void it('follows continuous dependencies', () => {
+    const graph = {
+      ...TASK_GRAPH,
+      continuousDependencies: { 'other:deploy': ['app:version'] },
+    };
+    assert.deepEqual(filesOf({ 'app:version': [reads('v.ts')] }, {}, graph), {
+      app: ['v.ts'],
+      other: ['v.ts'],
+    });
+  });
+
+  void it('matches a task whatever its configuration', () => {
+    assert.deepEqual(filesOf({ 'app:build': [reads('main.ts')] }).app, [
+      'main.ts',
+    ]);
+  });
+
+  // The script has rules of its own for a deleted project.json and for npm.
+  void it('counts no reason but a matched input', () => {
+    assert.deepEqual(
+      filesOf({
+        'app:deploy': [
+          { kind: 'deleted-project-configuration', file: 'a/project.json' },
+          { kind: 'project-configuration', file: 'b/project.json' },
+          { kind: 'npm-package', package: 'x', file: 'package-lock.json' },
+          { kind: 'dependent-output', producer: 'app:build' },
+        ],
+      }),
+      { app: [], other: [] }
+    );
+  });
+
+  void it('refuses an explanation it does not know', () => {
+    for (const affected of [
+      undefined,
+      { 'app:deploy': 'input-file' },
+      { 'app:deploy': [{ kind: 'input-files', files: ['a'] }] },
+      { 'app:deploy': [{ kind: 'input-file' }] },
+    ]) {
+      assert.throws(() => filesOf(affected), /unexpected explanation/);
+    }
+  });
+
+  void it('refuses a task graph without the task of a project', () => {
+    const files = filesReadBy(TASK_GRAPH, 'deploy', {
+      affected: {},
+      upstream: {},
+    });
+    assert.equal(files('missing'), undefined);
   });
 });
 
@@ -599,6 +694,21 @@ async function taskInputFiles(task) {
 
 const NON_CDK = '--exclude=tag:cdk,tag:published,tag:type:android';
 
+/** The selection among `candidates` for one file the range deletes. */
+async function selectForDeleted(file, candidates) {
+  const projects = {
+    tools: { root: 'tools', dependencies: [] },
+  };
+  return selectReleaseAffected({
+    candidates,
+    changedFiles: [],
+    deletedFiles: [file],
+    inputsOf: await readInputs(candidates, 'deploy', [file]),
+    baseProjects: projects,
+    headProjects: projects,
+  });
+}
+
 void describe('release-affected on the workspace', () => {
   // The workspace's oxlint rules reach every project through the implicit edge
   // @nx/oxlint adds to their project; they ship in nothing (#3015). The
@@ -677,6 +787,24 @@ void describe('release-affected on the workspace', () => {
     });
   });
 
+  // Nx leaves an ignored path out before it matches any glob (#3087).
+  void it('publishes the package that loses a file the same range ignores', async () => {
+    const readme = 'libs/public/spa-cdk-stack/README.md';
+    const head = commitChanging(
+      {
+        '.gitignore': `${textAt('HEAD', '.gitignore')}/${readme}\n`,
+        [readme]: null,
+      },
+      'test: stop tracking a file'
+    );
+    await atCommit(head, (runAtHead) => {
+      assert.deepEqual(
+        runAtHead('--target=build', '--projects=tag:published'),
+        ['spa-cdk-stack']
+      );
+    });
+  });
+
   void it('deploys an app whose root Firebase config changed', () => {
     assert.deepEqual(
       runScript(
@@ -688,22 +816,60 @@ void describe('release-affected on the workspace', () => {
     );
   });
 
-  // Nx folds no dependency's inputs into a task's, so the selection reads the
-  // inputs of every task a deploy runs: the game's deploy runs its Angular
-  // build first, and each of its libraries' builds.
-  void it('reads the inputs of the tasks a deploy depends on', async () => {
-    const tasks = (await tasksOf('bacteria-game-remote', 'deploy')).map(
-      // The configuration suffix follows each project's settings, not the
-      // closure: match on project and target only.
-      (task) => task.id.split(':').slice(0, 2).join(':')
+  // Nx's selection of `deploy` alone misses a change only a dependency task
+  // reads: `angular-examples:generate-version`, which the builds of the CDK
+  // stacks run, is the only reader of `tools/version-handling/**`. Deleted as
+  // a whole, the folder leaves no file an input could name (#3087).
+  void it('deploys the readers of a folder outside their dependencies that a range deletes', async () => {
+    const { selected, reasons } = await selectForDeleted(
+      'tools/version-handling/write-version-tag.ts',
+      ['angular-examples-cdk', 'portfolio-cdk', 'pacetrainer']
     );
-    for (const task of [
-      'bacteria-game-remote:deploy',
-      'bacteria-game-remote:esbuild',
-      'feat-shared-bacteria-engine:build',
+    assert.deepEqual(selected, ['angular-examples-cdk', 'portfolio-cdk']);
+    assert.equal(reasons.pacetrainer, 'reads none of the changed files');
+  });
+
+  void it('deploys and publishes nothing for a deleted spec', () => {
+    for (const args of [
+      ['--files=libs/shared/legal/src/deleted-by-3087.spec.ts'],
+      ['--files=libs/public/ws-thanos/src/deleted-by-3087.spec.ts'],
     ]) {
-      assert.ok(tasks.includes(task), `misses ${task}`);
+      assert.deepEqual(runScript(...args, '--target=deploy'), []);
+      assert.deepEqual(
+        runScript(...args, '--target=build', '--projects=tag:published'),
+        []
+      );
     }
+  });
+
+  // The format of `nx affected --explain` is Nx's: an update changing it
+  // fails here, before a release falls back to Nx's verdict.
+  void it('reads the files of a deploy and the tasks it depends on from Nx', async () => {
+    const files = [
+      'apps/bacteria-game-remote/src/main.ts',
+      'libs/features/bacteria-engine/src/deleted-by-3087.ts',
+      'libs/features/bacteria-engine/src/deleted-by-3087.spec.ts',
+      'firebase.bacteria-game-remote.json',
+      '.oxlintrc.json',
+    ];
+    const inputsOf = await readInputs(
+      ['bacteria-game-remote'],
+      'deploy',
+      files
+    );
+    assert.deepEqual(
+      inputsOf('bacteria-game-remote'),
+      new Set([
+        'apps/bacteria-game-remote/src/main.ts',
+        'firebase.bacteria-game-remote.json',
+        'libs/features/bacteria-engine/src/deleted-by-3087.ts',
+      ])
+    );
+  });
+
+  // So a Renovate update of Nx runs the test above (`nx affected -t test`).
+  void it('is tested on every change of the npm packages', () => {
+    assertToolsTestReads(['package.json', 'package-lock.json']);
   });
 
   // A path missing at the head counts as deleted.

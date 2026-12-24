@@ -72,6 +72,10 @@ deleted files matched a glob, and a deleted spec no longer deploys anything.
   (every project has one).
 - **`release-bumps.mjs` reads through the same function**, with the files of
   all judged commits in one call, so versions and deploys follow one rule.
+- **Ignored paths are matched in a worktree.** Nx drops a path the root
+  `.gitignore` ignores before it matches any glob. Where the files hold one (a
+  range that stops tracking and ignores a file), the call runs in a worktree
+  of the head with an empty `.gitignore`. Found while building.
 - **What cannot be read keeps the candidate.** A failing Nx call or an
   explanation of another shape gives `undefined`, as a failing read does
   today, so an Nx update that changes the format over-deploys and says so on
@@ -90,6 +94,9 @@ deleted files matched a glob, and a deleted spec no longer deploys anything.
    the files of recent releases, apart from deletions explained by 1 and 2.
 6. `npx nx test tools`, lint and format pass; CLAUDE.md's "What a release
    deploys" describes the rule.
+
+7. A file the range deletes or stops tracking and ignores in the same range
+   still counts for its readers.
 
 ## Open questions
 

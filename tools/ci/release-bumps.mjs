@@ -95,9 +95,9 @@ export function packageBumps(commits) {
  *
  * A changed file Git follows to no path at the range's head (`lostFiles`:
  * deleted later, or folded into or split across other files) may still ship
- * in what replaced it, so it counts for the project whose root holds its old
- * path at the head, that project's dependents and the packages reading files
- * under that root; one outside every project at the head counts for nothing.
+ * in what replaced it, so it counts for the packages whose input globs match
+ * its old path at the head; one outside every project there counts for
+ * nothing.
  *
  * @param {object} commit
  * @param {string[]} commit.packages the packages the selection kept
@@ -250,15 +250,11 @@ async function renamesOf(commit) {
  * The range's commits and what is read of them at most once: each commit's
  * renames, and the project graph at the head.
  */
-function rangeReader({ base, head, packages, commits, inputsOf, headFiles }) {
+function rangeReader({ commits, headFiles }) {
   const renames = new Map();
   let headProjects;
   return {
-    base,
-    head,
-    packages,
     commits,
-    inputsOf,
     headFiles,
     async renamesAfter(commit) {
       const later = commits.slice(commits.indexOf(commit) + 1);
@@ -274,14 +270,17 @@ function rangeReader({ base, head, packages, commits, inputsOf, headFiles }) {
   };
 }
 
-/** One commit with the packages it counts for, its reasons on stderr. */
-async function judgeCommit(commit, range) {
+/**
+ * One commit with its level and the files it is judged by, `undefined` where
+ * its type bumps nothing.
+ */
+async function readCommit(commit, range) {
   const message = await git(['log', '-1', '--format=%B', commit]);
   const title = `${commit.slice(0, 9)} ${message.split('\n')[0]}`;
   const level = commitLevel(message);
   if (!level) {
     console.error(`${title}: bumps nothing by its type`);
-    return { level, readers: [] };
+    return undefined;
   }
   const parent = `${commit}~1`;
   const { changedFiles, deletedFiles, ignoredFiles } = await changesOf({
@@ -299,21 +298,35 @@ async function judgeCommit(commit, range) {
   for (const file of lost) {
     console.error(`${title}: ${file} is followed to no file at the head`);
   }
+  return {
+    title,
+    level,
+    parent,
+    files: {
+      changedFiles: atHead,
+      deletedFiles,
+      lostFiles: lost,
+      ignoredFiles,
+    },
+  };
+}
+
+/** The packages a commit counts for, its reasons on stderr. */
+async function judgeCommit(commit, { packages, inputsOf, range }) {
+  const { title, level, parent, files } = commit;
+  const { deletedFiles, lostFiles, ignoredFiles } = files;
   const { readers, reasons } = readersOf({
-    packages: range.packages,
-    changedFiles: atHead,
-    deletedFiles,
-    lostFiles: lost,
-    ignoredFiles,
-    inputsOf: range.inputsOf,
+    ...files,
+    packages,
+    inputsOf,
     parentProjects:
       deletedFiles.length > 0 ? await readProjects(parent) : undefined,
     headProjects:
-      lost.length + ignoredFiles.length > 0
+      deletedFiles.length + lostFiles.length + ignoredFiles.length > 0
         ? await range.headProjects()
         : undefined,
   });
-  for (const project of range.packages) {
+  for (const project of packages) {
     const verdict = readers.includes(project) ? `${level} for` : 'nothing for';
     console.error(`${title}: ${verdict} ${project}: ${reasons[project]}`);
   }
@@ -324,16 +337,20 @@ async function main() {
   const { base, head, packages } = readOptions();
   if (packages.length === 0) return;
   const range = rangeReader({
-    base,
-    head,
-    packages,
     commits: await rangeCommits(base, head),
-    inputsOf: await readInputs(packages, 'build'),
     headFiles: await filesAt(head),
   });
-  const commits = [];
+  const bumping = [];
   for (const commit of range.commits) {
-    commits.push(await judgeCommit(commit, range));
+    const read = await readCommit(commit, range);
+    if (read) bumping.push(read);
+  }
+  // Nx reads the inputs once, for the files of all commits together.
+  const files = bumping.flatMap((commit) => Object.values(commit.files).flat());
+  const inputsOf = await readInputs(packages, 'build', [...new Set(files)]);
+  const commits = [];
+  for (const commit of bumping) {
+    commits.push(await judgeCommit(commit, { packages, inputsOf, range }));
   }
   const bumps = packageBumps(commits);
   for (const project of packages.filter((project) => !bumps[project])) {
