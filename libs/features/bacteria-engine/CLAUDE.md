@@ -68,7 +68,7 @@ determinism, replays, balance and texts hold here too.
   `tools/perf/engine-bench.mjs`) live here, since they play the engine.
   `perf` reads only the folders the main entry bundles (its list in
   `project.json`), the engine's `tsconfig.json` and `package.json`,
-  `.nvmrc` and the bench's own files; `perf-inputs.spec.ts` bundles the
+  `.nvmrc` and the bench's own files, the reference engine among them; `perf-inputs.spec.ts` bundles the
   entry `tools/perf/engine-bench.json` names and fails on a file no input
   names. A new folder the main entry reaches goes into that list, a new
   file the result depends on beside the bundle into `reads`.

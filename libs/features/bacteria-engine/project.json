@@ -78,7 +78,10 @@
         "^production",
         "{workspaceRoot}/tools/perf/engine-bench.mjs",
         "{workspaceRoot}/tools/perf/engine-bench.json",
-        "{workspaceRoot}/tools/perf/engine-baseline.json",
+        "{workspaceRoot}/tools/perf/engine-bench-round.mjs",
+        "{workspaceRoot}/tools/perf/bench-rounds.mjs",
+        "{workspaceRoot}/tools/perf/paired-verdict.mjs",
+        "{workspaceRoot}/tools/perf/engine-reference.txt",
         "{workspaceRoot}/tools/perf/fixtures/**/*",
         "{workspaceRoot}/.nvmrc"
       ],

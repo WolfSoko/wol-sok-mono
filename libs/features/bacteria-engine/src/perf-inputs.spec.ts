@@ -19,7 +19,7 @@ interface BenchPlan {
   entry: string;
   build: Pick<BuildOptions, 'bundle' | 'platform' | 'format'>;
   reads: string[];
-  fixtures: { name: string; file: string; gpuInt?: boolean }[];
+  fixtures: { name: string; file: string; plays: number; gpuInt?: boolean }[];
 }
 
 type TargetInput = string | { fileset?: string };
@@ -104,11 +104,14 @@ describe('the perf target', () => {
     });
   });
 
-  it('hashes the bench, its baseline, what its result depends on beside the bundle and every fixture', () => {
+  it('hashes the bench, its reference engine, what its result depends on beside the bundle and every fixture', () => {
     const benchFiles = [
       'tools/perf/engine-bench.mjs',
       'tools/perf/engine-bench.json',
-      'tools/perf/engine-baseline.json',
+      'tools/perf/engine-bench-round.mjs',
+      'tools/perf/bench-rounds.mjs',
+      'tools/perf/paired-verdict.mjs',
+      'tools/perf/engine-reference.txt',
       ...BENCH_PLAN.reads,
       ...BENCH_PLAN.fixtures.map((fixture) => fixture.file),
     ];
