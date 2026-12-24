@@ -53,6 +53,11 @@ deleted files matched a glob, and a deleted spec no longer deploys anything.
   deploy without its own `project.json` among its inputs, or in a later commit
   of a version bump. The inputs are the head's, as they are for changed files.
 
+- A range Nx itself calls affecting nobody, since the script only filters Nx's
+  list: one whose only change deletes a file and makes a project of its folder,
+  or only deletes a tracked file `.gitignore` matches. Any other change in the
+  project brings it into the list, and the rules below then count the file.
+
 ## Decisions
 
 - **Read files come from `nx affected --explain`.** `readInputs(candidates,
@@ -63,6 +68,10 @@ deleted files matched a glob, and a deleted spec no longer deploys anything.
   matched by project and target, since Nx's inputs do not depend on the
   configuration. Two Nx calls (about 6 s) replace one or two per project and
   task.
+- **The candidates stay the legacy mode's**, pinned with
+  `NX_LEGACY_AFFECTED=true` for that call: from Nx 24 the default is the task
+  selection, which would drop the CDK stacks before the filter (found in
+  review). The workspace tests run the script under Nx 24's default.
 - **Only `input-file` reasons count.** A `deleted-project-configuration`
   reason (every task) and the npm reasons stay out: the script has rules for
   both.

@@ -10,8 +10,9 @@
 // `.gitignore` change counts as the files it flips (`gitignoreChanges`,
 // #3321). A deleted file counts, as a changed one does, for the candidates
 // whose input globs match it (#3087); one of a project the range moves or
-// removes also for that project and its dependents at the base (#3421), since
-// no glob at the head names its old root; one outside every project keeps Nx's
+// removes, or of a folder it makes a project, also for the project it lay in
+// and its dependents at the base (#3421), since their globs at the head no
+// longer name it; one outside every project keeps Nx's
 // verdict. The filter only drops a candidate whose task reads none of the
 // changed files, and keeps every candidate where it cannot judge.
 //
@@ -48,6 +49,8 @@ import { parseArgs, promisify } from 'node:util';
 
 const TSCONFIG_BASE = 'tsconfig.base.json';
 const GITIGNORE = '.gitignore';
+/** Git's option to match ignore patterns whatever the case, as Nx does. */
+const IGNORING_CASE = ['-c', 'core.ignorecase=true'];
 
 /**
  * Root files that keep Nx's verdict: Nx resolves the lockfile and root
@@ -446,11 +449,11 @@ function readOptions() {
 /**
  * Runs Nx with its stdout in a file: piped, `nx show` cuts it off at 64 KiB.
  */
-export async function nxJson(args) {
+export async function nxJson(args, env = process.env) {
   const dir = mkdtempSync(join(tmpdir(), 'release-affected-'));
   const file = join(dir, 'out.json');
   try {
-    await runNx([...args, '--json'], file);
+    await runNx([...args, '--json'], file, { env });
     return JSON.parse(readFileSync(file, 'utf8'));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -579,6 +582,7 @@ async function ignoredByEachSide(base, head) {
         writeFileSync(patterns, await textAt(ref, GITIGNORE));
         return gitList(
           [
+            ...IGNORING_CASE,
             'ls-files',
             '-z',
             '--cached',
@@ -642,19 +646,27 @@ async function refinedFiles({ status, file }, { base, head, target }) {
   return changed([file]);
 }
 
+/**
+ * The projects Nx calls affected. Pinned to the legacy mode, which Nx 24 no
+ * longer defaults to: the task selection misses a project whose task reads the
+ * change only through a task it depends on.
+ */
 async function candidatesOf({ base, head, files, target, exclude, projects }) {
   const range = files
     ? [`--files=${files}`]
     : [`--base=${base}`, `--head=${head}`];
-  const candidates = await nxJson([
-    'show',
-    'projects',
-    '--affected',
-    ...range,
-    `--withTarget=${target}`,
-    ...(exclude ? [`--exclude=${exclude}`] : []),
-    ...(projects ? [`--projects=${projects}`] : []),
-  ]);
+  const candidates = await nxJson(
+    [
+      'show',
+      'projects',
+      '--affected',
+      ...range,
+      `--withTarget=${target}`,
+      ...(exclude ? [`--exclude=${exclude}`] : []),
+      ...(projects ? [`--projects=${projects}`] : []),
+    ],
+    { ...process.env, NX_LEGACY_AFFECTED: 'true' }
+  );
   if (
     !Array.isArray(candidates) ||
     !candidates.every((project) => typeof project === 'string')
@@ -752,14 +764,7 @@ async function explainAffected(taskGraph, files, dir) {
 async function anyIgnored(files) {
   const matching = execFileAsync(
     'git',
-    [
-      '-c',
-      'core.ignorecase=true',
-      'check-ignore',
-      '--no-index',
-      '--quiet',
-      '--stdin',
-    ],
+    [...IGNORING_CASE, 'check-ignore', '--no-index', '--quiet', '--stdin'],
     { cwd: ROOT }
   );
   matching.child.stdin.on('error', () => undefined);

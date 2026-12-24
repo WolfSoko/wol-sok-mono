@@ -706,8 +706,13 @@ function runScriptIn(root, ...args) {
   return execFileSync('node', [join(root, SCRIPT_PATH), ...args], {
     cwd: root,
     encoding: 'utf8',
-    // No Nx daemon outlives a throwaway worktree.
-    env: { ...process.env, NX_DAEMON: 'false' },
+    env: {
+      ...process.env,
+      // No Nx daemon outlives a throwaway worktree.
+      NX_DAEMON: 'false',
+      // The default from Nx 24: the script sets the mode of each call itself.
+      NX_LEGACY_AFFECTED: 'false',
+    },
     stdio: ['ignore', 'pipe', 'ignore'],
   })
     .split('\n')
@@ -744,21 +749,6 @@ async function taskInputFiles(task) {
 }
 
 const NON_CDK = '--exclude=tag:cdk,tag:published,tag:type:android';
-
-/** The selection among `candidates` for one file the range deletes. */
-async function selectForDeleted(file, candidates) {
-  const projects = {
-    tools: { root: 'tools', dependencies: [] },
-  };
-  return selectReleaseAffected({
-    candidates,
-    changedFiles: [],
-    deletedFiles: [file],
-    inputsOf: await readInputs(candidates, 'deploy', [file]),
-    baseProjects: projects,
-    headProjects: projects,
-  });
-}
 
 void describe('release-affected on the workspace', () => {
   // The workspace's oxlint rules reach every project through the implicit edge
@@ -871,13 +861,14 @@ void describe('release-affected on the workspace', () => {
   // reads: `angular-examples:generate-version`, which the builds of the CDK
   // stacks run, is the only reader of `tools/version-handling/**`. Deleted as
   // a whole, the folder leaves no file an input could name (#3087).
-  void it('deploys the readers of a folder outside their dependencies that a range deletes', async () => {
-    const { selected, reasons } = await selectForDeleted(
-      'tools/version-handling/write-version-tag.ts',
-      ['angular-examples-cdk', 'portfolio-cdk', 'pacetrainer']
+  void it('deploys the readers of a folder outside their dependencies that a range deletes', () => {
+    assert.deepEqual(
+      runScript(
+        '--files=tools/version-handling/deleted-by-3087.ts',
+        '--target=deploy'
+      ).sort(),
+      ['angular-examples-cdk', 'portfolio-cdk']
     );
-    assert.deepEqual(selected, ['angular-examples-cdk', 'portfolio-cdk']);
-    assert.equal(reasons.pacetrainer, 'reads none of the changed files');
   });
 
   void it('deploys and publishes nothing for a deleted spec', () => {
