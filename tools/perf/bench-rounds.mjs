@@ -1,17 +1,12 @@
-// How the engine benchmark (ADR 0014, gate 2) collects its pairs: in
-// rounds of two processes, one per order in which the engines are loaded.
+// How the engine benchmark (ADR 0014, gate 2) collects its ratios:
+// in rounds of two processes, one per order in which the engines are loaded.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isSettled, pairedChange, ratiosOf } from './paired-verdict.mjs';
+import { isSettled, pairedChange, processRatio } from './paired-verdict.mjs';
 
 const ROUND = join(import.meta.dirname, 'engine-bench-round.mjs');
-/**
- * Two processes can agree within themselves and still both be off, which
- * the margin does not see; four show it as scatter between their pairs.
- */
-export const MIN_ROUNDS = 2;
 /** A noisy worker gets this many rounds to settle every fixture. */
 export const MAX_ROUNDS = 6;
 
@@ -36,24 +31,21 @@ export function playInProcess(plan) {
 }
 
 /**
- * Plays rounds until every fixture is settled, `MIN_ROUNDS` at least and
- * `MAX_ROUNDS` at most. Whether to go on depends on the margin alone, never
- * on the change, or the bench would stop at a result it likes.
+ * Plays rounds until every fixture is settled, which takes three at least,
+ * and `MAX_ROUNDS` at most. Whether to go on depends on the margin alone,
+ * never on the change, or the bench would stop at a result it likes.
  */
 export function measureInRounds(fixtures, playRound) {
   const measured = new Map(
     fixtures.map(({ name }) => [
       name,
-      { name, pairs: [], results: [], heap: null },
+      { name, ratios: [], plays: [], results: [], heap: null },
     ])
   );
-  const isOpen = ({ name }, rounds) => {
-    const { pairs } = measured.get(name);
-    // A fixture an engine cannot play yields no pairs, now or later.
-    return (
-      pairs.length > 0 &&
-      (rounds < MIN_ROUNDS || !isSettled(pairedChange(ratiosOf(pairs))))
-    );
+  const isOpen = ({ name }) => {
+    const { ratios } = measured.get(name);
+    // A fixture an engine cannot play yields no ratios, now or later.
+    return ratios.length > 0 && !isSettled(pairedChange(ratios));
   };
   let open = fixtures;
   let rounds = 0;
@@ -62,13 +54,16 @@ export function measureInRounds(fixtures, playRound) {
       const heap = rounds === 0 && !currentFirst;
       for (const part of playRound({ currentFirst, fixtures: open, heap })) {
         const entry = measured.get(part.name);
-        entry.pairs.push(...part.pairs);
+        if (part.plays.length > 0) {
+          entry.ratios.push(processRatio(part.plays));
+          entry.plays.push(...part.plays);
+        }
         entry.results.push(part.results);
         entry.heap ??= part.heap;
       }
     }
     rounds += 1;
-    open = open.filter((fixture) => isOpen(fixture, rounds));
+    open = open.filter(isOpen);
   }
   return { rounds, entries: [...measured.values()] };
 }

@@ -239,13 +239,14 @@ is decided after a month, like gate 3.
      calibration loop scattered 2.4-3.4x between CI runs, far beyond ±7%. The
      loop is gone. The bench plays a frozen reference engine
      (`tools/perf/engine-reference.txt`, a committed bundle that names its
-     commit) and the current one in turn, and judges the median of the
-     pairs' time ratios, so what slows the worker slows both plays of a
-     pair. Each round takes two processes with the load order swapped, since
-     the engine loaded second can run some percent slower, and at least two
-     rounds are played, since a process can be off as a whole.
-   - Noise is now a result of its own: the bench takes the 95% confidence
-     interval of that median and repeats rounds, up to 6, until half its
+     commit) and the current one side by side, 5 ticks at a time in turn,
+     so what slows the worker slows both. Whole plays in turn were tried
+     first and were too coarse for the workers' noise. Each
+     process counts once, with the median ratio of its plays, since a process
+     can be off as a whole; a round is two processes, one per load order.
+   - Noise is now a result of its own: the bench takes the median over the
+     processes with its 95% confidence interval and repeats rounds, from 3 up
+     to 6, until half its
      width is at most 5%. A fixture that stays above reads `too noisy`
      instead of a verdict, unless its whole interval lies above the fail
      threshold. For now `too noisy` does not fail the target, and Nx caches

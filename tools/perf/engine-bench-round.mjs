@@ -1,6 +1,6 @@
 // One process of the engine benchmark (bench-rounds.mjs starts it): loads
 // the reference engine and the current one, in the order it is told, plays
-// each fixture on both in turn and writes the times to `out` as JSON.
+// each fixture on both side by side and writes the times to `out` as JSON.
 //
 //   node engine-bench-round.mjs '{"engines": {"reference": "…", "current": "…"},
 //     "currentFirst": false, "fixtures": […], "heap": true, "out": "…"}'
@@ -10,6 +10,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+/** A few milliseconds of work; whole plays in turn were too coarse (#3509). */
+const TICKS_PER_TURN = 5;
 /** Plays a heap measurement averages over: a leak adds up, noise does not. */
 const HEAP_PLAYS = 3;
 
@@ -48,10 +50,38 @@ function replayOf(engine, fixture) {
   );
 }
 
-function timed(play) {
+function timed(work) {
   const start = performance.now();
-  play();
-  return performance.now() - start;
+  const result = work();
+  return { result, ms: performance.now() - start };
+}
+
+/**
+ * Plays the replay once on both engines side by side, a few ticks at a time
+ * and each engine first in turn, and returns the milliseconds each took. So
+ * whatever slows the machine for longer than a few ticks slows both (#3509).
+ */
+function playSideBySide(replays, order) {
+  const ms = { reference: 0, current: 0 };
+  const runs = {};
+  for (const side of order) {
+    const made = timed(() => loaded[side].replayRun(replays[side]));
+    runs[side] = made.result;
+    ms[side] += made.ms;
+  }
+  let turn = order;
+  let playing = true;
+  while (playing) {
+    playing = false;
+    for (const side of turn) {
+      const step = timed(() => runs[side].advance(TICKS_PER_TURN));
+      ms[side] += step.ms;
+      playing ||= step.result > 0;
+    }
+    turn = turn.toReversed();
+  }
+  order.forEach((side) => runs[side].dispose());
+  return ms;
 }
 
 /**
@@ -98,32 +128,28 @@ function tryPlay(engine, fixture) {
 }
 
 function measure(fixture) {
-  const plays = {};
+  const replays = {};
   const results = {};
+  // These plays are the warm-up too.
   for (const side of ORDER) {
-    const engine = loaded[side];
-    const { replay, result } = tryPlay(engine, fixture);
+    const { replay, result } = tryPlay(loaded[side], fixture);
+    replays[side] = replay;
     results[side] = result;
-    plays[side] = () => engine.playReplay(replay);
   }
-  const pairs = [];
+  const plays = [];
   if (results.reference && results.current) {
-    // The plays behind the results were the warm-up.
-    for (let i = 0; i < fixture.pairs; i++) {
-      // Every other pair the other way round, so a drift favours neither.
-      const order = i % 2 === 0 ? ORDER : ORDER.toReversed();
-      const pair = {};
-      for (const side of order) {
-        pair[side] = timed(plays[side]);
-      }
-      pairs.push(pair);
+    for (let i = 0; i < fixture.plays; i++) {
+      plays.push(
+        playSideBySide(replays, i % 2 === 0 ? ORDER : ORDER.toReversed())
+      );
     }
   }
+  const playCurrent = () => loaded.current.playReplay(replays.current);
   return {
     name: fixture.name,
     results,
-    pairs,
-    heap: heap && results.current ? heapKeptKiB(plays.current) : null,
+    plays,
+    heap: heap && results.current ? heapKeptKiB(playCurrent) : null,
   };
 }
 

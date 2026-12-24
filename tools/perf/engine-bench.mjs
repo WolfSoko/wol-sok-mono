@@ -1,6 +1,6 @@
 // The engine benchmark (ADR 0014, gate 2): plays fixed replays on a frozen
-// reference engine and on the current one in turn, and compares their times
-// pair by pair. What slows a shared worker slows both plays of a pair, so
+// reference engine and on the current one side by side, a few ticks at a
+// time, and compares their times. What slows a shared worker slows both, so
 // the ratio follows the code and not the machine (#3509).
 //
 //   node tools/perf/engine-bench.mjs                 measure and gate
@@ -41,7 +41,7 @@ const BASE_TSCONFIG = 'tsconfig.base.json';
  * bundled, the files its result depends on beside the bundle (`reads`: the
  * `tsconfig.json` and `package.json` of the engine and of `utils-i18n`, the
  * workspace lib it bundles, which esbuild reads, and `.nvmrc`, the Node CI
- * runs it on), and the replays timed, each with its pairs per process.
+ * runs it on), and the replays timed, each with its plays per process.
  * The fixtures are the golden replay, short and small, on both rulesets
  * (`cpu` as online matches play it, `gpu-int` on `intSimulation` as ranked
  * matches are checked), and the heavy case: the largest map with neutral
@@ -53,11 +53,11 @@ if (
   BENCH_PLAN.build?.bundle !== true ||
   !Array.isArray(BENCH_PLAN.fixtures) ||
   !BENCH_PLAN.fixtures.every(
-    ({ pairs }) => Number.isInteger(pairs) && pairs > 0
+    ({ plays }) => Number.isInteger(plays) && plays > 0
   )
 ) {
   throw new Error(
-    'engine-bench.json names no entry, no bundling build or no fixtures with their pairs'
+    'engine-bench.json names no entry, no bundling build or no fixtures with their plays'
   );
 }
 
@@ -101,7 +101,7 @@ function unplayable(code) {
       heap: false,
       fixtures: absolute(BENCH_PLAN.fixtures).map((fixture) => ({
         ...fixture,
-        pairs: 0,
+        plays: 0,
       })),
     })
       .filter(({ results }) => !results.current)
@@ -144,10 +144,11 @@ const percent = (value) =>
     ? '–'
     : `${value > 0 ? '+' : ''}${(value * 100).toFixed(1)}%`;
 
-const fastest = (entry, side) =>
-  entry.pairs.length === 0
-    ? '–'
-    : Math.min(...entry.pairs.map((pair) => pair[side])).toFixed(1);
+/** The median time of a play on `side`, for reading only. */
+function typicalMs({ plays }, side) {
+  const sorted = plays.map((play) => play[side]).sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)]?.toFixed(1) ?? '–';
+}
 
 function reportOf({ rounds, rows, seconds, referenceLine }) {
   return [
@@ -156,11 +157,11 @@ function reportOf({ rounds, rows, seconds, referenceLine }) {
     `Reference: ${referenceLine}`,
     `Took ${seconds.toFixed(0)} s, ${rounds} of at most ${MAX_ROUNDS} rounds`,
     '',
-    '| Fixture | reference ms (fastest) | current ms (fastest) | pairs | change (median) | 95% interval | heap kept/play | verdict |',
+    '| Fixture | reference ms/play | current ms/play | processes | change (median) | 95% interval | heap kept/play | verdict |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |',
     ...rows.map(
       (row) =>
-        `| ${row.name} | ${fastest(row, 'reference')} | ${fastest(row, 'current')} | ${row.pairs.length} | ${percent(row.change)} | ${percent(row.low)} to ${percent(row.high)} | ${
+        `| ${row.name} | ${typicalMs(row, 'reference')} | ${typicalMs(row, 'current')} | ${row.ratios.length} | ${percent(row.change)} | ${percent(row.low)} to ${percent(row.high)} | ${
           row.heap === null ? '–' : `${row.heap.toFixed(0)} KiB`
         } | ${row.verdict} |`
     ),

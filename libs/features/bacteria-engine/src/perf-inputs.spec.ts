@@ -19,7 +19,7 @@ interface BenchPlan {
   entry: string;
   build: Pick<BuildOptions, 'bundle' | 'platform' | 'format'>;
   reads: string[];
-  fixtures: { name: string; file: string; pairs: number; gpuInt?: boolean }[];
+  fixtures: { name: string; file: string; plays: number; gpuInt?: boolean }[];
 }
 
 type TargetInput = string | { fileset?: string };

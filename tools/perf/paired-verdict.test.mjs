@@ -7,6 +7,7 @@ import {
   MAX_MARGIN,
   pairedChange,
   passes,
+  processRatio,
   verdictOf,
 } from './paired-verdict.mjs';
 
@@ -25,7 +26,7 @@ function verdictAt(center, spread, sameResult = true) {
   });
 }
 
-void test('the change is the median of the pair ratios, less one', () => {
+void test('the change is the median of the ratios, less one', () => {
   assert.equal(pairedChange([1, 1.5, 1.25, 1, 9, 1.5, 1.25]).change, 0.25);
   assert.equal(pairedChange([1, 1, 1, 1.5, 1.5, 1.5]).change, 0.25);
 });
@@ -37,7 +38,7 @@ void test('the interval holds the order statistics around the median', () => {
   assert.deepEqual({ low, high, margin }, { low: 5, high: 14, margin: 4.5 });
 });
 
-void test('the order of the pairs does not matter', () => {
+void test('the order of the ratios does not matter', () => {
   const ratios = ratiosAround(1.1, 0.05);
   assert.deepEqual(pairedChange(ratios.toReversed()), pairedChange(ratios));
 });
@@ -49,7 +50,7 @@ void test('one outlier moves neither the change nor the margin much', () => {
   assert.ok(hit.margin < MAX_MARGIN);
 });
 
-void test('too few pairs for an interval are never settled', () => {
+void test('too few processes for an interval are never settled', () => {
   const few = pairedChange([1, 1, 1, 1, 1]);
   assert.equal(few.margin, Infinity);
   assert.equal(isSettled(few), false);
@@ -57,7 +58,7 @@ void test('too few pairs for an interval are never settled', () => {
   assert.equal(isSettled(pairedChange([1, 1, 1, 1, 1, 1])), true);
 });
 
-void test('no pairs at all are too noisy, not a crash', () => {
+void test('no ratios at all are too noisy, not a crash', () => {
   assert.equal(
     verdictOf({ ...pairedChange([]), sameResult: true }),
     'too noisy'
@@ -89,16 +90,12 @@ void test('another result is reported whatever the timing says', () => {
 
 const PLAYED = { checksum: 1, ticks: 360, outcome: null };
 
-/** A measured fixture: `current` over `reference` is `ratio` in every pair. */
+/** A measured fixture whose six processes all saw `ratio`. */
 function measured(ratio, results) {
-  const pairs = Array.from({ length: 12 }, () => ({
-    reference: 100,
-    current: 100 * ratio,
-  }));
-  return { name: 'golden', pairs, results };
+  return { name: 'golden', ratios: Array(6).fill(ratio), results };
 }
 
-void test('a measured fixture is judged by its pairs', () => {
+void test('a measured fixture is judged by its processes', () => {
   const results = [{ reference: PLAYED, current: PLAYED }];
   assert.equal(judge(measured(1, results)).verdict, 'ok');
   assert.equal(judge(measured(1.3, results)).verdict, 'slower: fails');
@@ -107,12 +104,12 @@ void test('a measured fixture is judged by its pairs', () => {
 void test('a fixture an engine cannot play gets a row that fails', () => {
   const noCurrent = judge({
     name: 'golden',
-    pairs: [],
+    ratios: [],
     results: [{ reference: PLAYED, current: null }],
   });
   const noReference = judge({
     name: 'golden',
-    pairs: [],
+    ratios: [],
     results: [{ reference: null, current: PLAYED }],
   });
   assert.equal(noCurrent.verdict, 'does not play');
@@ -135,4 +132,13 @@ void test('warnings and noise pass, a slowdown above the limit does not', () => 
   assert.equal(passes({ verdict: 'faster: renew the reference' }), true);
   assert.equal(passes({ verdict: 'too noisy' }), true);
   assert.equal(passes({ verdict: 'slower: fails' }), false);
+});
+
+void test("a process counts once, with the median of its plays' ratios", () => {
+  const plays = [
+    { reference: 100, current: 110 },
+    { reference: 200, current: 200 },
+    { reference: 100, current: 900 },
+  ];
+  assert.equal(processRatio(plays), 1.1);
 });

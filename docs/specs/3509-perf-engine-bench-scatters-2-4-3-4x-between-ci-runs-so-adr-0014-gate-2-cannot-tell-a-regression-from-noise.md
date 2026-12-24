@@ -26,7 +26,7 @@ threshold, or it says that the run was too noisy to judge.
   was not found; the remedy below does not depend on knowing it. (The draft
   of this spec blamed load for all of it, from a comparison that mixed Node
   24 and Node 26.)
-- **What cancels it.** Playing two copies of the engine in turn in one
+- **What helps.** Playing two copies of the engine in turn in one
   process and taking the median of the pairs' time ratios. Same code on both
   sides, 12 processes at once:
 
@@ -41,20 +41,40 @@ threshold, or it says that the run was too noisy to judge.
   order has to be swapped in a second one. With few pairs (11) under the
   heaviest load single processes were still up to 12% off, so a run must
   also know its own spread.
-- **The slowdown suspected in the issue's comment is not there.** 31a8f98
-  (before #3502) against da2b24f (after step 4), paired, both load orders, 4
-  processes per fixture: golden-cpu 0.973-1.023, golden-gpu-int 0.989-0.999,
-  heavy-cpu 0.989-1.017 (above 1 is slower). The split cost no more than this
-  can resolve, about 2%.
+- **Whole plays in turn are too coarse for the CI workers.** The first
+  version of this PR timed them (9d038e980, run 51542139188, EPYC 7B13, 361
+  s, 4 rounds). Equal engines came out `too noisy` on every fixture:
+  golden-cpu -7.9% to +5.8%, golden-gpu-int -14.0% to +16.4%, heavy-cpu -5.4%
+  to +6.6%. A play takes up to a second there, and the workers' speed seems
+  to change faster.
+- **Lockstep is fine enough.** A diagnostic on a CI worker (run 51545734606,
+  EPYC 7B13) advanced two equal engines by 5 ticks at a time in turn, in 8
+  processes. Taking per process the median of its plays' ratios, the
+  processes' changes had a standard deviation of 0.5% (golden-cpu, 12 plays),
+  1.1% (golden-gpu-int, 5 plays) and 1.9% (heavy-cpu, 5 plays, one process at
+  -5.4%). With 3 plays per process on the last two it was 1.3% and 1.9%, and
+  any 6 of the 8 processes gave a margin of 0.2-3.1%. Taking the fastest or
+  the median time of each slice was no better overall; thread CPU time was
+  no better than wall time.
+- **The slowdown suspected in the issue's comment is not there.** The final
+  bench with 31a8f98 (before #3502) as the reference and da2b24f's engine
+  (after step 4) as the current one, on a developer machine, Node 26:
+
+  | Fixture        | change |  95% interval  | verdict |
+  | -------------- | -----: | :------------: | ------- |
+  | golden-cpu     |  +0.3% | -1.0% to +2.0% | ok      |
+  | golden-gpu-int |  +0.1% | -0.8% to +2.1% | ok      |
+  | heavy-cpu      |  +0.0% | -3.6% to +2.2% | ok      |
 
 ## Decisions
 
-1. **Compare with a reference engine, not with a loop.** The bench plays each
-   fixture on a frozen copy of the engine and on the current one in turn. The
-   change is the median of the pairs' ratios (current / reference) minus 1.
-   This is remedy 1 of the issue with the calibration loop replaced: more
-   plays interleaved with the loop would not help enough, since the loop
-   and the engine do not slow alike.
+1. **Compare with a reference engine, in lockstep, not with a loop.** The
+   bench plays each fixture on a frozen copy of the engine and on the current
+   one side by side: 5 ticks on one, 5 on the other, each first in turn. A
+   play's ratio is the current engine's time over the reference's, setup
+   included. This is remedy 1 of the issue with the calibration loop
+   replaced: more plays interleaved with the loop would not help enough,
+   since the loop and the engine do not slow alike.
 2. **The reference is a committed bundle**, `tools/perf/engine-reference.txt`:
    the engine as the bench bundles it (about 350 KiB), its first line naming
    the commit it was built from. Weighed against building it from Git on the
@@ -69,31 +89,26 @@ threshold, or it says that the run was too noisy to judge.
    ticks and outcome are compared with what the reference plays in the same
    run, and both engines run on the same Node, so a Node major no longer
    needs a new baseline.
-5. **Swapped load order, in processes of their own.** A round is two child
-   processes, one per load order, with few pairs each (5 for golden-cpu, 3
-   for the others). At least two rounds are played: a process can be off as a
-   whole, which its own pairs do not show, while four processes show it as
-   scatter between their pairs. All pairs are pooled.
+5. **A process is one sample.** What is particular to a process (how V8 came
+   to optimise the engines, the load order) is in all of its plays, so each
+   process counts once, with the median of its plays' ratios (5 plays of
+   golden-cpu, 3 of the others). A round is two processes, one per load order.
+   The change is the median over the processes, minus 1.
 6. **The bench measures its own noise (remedy 2).** The margin is half the
-   width of the 95% confidence interval of the median, from the pairs' order
-   statistics, which assumes no distribution. Rounds repeat until every
-   fixture's margin is at most 5%, up to 6 rounds; settled fixtures sit out
-   the later rounds. A fixture still above 5% then reads `too noisy`, unless
-   its whole interval lies above the fail threshold: such a slowdown is real
-   however noisy the worker. The stop rule looks at the margin, never at the
-   verdict, so it does not fish for a result. The interval takes the pairs as
-   independent, so it is somewhat too narrow when processes differ. In a
-   simulation with a load-order effect of 2% each way, 4% scatter within and
-   6% between processes, it held the true value in 83% of the runs, and 0.1%
-   of the runs on unchanged code came out more than 10% off (1.2% with the
-   first draft's 6 pairs and one round).
+   width of the 95% confidence interval of that median, from the processes'
+   order statistics, which assumes no distribution and takes six processes at
+   least. Rounds repeat, from 3 up to 6, until every fixture's margin is at
+   most 5%; settled fixtures sit out the later rounds. A fixture still above
+   5% then reads `too noisy`, unless its whole interval lies above the fail
+   threshold: such a slowdown is real however noisy the worker. The stop rule
+   looks at the margin, never at the verdict, so it does not fish for a
+   result.
 7. **No pinned runner (remedy 3).** It costs money or a machine to maintain,
-   would be a second kind of worker beside Nx Cloud's, and pairing removes
+   would be a second kind of worker beside Nx Cloud's, and lockstep removes
    the reason for it. It stays the fallback if CI reports `too noisy` often.
-8. **CI time.** Two rounds are 1.7 times the plays of the old bench by
-   weight, six rounds 4.6 times; what that takes on CI is in the table below.
-   The task runs alone on its worker as now, is cached and runs only when the
-   engine or the bench changes.
+8. **CI time.** The old bench took about 1.5 minutes; the table below has the
+   new one's. The task runs alone on its worker as now, is cached and runs
+   only when the engine or the bench changes.
 9. **`--update` writes the reference** from the working tree and refuses while anything that shapes the bundle has uncommitted changes, since
    the commit it names would be wrong, and when the engine does not play the
    fixtures. The named commit can be one of the PR's own, which a squash merge
@@ -131,6 +146,20 @@ threshold, or it says that the run was too noisy to judge.
    `perf-inputs.spec.ts` holds the reference and the new scripts as inputs.
 6. The reference makes no project affected beyond those of any file in
    `tools/perf/`, and lint and format leave it alone.
+
+## A slowdown on purpose
+
+Every tick of the current engine was stretched by a fixed factor (a busy wait
+in `MatchRun.advance`, not committed), three benches at once on a developer
+machine, Node 26. The unchanged engine beside them read `ok` three times.
+
+| Fixture        |        factor 1.22        |        factor 1.25        |
+| -------------- | :-----------------------: | :-----------------------: |
+| golden-cpu     | +22.6% (+20.6% to +25.3%) | +25.6% (+23.6% to +29.5%) |
+| golden-gpu-int | +22.6% (+20.9% to +25.0%) | +25.7% (+24.2% to +28.1%) |
+| heavy-cpu      | +24.0% (+20.8% to +29.1%) | +28.8% (+23.1% to +31.9%) |
+
+All six read `slower: fails`.
 
 ## Spread after, on CI
 
