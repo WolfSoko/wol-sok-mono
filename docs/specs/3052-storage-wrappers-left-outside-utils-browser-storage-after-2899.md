@@ -4,7 +4,7 @@ Issue: [#3052](https://github.com/WolfSoko/wol-sok-mono/issues/3052).
 
 ## Goal
 
-The last production code that reaches a Web Storage by itself goes through
+The last production module that reaches a Web Storage by itself goes through
 `@wolsok/utils-browser-storage`, and the project rule covers
 `sessionStorage` too.
 
@@ -57,7 +57,9 @@ properties, so there neither the tips nor the banner's state gets settled.
 2. With a window whose `sessionStorage` access throws, it answers from the
    URL and the referrer and throws nothing.
 3. No production source outside `libs/utils/browser-storage` accesses
-   `sessionStorage` or `localStorage` itself (test helpers excepted).
+   `sessionStorage` or `localStorage` itself, except test helpers and the
+   inline script in `apps/portfolio/src/index.html`, which restores the
+   theme before the first paint and can import nothing.
 4. The game lib's tests, spec typecheck and lint are green.
 
 ## Open questions
