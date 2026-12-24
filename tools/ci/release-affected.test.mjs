@@ -261,6 +261,27 @@ void describe('selectReleaseAffected', () => {
     assert.deepEqual(selected, ['portfolio']);
   });
 
+  // Nx gives the path to the deeper project, so no glob of the outer matches.
+  void it('counts a file deleted from a folder that became a project for its former owner', () => {
+    const { reasons } = selectReleaseAffected({
+      candidates: ['pacetrainer', 'portfolio', 'shared-legal'],
+      changedFiles: [],
+      deletedFiles: ['libs/shared/legal/texts/old.ts'],
+      inputsOf: () => new Set(),
+      baseProjects: PROJECTS,
+      headProjects: {
+        ...PROJECTS,
+        'legal-texts': { root: 'libs/shared/legal/texts', dependencies: [] },
+      },
+    });
+    assert.deepEqual(reasons, {
+      pacetrainer: 'reads none of the changed files',
+      portfolio:
+        'depends on shared-legal, where libs/shared/legal/texts/old.ts was deleted',
+      'shared-legal': 'libs/shared/legal/texts/old.ts was deleted from it',
+    });
+  });
+
   void it('counts a deletion by the base graph where the graph at the head could not be read', () => {
     const { selected } = selectReleaseAffected({
       candidates: Object.keys(INPUTS),

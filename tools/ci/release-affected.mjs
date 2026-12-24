@@ -241,10 +241,11 @@ const DROPPED = 'reads none of the changed files';
 /**
  * Each file gone from Nx's view with the project it lay in (`owner`) in the
  * graph of the tree that held it, `undefined` without the graph and for a file
- * outside every project. Where no project has the owner's root at the head,
- * the range moved the project, which keeps its name, or removed it (#3421):
- * no input glob there names the file, so `readAtBase` says whether a project
- * was the owner or reached it in that graph.
+ * outside every project. Where the file lies under another root at the head,
+ * the range moved the project, which keeps its name, removed it (#3421) or
+ * made a project of its own of the file's folder: the owner's globs there no
+ * longer name the file, so `readAtBase` says whether a project was the owner
+ * or reached it in that graph.
  */
 function placeDeletions(files, projects, headRoots) {
   const byRoot = new Map(
@@ -254,8 +255,8 @@ function placeDeletions(files, projects, headRoots) {
   return files.map((file) => {
     const root = ownerRoot(file, byRoot.keys());
     const owner = root && byRoot.get(root);
-    const readAtBase = (project) =>
-      !headRoots.has(root) && reaches(project, owner);
+    const placedAnew = ownerRoot(file, headRoots) !== root;
+    const readAtBase = (project) => placedAnew && reaches(project, owner);
     return { file, owner, readAtBase };
   });
 }
@@ -700,7 +701,13 @@ async function explainAffected(taskGraph, files, dir) {
       '/dev/null',
       {
         cwd,
-        env: { ...process.env, ...env, NX_LEGACY_AFFECTED: 'false' },
+        env: {
+          ...process.env,
+          ...env,
+          NX_LEGACY_AFFECTED: 'false',
+          // Its recorded reads would stand in for the declared inputs.
+          NX_CLOUD_USE_ULTRACACHE: 'false',
+        },
         input: files.join('\n'),
       }
     );
@@ -718,11 +725,21 @@ async function explainAffected(taskGraph, files, dir) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
-/** Whether the checkout's `.gitignore` files ignore any of the paths. */
+/**
+ * Whether the checkout's `.gitignore` files ignore any of the paths, whatever
+ * their case, as Nx matches them.
+ */
 async function anyIgnored(files) {
   const matching = execFileAsync(
     'git',
-    ['check-ignore', '--no-index', '--quiet', '--stdin'],
+    [
+      '-c',
+      'core.ignorecase=true',
+      'check-ignore',
+      '--no-index',
+      '--quiet',
+      '--stdin',
+    ],
     { cwd: ROOT }
   );
   matching.child.stdin.on('error', () => undefined);

@@ -49,6 +49,10 @@ deleted files matched a glob, and a deleted spec no longer deploys anything.
   are narrowed.
 - `.nxignore` ([#3324](https://github.com/WolfSoko/wol-sok-mono/issues/3324)).
 
+- A deletion whose glob or dependency the same range removes too, in a
+  deploy without its own `project.json` among its inputs, or in a later commit
+  of a version bump. The inputs are the head's, as they are for changed files.
+
 ## Decisions
 
 - **Read files come from `nx affected --explain`.** `readInputs(candidates,
@@ -68,8 +72,9 @@ deleted files matched a glob, and a deleted spec no longer deploys anything.
   the specs.
 - **A deletion in a project the range removes or moves counts by glob or by
   the graph at the base**, as since #3421: the head's globs no longer name the
-  old root. A project is removed when the range deletes its `project.json`
-  (every project has one).
+  old root. The same holds where the range makes a project of the file's folder
+  (found in review). So the rule compares the root holding the path at the base
+  with the one holding it at the head.
 - **`release-bumps.mjs` reads through the same function**, with the files of
   all judged commits in one call, so versions and deploys follow one rule.
 - **Ignored paths are matched in a worktree.** Nx drops a path the root
