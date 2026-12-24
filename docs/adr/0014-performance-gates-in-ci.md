@@ -258,9 +258,10 @@ is decided after a month, like gate 3.
      so it is a commit of its own with its reason in the PR: for an intended
      change of play, a slowdown accepted on purpose or a gain to keep.
      Weighed and not taken: more plays against the loop (the engine and the
-     loop do not slow alike) and a pinned runner (cost and upkeep). Six CI runs on equal engines read
-     `ok` on every fixture, within 1.8% of zero, in 104 to 138 s. The
-     measurements are in the spec, `docs/specs/3509-*.md`.
+     loop do not slow alike) and a pinned runner (cost and upkeep). Six CI
+     runs on equal engines read `ok` on every fixture, within 1.8% of zero,
+     in 104 to 138 s. The measurements are in the spec,
+     `docs/specs/3509-*.md`.
 3. **Phase 3, browser frame time**: `perf.spec.ts` and the debug hook,
    report-only.
    - As built (2026-10-27): the fixed seed comes from the spec, not the

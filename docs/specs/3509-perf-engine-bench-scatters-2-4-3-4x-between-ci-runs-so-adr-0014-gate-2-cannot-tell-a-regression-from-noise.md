@@ -171,8 +171,9 @@ allocating more is seen, but its size is less reliable and it may read
 Six uncached runs of the target on this PR, all with the bench of 840b3dfa5
 and equal engines on both sides, all on an AMD EPYC 7B13 with Node 26.15.1.
 Run 1 is that commit's own; a rerun only replays Nx's cached table, so runs 2
-to 6 each came with a commit that changed nothing but a scratch file among
-the target's inputs, gone again before the merge.
+to 6 were taken on commits that differ from 840b3dfa5 only in a scratch file
+among the target's inputs, gone again before the merge. (A try with the cache
+switched off, run 51555833112, left no table in the log.)
 
 | Run             | golden-cpu             | golden-gpu-int         | heavy-cpu              |  time |
 | --------------- | ---------------------- | ---------------------- | ---------------------- | ----: |
