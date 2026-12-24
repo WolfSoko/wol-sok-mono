@@ -55,7 +55,7 @@
     },
     "perf": {
       "executor": "nx:run-commands",
-      "cache": true,
+      "cache": false,
       "parallelism": false,
       "inputs": [
         "{projectRoot}/src/index.ts",
