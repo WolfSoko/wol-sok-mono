@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { isSettled, pairedChange, processRatio } from './paired-verdict.mjs';
 
 const ROUND = join(import.meta.dirname, 'engine-bench-round.mjs');
+/** A process takes well under a minute; an engine that never ends is cut off. */
+const PROCESS_TIMEOUT_MS = 5 * 60_000;
 /** A noisy worker gets this many rounds to settle every fixture. */
 export const MAX_ROUNDS = 6;
 
@@ -22,7 +24,7 @@ export function playInProcess(plan) {
     execFileSync(
       process.execPath,
       [...process.execArgv, ROUND, JSON.stringify({ ...plan, out })],
-      { stdio: ['ignore', 'ignore', 'inherit'] }
+      { stdio: ['ignore', 'ignore', 'inherit'], timeout: PROCESS_TIMEOUT_MS }
     );
     return JSON.parse(readFileSync(out, 'utf8'));
   } finally {

@@ -4,7 +4,7 @@
 // the ratio follows the code and not the machine (#3509).
 //
 //   node tools/perf/engine-bench.mjs                 measure and gate
-//   node tools/perf/engine-bench.mjs --report-only   measure, never fail
+//   node tools/perf/engine-bench.mjs --report-only   measure, no verdict fails
 //   node tools/perf/engine-bench.mjs --update        write the reference
 //
 // With `node --expose-gc` it also reports the heap a play keeps once it is
@@ -52,12 +52,15 @@ if (
   typeof BENCH_PLAN.entry !== 'string' ||
   BENCH_PLAN.build?.bundle !== true ||
   !Array.isArray(BENCH_PLAN.fixtures) ||
+  BENCH_PLAN.fixtures.length === 0 ||
+  new Set(BENCH_PLAN.fixtures.map(({ name }) => name)).size !==
+    BENCH_PLAN.fixtures.length ||
   !BENCH_PLAN.fixtures.every(
     ({ plays }) => Number.isInteger(plays) && plays > 0
   )
 ) {
   throw new Error(
-    'engine-bench.json names no entry, no bundling build or no fixtures with their plays'
+    'engine-bench.json names no entry, no bundling build or no fixtures, each with a name of its own and its plays'
   );
 }
 
@@ -101,7 +104,7 @@ function unplayable(code) {
       heap: false,
       fixtures: absolute(BENCH_PLAN.fixtures).map((fixture) => ({
         ...fixture,
-        plays: 0,
+        plays: 1,
       })),
     })
       .filter(({ results }) => !results.current)

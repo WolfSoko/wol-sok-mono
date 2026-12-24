@@ -53,7 +53,7 @@ threshold, or it says that the run was too noisy to judge.
   processes' changes had a standard deviation of 0.5% (golden-cpu, 12 plays),
   1.1% (golden-gpu-int, 5 plays) and 1.9% (heavy-cpu, 5 plays, one process at
   -5.4%). With 3 plays per process on the last two it was 1.3% and 1.9%, and
-  any 6 of the 8 processes gave a margin of 0.2-3.1%. Taking the fastest or
+  any 6 of the 8 processes gave a margin of at most 3.1%. Taking the fastest or
   the median time of each slice was no better overall; thread CPU time was
   no better than wall time.
 - **The slowdown suspected in the issue's comment is not there.** The final
@@ -160,6 +160,11 @@ machine, Node 26. The unchanged engine beside them read `ok` three times.
 | heavy-cpu      | +24.0% (+20.8% to +29.1%) | +28.8% (+23.1% to +31.9%) |
 
 All six read `slower: fails`.
+
+This slowdown is computing time. Garbage of one engine can be collected in
+the other's turn, since both share a heap, so a regression that comes from
+allocating more is seen, but its size is less reliable and it may read
+`too noisy`.
 
 ## Spread after, on CI
 

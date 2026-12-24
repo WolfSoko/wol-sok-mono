@@ -38,6 +38,16 @@ void test('the interval holds the order statistics around the median', () => {
   assert.deepEqual({ low, high, margin }, { low: 5, high: 14, margin: 4.5 });
 });
 
+void test('the interval of six to twelve processes', () => {
+  // How many of the lowest and the highest the 95% interval leaves out.
+  const leftOut = { 6: 0, 8: 0, 10: 1, 12: 2 };
+  for (const [count, skipped] of Object.entries(leftOut)) {
+    const ratios = Array.from({ length: Number(count) }, (_, i) => i + 1);
+    const { low, high } = pairedChange(ratios);
+    assert.deepEqual([low, high], [skipped, Number(count) - skipped - 1]);
+  }
+});
+
 void test('the order of the ratios does not matter', () => {
   const ratios = ratiosAround(1.1, 0.05);
   assert.deepEqual(pairedChange(ratios.toReversed()), pairedChange(ratios));

@@ -3,10 +3,10 @@
 Spec: `docs/specs/3509-perf-engine-bench-scatters-2-4-3-4x-between-ci-runs-so-adr-0014-gate-2-cannot-tell-a-regression-from-noise.md`.
 
 1. **Verdict rules** (`tools/perf/paired-verdict.mjs`, test
-   `tools/perf/paired-verdict.test.mjs`, test first): `pairedChange(pairs)`
+   `tools/perf/paired-verdict.test.mjs`, test first): `pairedChange(ratios)`
    (median change and margin), `isSettled`, `verdictOf`. Cases: equal
    engines, +15%, +30%, −15%, wide scatter, wide scatter wholly above the
-   fail threshold, too few pairs, a different result, a fixture that does
+   fail threshold, too few processes, a different result, a fixture that does
    not play. Commit `feat(tools): verdict rules for the paired engine bench`.
 2. **Bench** (`tools/perf/engine-bench.mjs`, new
    `tools/perf/engine-bench-round.mjs`): the parent bundles the current

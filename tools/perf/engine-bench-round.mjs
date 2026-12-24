@@ -7,6 +7,7 @@
 //
 // The engine loaded second can run some percent slower for the life of its
 // process, so bench-rounds.mjs pools processes of both orders.
+import { deepStrictEqual } from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -22,9 +23,31 @@ const ORDER = currentFirst
   ? ['current', 'reference']
   : ['reference', 'current'];
 
+/** An engine that failed on a fixture, so its side gets no result. */
+class EngineFailure extends Error {
+  constructor(side, cause) {
+    super(`the ${side} engine failed`, { cause });
+    this.side = side;
+  }
+}
+
+/** Runs `work` of `side`'s engine and names that side in what it throws. */
+function onSide(side, work) {
+  try {
+    return work();
+  } catch (error) {
+    throw new EngineFailure(side, error);
+  }
+}
+
 const loaded = {};
 for (const side of ORDER) {
-  loaded[side] = await import(pathToFileURL(engines[side]).href);
+  try {
+    loaded[side] = await import(pathToFileURL(engines[side]).href);
+  } catch (error) {
+    // Every fixture then has no result on this side, which the report shows.
+    console.error(`The ${side} engine does not load:`, error);
+  }
 }
 
 /**
@@ -56,31 +79,46 @@ function timed(work) {
   return { result, ms: performance.now() - start };
 }
 
+const resultOf = ({ checksum, ticks, outcome }) => ({
+  checksum,
+  ticks,
+  outcome,
+});
+
 /**
  * Plays the replay once on both engines side by side, a few ticks at a time
  * and each engine first in turn, and returns the milliseconds each took. So
  * whatever slows the machine for longer than a few ticks slows both (#3509).
+ * Throws an `EngineFailure` when an engine does, or when it ends otherwise
+ * than in one go: its time would then be that of another match.
  */
-function playSideBySide(replays, order) {
+function playSideBySide(replays, results, order) {
   const ms = { reference: 0, current: 0 };
   const runs = {};
+  const timedOn = (side, work) => {
+    const { result, ms: took } = timed(() => onSide(side, work));
+    ms[side] += took;
+    return result;
+  };
   for (const side of order) {
-    const made = timed(() => loaded[side].replayRun(replays[side]));
-    runs[side] = made.result;
-    ms[side] += made.ms;
+    runs[side] = timedOn(side, () => loaded[side].replayRun(replays[side]));
   }
   let turn = order;
   let playing = true;
   while (playing) {
     playing = false;
     for (const side of turn) {
-      const step = timed(() => runs[side].advance(TICKS_PER_TURN));
-      ms[side] += step.ms;
-      playing ||= step.result > 0;
+      const played = timedOn(side, () => runs[side].advance(TICKS_PER_TURN));
+      playing ||= played > 0;
     }
     turn = turn.toReversed();
   }
-  order.forEach((side) => runs[side].dispose());
+  for (const side of order) {
+    onSide(side, () => {
+      deepStrictEqual(resultOf(runs[side].result()), results[side]);
+      runs[side].dispose();
+    });
+  }
   return ms;
 }
 
@@ -115,15 +153,30 @@ function tryPlay(engine, fixture) {
     const result = replay && engine.playReplay(replay);
     return {
       replay,
-      result: result && {
-        checksum: result.checksum,
-        ticks: result.ticks,
-        outcome: result.outcome,
-      },
+      result: result && resultOf(result),
     };
   } catch (error) {
     console.error(`${fixture.name} does not play:`, error);
     return { replay: null, result: null };
+  }
+}
+
+/** The fixture's plays, none when an engine fails on the way. */
+function timePlays(fixture, replays, results) {
+  const plays = [];
+  try {
+    for (let i = 0; i < fixture.plays; i++) {
+      const order = i % 2 === 0 ? ORDER : ORDER.toReversed();
+      plays.push(playSideBySide(replays, results, order));
+    }
+    return plays;
+  } catch (error) {
+    if (!(error instanceof EngineFailure)) {
+      throw error;
+    }
+    console.error(`${fixture.name} does not play step by step:`, error);
+    results[error.side] = null;
+    return [];
   }
 }
 
@@ -136,21 +189,20 @@ function measure(fixture) {
     replays[side] = replay;
     results[side] = result;
   }
-  const plays = [];
-  if (results.reference && results.current) {
-    for (let i = 0; i < fixture.plays; i++) {
-      plays.push(
-        playSideBySide(replays, i % 2 === 0 ? ORDER : ORDER.toReversed())
-      );
-    }
-  }
-  const playCurrent = () => loaded.current.playReplay(replays.current);
-  return {
-    name: fixture.name,
-    results,
-    plays,
-    heap: heap && results.current ? heapKeptKiB(playCurrent) : null,
-  };
+  const plays =
+    results.reference && results.current
+      ? timePlays(fixture, replays, results)
+      : [];
+  return { name: fixture.name, results, plays, replay: replays.current };
 }
 
-writeFileSync(out, JSON.stringify(fixtures.map(measure)));
+const measured = fixtures.map(measure);
+// After all the timing, so the extra plays and collections touch none of it.
+const report = measured.map(({ replay, ...entry }) => ({
+  ...entry,
+  heap:
+    heap && entry.results.current
+      ? heapKeptKiB(() => loaded.current.playReplay(replay))
+      : null,
+}));
+writeFileSync(out, JSON.stringify(report));

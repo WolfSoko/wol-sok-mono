@@ -70,11 +70,15 @@ void test('a fixture without plays is not played again', () => {
   assert.deepEqual(entries[0].ratios, []);
 });
 
+const RESULT =
+  '{ checksum: 1, ticks: 2, outcome: JSON.stringify(replay.header) }';
+const REPORTS_HEADER = `return ${RESULT};`;
+
 /**
  * A stub engine whose `playReplay` has the given body, and whose stepwise
  * run lasts 12 ticks and logs each step in `globalThis.steps`.
  */
-function stubEngine(name, body) {
+function stubEngine(name, body, { result = RESULT, step = '' } = {}) {
   const file = join(folder, `${name}.mjs`);
   writeFileSync(
     file,
@@ -82,15 +86,17 @@ function stubEngine(name, body) {
 export const GPU_INT_REPLAY_VERSION = 9;
 export const parseReplay = (raw) => raw;
 export function playReplay(replay) { ${body} }
-export function replayRun() {
+export function replayRun(replay) {
   let left = 12;
   return {
     advance(ticks) {
+      ${step}
       const played = Math.min(ticks, left);
       left -= played;
       (globalThis.steps ??= []).push('${name}:' + played);
       return played;
     },
+    result: () => (${result}),
     dispose() {},
   };
 }
@@ -101,8 +107,6 @@ export function replayRun() {
 
 const replayFile = join(folder, 'replay.json');
 writeFileSync(replayFile, JSON.stringify({ header: { balanceVersion: 1 } }));
-const REPORTS_HEADER =
-  'return { checksum: 1, ticks: 2, outcome: JSON.stringify(replay.header) };';
 
 function playStubs(current, fixture = {}) {
   const [part] = playInProcess({
@@ -151,17 +155,18 @@ void test('what an engine prints does not disturb the result', () => {
 });
 
 void test('the engines take turns every few ticks, each first in turn', () => {
-  // `playReplay` runs once per engine before the timing, so the steps are
-  // read where the second fixture's `playReplay` reports them.
-  const reportSteps =
-    'return { checksum: 1, ticks: 2, outcome: [...(globalThis.steps ?? [])] };';
-  const engines = {
-    reference: stubEngine('reference', reportSteps),
-    current: stubEngine('current', reportSteps),
-  };
+  // The steps are kept on the process, so the second fixture reports those
+  // the first one's timing took.
+  const reports = (name) =>
+    stubEngine(
+      name,
+      'globalThis.seen ??= globalThis.steps && [...globalThis.steps];' +
+        'return { checksum: 1, ticks: 2, outcome: globalThis.seen };',
+      { result: '{ checksum: 1, ticks: 2, outcome: globalThis.seen }' }
+    );
   const fixture = { name: 'first', file: replayFile, plays: 1 };
   const [, second] = playInProcess({
-    engines,
+    engines: { reference: reports('reference'), current: reports('current') },
     currentFirst: false,
     heap: false,
     fixtures: [fixture, { ...fixture, name: 'second' }],
@@ -176,4 +181,56 @@ void test('the engines take turns every few ticks, each first in turn', () => {
     'current:0',
     'reference:0',
   ]);
+});
+
+/** One process with a sound reference and the given current engine. */
+function playAgainst(current) {
+  const [part] = playInProcess({
+    engines: { reference: stubEngine('reference', REPORTS_HEADER), current },
+    currentFirst: false,
+    heap: true,
+    fixtures: [{ name: 'stub', file: replayFile, plays: 2 }],
+  });
+  return part;
+}
+
+function assertOnlyReferencePlays(part) {
+  assert.equal(part.results.current, null);
+  assert.notEqual(part.results.reference, null);
+  assert.deepEqual(part.plays, []);
+}
+
+void test('an engine that throws step by step yields no result', () => {
+  assertOnlyReferencePlays(
+    playAgainst(
+      stubEngine('throws', REPORTS_HEADER, { step: "throw new Error('stub');" })
+    )
+  );
+});
+
+void test('an engine that ends otherwise step by step yields no result', () => {
+  assertOnlyReferencePlays(
+    playAgainst(
+      stubEngine('drifts', REPORTS_HEADER, {
+        result: '{ checksum: 3, ticks: 1, outcome: null }',
+      })
+    )
+  );
+});
+
+void test('an engine without a stepwise run yields no result', () => {
+  const file = join(folder, 'no-run.mjs');
+  writeFileSync(
+    file,
+    `export const parseReplay = (raw) => raw;
+export function playReplay(replay) { ${REPORTS_HEADER} }
+`
+  );
+  assertOnlyReferencePlays(playAgainst(file));
+});
+
+void test('an engine that does not load yields no result', () => {
+  const file = join(folder, 'does-not-load.mjs');
+  writeFileSync(file, "throw new Error('stub');");
+  assertOnlyReferencePlays(playAgainst(file));
 });

@@ -232,8 +232,8 @@ is decided after a month, like gate 3.
      machine would write that machine's). A fixture that no
      longer parses or plays back is a failed row, so `--report-only` still
      reports it.
-   - The target runs `--report-only` (it never fails) and takes about 1.5
-     minutes. To block, drop that flag from the `perf` target.
+   - The target runs `--report-only` (no verdict fails it) and took about 1.5
+     minutes then. To block, drop that flag from the `perf` target.
    - Reworked (2026-12-24, [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509)),
      as "Before blocking" asks: on unchanged code the ratios to the
      calibration loop scattered 2.4-3.4x between CI runs, far beyond ±7%. The
