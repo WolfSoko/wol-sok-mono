@@ -79,6 +79,7 @@
         "{workspaceRoot}/tools/perf/engine-bench.mjs",
         "{workspaceRoot}/tools/perf/engine-bench.json",
         "{workspaceRoot}/tools/perf/engine-bench-round.mjs",
+        "{workspaceRoot}/tools/perf/lockstep-diagnostic.mjs",
         "{workspaceRoot}/tools/perf/bench-rounds.mjs",
         "{workspaceRoot}/tools/perf/paired-verdict.mjs",
         "{workspaceRoot}/tools/perf/engine-reference.txt",
@@ -86,7 +87,7 @@
         "{workspaceRoot}/.nvmrc"
       ],
       "options": {
-        "command": "node --expose-gc tools/perf/engine-bench.mjs --report-only"
+        "command": "node tools/perf/lockstep-diagnostic.mjs"
       }
     }
   }
