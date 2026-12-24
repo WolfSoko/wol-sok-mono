@@ -16,14 +16,16 @@ threshold, or it says that the run was too noisy to judge.
 
 ## Findings
 
-- **Why the calibration loop fails.** It works on 512 KiB of typed arrays, so
-  it stays in the CPU's cache; the engine allocates and walks far more
-  memory. Neighbours on a shared machine slow the engine and leave the loop
-  alone. Reproduced on a 24-core developer machine, Node 26.15.1, golden-cpu
-  on the same code: eight benches at once raised the ratio from 5.2-5.5
-  (measured alone, on Node 24) to 13.7-22.0, while the loop stayed at
-  25-31 ms. The CI table of #3507 shows the same picture: 4.8 to 11.6 with the
-  loop mostly at 34-40 ms.
+- **The ratio to the loop does not hold still for the same code.** Over all
+  Node 26 runs of golden-cpu on one 24-core developer machine it went from
+  about 7 to 22, as on CI (4.8 to 11.6 in #3507's table). Load on the machine
+  explains only a part: alternating idle runs with runs beside eight
+  memory-heavy processes, the loop slowed from 50-51 to 56-58 ms, the play
+  from 422-476 to 587-607 ms and the ratio rose from 8.4-9.3 to 10.1-10.4.
+  That alone passes the warn threshold. What makes up the rest of the 2.4-3.4x
+  was not found; the remedy below does not depend on knowing it. (The draft
+  of this spec blamed load for all of it, from a comparison that mixed Node
+  24 and Node 26.)
 - **What cancels it.** Playing two copies of the engine in turn in one
   process and taking the median of the pairs' time ratios. Same code on both
   sides, 12 processes at once:
@@ -51,8 +53,8 @@ threshold, or it says that the run was too noisy to judge.
    fixture on a frozen copy of the engine and on the current one in turn. The
    change is the median of the pairs' ratios (current / reference) minus 1.
    This is remedy 1 of the issue with the calibration loop replaced: more
-   plays interleaved with the loop would not help, since the loop does not
-   feel what slows the engine.
+   plays interleaved with the loop would not help enough, since the loop
+   and the engine do not slow alike.
 2. **The reference is a committed bundle**, `tools/perf/engine-reference.txt`:
    the engine as the bench bundles it (about 350 KiB), its first line naming
    the commit it was built from. Weighed against building it from Git on the
@@ -86,11 +88,22 @@ threshold, or it says that the run was too noisy to judge.
    The task is cached and runs only when the engine or the bench changes.
 9. **`--update` writes the reference** from the working tree and refuses while
    the engine's sources have uncommitted changes, since the commit it names
-   would be wrong. A new reference still is a `perf(...)` commit of its own,
-   with the last comparison against the old one in its message. It is due
-   when a gain should be kept, a slowdown is wanted, or the engine plays
-   differently (`BALANCE_VERSION`).
-10. **The first reference is `main`'s engine** at this branch's base.
+   would be wrong. The command is `node tools/perf/engine-bench.mjs --update`.
+   It is due when a change of play is intended (a `BALANCE_VERSION`), when a
+   slowdown is accepted on purpose, and when a gain should be kept; never to
+   quiet a verdict. Since a new reference resets the slowdown added up so
+   far, it is a `perf(feat-shared-bacteria-engine): ...` commit of its own,
+   and the PR body quotes the last table against the old reference and says
+   why. While a PR changes the play on purpose, the bench reports
+   `played differently` (which fails, once the gate blocks) with the change
+   in time beside it, until that commit is in the PR.
+10. **The first reference is `main`'s engine** at this branch's base,
+    da2b24f.
+11. **Both sides come out of one function** (`bundleEngine`: the same entry,
+    options and esbuild), so only the engine's code differs. An esbuild
+    update could change the current side's output alone; the reference is
+    then rebuilt from the commit it names. For da2b24f a fresh bundle is
+    byte for byte the reference.
 
 ## Acceptance
 
@@ -98,13 +111,17 @@ threshold, or it says that the run was too noisy to judge.
    after (below, filled in from CI before the merge).
 2. At least 5 uncached CI runs of the target on this PR, whose engine is the
    reference's: every fixture reads `ok` or `too noisy`, never `slower` or
-   `faster`.
-3. An engine made slower on purpose is caught: with work worth about 30%
-   added to the current side locally, the bench reads `slower: fails`.
+   `faster`. Per fixture the spec counts both, with the intervals and the run
+   times. If one reads `too noisy` in more than half of the runs, the manager
+   decides before the merge.
+3. An engine made slower on purpose, by a factor just above 1.2, reads
+   `slower: fails`; the spec states the factor.
 4. ADR 0014 and the performance paragraph of `CLAUDE.md` describe the
    reference, the margin and `too noisy`.
 5. The verdict's rules are pure functions with tests (`npx nx test tools`);
    `perf-inputs.spec.ts` holds the reference and the new scripts as inputs.
+6. The reference makes no project affected beyond those of any file in
+   `tools/perf/`, and lint and format leave it alone.
 
 ## Spread after, on CI
 

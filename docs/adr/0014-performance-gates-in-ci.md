@@ -70,6 +70,11 @@ already runs in CI. Deterministic: the same code gives the same bytes.
 
 ### Gate 2: engine benchmark (blocking, phase 2)
 
+> How it measures and what it compares with changed with
+> [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509): a reference
+> engine instead of the calibration loop and `engine-baseline.json`. See
+> "Rollout", phase 2; the text here is the plan as decided.
+
 A Node benchmark of the pure engine, the code online matches, replays and
 the server all run.
 
@@ -229,6 +234,29 @@ is decided after a month, like gate 3.
      reports it.
    - The target runs `--report-only` (it never fails) and takes about 1.5
      minutes. To block, drop that flag from the `perf` target.
+   - Reworked (2026-12-24, [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509)),
+     as "Before blocking" asks: on unchanged code the ratios to the
+     calibration loop scattered 2.4-3.4x between CI runs, far beyond ±7%. The
+     loop is gone. The bench plays a frozen reference engine
+     (`tools/perf/engine-reference.txt`, a committed bundle that names its
+     commit) and the current one in turn, and judges the median of the
+     pairs' time ratios, so what slows the worker slows both plays of a
+     pair. Each round takes two processes with the load order swapped, since
+     the engine loaded second can run some percent slower.
+   - Noise is now a result of its own: the bench takes the 95% confidence
+     interval of that median and repeats rounds, up to 4, until half its
+     width is at most 5%. A fixture that stays above reads `too noisy`,
+     neither pass nor fail, unless its whole interval lies above the fail
+     threshold. What `too noisy` means for a merge is for the step that
+     makes the gate block.
+   - The reference is fixed, not the PR's base, so small slowdowns add up
+     until the gate sees them; it holds for every Node version, since both
+     engines run on the same one. Renewing it (`--update`) resets that sum,
+     so it is a commit of its own with its reason in the PR: for an intended
+     change of play, a slowdown accepted on purpose or a gain to keep.
+     Weighed and not taken: more plays against the loop (the engine and the
+     loop do not slow alike) and a pinned runner (cost and upkeep). The
+     measurements are in the spec, `docs/specs/3509-*.md`.
 3. **Phase 3, browser frame time**: `perf.spec.ts` and the debug hook,
    report-only.
    - As built (2026-10-27): the fixed seed comes from the spec, not the
