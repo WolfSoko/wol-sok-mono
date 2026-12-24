@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.6](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.5...v74.234.6) (2026-12-24)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-game:** recognise the app where the browser withholds sessionStorage ([#3521](https://github.com/WolfSoko/wol-sok-mono/issues/3521)) ([6e7106e](https://github.com/WolfSoko/wol-sok-mono/commit/6e7106e932ec92ea1518761ee0e346def13ea665)), references [#3052](https://github.com/WolfSoko/wol-sok-mono/issues/3052) [#3052](https://github.com/WolfSoko/wol-sok-mono/issues/3052) [#3052](https://github.com/WolfSoko/wol-sok-mono/issues/3052)
+
+### Performance
+
+* **feat-shared-bacteria-engine:** compare the engine with a reference engine, not a calibration loop ([#3519](https://github.com/WolfSoko/wol-sok-mono/issues/3519)) ([06e934c](https://github.com/WolfSoko/wol-sok-mono/commit/06e934c4c1f90c4826951f3489e4aa41dcbc63d1)), references [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509) [#3509](https://github.com/WolfSoko/wol-sok-mono/issues/3509)
+
 ## [74.234.5](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.4...v74.234.5) (2026-12-23)
 
 ### Refactorings
