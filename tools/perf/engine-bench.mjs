@@ -21,7 +21,12 @@ import {
 } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_ROUNDS, measureInRounds, playInProcess } from './bench-rounds.mjs';
+import {
+  MAX_ROUNDS,
+  measureInRounds,
+  playInProcess,
+  unplayable,
+} from './bench-rounds.mjs';
 import { judge, passes } from './paired-verdict.mjs';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -56,7 +61,8 @@ if (
   new Set(BENCH_PLAN.fixtures.map(({ name }) => name)).size !==
     BENCH_PLAN.fixtures.length ||
   !BENCH_PLAN.fixtures.every(
-    ({ plays }) => Number.isInteger(plays) && plays > 0
+    ({ name, plays }) =>
+      typeof name === 'string' && Number.isInteger(plays) && plays > 0
   )
 ) {
   throw new Error(
@@ -93,25 +99,6 @@ function inTempFolder(use) {
   }
 }
 
-/** The fixtures the engine `code` cannot play. */
-function unplayable(code) {
-  return inTempFolder((folder) => {
-    const file = join(folder, 'engine.mjs');
-    writeFileSync(file, code);
-    return playInProcess({
-      engines: { reference: file, current: file },
-      currentFirst: false,
-      heap: false,
-      fixtures: absolute(BENCH_PLAN.fixtures).map((fixture) => ({
-        ...fixture,
-        plays: 1,
-      })),
-    })
-      .filter(({ results }) => !results.current)
-      .map(({ name }) => name);
-  });
-}
-
 /** Writes the working tree's engine as the reference, named by its commit. */
 async function updateReference() {
   const { code, sources } = await bundleEngine();
@@ -123,7 +110,11 @@ async function updateReference() {
     );
     return false;
   }
-  const broken = unplayable(code);
+  const broken = inTempFolder((folder) => {
+    const file = join(folder, 'engine.mjs');
+    writeFileSync(file, code);
+    return unplayable(file, absolute(BENCH_PLAN.fixtures));
+  });
   if (broken.length > 0) {
     console.log(
       `No reference written: the engine does not play ${broken.join(', ')}.`

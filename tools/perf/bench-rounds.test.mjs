@@ -4,7 +4,12 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { MAX_ROUNDS, measureInRounds, playInProcess } from './bench-rounds.mjs';
+import {
+  MAX_ROUNDS,
+  measureInRounds,
+  playInProcess,
+  unplayable,
+} from './bench-rounds.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'bench-rounds-test-'));
 after(() => rmSync(folder, { recursive: true, force: true }));
@@ -233,4 +238,22 @@ void test('an engine that does not load yields no result', () => {
   const file = join(folder, 'does-not-load.mjs');
   writeFileSync(file, "throw new Error('stub');");
   assertOnlyReferencePlays(playAgainst(file));
+});
+
+void test('an engine is unplayable whichever way it fails', () => {
+  const fixtures = [{ name: 'stub', file: replayFile, plays: 3 }];
+  const broken = [
+    stubEngine('refuses', 'return null;'),
+    stubEngine('steps-throw', REPORTS_HEADER, {
+      step: "throw new Error('stub');",
+    }),
+    stubEngine('steps-drift', REPORTS_HEADER, {
+      result: '{ checksum: 3, ticks: 1, outcome: null }',
+    }),
+  ];
+  for (const file of broken) {
+    assert.deepEqual(unplayable(file, fixtures), ['stub']);
+  }
+  const sound = stubEngine('sound', REPORTS_HEADER);
+  assert.deepEqual(unplayable(sound, fixtures), []);
 });

@@ -7,7 +7,10 @@ import { join } from 'node:path';
 import { isSettled, pairedChange, processRatio } from './paired-verdict.mjs';
 
 const ROUND = join(import.meta.dirname, 'engine-bench-round.mjs');
-/** A process takes well under a minute; an engine that never ends is cut off. */
+/**
+ * A process takes well under a minute. An engine that never ends is cut off,
+ * which ends the bench without a table: there is nothing to compare.
+ */
 const PROCESS_TIMEOUT_MS = 5 * 60_000;
 /** A noisy worker gets this many rounds to settle every fixture. */
 export const MAX_ROUNDS = 6;
@@ -30,6 +33,19 @@ export function playInProcess(plan) {
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+}
+
+/** The fixtures the engine in `file` cannot play, in one go or in steps. */
+export function unplayable(file, fixtures) {
+  return playInProcess({
+    // Side by side with itself: a failure may be put down to either side.
+    engines: { reference: file, current: file },
+    currentFirst: false,
+    heap: false,
+    fixtures: fixtures.map((fixture) => ({ ...fixture, plays: 1 })),
+  })
+    .filter(({ results }) => !results.reference || !results.current)
+    .map(({ name }) => name);
 }
 
 /**
