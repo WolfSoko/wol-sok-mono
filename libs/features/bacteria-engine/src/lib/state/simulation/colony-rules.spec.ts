@@ -1,5 +1,5 @@
-import { createPlayer } from '../../match/player.model';
-import { gameBalance, PLAIN_TRAITS } from '../game-balance';
+import { createPlayer } from '../match/player.model';
+import { gameBalance, PLAIN_TRAITS } from './game-balance';
 import {
   attackOf,
   colonyIntent,
