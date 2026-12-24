@@ -168,7 +168,26 @@ allocating more is seen, but its size is less reliable and it may read
 
 ## Spread after, on CI
 
-To be filled in from this PR's runs.
+Six uncached runs of the target on this PR, all with the bench of 840b3dfa5
+and equal engines on both sides, all on an AMD EPYC 7B13 with Node 26.15.1.
+Run 1 is that commit's own; a rerun only replays Nx's cached table, so runs 2
+to 6 each came with a commit that changed nothing but a scratch file among
+the target's inputs, gone again before the merge.
+
+| Run             | golden-cpu             | golden-gpu-int         | heavy-cpu              |  time |
+| --------------- | ---------------------- | ---------------------- | ---------------------- | ----: |
+| 1 (51552952236) | -1.8% (-3.0% to +3.0%) | +1.1% (-1.9% to +3.9%) | +0.6% (-0.5% to +0.9%) | 126 s |
+| 2 (51558904319) | +0.3% (-4.9% to +1.7%) | +0.3% (-1.5% to +1.0%) | +0.2% (-1.7% to +1.7%) | 138 s |
+| 3 (51560195072) | +0.2% (-1.2% to +3.0%) | -0.3% (-1.8% to +0.7%) | -0.2% (-1.2% to +0.8%) | 106 s |
+| 4 (51561306452) | -0.9% (-4.4% to +4.7%) | -0.1% (-1.6% to +1.6%) | +0.3% (-1.3% to +1.2%) | 115 s |
+| 5 (51562618000) | -0.7% (-3.8% to +1.7%) | -1.1% (-1.8% to +0.1%) | -0.1% (-1.3% to +1.3%) | 105 s |
+| 6 (51563761327) | -0.7% (-3.2% to +1.9%) | +0.4% (-0.8% to +2.4%) | -0.1% (-0.9% to +2.8%) | 104 s |
+| `ok`            | 6 of 6                 | 6 of 6                 | 6 of 6                 |       |
+| `too noisy`     | 0 of 6                 | 0 of 6                 | 0 of 6                 |       |
+
+The same code used to scatter 2.4-3.4x between runs; the change now stays
+within 1.8% of zero. Run 2 took 5 rounds, the others 3. No other CPU model
+came up in these runs; #3507's table had one Intel Xeon among eleven.
 
 ## Open questions
 
