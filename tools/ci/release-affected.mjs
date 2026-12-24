@@ -49,7 +49,11 @@ import { parseArgs, promisify } from 'node:util';
 
 const TSCONFIG_BASE = 'tsconfig.base.json';
 const GITIGNORE = '.gitignore';
-/** Git's option to match ignore patterns whatever the case, as Nx does. */
+/**
+ * Git's option to match ignore patterns whatever the case, as the npm package
+ * `ignore` does, with which Nx filters a change's files and `@nx/js` copies
+ * assets.
+ */
 const IGNORING_CASE = ['-c', 'core.ignorecase=true'];
 
 /**
@@ -759,7 +763,7 @@ async function explainAffected(taskGraph, files, dir) {
 
 /**
  * Whether the checkout's `.gitignore` files ignore any of the paths, whatever
- * their case, as Nx matches them.
+ * their case (`IGNORING_CASE`).
  */
 async function anyIgnored(files) {
   const matching = execFileAsync(

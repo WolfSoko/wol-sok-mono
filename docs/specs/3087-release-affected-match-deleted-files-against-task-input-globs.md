@@ -53,10 +53,11 @@ deleted files matched a glob, and a deleted spec no longer deploys anything.
   deploy without its own `project.json` among its inputs, or in a later commit
   of a version bump. The inputs are the head's, as they are for changed files.
 
-- A range Nx itself calls affecting nobody, since the script only filters Nx's
-  list: one whose only change deletes a file and makes a project of its folder,
-  or only deletes a tracked file `.gitignore` matches. Any other change in the
-  project brings it into the list, and the rules below then count the file.
+- A project Nx's own list leaves out, since the script only filters that list:
+  the former owner of a folder the range makes a project of its own, where
+  every change lies in that folder and the owner reads it by path, not by
+  import; and the readers of a tracked file `.gitignore` matches, where nothing
+  else of theirs changes. Both were so before.
 
 ## Decisions
 

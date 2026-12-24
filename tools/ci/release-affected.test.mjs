@@ -818,8 +818,9 @@ void describe('release-affected on the workspace', () => {
     });
   });
 
+  // The case differs on purpose: the asset copy of `@nx/js` ignores it.
   void it('publishes the package whose files a .gitignore change ignores', async () => {
-    const head = commitAddingToGitignore('/libs/public/spa-cdk-stack/*.md');
+    const head = commitAddingToGitignore('/libs/public/spa-cdk-stack/*.MD');
     await atCommit(head, (runAtHead) => {
       assert.deepEqual(
         runAtHead('--target=build', '--projects=tag:published'),
