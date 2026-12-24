@@ -21,18 +21,19 @@ import {
 } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isSettled, pairedChange, verdictOf } from './paired-verdict.mjs';
+import { MAX_ROUNDS, measureInRounds, playInProcess } from './bench-rounds.mjs';
+import { judge, passes } from './paired-verdict.mjs';
 
 const ROOT = join(import.meta.dirname, '../..');
-const ROUND = join(import.meta.dirname, 'engine-bench-round.mjs');
 /**
  * The reference engine: the bundle `bundleEngine` made of an earlier commit,
  * which its first line names. Generated code, so no `.mjs`: lint, format and
  * the tsconfig check leave a `.txt` alone.
  */
 const REFERENCE = join(import.meta.dirname, 'engine-reference.txt');
-/** A noisy worker gets this many rounds to settle every fixture. */
-const MAX_ROUNDS = 4;
+const PLAN_FILE = 'tools/perf/engine-bench.json';
+/** What the engine's `tsconfig.json` extends, so it shapes the bundle too. */
+const BASE_TSCONFIG = 'tsconfig.base.json';
 
 /**
  * What the bench plays, as data, so the engine's `perf-inputs.spec.ts`
@@ -46,16 +47,17 @@ const MAX_ROUNDS = 4;
  * matches are checked), and the heavy case: the largest map with neutral
  * colonies on the online grid, ten seconds into a full arena.
  */
-const BENCH_PLAN = JSON.parse(
-  readFileSync(join(import.meta.dirname, 'engine-bench.json'), 'utf8')
-);
+const BENCH_PLAN = JSON.parse(readFileSync(join(ROOT, PLAN_FILE), 'utf8'));
 if (
   typeof BENCH_PLAN.entry !== 'string' ||
   BENCH_PLAN.build?.bundle !== true ||
-  !Array.isArray(BENCH_PLAN.fixtures)
+  !Array.isArray(BENCH_PLAN.fixtures) ||
+  !BENCH_PLAN.fixtures.every(
+    ({ pairs }) => Number.isInteger(pairs) && pairs > 0
+  )
 ) {
   throw new Error(
-    'engine-bench.json names no entry, no bundling build or no fixtures'
+    'engine-bench.json names no entry, no bundling build or no fixtures with their pairs'
   );
 }
 
@@ -78,18 +80,54 @@ function git(...gitArgs) {
   return execFileSync('git', gitArgs, { cwd: ROOT, encoding: 'utf8' }).trim();
 }
 
+/** Runs `use` with a folder of its own, which is gone afterwards. */
+function inTempFolder(use) {
+  const folder = mkdtempSync(join(tmpdir(), 'engine-bench-'));
+  try {
+    return use(folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/** The fixtures the engine `code` cannot play. */
+function unplayable(code) {
+  return inTempFolder((folder) => {
+    const file = join(folder, 'engine.mjs');
+    writeFileSync(file, code);
+    return playInProcess({
+      engines: { reference: file, current: file },
+      currentFirst: false,
+      heap: false,
+      fixtures: absolute(BENCH_PLAN.fixtures).map((fixture) => ({
+        ...fixture,
+        pairs: 0,
+      })),
+    })
+      .filter(({ results }) => !results.current)
+      .map(({ name }) => name);
+  });
+}
+
 /** Writes the working tree's engine as the reference, named by its commit. */
 async function updateReference() {
   const { code, sources } = await bundleEngine();
-  const files = [...sources, ...BENCH_PLAN.reads];
-  const changed = git('status', '--porcelain', '--', ...files);
+  const files = [...sources, ...BENCH_PLAN.reads, BASE_TSCONFIG];
+  const changed = git('status', '--porcelain', '--', ...files, PLAN_FILE);
   if (changed !== '') {
     console.log(
       `No reference written: commit the engine first, the reference names its commit.\n${changed}`
     );
     return false;
   }
-  const commit = git('log', '-1', '--format=%H', '--', ...sources);
+  const broken = unplayable(code);
+  if (broken.length > 0) {
+    console.log(
+      `No reference written: the engine does not play ${broken.join(', ')}.`
+    );
+    return false;
+  }
+  const commit = git('log', '-1', '--format=%H', '--', ...files);
   writeFileSync(
     REFERENCE,
     `// The engine as of ${commit}, written by \`node tools/perf/engine-bench.mjs --update\`.\n${code}`
@@ -98,74 +136,8 @@ async function updateReference() {
   return true;
 }
 
-/** Times `fixtures` in a process of its own and returns what it measured. */
-function playRound(engines, currentFirst, fixtures, heap) {
-  const plan = {
-    engines,
-    currentFirst,
-    heap,
-    fixtures: fixtures.map((fixture) => ({
-      ...fixture,
-      file: join(ROOT, fixture.file),
-    })),
-  };
-  return JSON.parse(
-    execFileSync(
-      process.execPath,
-      [...process.execArgv, ROUND, JSON.stringify(plan)],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }
-    )
-  );
-}
-
-const changeOf = ({ pairs }) =>
-  pairedChange(pairs.map(({ reference, current }) => current / reference));
-
-/**
- * Plays rounds, one process per load order each, until every fixture is
- * settled or `MAX_ROUNDS` are over. Whether to go on depends on the margin
- * alone, never on the change, or the bench would stop at a result it likes.
- */
-function measure(engines) {
-  const measured = new Map(
-    BENCH_PLAN.fixtures.map(({ name }) => [name, { name, pairs: [] }])
-  );
-  let open = BENCH_PLAN.fixtures;
-  let rounds = 0;
-  while (open.length > 0 && rounds < MAX_ROUNDS) {
-    for (const currentFirst of [false, true]) {
-      const heap = rounds === 0 && !currentFirst;
-      for (const part of playRound(engines, currentFirst, open, heap)) {
-        const entry = measured.get(part.name);
-        entry.pairs.push(...part.pairs);
-        entry.results = part.results;
-        entry.heap ??= part.heap;
-      }
-    }
-    rounds += 1;
-    open = open.filter(({ name }) => {
-      const entry = measured.get(name);
-      // A fixture an engine cannot play yields no pairs, now or later.
-      return entry.pairs.length > 0 && !isSettled(changeOf(entry));
-    });
-  }
-  return { rounds, entries: [...measured.values()] };
-}
-
-/** A fixture an engine cannot play is a failed row, not a crash, so
- * `--report-only` still reports it. */
-function judge(entry) {
-  const { reference, current } = entry.results;
-  const change = changeOf(entry);
-  if (!current) {
-    return { ...entry, ...change, verdict: 'does not play' };
-  }
-  if (!reference) {
-    return { ...entry, ...change, verdict: 'the reference does not play it' };
-  }
-  const sameResult = JSON.stringify(reference) === JSON.stringify(current);
-  return { ...entry, ...change, verdict: verdictOf({ ...change, sameResult }) };
-}
+const absolute = (fixtures) =>
+  fixtures.map((fixture) => ({ ...fixture, file: join(ROOT, fixture.file) }));
 
 const percent = (value) =>
   value === null || !Number.isFinite(value)
@@ -198,19 +170,18 @@ function reportOf({ rounds, rows, seconds, referenceLine }) {
 /** Measures, reports and says whether the gate passes. */
 async function runGate() {
   const started = performance.now();
-  const folder = mkdtempSync(join(tmpdir(), 'engine-bench-'));
-  const engines = {
-    reference: join(folder, 'reference.mjs'),
-    current: join(folder, 'current.mjs'),
-  };
-  let measured;
-  try {
+  const { code } = await bundleEngine();
+  const measured = inTempFolder((folder) => {
+    const engines = {
+      reference: join(folder, 'reference.mjs'),
+      current: join(folder, 'current.mjs'),
+    };
     copyFileSync(REFERENCE, engines.reference);
-    writeFileSync(engines.current, (await bundleEngine()).code);
-    measured = measure(engines);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
+    writeFileSync(engines.current, code);
+    return measureInRounds(absolute(BENCH_PLAN.fixtures), (round) =>
+      playInProcess({ ...round, engines })
+    );
+  });
   const rows = measured.entries.map(judge);
   const report = reportOf({
     rounds: measured.rounds,
@@ -227,13 +198,7 @@ async function runGate() {
       `### Engine benchmark\n\n${report}\n`
     );
   }
-  const PASSING = [
-    'ok',
-    'slower: warns',
-    'faster: renew the reference',
-    'too noisy',
-  ];
-  const failing = rows.filter((row) => !PASSING.includes(row.verdict));
+  const failing = rows.filter((row) => !passes(row));
   if (failing.length > 0) {
     console.log(
       `${failing.map((row) => `${row.name}: ${row.verdict}`).join('; ')}.` +

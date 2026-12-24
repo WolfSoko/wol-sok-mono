@@ -16,6 +16,8 @@ Spec: `docs/specs/3509-perf-engine-bench-scatters-2-4-3-4x-between-ci-runs-so-ad
    writes `tools/perf/engine-reference.txt`; `engine-baseline.json` goes.
    `perf` inputs in the engine's `project.json` and
    `perf-inputs.spec.ts` follow (test first: the spec names the new files).
+   After the review the rounds moved into `tools/perf/bench-rounds.mjs` with
+   tests of their own, which play stub engines in a real child process.
    Commit `perf(feat-shared-bacteria-engine): compare the engine with a
    reference engine instead of a calibration loop`.
 3. **Docs**: ADR 0014 (gate 2 and an "as built" entry), `CLAUDE.md`

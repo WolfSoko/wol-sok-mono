@@ -6,10 +6,7 @@
 export const FAIL_ABOVE = 0.2;
 /** Above this much it warns, and below its negative it asks for a new reference. */
 export const WARN_ABOVE = 0.1;
-/**
- * The widest margin a verdict may rest on: half the warn threshold, so
- * noise alone does not reach it.
- */
+/** The widest margin a verdict may rest on: half the warn threshold. */
 export const MAX_MARGIN = 0.05;
 
 /** Half the width of a 95% interval, in standard errors. */
@@ -25,7 +22,9 @@ function median(sorted) {
 /**
  * The median change of the pairs, with the 95% confidence interval of that
  * median from their order statistics, which assumes nothing about how the
- * noise is distributed. Too few pairs for an interval have an endless one.
+ * noise is distributed. It takes the pairs as independent; those of one
+ * process share what is particular to it, so the true interval is somewhat
+ * wider. Too few pairs for an interval have an endless one.
  */
 export function pairedChange(ratios) {
   const sorted = [...ratios].sort((a, b) => a - b);
@@ -47,6 +46,9 @@ export function pairedChange(ratios) {
 export function isSettled({ margin }) {
   return margin <= MAX_MARGIN;
 }
+
+export const ratiosOf = (pairs) =>
+  pairs.map(({ reference, current }) => current / reference);
 
 /** The verdict on a fixture both engines played. */
 export function verdictOf({ change, low, margin, sameResult }) {
@@ -70,4 +72,32 @@ export function verdictOf({ change, low, margin, sameResult }) {
     return 'faster: renew the reference';
   }
   return 'ok';
+}
+
+/** `entry` with its change and its verdict; every process's play counts. */
+export function judge(entry) {
+  const row = { ...entry, ...pairedChange(ratiosOf(entry.pairs)) };
+  if (entry.results.some(({ current }) => !current)) {
+    return { ...row, verdict: 'does not play' };
+  }
+  if (entry.results.some(({ reference }) => !reference)) {
+    return { ...row, verdict: 'the reference does not play it' };
+  }
+  const plays = entry.results.flatMap(({ reference, current }) => [
+    JSON.stringify(reference),
+    JSON.stringify(current),
+  ]);
+  const sameResult = new Set(plays).size === 1;
+  return { ...row, verdict: verdictOf({ ...row, sameResult }) };
+}
+
+const PASSING = new Set([
+  'ok',
+  'slower: warns',
+  'faster: renew the reference',
+  'too noisy',
+]);
+
+export function passes({ verdict }) {
+  return PASSING.has(verdict);
 }

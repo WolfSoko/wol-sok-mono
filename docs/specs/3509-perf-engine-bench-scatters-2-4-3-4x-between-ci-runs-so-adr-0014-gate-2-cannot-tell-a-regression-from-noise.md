@@ -70,25 +70,34 @@ threshold, or it says that the run was too noisy to judge.
    run, and both engines run on the same Node, so a Node major no longer
    needs a new baseline.
 5. **Swapped load order, in processes of their own.** A round is two child
-   processes, one per load order. All their pairs are pooled.
+   processes, one per load order, with few pairs each (5 for golden-cpu, 3
+   for the others). At least two rounds are played: a process can be off as a
+   whole, which its own pairs do not show, while four processes show it as
+   scatter between their pairs. All pairs are pooled.
 6. **The bench measures its own noise (remedy 2).** The margin is half the
    width of the 95% confidence interval of the median, from the pairs' order
    statistics, which assumes no distribution. Rounds repeat until every
-   fixture's margin is at most 5%, up to 4 rounds; settled fixtures sit out
+   fixture's margin is at most 5%, up to 6 rounds; settled fixtures sit out
    the later rounds. A fixture still above 5% then reads `too noisy`, unless
    its whole interval lies above the fail threshold: such a slowdown is real
-   however noisy the worker. 5% is half the warn threshold, so noise alone
-   does not reach it. The stop rule looks at the margin, never at the
-   verdict, so it does not fish for a result.
+   however noisy the worker. The stop rule looks at the margin, never at the
+   verdict, so it does not fish for a result. The interval takes the pairs as
+   independent, so it is somewhat too narrow when processes differ. In a
+   simulation with a load-order effect of 2% each way, 4% scatter within and
+   6% between processes, it held the true value in 83% of the runs, and 0.1%
+   of the runs on unchanged code came out more than 10% off (1.2% with the
+   first draft's 6 pairs and one round).
 7. **No pinned runner (remedy 3).** It costs money or a machine to maintain,
    would be a second kind of worker beside Nx Cloud's, and pairing removes
    the reason for it. It stays the fallback if CI reports `too noisy` often.
-8. **CI time.** A quiet worker needs one round, about as long as today's 1.5
-   minutes; a noisy one up to about 5 minutes, alone on its worker as now.
-   The task is cached and runs only when the engine or the bench changes.
-9. **`--update` writes the reference** from the working tree and refuses while
-   the engine's sources have uncommitted changes, since the commit it names
-   would be wrong. The command is `node tools/perf/engine-bench.mjs --update`.
+8. **CI time.** Two rounds are 1.7 times the plays of the old bench by
+   weight, six rounds 4.6 times; what that takes on CI is in the table below.
+   The task runs alone on its worker as now, is cached and runs only when the
+   engine or the bench changes.
+9. **`--update` writes the reference** from the working tree and refuses while anything that shapes the bundle has uncommitted changes, since
+   the commit it names would be wrong, and when the engine does not play the
+   fixtures. The named commit can be one of the PR's own, which a squash merge
+   keeps off `main`; GitHub keeps it under the PR (`refs/pull/<n>/head`). The command is `node tools/perf/engine-bench.mjs --update`.
    It is due when a change of play is intended (a `BALANCE_VERSION`), when a
    slowdown is accepted on purpose, and when a gain should be kept; never to
    quiet a verdict. Since a new reference resets the slowdown added up so

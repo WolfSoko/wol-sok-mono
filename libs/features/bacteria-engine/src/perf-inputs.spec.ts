@@ -109,6 +109,7 @@ describe('the perf target', () => {
       'tools/perf/engine-bench.mjs',
       'tools/perf/engine-bench.json',
       'tools/perf/engine-bench-round.mjs',
+      'tools/perf/bench-rounds.mjs',
       'tools/perf/paired-verdict.mjs',
       'tools/perf/engine-reference.txt',
       ...BENCH_PLAN.reads,

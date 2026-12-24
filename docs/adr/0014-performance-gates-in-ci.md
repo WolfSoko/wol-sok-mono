@@ -242,13 +242,15 @@ is decided after a month, like gate 3.
      commit) and the current one in turn, and judges the median of the
      pairs' time ratios, so what slows the worker slows both plays of a
      pair. Each round takes two processes with the load order swapped, since
-     the engine loaded second can run some percent slower.
+     the engine loaded second can run some percent slower, and at least two
+     rounds are played, since a process can be off as a whole.
    - Noise is now a result of its own: the bench takes the 95% confidence
-     interval of that median and repeats rounds, up to 4, until half its
-     width is at most 5%. A fixture that stays above reads `too noisy`,
-     neither pass nor fail, unless its whole interval lies above the fail
-     threshold. What `too noisy` means for a merge is for the step that
-     makes the gate block.
+     interval of that median and repeats rounds, up to 6, until half its
+     width is at most 5%. A fixture that stays above reads `too noisy`
+     instead of a verdict, unless its whole interval lies above the fail
+     threshold. For now `too noisy` does not fail the target, and Nx caches
+     that result like any other, so a rerun replays it; whether it should
+     fail or run again is for the step that makes the gate block.
    - The reference is fixed, not the PR's base, so small slowdowns add up
      until the gate sees them; it holds for every Node version, since both
      engines run on the same one. Renewing it (`--update`) resets that sum,

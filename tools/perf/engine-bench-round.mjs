@@ -1,19 +1,21 @@
-// One process of the engine benchmark (engine-bench.mjs starts it): loads
+// One process of the engine benchmark (bench-rounds.mjs starts it): loads
 // the reference engine and the current one, in the order it is told, plays
-// each fixture on both in turn and prints the times as JSON.
+// each fixture on both in turn and writes the times to `out` as JSON.
 //
 //   node engine-bench-round.mjs '{"engines": {"reference": "…", "current": "…"},
-//     "currentFirst": false, "fixtures": […], "heap": true}'
+//     "currentFirst": false, "fixtures": […], "heap": true, "out": "…"}'
 //
 // The engine loaded second can run some percent slower for the life of its
-// process, so engine-bench.mjs pools processes of both orders.
-import { readFileSync } from 'node:fs';
+// process, so bench-rounds.mjs pools processes of both orders.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 /** Plays a heap measurement averages over: a leak adds up, noise does not. */
 const HEAP_PLAYS = 3;
 
-const { engines, currentFirst, fixtures, heap } = JSON.parse(process.argv[2]);
+const { engines, currentFirst, fixtures, heap, out } = JSON.parse(
+  process.argv[2]
+);
 const ORDER = currentFirst
   ? ['current', 'reference']
   : ['reference', 'current'];
@@ -73,16 +75,26 @@ function heapKeptKiB(play) {
   return (settled() - before) / 1024 / HEAP_PLAYS;
 }
 
-/** What a play came to, or `null` where the engine cannot play the fixture. */
-function resultOf(engine, replay) {
-  const result = replay && engine.playReplay(replay);
-  return (
-    result && {
-      checksum: result.checksum,
-      ticks: result.ticks,
-      outcome: result.outcome,
-    }
-  );
+/**
+ * The fixture's replay and what playing it comes to on this engine, `null`
+ * where the engine cannot: a failed row in the report, not a crash.
+ */
+function tryPlay(engine, fixture) {
+  try {
+    const replay = replayOf(engine, fixture);
+    const result = replay && engine.playReplay(replay);
+    return {
+      replay,
+      result: result && {
+        checksum: result.checksum,
+        ticks: result.ticks,
+        outcome: result.outcome,
+      },
+    };
+  } catch (error) {
+    console.error(`${fixture.name} does not play:`, error);
+    return { replay: null, result: null };
+  }
 }
 
 function measure(fixture) {
@@ -90,8 +102,8 @@ function measure(fixture) {
   const results = {};
   for (const side of ORDER) {
     const engine = loaded[side];
-    const replay = replayOf(engine, fixture);
-    results[side] = resultOf(engine, replay);
+    const { replay, result } = tryPlay(engine, fixture);
+    results[side] = result;
     plays[side] = () => engine.playReplay(replay);
   }
   const pairs = [];
@@ -115,4 +127,4 @@ function measure(fixture) {
   };
 }
 
-process.stdout.write(JSON.stringify(fixtures.map(measure)));
+writeFileSync(out, JSON.stringify(fixtures.map(measure)));

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   isSettled,
+  judge,
   MAX_MARGIN,
   pairedChange,
+  passes,
   verdictOf,
 } from './paired-verdict.mjs';
 
@@ -83,4 +85,54 @@ void test('a slowdown whose whole interval is above the limit fails, noisy or no
 void test('another result is reported whatever the timing says', () => {
   assert.equal(verdictAt(1, 0.04, false), 'played differently');
   assert.equal(verdictAt(1, 0.3, false), 'played differently');
+});
+
+const PLAYED = { checksum: 1, ticks: 360, outcome: null };
+
+/** A measured fixture: `current` over `reference` is `ratio` in every pair. */
+function measured(ratio, results) {
+  const pairs = Array.from({ length: 12 }, () => ({
+    reference: 100,
+    current: 100 * ratio,
+  }));
+  return { name: 'golden', pairs, results };
+}
+
+void test('a measured fixture is judged by its pairs', () => {
+  const results = [{ reference: PLAYED, current: PLAYED }];
+  assert.equal(judge(measured(1, results)).verdict, 'ok');
+  assert.equal(judge(measured(1.3, results)).verdict, 'slower: fails');
+});
+
+void test('a fixture an engine cannot play gets a row that fails', () => {
+  const noCurrent = judge({
+    name: 'golden',
+    pairs: [],
+    results: [{ reference: PLAYED, current: null }],
+  });
+  const noReference = judge({
+    name: 'golden',
+    pairs: [],
+    results: [{ reference: null, current: PLAYED }],
+  });
+  assert.equal(noCurrent.verdict, 'does not play');
+  assert.equal(noReference.verdict, 'the reference does not play it');
+  assert.equal(passes(noCurrent), false);
+  assert.equal(passes(noReference), false);
+});
+
+void test('a play that differs in any process is seen', () => {
+  const same = { reference: PLAYED, current: PLAYED };
+  const other = { reference: PLAYED, current: { ...PLAYED, checksum: 2 } };
+  const row = judge(measured(1, [same, other, same]));
+  assert.equal(row.verdict, 'played differently');
+  assert.equal(passes(row), false);
+});
+
+void test('warnings and noise pass, a slowdown above the limit does not', () => {
+  assert.equal(passes({ verdict: 'ok' }), true);
+  assert.equal(passes({ verdict: 'slower: warns' }), true);
+  assert.equal(passes({ verdict: 'faster: renew the reference' }), true);
+  assert.equal(passes({ verdict: 'too noisy' }), true);
+  assert.equal(passes({ verdict: 'slower: fails' }), false);
 });
