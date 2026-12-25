@@ -1,10 +1,10 @@
 // Keeps the mode of `nx affected` a choice instead of Nx's default (#3523).
 //
-// From Nx 24, `nx affected -t` picks single tasks by their inputs unless
-// `affected.legacy` is set. CI stays in the legacy mode, which runs every
-// target of an affected project, until the second step of #3523 has measured
-// what the task selection would skip: some guards rely on the legacy mode
-// (`assertToolsTestReads` in workspace-projects.mjs, `tools-deploy:test`).
+// `nx affected -t` picks single tasks by their inputs, unless
+// `affected.legacy` is true: then it runs every named target of each affected
+// project, among them e2e suites the change cannot reach. The task selection
+// skips a task whose inputs miss a file it depends on;
+// affected-gaps.test.mjs finds those.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,11 +27,11 @@ const CI_FILES = gitLsFiles(
 );
 
 void describe('the mode of nx affected', () => {
-  void it('is set to legacy in nx.json', () => {
+  void it('is set to the task selection in nx.json', () => {
     assert.equal(
       readJson('nx.json').affected?.legacy,
-      true,
-      'nx.json needs affected.legacy: true, or CI skips tasks some guards rely on (#3523)'
+      false,
+      'nx.json needs affected.legacy: false, so the mode is no default of Nx (#3523)'
     );
   });
 

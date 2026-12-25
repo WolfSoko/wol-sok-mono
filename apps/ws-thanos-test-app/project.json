@@ -36,6 +36,7 @@
       "defaultConfiguration": "production"
     },
     "serve": {
+      "inputs": ["production", "^production"],
       "executor": "@angular/build:dev-server",
       "readyWhen": { "signal": true },
       "continuous": true,

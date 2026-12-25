@@ -99,6 +99,12 @@ jobs:
       - name: Root scripts are linted
         run: node --test tools/ci/root-lint.test.mjs
 
+      # Outside Nx too: an import or a Playwright config changes which tasks
+      # depend on each other, and no input of tools:test matches those files,
+      # so nx affected would miss a task it no longer selects (#3523).
+      - name: No task is skipped for a change that reaches it
+        run: node --test tools/ci/affected-gaps.test.mjs
+
       # The Terraform of the token service (infra/wol-sok-infra) is checked
       # here, when affected: the Nx Cloud workers have no Terraform, so
       # NX_NO_CLOUD keeps the task on this job. Needs no state bucket.

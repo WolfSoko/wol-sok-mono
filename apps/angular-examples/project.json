@@ -192,6 +192,7 @@
       "dependsOn": ["generate-version"]
     },
     "serve": {
+      "inputs": ["production", "^production"],
       "executor": "@angular-architects/native-federation:build",
       "readyWhen": { "url": "http://localhost:4200", "timeout": 720000 },
       "options": {
@@ -274,6 +275,7 @@
       }
     },
     "test-emulator": {
+      "inputs": ["default", "^production", "{workspaceRoot}/jest.preset.cjs"],
       "executor": "nx:run-commands",
       "options": {
         "command": "firebase emulators:exec --config apps/angular-examples/rules-test/firebase.json --project demo-angular-examples-rules --only firestore \"jest -c apps/angular-examples/rules-test/jest.config.ts\""

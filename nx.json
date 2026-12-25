@@ -110,6 +110,7 @@
       }
     ],
     "cdk-deployed-version": [
+      "{workspaceRoot}/tools/version-handling/**/*",
       {
         "runtime": "npx tsx ./tools/version-handling/latest-cdk-deployed-tag.ts"
       }
@@ -312,6 +313,6 @@
   "defaultBase": "main",
   "nxCloudId": "618e4d8c68fbe32b7809b7ab",
   "affected": {
-    "legacy": true
+    "legacy": false
   }
 }
