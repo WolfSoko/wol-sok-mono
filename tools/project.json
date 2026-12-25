@@ -32,6 +32,7 @@
         "{workspaceRoot}/jest.preset.cjs",
         "{workspaceRoot}/.nx/ci-config.yaml",
         "{workspaceRoot}/.env",
+        "{workspaceRoot}/.github/actions/**/*",
         "{workspaceRoot}/.github/workflows/ci-cd.yml",
         "{workspaceRoot}/.github/workflows/deploy.yml",
         "{workspaceRoot}/.github/workflows/release.yml",

@@ -19,7 +19,12 @@ import {
 /** Overrides `affected.legacy` of nx.json wherever it is set. */
 const MODE_OVERRIDE = 'NX_LEGACY_AFFECTED';
 /** The files that could set it for the calls of CI. */
-const CI_FILES = gitLsFiles('.github/workflows/*.yml', '.nx/', '.env');
+const CI_FILES = gitLsFiles(
+  '.github/workflows/*.yml',
+  '.github/actions/',
+  '.nx/',
+  '.env'
+);
 
 void describe('the mode of nx affected', () => {
   void it('is set to legacy in nx.json', () => {

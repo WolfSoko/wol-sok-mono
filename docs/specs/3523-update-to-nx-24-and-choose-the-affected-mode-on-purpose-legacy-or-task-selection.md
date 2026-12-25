@@ -19,9 +19,11 @@ Issue: [#3523](https://github.com/WolfSoko/wol-sok-mono/issues/3523). Two steps,
 
 - **The readiness gate of the e2e servers is gone.** `@nx/playwright` no longer infers `e2e--wait-for-webserver` unless its option `waitForWebServer` is set. The e2e tasks depend on their servers with `waitFor: "ready"` instead. A server without a `readyWhen` counts as ready as soon as it has started, and Nx's migrations add none to `serve` of `angular-examples`, `pacetrainer` and `rollapolla-analog`, nor to the emulators.
 - **`-c ci` breaks the three Vitest libs if migrated as Nx does it.** `@nx/vitest:test` is removed; the inferred target runs the Vitest CLI and inherits `codeCoverage: true` from `targetDefaults.test`, which Vitest refuses (``Unknown option `--codeCoverage` ``).
-- **`typecheck` comes from `@nx/js/typescript`** and covers 20 projects more than the two Analog apps (the CDK apps and libs without a spec build, among others). All 22 pass.
+- **`typecheck` comes from `@nx/js/typescript`** and covers 20 projects more than the two Analog apps (the CDK apps and some libs, among others). All 22 pass. Two add nothing and are excluded (D2).
 - **`nx affected --explain` is refused with `affected.legacy`,** but `NX_LEGACY_AFFECTED=false` overrides `nx.json`, so `release-affected.mjs`, which sets it for its own call, is not affected.
 - **`tools:test` and `tools-deploy:test` run in both modes** after a change to `apps/pacetrainer/project.json` (`nx affected -t test --files=… --graph`). Step 2 measures the other guards.
+- **`@nx/jest`'s init generator always computes a project graph.** The specs of `nx-aws-cdk-v2` run it on a virtual workspace and got this repository's graph, which took them from 4 to 37 seconds and past Jest's timeout. Their `test-setup.ts` now gives them an empty graph.
+- **Inferred targets change in small ways without effect here:** the e2e tasks take the variable `CI` as an input, `lint-templates` names its output differently, `serve-static` of the two Analog apps depends on `build`, and their `dev` and `preview` get a `readyWhen`. The Jest targets lose the `codeCoverage` flag they ignored (D3).
 - The generators reorder unrelated keys in seven `project.json` files.
 
 ## Decisions
@@ -34,15 +36,15 @@ Issue: [#3523](https://github.com/WolfSoko/wol-sok-mono/issues/3523). Two steps,
 
 As in #3444. The result of each migration that changed something:
 
-| Migration                                              | Applied as                                                                                                                                                 |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `24-0-0-enable-legacy-affected`                        | as generated                                                                                                                                               |
-| `@nx/angular` / `@nx/web` `add-ready-when-signal`      | `readyWhen: { signal: true }` on the same targets, without the key reordering                                                                              |
-| `@nx/vitest` `remove-deprecated-executors`             | D3                                                                                                                                                         |
-| `@nx/vite` `register-typescript-plugin-for-typecheck`  | as generated: the 20 new `typecheck` targets pass, are cached, and close a gap                                                                             |
-| `@nx/vite` `add-ready-signal-plugin`                   | not applied: it only serves the inferred `dev` and `preview` targets, which nothing waits for, and would put an Nx plugin into the production Vite configs |
-| `@nx/angular` `remove-scam-generator-defaults`         | as generated                                                                                                                                               |
-| `@nx/esbuild` `add-dependent-tasks-output-files-input` | as generated, on `bacteria-wars-functions:build`                                                                                                           |
+| Migration                                              | Applied as                                                                                                                                                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `24-0-0-enable-legacy-affected`                        | as generated                                                                                                                                                                        |
+| `@nx/angular` / `@nx/web` `add-ready-when-signal`      | `readyWhen: { signal: true }` on the same targets, without the key reordering                                                                                                       |
+| `@nx/vitest` `remove-deprecated-executors`             | D3                                                                                                                                                                                  |
+| `@nx/vite` `register-typescript-plugin-for-typecheck`  | as generated, with an `exclude`: 18 more projects are type-checked. Left out are `tools`, which has `typecheck-tools`, and `nx-aws-cdk-v2-e2e`, whose `tsconfig.json` names no file |
+| `@nx/vite` `add-ready-signal-plugin`                   | not applied: it only serves the inferred `dev` and `preview` targets, which nothing waits for, and would put an Nx plugin into the production Vite configs                          |
+| `@nx/angular` `remove-scam-generator-defaults`         | as generated                                                                                                                                                                        |
+| `@nx/esbuild` `add-dependent-tasks-output-files-input` | as generated, on `bacteria-wars-functions:build`                                                                                                                                    |
 
 `migrations.json` and `tools/ai-migrations/` are not committed.
 

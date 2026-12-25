@@ -41,7 +41,8 @@
         "typecheck": {
           "targetName": "typecheck"
         }
-      }
+      },
+      "exclude": ["tools/tsconfig.json", "apps/nx-aws-cdk-v2-e2e/tsconfig.json"]
     },
     {
       "plugin": "@nx/vite/plugin",
