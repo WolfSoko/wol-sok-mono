@@ -13,10 +13,9 @@
 // and a file server serves the folder its build writes, so an e2e run tests
 // the build it just made.
 //
-// Every `project.json` it reads matches an input of `tools:test`, so in Nx's
-// legacy affected mode a change to one makes `tools` affected and
-// `nx affected -t test` runs this check; it needs no CI step of its own
-// (#3436).
+// Every `project.json` it reads matches an input of `tools:test`, so
+// `nx affected -t test` runs this check for a change to one; it needs no CI
+// step of its own (#3436).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { assertToolsTestReads, readProjects } from './workspace-projects.mjs';

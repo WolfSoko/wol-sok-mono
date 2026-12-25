@@ -27,13 +27,14 @@ Issue: [#3523](https://github.com/WolfSoko/wol-sok-mono/issues/3523). Step 1 (Nx
 | #3514 | 22, 33.4 min of work        | 7, 2.5 min                           |
 | #3498 | 47, 7.6 min of work         | 2, under 0.1 min                     |
 
-In #3514 the game's e2e suites ran for up to 11 minutes each, although nothing they read had changed. A likely reason is the release commit, which CI skips: it changes `version.json`, an input of the apps, so no run has filled the cache for that state.
+In #3514 the game's e2e suites ran for up to 11 minutes each, although the change could not reach them. The reason came out while building this: Nx mixes the inputs of a task's servers into its cache key, and our server targets declared none, so every file counted, unit specs of the libs included. D5 fixes that in both modes. With it, the e2e part of the saving in #3514 (30 of the 33 min) no longer depends on the mode.
 
 **Checks lost.** For each of the 438 tasks CI can run, the files its dependencies read were compared with the files that select the task itself (`nx affected --explain` over all tracked files):
 
 - **`angular-examples`:** 15 tasks depend on `generate-version`, but do not read `tools/version-handling/`. A change there would no longer build the app. This is the one real gap.
 - **`federation-shared-singletons:test`** reads the apps through their build output, which it declares (`dependentTasksOutputFiles`), so it is selected.
-- No other task has such a gap.
+- **`e2e-ci`,** the target CI names, was selected for fewer files than the spec tasks behind it: every test-only file of the libs, through the servers (D5), and the root Firebase configs of two emulators (D5), a real gap in both modes. `nx-aws-cdk-v2-e2e:e2e-ci` missed two root Jest files of its `e2e`.
+- No other task has such a gap. The check on the `main` of step 1 left `e2e-ci` out; the test of D3 found it.
 
 **The guards named in the issue** run in both modes: `tools:test` and `tools-deploy:test` for `apps/pacetrainer/project.json` and `firebase.pacetrainer.json`, `tools:test` for `deploy.yml` and `tools/nx/typecheck-specs.mjs`. The two emulator suites without a cache run for their rules, their specs and `shared-firebase-emulator`.
 
@@ -47,15 +48,19 @@ For a cached task the switch loses nothing the cache did not already skip: the s
 
 ### D2: the app's builds read `tools/version-handling/`
 
-`angular-examples`' `esbuild`, `build-federation`, `build-federation-dev` and `build` take `{workspaceRoot}/tools/version-handling/**/*` as an input. The generated file itself is no input: it changes with every release and would empty the cache of all its consumers each time. The tests, lint and e2e tasks do not need it, since a broken file fails the build.
+The named input `cdk-deployed-version` of `nx.json`, which only `angular-examples`' build targets and `generate-version` take, also holds `{workspaceRoot}/tools/version-handling/**/*`. The generated file itself is no input: it changes with every release and would empty the cache of all its consumers each time. The tests, lint and e2e tasks do not need it, since a broken file fails the build.
 
 ### D3: a test finds new gaps
 
-`tools/ci/affected-gaps.test.mjs` repeats the comparison above for CI's targets and fails on a task whose dependency reads a file that neither selects the task nor is declared as a dependency's output, unless a list in the test names the pair with its reason (the `angular-examples` tasks of D2). It reuses the input reading of `release-affected.mjs`. It takes a few seconds, and every `project.json` and `nx.json` are inputs of `tools:test`.
+`tools/ci/affected-gaps.test.mjs` repeats the comparison above for CI's targets and fails on a task whose dependency reads a file that neither selects the task nor is declared as a dependency's output, except for the version files of D2. It reuses the input reading of `release-affected.mjs`. It takes about 12 seconds, and every `project.json` and `nx.json` are inputs of `tools:test`.
 
 ### D4: comments and docs
 
 The places that explain a guard through the legacy mode now name the real condition: a changed file matching an input of the task selects it. This holds in both modes.
+
+### D5: the e2e servers declare their inputs
+
+Every server an e2e task waits for takes `["production", "^production"]`, the emulators their config. The e2e tasks then keep their cache on a spec-only change. The root Firebase config of an emulator becomes an input of the app's `e2e-ci`, and `nx-aws-cdk-v2-e2e:e2e-ci` gets the inputs of its `e2e`.
 
 ## Acceptance
 

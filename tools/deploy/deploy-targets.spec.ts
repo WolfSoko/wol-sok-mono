@@ -46,10 +46,9 @@ describe('this spec', () => {
   // The files this spec and function-install-targets.spec.ts read belong to
   // the apps and the root project, so only these inputs make tools-deploy
   // affected when a deploy target, a Firebase config or CI's list of affected
-  // targets changes (#3107, #3423). That holds because Nx's legacy
-  // affected mode, which nx.json sets (#3523), marks a project affected through
-  // its `{workspaceRoot}` inputs, as measured on Nx 24.1; `...` keeps the
-  // target defaults' inputs.
+  // targets changes (#3107, #3423). That holds because Nx
+  // selects a task when a changed file matches one of its inputs, as measured
+  // on Nx 24.1; `...` keeps the target defaults' inputs.
   it('reruns when an app project.json, a root Firebase config or the CI workflow changes', () => {
     const { targets } = workspaceJson<{
       targets: Record<string, { inputs?: unknown[] }>;

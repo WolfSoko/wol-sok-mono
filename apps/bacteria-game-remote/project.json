@@ -9,6 +9,9 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals"]
   },
   "targets": {
+    "e2e-ci": {
+      "inputs": ["...", "{workspaceRoot}/firebase.bacteria-game-remote.json"]
+    },
     "esbuild": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath.base}"],
@@ -234,6 +237,10 @@
       "continuous": true
     },
     "firebase-emulators": {
+      "inputs": [
+        "production",
+        "{workspaceRoot}/firebase.bacteria-game-remote.json"
+      ],
       "executor": "nx:run-commands",
       "readyWhen": { "url": "http://127.0.0.1:8380" },
       "options": {
@@ -305,6 +312,7 @@
       }
     },
     "serve-e2e": {
+      "inputs": ["production", "^production"],
       "executor": "@nx/web:file-server",
       "readyWhen": { "signal": true },
       "dependsOn": ["esbuild-e2e"],

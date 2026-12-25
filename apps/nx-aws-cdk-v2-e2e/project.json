@@ -27,6 +27,12 @@
     },
     "e2e-ci": {
       "executor": "nx:noop",
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.cjs",
+        "{workspaceRoot}/jest.config.ts"
+      ],
       "dependsOn": ["e2e"]
     }
   }

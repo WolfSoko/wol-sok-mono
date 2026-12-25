@@ -8,8 +8,8 @@
 // adds no more than a `dependsOn`, that every spec tsconfig lies in a project
 // the plugin reaches unless the plugin entry's `exclude` names it, and that
 // every inferred command names an existing spec tsconfig. The plugin file is
-// an input of every target it infers, so in Nx's legacy affected mode a
-// change to it makes all of them affected and CI reruns them (#3436).
+// an input of every target it infers, so `nx affected` selects all of
+// them for a change to it and CI reruns them (#3436).
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';

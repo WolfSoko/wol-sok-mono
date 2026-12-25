@@ -16,8 +16,8 @@ const DEFAULT_TARGET_NAME = 'typecheck-specs';
 // and the plugin must not turn one into a project of its own.
 const PROJECT_FILE = 'project.json';
 // The plugin is an input of the target it defines, so a run after a change
-// here is never answered from the cache, and in Nx's legacy affected mode the
-// change makes every project with the target affected (#3436).
+// here is never answered from the cache, and `nx affected` selects every one
+// of these targets for it (#3436).
 export const PLUGIN_FILE = 'tools/nx/typecheck-specs.mjs';
 
 /** @type {import('@nx/devkit').TargetConfiguration} */

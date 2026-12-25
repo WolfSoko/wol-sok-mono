@@ -5,6 +5,9 @@
   "sourceRoot": "{projectRoot}/src",
   "tags": ["app", "type:firebase"],
   "targets": {
+    "e2e-ci": {
+      "inputs": ["...", "{workspaceRoot}/firebase.rollapolla-analog.json"]
+    },
     "build": {
       "executor": "@analogjs/platform:vite",
       "defaultConfiguration": "production",
@@ -31,6 +34,7 @@
       ]
     },
     "serve": {
+      "inputs": ["production", "^production"],
       "executor": "@analogjs/platform:vite-dev-server",
       "readyWhen": { "url": "http://localhost:4300", "timeout": 720000 },
       "defaultConfiguration": "development",
@@ -50,6 +54,7 @@
       }
     },
     "auth-emulator": {
+      "inputs": ["{workspaceRoot}/firebase.rollapolla-analog.json"],
       "executor": "nx:run-commands",
       "readyWhen": { "url": "http://127.0.0.1:9099" },
       "continuous": true,

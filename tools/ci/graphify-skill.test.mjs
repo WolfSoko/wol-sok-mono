@@ -3,9 +3,8 @@
 // (#3322): one hardened skill for all three repos, so a fix lands once and is
 // copied. This guard pins the folder's checksum, keeps oxfmt from rewriting
 // it, and keeps the hooks' guard and GRAPHIFY_OUT prefix (request 2107).
-// Every file it reads matches an input of `tools:test`, so in Nx's legacy
-// affected mode a change to one makes `tools` affected and
-// `nx affected -t test` runs this guard; it needs no CI step of its own
+// Every file it reads matches an input of `tools:test`, so `nx affected
+// -t test` runs this guard for a change to one; it needs no CI step of its own
 // (#3436).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

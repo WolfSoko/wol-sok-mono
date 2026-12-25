@@ -371,7 +371,11 @@ export function filesReadBy(taskGraph, target, explanation) {
  * The ids of the tasks each task depends on, continuous ones included. Nx 23
  * writes a dependency as its id, Nx 24 as `{ id }`.
  */
-function taskDependencies({ tasks, dependencies, continuousDependencies }) {
+export function taskDependencies({
+  tasks,
+  dependencies,
+  continuousDependencies,
+}) {
   return new Map(
     Object.keys(tasks).map((task) => {
       const ids = [
@@ -390,7 +394,7 @@ function taskDependencies({ tasks, dependencies, continuousDependencies }) {
  * The files matching an input of each task, by `<project>:<target>`: a task's
  * inputs are the target's, whatever its configuration.
  */
-function matchedFiles({ affected, upstream }) {
+export function matchedFiles({ affected, upstream }) {
   const files = new Map();
   if (!affected || !upstream) throw unexpectedExplanation({ affected });
   for (const [id, reasons] of [
@@ -423,7 +427,7 @@ function unexpectedExplanation(part) {
   );
 }
 
-function withoutConfiguration(taskId) {
+export function withoutConfiguration(taskId) {
   return taskId.split(':').slice(0, 2).join(':');
 }
 
@@ -693,24 +697,36 @@ async function candidatesOf({ base, head, files, target, exclude, projects }) {
  */
 export async function readInputs(candidates, target, files) {
   if (candidates.length === 0 || files.length === 0) return () => new Set();
-  const dir = mkdtempSync(join(tmpdir(), 'release-affected-inputs-'));
   try {
-    const graphFile = join(dir, 'graph.json');
-    await runNx(
-      [
-        'run-many',
-        `--targets=${target}`,
-        `--projects=${candidates.join(',')}`,
-        `--graph=${graphFile}`,
-      ],
-      '/dev/null'
+    const { taskGraph, explanation } = await explainTasks(
+      [`--targets=${target}`, `--projects=${candidates.join(',')}`],
+      files
     );
-    const taskGraph = JSON.parse(readFileSync(graphFile, 'utf8')).tasks;
-    const explanation = await explainAffected(taskGraph, files, dir);
     return filesReadBy(taskGraph, target, explanation);
   } catch (error) {
     console.error(`could not read the ${target} inputs: ${error.message}`);
     return () => undefined;
+  }
+}
+
+/**
+ * The task graph of a `nx run-many` with the `selection` arguments, and why
+ * Nx's task selection picks each of its tasks for `files`.
+ *
+ * @param {string[]} selection
+ * @param {string[]} files
+ */
+export async function explainTasks(selection, files) {
+  const dir = mkdtempSync(join(tmpdir(), 'release-affected-inputs-'));
+  try {
+    const graphFile = join(dir, 'graph.json');
+    await runNx(
+      ['run-many', ...selection, `--graph=${graphFile}`],
+      '/dev/null'
+    );
+    const taskGraph = JSON.parse(readFileSync(graphFile, 'utf8')).tasks;
+    const explanation = await explainAffected(taskGraph, files, dir);
+    return { taskGraph, explanation };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -718,8 +734,7 @@ export async function readInputs(candidates, target, files) {
 
 /**
  * Why Nx's task selection picks each task of the graph's targets for `files`.
- * The mode is set for this call alone: the workflows' own `nx affected` calls
- * stay in the legacy mode, which some guards rely on (#3107, #3436).
+ * The mode is set for this call, whatever nx.json sets: `--explain` needs it.
  */
 async function explainAffected(taskGraph, files, dir) {
   const targets = new Set(

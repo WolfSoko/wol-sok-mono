@@ -192,6 +192,7 @@
       "dependsOn": ["generate-version"]
     },
     "serve": {
+      "inputs": ["production", "^production"],
       "executor": "@angular-architects/native-federation:build",
       "readyWhen": { "url": "http://localhost:4200", "timeout": 720000 },
       "options": {
