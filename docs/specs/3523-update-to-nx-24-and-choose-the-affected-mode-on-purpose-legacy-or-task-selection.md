@@ -59,6 +59,8 @@ As in #3444. The result of each migration that changed something:
 
 `nxServer` keeps waiting for the URL inside a Playwright task, so a spec still finds a booted server where Nx restarts one between two batches. Setting `waitForWebServer: true` would keep the old gate, but that is the path Nx has left as an option, and it caused #3120.
 
+Without the gate's extra delay, two first RollaPolla tests passed only on a retry in CI (none in four runs on Nx 23). Vite's dev server answered, then found two CDK entries Angular Material imports (`@angular/cdk/scrolling`, `@angular/cdk/text-field`), bundled again and reloaded the page under the test. `optimizeDeps.include` now names them, so the bundle is complete on the first pass.
+
 A test in `shared-e2e-server` fails on an `nxServer` target without a `readyWhen`, or with a URL other than the one the Playwright config names.
 
 ### D5: the mode is kept by a test, the reason is in `CLAUDE.md`
