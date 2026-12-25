@@ -60,6 +60,7 @@ describe('this spec', () => {
       '{workspaceRoot}/apps/*/project.json',
       '{workspaceRoot}/firebase.*.json',
       '{workspaceRoot}/.github/workflows/ci-cd.yml',
+      '{workspaceRoot}/tools/tsconfig.tools.json',
     ]);
   });
 });
