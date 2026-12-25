@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.8](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.7...v74.234.8) (2026-12-25)
+
+### Bug Fixes
+
+* **tools:** match deleted files against task input globs in the release selection ([#3522](https://github.com/WolfSoko/wol-sok-mono/issues/3522)) ([9a69f55](https://github.com/WolfSoko/wol-sok-mono/commit/9a69f554fef8b614168edea9d093c34b6d3202cd)), closes [#3087](https://github.com/WolfSoko/wol-sok-mono/issues/3087)
+
+### Chore
+
+* **deps:** update Nx to 24.1.1 and keep the legacy affected mode ([#3526](https://github.com/WolfSoko/wol-sok-mono/issues/3526)) ([bc99b46](https://github.com/WolfSoko/wol-sok-mono/commit/bc99b4622c685350ef0886be76d3498b429742f1)), references [#3523](https://github.com/WolfSoko/wol-sok-mono/issues/3523) [#3523](https://github.com/WolfSoko/wol-sok-mono/issues/3523)
+
 ## [74.234.7](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.6...v74.234.7) (2026-12-24)
 
 ### Refactorings
