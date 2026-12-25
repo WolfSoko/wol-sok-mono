@@ -46,7 +46,9 @@
         "{workspaceRoot}/apps/bacteria-game-remote/database.rules.json",
         "{workspaceRoot}/apps/bacteria-wars-android/app/google-services.json",
         "{workspaceRoot}/firebase.bacteria-game-remote.json",
-        { "externalDependencies": ["firebase-tools"] }
+        { "externalDependencies": ["firebase-tools"] },
+        "{workspaceRoot}/apps/bacteria-game-remote/project.json",
+        "{workspaceRoot}/package.json"
       ]
     },
     "test-emulator": {

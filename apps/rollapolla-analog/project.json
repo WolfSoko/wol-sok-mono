@@ -64,6 +64,11 @@
       }
     },
     "test": {
+      "inputs": [
+        "...",
+        "{workspaceRoot}/firebase.rollapolla-analog.json",
+        "{workspaceRoot}/tools/firebase/grant-admin.mjs"
+      ],
       "executor": "@analogjs/vitest-angular:test",
       "options": {
         "configFile": "vite.config.ts"
@@ -124,7 +129,8 @@
         "{workspaceRoot}/.nvmrc",
         "{workspaceRoot}/tools/deploy/check-function-install.ts",
         "{workspaceRoot}/tools/deploy/function-install-check.ts",
-        "{workspaceRoot}/tools/deploy/function-predeploy.ts"
+        "{workspaceRoot}/tools/deploy/function-predeploy.ts",
+        "{workspaceRoot}/tools/tsconfig.tools.json"
       ],
       "options": {
         "command": "tsx --tsconfig tools/tsconfig.tools.json tools/deploy/check-function-install.ts firebase.rollapolla-analog.json"

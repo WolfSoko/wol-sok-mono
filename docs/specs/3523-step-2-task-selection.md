@@ -62,6 +62,10 @@ The places that explain a guard through the legacy mode now name the real condit
 
 Every server an e2e task waits for takes `["production", "^production"]`, the emulators their config. The e2e tasks then keep their cache on a spec-only change. The root Firebase config of an emulator becomes an input of the app's `e2e-ci`, and `nx-aws-cdk-v2-e2e:e2e-ci` gets the inputs of its `e2e`.
 
+### D6: undeclared reads are searched for once
+
+The gap test cannot see them. A one-time script collected every path in code and target options that leads outside its project and compared it with the inputs of the task reading it: 65 candidates, of which 11 pairs of task and file were real and are now declared. Kept undeclared on purpose: the check scripts the production builds run from `tools/`, which would redeploy the apps on every change.
+
 ## Acceptance
 
 1. `nx.json` holds `affected.legacy: false`, and its test fails on `true` or without the entry.

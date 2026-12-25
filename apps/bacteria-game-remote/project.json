@@ -289,7 +289,8 @@
         "^production",
         "{workspaceRoot}/jest.preset.cjs",
         "{workspaceRoot}/jest.config.ts",
-        "{workspaceRoot}/apps/bacteria-wars-functions/src/firestore-queries.json"
+        "{workspaceRoot}/apps/bacteria-wars-functions/src/firestore-queries.json",
+        "{workspaceRoot}/firebase.bacteria-game-remote.json"
       ],
       "options": {
         "coverage": true
@@ -324,6 +325,7 @@
       }
     },
     "test-emulator": {
+      "inputs": ["default", "^production", "{workspaceRoot}/jest.preset.cjs"],
       "executor": "nx:run-commands",
       "options": {
         "command": "firebase emulators:exec --config apps/bacteria-game-remote/rules-test/firebase.json --project demo-bacteria-rules --only firestore \"jest -c apps/bacteria-game-remote/rules-test/jest.config.ts\""

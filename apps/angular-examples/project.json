@@ -275,6 +275,7 @@
       }
     },
     "test-emulator": {
+      "inputs": ["default", "^production", "{workspaceRoot}/jest.preset.cjs"],
       "executor": "nx:run-commands",
       "options": {
         "command": "firebase emulators:exec --config apps/angular-examples/rules-test/firebase.json --project demo-angular-examples-rules --only firestore \"jest -c apps/angular-examples/rules-test/jest.config.ts\""
