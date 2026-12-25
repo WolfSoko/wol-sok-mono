@@ -32,6 +32,7 @@
     },
     "serve": {
       "executor": "@analogjs/platform:vite-dev-server",
+      "readyWhen": { "url": "http://localhost:4300", "timeout": 720000 },
       "defaultConfiguration": "development",
       "continuous": true,
       "options": {
@@ -50,6 +51,7 @@
     },
     "auth-emulator": {
       "executor": "nx:run-commands",
+      "readyWhen": { "url": "http://127.0.0.1:9099" },
       "continuous": true,
       "options": {
         "command": "firebase emulators:start --only auth --project rollapolla-v1 --config firebase.rollapolla-analog.json",

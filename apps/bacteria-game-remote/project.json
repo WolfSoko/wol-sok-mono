@@ -208,6 +208,7 @@
     },
     "serve": {
       "executor": "@angular/build:dev-server",
+      "readyWhen": { "signal": true },
       "options": {
         "port": 4202
       },
@@ -224,6 +225,7 @@
     },
     "serve-emulator": {
       "executor": "@angular/build:dev-server",
+      "readyWhen": { "signal": true },
       "dependsOn": ["firebase-emulators"],
       "options": {
         "port": 4202,
@@ -233,6 +235,7 @@
     },
     "firebase-emulators": {
       "executor": "nx:run-commands",
+      "readyWhen": { "url": "http://127.0.0.1:8380" },
       "options": {
         "command": "firebase emulators:start --only auth,firestore,database --project demo-bacteria-wars --config firebase.{projectName}.json"
       },
@@ -287,6 +290,7 @@
     },
     "serve-static": {
       "executor": "@nx/web:file-server",
+      "readyWhen": { "signal": true },
       "defaultConfiguration": "development",
       "dependsOn": ["build"],
       "options": {
@@ -302,6 +306,7 @@
     },
     "serve-e2e": {
       "executor": "@nx/web:file-server",
+      "readyWhen": { "signal": true },
       "dependsOn": ["esbuild-e2e"],
       "options": {
         "staticFilePath": "dist/apps/bacteria-game-remote-e2e",

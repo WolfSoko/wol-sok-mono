@@ -32,6 +32,7 @@
     },
     "serve": {
       "executor": "@analogjs/platform:vite-dev-server",
+      "readyWhen": { "url": "http://localhost:4301" },
       "defaultConfiguration": "development",
       "continuous": true,
       "options": {

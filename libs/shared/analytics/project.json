@@ -19,12 +19,6 @@
         "development": {}
       },
       "defaultConfiguration": "production"
-    },
-    "test": {
-      "executor": "@nx/vitest:test",
-      "options": {
-        "configFile": "libs/shared/analytics/vitest.config.mts"
-      }
     }
   }
 }

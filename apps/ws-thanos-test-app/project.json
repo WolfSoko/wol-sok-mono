@@ -37,6 +37,7 @@
     },
     "serve": {
       "executor": "@angular/build:dev-server",
+      "readyWhen": { "signal": true },
       "continuous": true,
       "configurations": {
         "production": {

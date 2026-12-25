@@ -26,7 +26,7 @@ import {
 } from './release-affected.mjs';
 
 /**
- * The level of each conventional type that bumps, as Nx 23's default
+ * The level of each conventional type that bumps, as Nx's default
  * `conventionalCommits` types give it; every other type bumps nothing
  * (`perf` included). The spec compares it with Nx's own table.
  */

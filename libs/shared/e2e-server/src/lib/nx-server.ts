@@ -29,14 +29,10 @@ const NX_TASK_TARGET_ENV = 'NX_TASK_TARGET_TARGET';
 export const PLAYWRIGHT_TARGETS = { e2e: 'e2e', ci: 'e2e-ci' } as const;
 
 /**
- * The targets the plugin infers beside the atomized spec files that never
- * load the config: the ci readiness gate and the merge of the reports. (The
- * gate `e2e--wait-for-webserver` matches no Playwright target anyway.)
+ * The target the plugin infers beside the atomized spec files that never
+ * loads the config: the merge of the reports.
  */
-const NON_PLAYWRIGHT_TARGETS: ReadonlySet<string> = new Set([
-  `${PLAYWRIGHT_TARGETS.ci}--wait-for-webserver`,
-  `${PLAYWRIGHT_TARGETS.ci}--merge-reports`,
-]);
+const MERGE_REPORTS_TARGET = `${PLAYWRIGHT_TARGETS.ci}--merge-reports`;
 
 /**
  * The `webServer` entry of the Nx target `target` (`app:serve-e2e`), which
@@ -49,13 +45,17 @@ const NON_PLAYWRIGHT_TARGETS: ReadonlySet<string> = new Set([
  * second start of the same server, from Playwright, fails on its taken ports
  * while the first still boots ("Process from config.webServer exited early").
  *
+ * Nx holds the task until the server is ready only where the server's target
+ * says how to tell, in its `readyWhen` (#3523): without one, a started server
+ * counts as ready. The spec checks every target served here.
+ *
  * Everywhere else the entry reads as by hand, inside other tasks too: a nested
  * `nx` call in any task (a Playwright `webServer` of another app, a test that
  * runs `nx show`) builds the project graph with the task's variables set, and
- * `@nx/playwright` infers the serve dependencies and the readiness gate only
- * from an `nx run` command. It caches that result under a key that leaves the
- * task's variables out, so a waiting command read there once dropped the gate
- * from every later graph on the worker (#3120). A graph built inside the
+ * `@nx/playwright` infers the serve dependencies only from an `nx run`
+ * command. It caches that result under a key that leaves the task's variables
+ * out, so a waiting command read there once dropped them from every later
+ * graph on the worker (#3120). A graph built inside the
  * project's own Playwright tasks would still do so; none is today (no
  * `globalSetup`, no `nx` call in an `e2e/` folder), so keep it that way.
  *
@@ -92,7 +92,7 @@ function insideOwnPlaywrightTask(
 }
 
 function isPlaywrightTarget(name: string): boolean {
-  if (NON_PLAYWRIGHT_TARGETS.has(name)) {
+  if (name === MERGE_REPORTS_TARGET) {
     return false;
   }
   return (
