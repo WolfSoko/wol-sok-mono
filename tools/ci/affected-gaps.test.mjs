@@ -3,16 +3,17 @@
 // of the task, or declare the dependency's output (`dependentTasksOutputFiles`).
 // A file that no target names as an input stays unseen here.
 //
-// A gap comes from a target's inputs and `dependsOn`, in a `project.json` or
-// `nx.json`, both inputs of `tools:test`.
+// A gap comes from a target's inputs and `dependsOn`, from the servers a
+// Playwright config names, or from an import that makes one project depend on
+// another. No input of `tools:test` matches all of these files, so CI runs
+// this test on every run, outside Nx.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { affectedGaps } from './affected-gaps.mjs';
 import { explainTasks } from './release-affected.mjs';
 import {
-  assertToolsTestReads,
+  assertRunsOnEveryCiRun,
   ciTargets,
-  gitLsFiles,
   trackedFilesOfNx,
 } from './workspace-projects.mjs';
 
@@ -82,6 +83,48 @@ void describe('affectedGaps', () => {
   });
 });
 
+void describe('affectedGaps through a declared output', () => {
+  // app:test declares the output of lib:build, which declares no output of
+  // gen:write: a change to what gen:write reads selects neither of them.
+  const chain = {
+    tasks: {
+      ...TASK_GRAPH.tasks,
+      'gen:write': { target: { project: 'gen', target: 'write' } },
+    },
+    dependencies: {
+      ...TASK_GRAPH.dependencies,
+      'lib:build': [{ id: 'gen:write' }],
+      'gen:write': [],
+    },
+  };
+  const gapsWith = (buildReasons) =>
+    affectedGaps(
+      chain,
+      {
+        affected: {
+          'app:test:ci': [{ kind: 'dependent-output', producer: 'lib:build' }],
+          'lib:build': buildReasons,
+          'gen:write': [reads('gen/template.ts')],
+        },
+        upstream: {},
+      },
+      (target) => target === 'test'
+    );
+
+  void it('names the files a producer does not declare in turn', () => {
+    assert.deepEqual(gapsWith([]), [
+      { task: 'app:test', producer: 'gen:write', files: ['gen/template.ts'] },
+    ]);
+  });
+
+  void it('finds none where every step declares the output', () => {
+    assert.deepEqual(
+      gapsWith([{ kind: 'dependent-output', producer: 'gen:write' }]),
+      []
+    );
+  });
+});
+
 void describe('the tasks of CI', () => {
   void it('are selected for every file their dependencies read', async () => {
     const targets = ciTargets();
@@ -106,10 +149,10 @@ void describe('the tasks of CI', () => {
     );
   });
 
-  void it('are checked again when a target changes', () => {
-    assertToolsTestReads([
-      'nx.json',
-      ...gitLsFiles('project.json', '**/project.json'),
-    ]);
+  void it('are checked on every CI run', () => {
+    assertRunsOnEveryCiRun(
+      '- name: No task is skipped for a change that reaches it',
+      'node --test tools/ci/affected-gaps.test.mjs'
+    );
   });
 });

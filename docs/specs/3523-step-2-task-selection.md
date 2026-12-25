@@ -52,7 +52,7 @@ The named input `cdk-deployed-version` of `nx.json`, which only `angular-example
 
 ### D3: a test finds new gaps
 
-`tools/ci/affected-gaps.test.mjs` repeats the comparison above for CI's targets and fails on a task whose dependency reads a file that neither selects the task nor is declared as a dependency's output, except for the version files of D2. It reuses the input reading of `release-affected.mjs`. It takes about 12 seconds, and every `project.json` and `nx.json` are inputs of `tools:test`.
+`tools/ci/affected-gaps.test.mjs` repeats the comparison above for CI's targets and fails on a task whose dependency reads a file that neither selects the task nor is declared as a dependency's output, except for the version files of D2. It reuses the input reading of `release-affected.mjs`. It takes about 12 seconds and runs on every CI run as a step outside Nx, since an import or a Playwright config can change which tasks depend on each other and neither is an input of `tools:test`.
 
 ### D4: comments and docs
 
@@ -64,7 +64,7 @@ Every server an e2e task waits for takes `["production", "^production"]`, the em
 
 ### D6: undeclared reads are searched for once
 
-The gap test cannot see them. A one-time script collected every path in code and target options that leads outside its project and compared it with the inputs of the task reading it: 65 candidates, of which 11 pairs of task and file were real and are now declared. Kept undeclared on purpose: the check scripts the production builds run from `tools/`, which would redeploy the apps on every change.
+The gap test cannot see them. A one-time script collected every path in code and target options that leads outside its project and compared it with the inputs of the task reading it: 65 candidates, of which 10 pairs of task and file were real and are now declared. Kept undeclared on purpose: the check scripts the production builds run from `tools/`, which would redeploy the apps on every change.
 
 ## Acceptance
 
@@ -79,7 +79,7 @@ The gap test cannot see them. A one-time script collected every path in code and
 ## Risks
 
 - **An input missing from a target** now means the task does not run, where the legacy mode ran it on a cache miss. D3 covers inputs a dependency declares, not a file nobody declares. The three guards CI runs outside Nx stay.
-- **The way back** is one line: `affected.legacy: true`.
+- **The way back** is `affected.legacy: true` in `nx.json` and the same value in `affected-mode.test.mjs`, which else fails.
 
 ## Open questions
 

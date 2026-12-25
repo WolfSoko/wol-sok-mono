@@ -23,19 +23,18 @@ export function affectedGaps(taskGraph, explanation, isChecked) {
   const dependenciesOf = taskDependencies(taskGraph);
   const filesByTask = matchedFiles(explanation);
   const producersOf = declaredProducers(explanation);
+  const producersIn = (task) =>
+    producersOf.get(withoutConfiguration(task)) ?? [];
+  const dependenciesIn = (task) => dependenciesOf.get(task) ?? [];
   const filesOf = (task) => filesByTask.get(withoutConfiguration(task)) ?? [];
 
   return Object.keys(taskGraph.tasks)
     .filter((task) => isChecked(taskGraph.tasks[task].target.target))
     .flatMap((task) => {
-      const producers = producersOf.get(withoutConfiguration(task)) ?? [];
-      const selecting = new Set([
-        ...filesOf(task),
-        ...withDependencies(producers, dependenciesOf).flatMap((producer) => [
-          ...filesOf(producer),
-        ]),
-      ]);
-      return withDependencies(dependenciesOf.get(task), dependenciesOf)
+      const selecting = new Set(
+        closureOf([task], producersIn).flatMap((id) => [...filesOf(id)])
+      );
+      return closureOf(dependenciesOf.get(task), dependenciesIn)
         .map((producer) => ({
           task: withoutConfiguration(task),
           producer: withoutConfiguration(producer),
@@ -45,11 +44,11 @@ export function affectedGaps(taskGraph, explanation, isChecked) {
     });
 }
 
-/** The tasks and everything they depend on, each once. */
-function withDependencies(tasks, dependenciesOf) {
+/** The tasks and all that `nextOf` leads to from them, each once. */
+function closureOf(tasks, nextOf) {
   const closure = new Set(tasks);
   for (const task of closure) {
-    for (const next of dependenciesOf.get(task) ?? []) closure.add(next);
+    for (const next of nextOf(task)) closure.add(next);
   }
   return [...closure];
 }
