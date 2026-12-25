@@ -58,6 +58,10 @@ export default defineConfig(({ mode }: ConfigEnv): ViteUserConfig => {
       // lazy, so their dependencies were found only on first use. Vite then
       // re-bundled them and the page ended up with two copies of Angular (NG0203).
       entries: ['src/**/*.ts', '!src/**/*.spec.ts'],
+      // What Angular Material imports from the CDK is in no app source, so the
+      // scan misses it. Found on the first page load instead, it made Vite
+      // reload the page seconds after the server counted as ready.
+      include: ['@angular/cdk/scrolling', '@angular/cdk/text-field'],
     },
     plugins: [
       analog(),

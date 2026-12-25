@@ -17,11 +17,11 @@
 // changed files, and keeps every candidate where it cannot judge.
 //
 // Which file a task reads comes from Nx's task selection
-// (`NX_LEGACY_AFFECTED=false`, the default from Nx 24), which matches each
-// path against the input globs, whether the file exists or not. Its selection
-// itself does not do: it takes a dependency's change to `deploy` only where
-// `deploy` declares that dependency's outputs as an input, and a deleted
-// `project.json` selects every task.
+// (`NX_LEGACY_AFFECTED=false`, which overrides nx.json's `affected.legacy`),
+// which matches each path against the input globs, whether the file exists or
+// not. Its selection itself does not do: it takes a dependency's change to
+// `deploy` only where `deploy` declares that dependency's outputs as an input,
+// and a deleted `project.json` selects every task.
 //
 //   node tools/ci/release-affected.mjs --base=<ref> --head=<ref> \
 //     --target=deploy [--exclude=<pattern>] [--projects=<pattern>]
@@ -651,9 +651,9 @@ async function refinedFiles({ status, file }, { base, head, target }) {
 }
 
 /**
- * The projects Nx calls affected. Pinned to the legacy mode, which Nx 24 no
- * longer defaults to: the task selection misses a project whose task reads the
- * change only through a task it depends on.
+ * The projects Nx calls affected. Pinned to the legacy mode, whatever nx.json
+ * sets: the task selection misses a project whose task reads the change only
+ * through a task it depends on.
  */
 async function candidatesOf({ base, head, files, target, exclude, projects }) {
   const range = files

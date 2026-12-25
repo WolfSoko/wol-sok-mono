@@ -68,6 +68,7 @@
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",
+      "readyWhen": { "signal": true },
       "defaultConfiguration": "development",
       "options": {
         "port": 4210
@@ -84,6 +85,7 @@
     "serve-static": {
       "continuous": true,
       "executor": "@nx/web:file-server",
+      "readyWhen": { "signal": true },
       "dependsOn": ["build"],
       "options": {
         "staticFilePath": "dist/apps/portfolio",

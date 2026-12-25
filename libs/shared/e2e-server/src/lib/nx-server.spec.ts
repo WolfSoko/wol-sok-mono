@@ -26,6 +26,48 @@ interface NxJson {
   )[];
 }
 
+interface ReadyWhen {
+  readonly url?: string;
+  readonly signal?: boolean;
+}
+
+interface ProjectJson {
+  readonly name: string;
+  readonly targets: Readonly<
+    Record<
+      string,
+      { readonly executor: string; readonly readyWhen?: ReadyWhen }
+    >
+  >;
+}
+
+/** The executors that report the URL they serve, which Nx takes as `signal`. */
+const SIGNALLING_EXECUTORS: readonly string[] = [
+  '@angular/build:dev-server',
+  '@nx/web:file-server',
+];
+
+const PLAYWRIGHT_APPS = readdirSync(join(WORKSPACE, 'apps')).filter((app) =>
+  existsSync(join(WORKSPACE, 'apps', app, 'playwright.config.ts'))
+);
+
+/** The first two arguments of each `nxServer` call in an app's config. */
+function servedTargets(
+  app: string
+): { project: string; target: string; url: string }[] {
+  const config = readFileSync(
+    join(WORKSPACE, 'apps', app, 'playwright.config.ts'),
+    'utf8'
+  );
+  // `const baseURL = process.env['BASE_URL'] || 'http://localhost:4200';`
+  const baseURL = /const baseURL =[^;]*'(http[^']+)';/.exec(config)?.[1] ?? '';
+  return [
+    ...config.matchAll(
+      /nxServer\(\s*'([^':]+):([^']+)',\s*(?:'([^']+)'|baseURL)/g
+    ),
+  ].map(([, project, target, url = baseURL]) => ({ project, target, url }));
+}
+
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(join(WORKSPACE, path), 'utf8')) as T;
 }
@@ -64,8 +106,6 @@ describe('nxServer', () => {
     ],
     ['a test task of another project', 'tools', 'test'],
     ['another task of its own project', 'app', 'test-emulator'],
-    ['the readiness gate of its own project', 'app', 'e2e--wait-for-webserver'],
-    ['the ci gate of its own project', 'app', 'e2e-ci--wait-for-webserver'],
     ['the report merge of its own project', 'app', 'e2e-ci--merge-reports'],
   ])('starts the Nx target inside %s', (_, project, target) => {
     const server = nxServer('app:emulators', URL, OPTIONS, {
@@ -93,25 +133,43 @@ describe('nxServer', () => {
   // The task's project is compared with the target's: a server of another
   // project would start twice inside the config's own e2e tasks. The apps'
   // configs and project files are inputs of this lib's test target.
-  it.each(
-    readdirSync(join(WORKSPACE, 'apps')).filter((app) =>
-      existsSync(join(WORKSPACE, 'apps', app, 'playwright.config.ts'))
-    )
-  )('serves only targets of its own project in apps/%s', (app) => {
-    const config = readFileSync(
-      join(WORKSPACE, 'apps', app, 'playwright.config.ts'),
-      'utf8'
-    );
-    const { name } = readJson<{ name: string }>(`apps/${app}/project.json`);
-    const calls = config.match(/nxServer\(/g) ?? [];
-    const servedProjects = [...config.matchAll(/nxServer\(\s*'([^':]+):/g)].map(
-      ([, project]) => project
-    );
+  it.each(PLAYWRIGHT_APPS)(
+    'serves only targets of its own project in apps/%s',
+    (app) => {
+      const config = readFileSync(
+        join(WORKSPACE, 'apps', app, 'playwright.config.ts'),
+        'utf8'
+      );
+      const { name } = readJson<ProjectJson>(`apps/${app}/project.json`);
+      const calls = config.match(/nxServer\(/g) ?? [];
+      const served = servedTargets(app);
 
-    // a target written any other way would go unchecked
-    expect(servedProjects).toHaveLength(calls.length);
-    expect(servedProjects.filter((project) => project !== name)).toEqual([]);
-  });
+      // a target written any other way would go unchecked
+      expect(served).toHaveLength(calls.length);
+      expect(served.filter(({ project }) => project !== name)).toEqual([]);
+    }
+  );
+
+  // Nx starts an e2e task once its servers are ready, and takes a server
+  // without `readyWhen` as ready as soon as it has started (#3523).
+  it.each(PLAYWRIGHT_APPS)(
+    'tells Nx when each server of apps/%s is ready',
+    (app) => {
+      const { targets } = readJson<ProjectJson>(`apps/${app}/project.json`);
+
+      for (const { target, url } of servedTargets(app)) {
+        const { executor, readyWhen } = targets[target];
+        const expected = SIGNALLING_EXECUTORS.includes(executor)
+          ? { signal: true }
+          : { url };
+
+        expect({ target, readyWhen }).toEqual({
+          target,
+          readyWhen: expect.objectContaining(expected),
+        });
+      }
+    }
+  );
 
   it('names a waiting script that exists', () => {
     expect(existsSync(join(WORKSPACE, WAIT_FOR_SERVER_SCRIPT))).toBe(true);

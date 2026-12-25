@@ -102,6 +102,7 @@
     },
     "serve-original": {
       "executor": "@angular/build:dev-server",
+      "readyWhen": { "signal": true },
       "options": {
         "port": 4203
       },
@@ -135,6 +136,7 @@
     },
     "serve-static": {
       "executor": "@nx/web:file-server",
+      "readyWhen": { "signal": true },
       "dependsOn": ["build"],
       "options": {
         "staticFilePath": "dist/apps/shader-examples-remote",

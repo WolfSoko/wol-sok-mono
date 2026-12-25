@@ -710,7 +710,7 @@ function runScriptIn(root, ...args) {
       ...process.env,
       // No Nx daemon outlives a throwaway worktree.
       NX_DAEMON: 'false',
-      // The default from Nx 24: the script sets the mode of each call itself.
+      // Against nx.json's legacy mode: the script sets each call's mode itself.
       NX_LEGACY_AFFECTED: 'false',
     },
     stdio: ['ignore', 'pipe', 'ignore'],

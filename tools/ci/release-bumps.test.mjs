@@ -35,7 +35,7 @@ void describe('commitLevel', () => {
     assert.equal(commitLevel('fix(ws-thanos): keep the dust (#12)'), 'patch');
   });
 
-  // Nx 23 maps perf to `none`, as every type but feat and fix.
+  // Nx maps perf to `none`, as every type but feat and fix.
   void it('gives no level to any other type', () => {
     for (const message of [
       'perf(ws-thanos): snap faster',

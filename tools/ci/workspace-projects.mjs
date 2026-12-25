@@ -83,7 +83,7 @@ const WORKSPACE_ROOT_INPUT_PATTERN = /^(!?)\{workspaceRoot\}\//;
  * Asserts that every one of `paths` (relative to the root) matches the
  * `{workspaceRoot}/…` inputs of `tools:test`, `!` exclusions included, by
  * Nx's own glob engine (`matchGlobPaths`, the task hasher's, which lets `*`
- * match dotfiles). In Nx's legacy affected mode, the default of Nx 23, a
+ * match dotfiles). In Nx's legacy affected mode, which nx.json sets (#3523), a
  * changed file matching a target input makes its project affected, so
  * `nx affected -t test` runs a guard whose files all match, and it needs no
  * CI step of its own (#3436). Narrowing those inputs fails the guard here

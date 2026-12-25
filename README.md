@@ -93,7 +93,7 @@ This monorepo leverages modern web technologies:
 
 - **Framework**: Angular 20 with Signals, Standalone Components, and Zoneless Change Detection
 - **Meta-framework**: Analog.js for SSR and file-based routing
-- **Build Tools**: Nx 23, Vite, esbuild with Native Federation
+- **Build Tools**: Nx 24, Vite, esbuild with Native Federation
 - **State Management**: Angular Signals, RxJS, NgRx Signal Store, Akita/Elf
 - **UI**: Angular Material, Angular CDK
 - **Graphics**: Three.js, p5.js, WebGL

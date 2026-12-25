@@ -12,7 +12,8 @@
         "sharedGlobals",
         "production",
         "!{projectRoot}/deploy/**",
-        "^production"
+        "^production",
+        { "dependentTasksOutputFiles": "**/*", "transitive": true }
       ],
       "options": {
         "main": "apps/bacteria-wars-functions/src/main.ts",

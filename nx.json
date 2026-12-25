@@ -36,6 +36,15 @@
       }
     },
     {
+      "plugin": "@nx/js/typescript",
+      "options": {
+        "typecheck": {
+          "targetName": "typecheck"
+        }
+      },
+      "exclude": ["tools/tsconfig.json", "apps/nx-aws-cdk-v2-e2e/tsconfig.json"]
+    },
+    {
       "plugin": "@nx/vite/plugin",
       "options": {
         "buildTargetName": "build",
@@ -50,7 +59,8 @@
     {
       "plugin": "@nx/vitest",
       "options": {
-        "testTargetName": "test"
+        "testTargetName": "test",
+        "testMode": "run"
       }
     },
     {
@@ -133,10 +143,26 @@
           "{workspaceRoot}/jest.config.ts"
         ],
         "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-        "cache": true,
+        "cache": true
+      },
+      {
+        "filter": {
+          "executor": "@analogjs/vitest-angular:test"
+        },
         "configurations": {
           "ci": {
             "codeCoverage": true
+          }
+        }
+      },
+      {
+        "filter": {
+          "plugin": "@nx/vitest"
+        },
+        "inputs": ["default", "^production"],
+        "configurations": {
+          "ci": {
+            "coverage.enabled": true
           }
         }
       },
@@ -188,19 +214,6 @@
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
     },
-    "@nx/vitest:test": {
-      "cache": true,
-      "inputs": ["default", "^production"],
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "configurations": {
-        "ci": {
-          "coverage.enabled": true
-        },
-        "watch": {
-          "watch": true
-        }
-      }
-    },
     "@nx/angular:ng-packagr-lite": {
       "cache": true,
       "dependsOn": ["^build"],
@@ -244,12 +257,6 @@
     },
     "@schematics/angular:service": {
       "type": "service"
-    },
-    "@nx/angular:scam": {
-      "type": "component"
-    },
-    "@nx/angular:scam-directive": {
-      "type": "directive"
     },
     "@nx/angular:guard": {
       "typeSeparator": "."
@@ -303,5 +310,8 @@
   "defaultProject": "angular-examples",
   "parallel": 6,
   "defaultBase": "main",
-  "nxCloudId": "618e4d8c68fbe32b7809b7ab"
+  "nxCloudId": "618e4d8c68fbe32b7809b7ab",
+  "affected": {
+    "legacy": true
+  }
 }

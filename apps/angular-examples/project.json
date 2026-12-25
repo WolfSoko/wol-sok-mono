@@ -175,6 +175,7 @@
     },
     "serve-original": {
       "executor": "@angular/build:dev-server",
+      "readyWhen": { "signal": true },
       "options": {
         "port": 4200
       },
@@ -192,6 +193,7 @@
     },
     "serve": {
       "executor": "@angular-architects/native-federation:build",
+      "readyWhen": { "url": "http://localhost:4200", "timeout": 720000 },
       "options": {
         "target": "angular-examples:serve-original:development",
         "rebuildDelay": 500,

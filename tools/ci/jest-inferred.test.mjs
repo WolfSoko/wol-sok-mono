@@ -1,5 +1,5 @@
-// Keeps every Jest target inferred by `@nx/jest/plugin` (#3444). Nx 24 drops
-// the `@nx/jest:jest` executor, and the Jest defaults (`passWithNoTests`, the
+// Keeps every Jest target inferred by `@nx/jest/plugin` (#3444). Nx 24 has no
+// `@nx/jest:jest` executor any more, and the Jest defaults (`passWithNoTests`, the
 // `ci` configuration's `ci` and `coverage`) reach a target only through the
 // plugin-filtered entry of nx.json's `targetDefaults.test`, which no target
 // matches once its project.json sets its own executor or command.

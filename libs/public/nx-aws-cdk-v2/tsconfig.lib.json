@@ -13,6 +13,7 @@
     "**/*.spec.ts",
     "**/*.test.ts",
     "jest.config.ts",
+    "src/test-setup.ts",
     "src/testing/**"
   ],
   "include": ["**/*.ts"]

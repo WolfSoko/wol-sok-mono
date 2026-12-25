@@ -17,12 +17,6 @@
           "libs/public/spa-cdk-stack/LICENSE"
         ]
       }
-    },
-    "test": {
-      "executor": "@nx/vitest:test",
-      "options": {
-        "configFile": "libs/public/spa-cdk-stack/vitest.config.mts"
-      }
     }
   }
 }
