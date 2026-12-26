@@ -2,16 +2,16 @@
   "name": "feat-lazy-poisson",
   "version": "0.0.1",
   "peerDependencies": {
-    "@angular/common": "22.3.0",
-    "@angular/core": "22.3.0",
-    "@angular/router": "22.3.0",
+    "@angular/common": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/router": "22.3.4",
     "@ngneat/until-destroy": "10.0.0",
     "@wolsok/utils-math": "0.0.1",
     "rxjs": "7.8.2",
-    "@angular/material": "22.3.0",
+    "@angular/material": "22.3.5",
     "@wolsok/ui-kit": "0.0.1",
     "@wolsok/utils-measure-fps": "0.0.1",
-    "@angular/forms": "22.3.0"
+    "@angular/forms": "22.3.4"
   },
   "dependencies": {},
   "sideEffects": false
