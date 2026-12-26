@@ -6,7 +6,7 @@ pluginManagement {
   // The versions live here rather than in a root build script, so the root
   // project applies no plugin and a wrapper run resolves none (see below).
   plugins {
-    id("com.android.application") version "9.5.2"
+    id("com.android.application") version "9.5.3"
     id("com.google.gms.google-services") version "4.6.0"
     id("com.google.firebase.crashlytics") version "3.0.8"
   }
