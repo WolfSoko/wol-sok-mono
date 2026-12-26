@@ -2,15 +2,15 @@
   "name": "@wolsok/feat-wasm-test",
   "version": "0.0.1",
   "peerDependencies": {
-    "@angular/common": "22.3.0",
-    "@angular/core": "22.3.0",
-    "@angular/material": "22.3.0",
+    "@angular/common": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/material": "22.3.5",
     "@datorama/akita": "^8.0.0",
     "@wolsok/utils-decorators": "0.0.1",
     "rxjs": "7.8.2",
-    "@angular/router": "22.3.0",
+    "@angular/router": "22.3.4",
     "@wolsok/fib-wasm-api": "0.0.1",
-    "@angular/forms": "22.3.0"
+    "@angular/forms": "22.3.4"
   },
   "devDependencies": {
     "tslib": "2.5.2"

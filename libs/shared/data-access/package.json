@@ -2,10 +2,10 @@
   "name": "@wolsok/shared-data-access",
   "version": "0.0.1",
   "peerDependencies": {
-    "@angular/core": "22.3.0",
+    "@angular/core": "22.3.4",
     "@angular/fire": "22.0.0",
     "rxjs": "^7.8.1",
-    "@nx/vite": "24.1.1",
+    "@nx/vite": "24.2.1",
     "vitest": "5.1.1"
   },
   "devDependencies": {

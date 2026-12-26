@@ -2,7 +2,7 @@
   "name": "@wolsok/feat-api-account",
   "version": "0.0.1",
   "peerDependencies": {
-    "@angular/core": "22.3.0"
+    "@angular/core": "22.3.4"
   },
   "devDependencies": {
     "tslib": "2.5.2"
