@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.9](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.8...v74.234.9) (2026-12-26)
+
+### Bug Fixes
+
+* **deps:** update nx monorepo ([#3528](https://github.com/WolfSoko/wol-sok-mono/issues/3528)) ([7f29cd8](https://github.com/WolfSoko/wol-sok-mono/commit/7f29cd8c55a21eac81330237fbfce1a9d615124f))
+
 ## [74.234.8](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.7...v74.234.8) (2026-12-25)
 
 ### Bug Fixes
