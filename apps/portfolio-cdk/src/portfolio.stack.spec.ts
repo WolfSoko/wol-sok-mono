@@ -1,8 +1,14 @@
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
 import { createPortfolioStack } from './portfolio.stack';
 
 describe('createPortfolioStack', () => {
@@ -50,6 +56,20 @@ describe('createPortfolioStack', () => {
     ).toHaveLength(2);
   });
 
+  it('uploads the icons no-cache, since their names carry no hash', () => {
+    const icons = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'];
+    icons.forEach(file);
+    const app = new App();
+    const template = Template.fromStack(createPortfolioStack(app, buildOutput));
+
+    for (const icon of icons) {
+      expect([icon, cacheControlsOf(icon, template, app.outdir)]).toEqual([
+        icon,
+        ['no-cache'],
+      ]);
+    }
+  });
+
   it('answers every miss with the prerendered not-found page and status 404', () => {
     synthesize().hasResourceProperties('AWS::CloudFront::Distribution', {
       DistributionConfig: Match.objectLike({
@@ -91,3 +111,18 @@ describe('createPortfolioStack', () => {
     });
   });
 });
+
+/** The Cache-Control of every upload whose asset holds this root file. */
+function cacheControlsOf(
+  fileName: string,
+  template: Template,
+  outdir: string
+): string[] {
+  return Object.values(template.findResources('Custom::CDKBucketDeployment'))
+    .filter(({ Properties }) =>
+      (Properties.SourceObjectKeys as string[]).some((key) =>
+        existsSync(join(outdir, `asset.${parse(key).name}`, fileName))
+      )
+    )
+    .map(({ Properties }) => Properties.SystemMetadata['cache-control']);
+}

@@ -93,6 +93,12 @@
         "watch": false
       }
     },
+    "icons": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx --tsconfig tools/tsconfig.tools.json ./tools/portfolio/generate-icons.ts"
+      }
+    },
     "lighthouse": {
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
