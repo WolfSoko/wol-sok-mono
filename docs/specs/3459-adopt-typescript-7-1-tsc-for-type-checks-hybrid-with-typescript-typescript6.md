@@ -24,6 +24,7 @@ The start condition holds: `typescript@7.1.2` is npm's `latest` since 2026-12-17
 ```
 
 - **The name decides which `tsc` runs.** `@typescript/typescript6` brings `@typescript/old` (`typescript@6.0.3`) along, and both that and TypeScript 7 declare a `tsc` bin. npm links bins in path order and the first package wins. With `typescript7`, `node_modules/.bin/tsc` was TypeScript 6.0.3; with `@typescript/native` it is 7.1.2, after a clean `npm ci` too.
+- That order holds for a clean install. An `npm install` over an existing `node_modules` that changes only `@typescript/old` linked the `tsc` of 6.0, or none, in a small reproduction. The Nx Cloud workers install that way, so `workers.yml` runs `npm rebuild @typescript/native` afterwards.
 - It is the name in [Nx's TypeScript 7 guide](https://nx.dev/docs/kb/typescript-7).
 - `@nx/js/typescript` finds root aliases of `npm:typescript@…` by itself and adds them to the inputs of `typecheck`, so a TypeScript 7 bump is never answered from the cache.
 
@@ -33,7 +34,7 @@ The start condition holds: `typescript@7.1.2` is npm's `latest` since 2026-12-17
 
 ### D3: a test keeps the binary
 
-`tools/ci/typescript-hybrid.test.mjs` fails when `node_modules/.bin/tsc` is not the installed `@typescript/native`, when that is not TypeScript 7, or when `require('typescript')` is not a 6.0 with the compiler API. Without it a rename or a new transitive package would move the type checks back to TypeScript 6 unnoticed: they would still pass, only slower. `package.json` and the lockfile are inputs of `tools:test` already.
+`tools/ci/typescript-hybrid.test.mjs` fails when `node_modules/.bin/tsc` is not the installed `@typescript/native`, when that is not TypeScript 7, or when `require('typescript')` is not a 6.0 with the compiler API. Without it a rename or a new transitive package would move the type checks back to TypeScript 6 unnoticed: they would still pass, only slower. `package.json` and the lockfile are inputs of `tools:test` already; the test also runs as an uncached CI step, since what npm linked is no input.
 
 ### D4: two code changes for TypeScript 7
 
@@ -49,7 +50,7 @@ The start condition holds: `typescript@7.1.2` is npm's `latest` since 2026-12-17
 | Target            | Projects | TS 6.0.3 | TS 7.1.2 |
 | ----------------- | -------: | -------: | -------: |
 | `typecheck-specs` |       74 |   62.3 s |   14.6 s |
-| `typecheck`       |       20 |   19.7 s |    6.5 s |
+| `typecheck`       |       20 |   19.7 s |    6.3 s |
 | `typecheck-tools` |        1 |    5.3 s |    2.2 s |
 
 ## Acceptance
@@ -63,7 +64,8 @@ The start condition holds: `typescript@7.1.2` is npm's `latest` since 2026-12-17
 
 - **The release deploys every app**, since the root `package.json` and the lockfile change. Expected for every such update.
 - **Two TypeScript versions can disagree.** Code that passes the type check on 7.1 is still compiled by Angular on 6.0, so an API only one of them types fails in one of the two; CI runs both.
-- **Renovate** sees `@typescript/native` as `typescript` and `typescript` as `@typescript/typescript6`. Updates of either have to pass the test of D3.
+- **Renovate** matches the package behind an alias, so the shared preset's rule that holds `typescript` back would stop updates of `@typescript/native` and no longer hold the 6.0 API, whose 6.1 Angular refuses. Two rules in `.github/renovate.json` match the alias names instead.
+- **Two nested copies of TypeScript 6.0.3** stay in the lockfile, for `@nx/eslint` and `@schematics/angular`, whose ranges `@typescript/typescript6@6.0.2` does not satisfy. Same compiler, only install size.
 
 ## Open questions
 

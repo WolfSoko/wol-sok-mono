@@ -44,6 +44,18 @@
       "groupName": "all non-major dependencies"
     },
     {
+      "description": "The compiler API stays on 6.0 for Angular (>=6.0 <6.1). The preset's rule for typescript no longer matches it: Renovate matches the package behind the alias, @typescript/typescript6 (#3459)",
+      "matchDepNames": ["typescript"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      "description": "TypeScript 7 as tsc only: the preset's rule for typescript matches this alias and would hold it back (#3459)",
+      "matchDepNames": ["@typescript/native"],
+      "groupName": "TypeScript tsc",
+      "enabled": true
+    },
+    {
       "description": "Receives the token that may push to main: a person reads each update",
       "matchPackageNames": ["octo-sts/action"],
       "groupName": "octo-sts",
