@@ -31,13 +31,15 @@ export function createPortfolioStack(
     resolveFolderIndex: true,
     redirectTrailingSlash: true,
     notFoundPage: NOT_FOUND_PAGE,
-    // Crawlers and AdSense read these by name.
+    // Crawlers, AdSense and browsers read these by name, which has no hash.
     noCacheFiles: [
       'ads.txt',
       'app-ads.txt',
       'robots.txt',
       'sitemap.xml',
       'favicon.ico',
+      'favicon.svg',
+      'apple-touch-icon.png',
     ],
   });
 }
