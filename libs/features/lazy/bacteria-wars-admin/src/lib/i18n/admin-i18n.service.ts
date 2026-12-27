@@ -48,6 +48,24 @@ export class AdminI18n {
     }).format(millis);
   }
 
+  /** A day, as date for the locale - in UTC with `utc`. */
+  public date(millis: number, { utc = false } = {}): string {
+    return new Intl.DateTimeFormat(this.locale(), {
+      dateStyle: 'short',
+      ...(utc ? { timeZone: 'UTC' } : {}),
+    }).format(millis);
+  }
+
+  /** A moment on a chart's time axis, in UTC: day and month, with `hours` the time. */
+  public axisTime(millis: number, { hours }: { hours: boolean }): string {
+    return new Intl.DateTimeFormat(this.locale(), {
+      day: 'numeric',
+      month: 'numeric',
+      ...(hours ? { hour: '2-digit', minute: '2-digit' } : {}),
+      timeZone: 'UTC',
+    }).format(millis);
+  }
+
   /** Why an entry is hidden, such as "owner, ban". */
   public hideReasons(reasons: readonly HideReason[]): string {
     return reasons.map((reason) => this.t(`hidden.${reason}`)).join(', ');

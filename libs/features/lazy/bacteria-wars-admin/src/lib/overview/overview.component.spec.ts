@@ -20,24 +20,11 @@ function fakeSend(result: CommandResult) {
 const REFUSED: CommandResult = { ok: false, error: 'not-admin' };
 
 const NOON = Date.UTC(2026, 9, 25, 12);
-const HOUR = 3_600_000;
-
-/** `adminStats/now` as seeded, and two hourly snapshots before it. */
-function fakeStats(now: FakeDoc | undefined): FakeFirebase {
-  return new FakeFirebase({
-    docs: {
-      ...(now === undefined ? {} : { 'adminStats/now': now }),
-      'adminStats/h_2026102510': {
-        online: 3,
-        at: timestampAt(NOON - 2 * HOUR),
-      },
-      'adminStats/h_2026102511': { online: 4, at: timestampAt(NOON - HOUR) },
-    },
-  });
-}
 
 async function render(now: FakeDoc | undefined, send = fakeSend({ ok: true })) {
-  const fake = fakeStats(now);
+  const fake = new FakeFirebase({
+    docs: now === undefined ? {} : { 'adminStats/now': now },
+  });
   TestBed.configureTestingModule({
     providers: [
       provideFakeGameCloud({ firebase: fake.connection() }),
@@ -49,7 +36,6 @@ async function render(now: FakeDoc | undefined, send = fakeSend({ ok: true })) {
   await settleSnapshots();
   fixture.detectChanges();
   return {
-    fake,
     fixture,
     send,
     text: () => fixture.nativeElement.textContent,
@@ -68,8 +54,8 @@ function button(
 describe('OverviewComponent', () => {
   beforeEach(() => TestBed.resetTestingModule());
 
-  it('shows the figures and the hourly history, newest first and without now', async () => {
-    const { fixture, fake, text } = await render({
+  it('shows the figures and the usage history', async () => {
+    const { text } = await render({
       accounts: 1234,
       online: 7,
       entries: { xp: 3 },
@@ -79,17 +65,7 @@ describe('OverviewComponent', () => {
     expect(text()).toContain('1,234');
     expect(text()).toContain('Online now');
     expect(text()).toContain('xp');
-    expect(text()).toContain('The last 48 hours');
-    const rows = [
-      ...fixture.nativeElement.querySelectorAll('table.history tr[mat-row]'),
-    ].map((row: Element) => row.textContent?.replace(/\s+/g, ' ').trim());
-    expect(rows).toEqual([
-      expect.stringMatching(/^\S+ 11:00 4 /),
-      expect.stringMatching(/^\S+ 10:00 3 /),
-    ]);
-    expect(fake.queries).toEqual([
-      ['adminStats', ['orderBy', 'at', 'desc'], ['limit', 49]],
-    ]);
+    expect(text()).toContain('Usage history');
   });
 
   it('asks for a refresh when there are no statistics yet', async () => {

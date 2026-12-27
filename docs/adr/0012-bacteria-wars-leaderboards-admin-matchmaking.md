@@ -849,6 +849,10 @@ entries):
 A refresh is about 15 aggregations, so tens of reads, or about 500 reads
 a day with the hourly snapshot.
 
+The overview shows the snapshots as charts over 24 hours to 90 days (#3531):
+hourly and live up to 7 days, as each day's highest hourly value from 30 days
+on, read once per choice (up to 2,160 reads).
+
 `connections` replaces nothing: `status/{uid}` (ADR 0010) stays the opt-in
 status friends see. `connections` is never readable by players. It only
 counts. It is collected from every signed-in player, including those who

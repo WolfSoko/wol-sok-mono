@@ -47,10 +47,16 @@ table of the last 48 hours, and the owner chooses how far back it goes.
 6. **Plain SVG, no chart library.** Angular Material has no charts, and Vega
    (used by angular-examples) is several hundred kB for five lines. The
    geometry and the slots are pure functions with specs.
-7. **Query by time, not by count:** `where('at', '>=', start)`, ordered by `at`,
-   live as before. `limit(49)` would reach past the range when hours are
-   missing. A range change ends the old listener. 90 days cost up to
-   2,160 reads per opening, only when chosen; the default stays at about 48.
+7. **Query by time, not by count:** `where('at', '>=', start)`, ordered by `at`.
+   `limit(49)` would reach past the range when hours are missing. The hourly
+   ranges stay live as before, and a range change ends the old listener. The
+   daily ranges are read once per choice (condition of the approval): up to
+   2,160 reads, which an open page would repeat on every reconnect.
+8. **Today is marked as incomplete** on the daily ranges (condition of the
+   approval): the line to it is dashed, its date says "so far", and the note
+   above the charts explains both.
+9. **The charts have titles of their own** ("Online", "Replays stored that
+   day"): "Online now" and "Stored today" would be wrong for a past day.
 
 ## Acceptance
 
