@@ -110,6 +110,27 @@ describe('UsageHistoryComponent', () => {
     expect(heads()[0]).toBe('12');
   });
 
+  it('keeps its number of points when left open past the hour', async () => {
+    const full = Object.fromEntries(
+      Array.from({ length: 48 }, (_, i) =>
+        hourly(NOON - i * HOUR, { online: i })
+      )
+    );
+    const { fake, heads, press, settle, slider, text } = await render(full);
+    for (const passed of [1, 2, 3]) {
+      jest.spyOn(Date, 'now').mockReturnValue(NOW + passed * HOUR);
+      fake.put(...hourly(NOON + passed * HOUR, { online: 100 + passed }));
+    }
+    await settle();
+
+    expect(slider()?.getAttribute('aria-valuemax')).toBe('47');
+    expect(heads()[0]).toBe('103');
+    expect(text()).toContain('30/10/2026, 15:00');
+    expect(text()).not.toContain('No snapshots in this range');
+    press('Home');
+    expect(heads()[0]).toBe('44');
+  });
+
   it('shows 90 days as daily highs, read once, today not over', async () => {
     const { element, fake, choose, press, heads, text } = await render();
     await choose('90 days');
