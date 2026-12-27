@@ -240,6 +240,12 @@ describe('index.html', () => {
       'favicon.svg',
       'apple-touch-icon.png',
     ]);
+    // Without a size, Chrome takes the .ico instead of the SVG.
+    expect(
+      readIndexHtml()
+        .head.querySelector('link[href="favicon.ico"]')
+        ?.getAttribute('sizes')
+    ).toBe('32x32');
     const missing = icons.filter(
       (icon) => !existsSync(join(__dirname, '../../public', icon))
     );
