@@ -153,6 +153,7 @@
       }
     },
     "serve-static": {
+      "inputs": ["production", "^production"],
       "executor": "@nx/web:file-server",
       "readyWhen": { "signal": true },
       "dependsOn": ["build"],

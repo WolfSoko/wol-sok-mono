@@ -14,7 +14,19 @@ export function readJson(path) {
 
 /** The tracked files matching the git pathspecs, relative to the root. */
 export function gitLsFiles(...pathspecs) {
-  return execFileSync('git', ['ls-files', '--', ...pathspecs], {
+  return lsFiles('--', ...pathspecs);
+}
+
+/** The tracked files Nx sees: it drops those a `.gitignore` names. */
+export function trackedFilesOfNx() {
+  const ignored = new Set(
+    lsFiles('--cached', '--ignored', '--exclude-standard')
+  );
+  return lsFiles().filter((file) => !ignored.has(file));
+}
+
+function lsFiles(...args) {
+  return execFileSync('git', ['ls-files', ...args], {
     cwd: ROOT,
     encoding: 'utf8',
   })
@@ -45,6 +57,15 @@ export function stringInputs(inputs) {
 
 /** The workflow that runs the checks of every push and pull request. */
 export const CI_WORKFLOW = '.github/workflows/ci-cd.yml';
+
+/** The targets CI runs on the affected projects, as `CI_WORKFLOW` names them. */
+export function ciTargets() {
+  const workflow = readFileSync(join(ROOT, CI_WORKFLOW), 'utf8');
+  const call = workflow.match(/nx affected -t="([^"]+)"/);
+  assert.ok(call, `${CI_WORKFLOW} has no nx affected -t call`);
+  return call[1].split(',');
+}
+
 /** Keys that would let a step be skipped or fail without failing the run. */
 export const SKIPPING_KEYS = /^\s+(if|continue-on-error):/m;
 
@@ -83,9 +104,8 @@ const WORKSPACE_ROOT_INPUT_PATTERN = /^(!?)\{workspaceRoot\}\//;
  * Asserts that every one of `paths` (relative to the root) matches the
  * `{workspaceRoot}/…` inputs of `tools:test`, `!` exclusions included, by
  * Nx's own glob engine (`matchGlobPaths`, the task hasher's, which lets `*`
- * match dotfiles). In Nx's legacy affected mode, which nx.json sets (#3523), a
- * changed file matching a target input makes its project affected, so
- * `nx affected -t test` runs a guard whose files all match, and it needs no
+ * match dotfiles). `nx affected` selects a task when a changed file matches
+ * one of its inputs, so `nx affected -t test` runs a guard whose files all match, and it needs no
  * CI step of its own (#3436). Narrowing those inputs fails the guard here
  * instead of dropping it unseen.
  */

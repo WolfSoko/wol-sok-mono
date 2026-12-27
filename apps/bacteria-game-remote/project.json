@@ -9,6 +9,9 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals"]
   },
   "targets": {
+    "e2e-ci": {
+      "inputs": ["...", "{workspaceRoot}/firebase.bacteria-game-remote.json"]
+    },
     "esbuild": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath.base}"],
@@ -234,6 +237,10 @@
       "continuous": true
     },
     "firebase-emulators": {
+      "inputs": [
+        "production",
+        "{workspaceRoot}/firebase.bacteria-game-remote.json"
+      ],
       "executor": "nx:run-commands",
       "readyWhen": { "url": "http://127.0.0.1:8380" },
       "options": {
@@ -282,7 +289,8 @@
         "^production",
         "{workspaceRoot}/jest.preset.cjs",
         "{workspaceRoot}/jest.config.ts",
-        "{workspaceRoot}/apps/bacteria-wars-functions/src/firestore-queries.json"
+        "{workspaceRoot}/apps/bacteria-wars-functions/src/firestore-queries.json",
+        "{workspaceRoot}/firebase.bacteria-game-remote.json"
       ],
       "options": {
         "coverage": true
@@ -305,6 +313,7 @@
       }
     },
     "serve-e2e": {
+      "inputs": ["production", "^production"],
       "executor": "@nx/web:file-server",
       "readyWhen": { "signal": true },
       "dependsOn": ["esbuild-e2e"],
@@ -316,6 +325,7 @@
       }
     },
     "test-emulator": {
+      "inputs": ["default", "^production", "{workspaceRoot}/jest.preset.cjs"],
       "executor": "nx:run-commands",
       "options": {
         "command": "firebase emulators:exec --config apps/bacteria-game-remote/rules-test/firebase.json --project demo-bacteria-rules --only firestore \"jest -c apps/bacteria-game-remote/rules-test/jest.config.ts\""

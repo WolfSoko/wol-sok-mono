@@ -5,11 +5,11 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { ciTargets } from './workspace-projects.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const WORKERS = '.nx/workflows/workers.yml';
 const CI_CONFIG = '.nx/ci-config.yaml';
-const CI_WORKFLOW = '.github/workflows/ci-cd.yml';
 const DOWNLOAD_STEP = 'Download the Firebase emulators';
 // Every inline init script starts with it (#2974, #3067). POSIX, since Nx Cloud
 // documents neither the shell nor fail-fast for inline scripts: a dash would
@@ -134,12 +134,6 @@ function stopAfterTargets() {
   return sorted([...block[1].matchAll(/^\s+-\s+(\S+)/gm)].map((m) => m[1]));
 }
 
-function affectedTargets() {
-  const call = read(CI_WORKFLOW).match(/nx affected -t="([^"]+)"/);
-  assert.ok(call, `${CI_WORKFLOW} has no nx affected -t call`);
-  return sorted(call[1].split(','));
-}
-
 void describe('Nx Cloud workers', () => {
   void it('finds the Firebase configs of the emulator suites', () => {
     assert.ok(emulatorsInUse().includes('firestore'));
@@ -195,6 +189,6 @@ void describe('Nx Cloud workers', () => {
   });
 
   void it('stay until every target of the CI call is done', () => {
-    assert.deepEqual(stopAfterTargets(), affectedTargets());
+    assert.deepEqual(stopAfterTargets(), sorted(ciTargets()));
   });
 });

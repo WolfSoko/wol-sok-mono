@@ -9,8 +9,7 @@
 // shipping without it.
 //
 // It reads only the `project.json` files, which `tools:test` takes as inputs
-// (`{workspaceRoot}/**/*.json`), so in Nx's legacy affected mode
-// `nx affected -t test` runs it whenever one of them changes; the last test
+// (`{workspaceRoot}/**/*.json`), so `nx affected -t test` runs it whenever one of them changes; the last test
 // keeps that so (#3436).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
