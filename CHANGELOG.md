@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.234.10](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.9...v74.234.10) (2026-12-27)
+
+### Chore
+
+* **deps:** run type checks on the TypeScript 7.1 tsc ([#3459](https://github.com/WolfSoko/wol-sok-mono/issues/3459)) ([#3532](https://github.com/WolfSoko/wol-sok-mono/issues/3532)) ([d6e9ad1](https://github.com/WolfSoko/wol-sok-mono/commit/d6e9ad14184e1716aee5db79aab0884bc59bf4e4))
+
 ## [74.234.9](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.8...v74.234.9) (2026-12-26)
 
 ### Bug Fixes
