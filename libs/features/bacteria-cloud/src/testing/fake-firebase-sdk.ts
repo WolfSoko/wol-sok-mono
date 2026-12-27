@@ -213,7 +213,7 @@ export class FakeFirebase {
   /** True while the snapshots come from the device's cache alone. */
   public fromCache = false;
   /**
-   * Transactions and `getDocFromServer` fail with `unavailable`; the cache's
+   * Transactions, `getDocFromServer` and `getDocsFromServer` fail with `unavailable`; the cache's
    * reads (`getDoc`, `getDocs`, listeners) and plain writes go on.
    */
   public offline = false;
@@ -221,7 +221,7 @@ export class FakeFirebase {
   public hanging = false;
   /** Transactions commit, but their answer never arrives. */
   public lateCommit = false;
-  /** `getDoc` and `getDocs` never answer; `getDocFromServer` still does. */
+  /** `getDoc` and `getDocs` never answer; the reads from the server still do. */
   public hangingReads = false;
 
   /** The Realtime Database part, sharing `listened`, `refused` and the time. */
@@ -300,6 +300,16 @@ export class FakeFirebase {
     getDocs: async (ref: CollectionRef | QueryRef): Promise<QuerySnapshot> => {
       if (this.hangingReads) {
         return never();
+      }
+      this.logQuery(ref);
+      this.check(ref.path);
+      return this.listOf(ref);
+    },
+    getDocsFromServer: async (
+      ref: CollectionRef | QueryRef
+    ): Promise<QuerySnapshot> => {
+      if (this.offline) {
+        throw sdkError('unavailable');
       }
       this.logQuery(ref);
       this.check(ref.path);

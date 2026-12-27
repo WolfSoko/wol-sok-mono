@@ -86,26 +86,4 @@
   </section>
 }
 
-@if (history().length > 0) {
-  <h2>{{ "overview.history" | adminT }}</h2>
-  <table mat-table [dataSource]="history()" class="history">
-    <ng-container matColumnDef="hour">
-      <th mat-header-cell *matHeaderCellDef>{{ "overview.hour" | adminT }}</th>
-      <td mat-cell *matCellDef="let row">
-        {{ i18n.dateTime(row.hour, { utc: true }) }}
-      </td>
-    </ng-container>
-    @for (column of historyFigures; track column) {
-      <ng-container [matColumnDef]="column">
-        <th mat-header-cell *matHeaderCellDef>
-          {{ figureKey(column) | adminT }}
-        </th>
-        <td mat-cell *matCellDef="let row">
-          {{ i18n.number(row.stats[column]) }}
-        </td>
-      </ng-container>
-    }
-    <tr mat-header-row *matHeaderRowDef="historyColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: historyColumns"></tr>
-  </table>
-}
+<feat-lazy-bac-admin-usage-history />

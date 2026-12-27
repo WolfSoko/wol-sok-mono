@@ -764,7 +764,7 @@ All text is in English and German, through the game's `I18nService` (via
 admin text lands in the game chunk.
 
 - **Overview**: the statistics below, with "Refresh" (`stats.refresh`) and
-  the last 48 hours from the hourly snapshots.
+  the usage history as charts (#3531) from the hourly snapshots.
 - **Profiles**:
   - lists: newest changes first, "uploaded pictures only"
     (`avatar.kind == 'image'`), a name prefix search
@@ -848,6 +848,10 @@ entries):
 
 A refresh is about 15 aggregations, so tens of reads, or about 500 reads
 a day with the hourly snapshot.
+
+The overview shows the snapshots as charts over 24 hours to 90 days (#3531):
+hourly and live up to 7 days, as each day's highest hourly value from 30 days
+on, read once per choice (up to 2,160 reads).
 
 `connections` replaces nothing: `status/{uid}` (ADR 0010) stays the opt-in
 status friends see. `connections` is never readable by players. It only
