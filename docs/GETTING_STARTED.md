@@ -423,7 +423,7 @@ Create `.vscode/settings.json`:
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
   },
-  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.tsdk": "node_modules/@typescript/old/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
   "[typescript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
@@ -443,13 +443,15 @@ Create `.vscode/settings.json`:
 }
 ```
 
+`typescript.tsdk` names `@typescript/old`, TypeScript 6 with its language server, which the Angular language service needs: the `typescript` package here is `@typescript/typescript6`, which has only the compiler API.
+
 ### WebStorm / IntelliJ IDEA
 
 1. **Enable Angular Plugin**: Preferences → Plugins → Install "Angular"
 2. **Set Node Interpreter**: Preferences → Languages & Frameworks → Node.js
 3. **Install the Oxc plugin** (oxlint + oxfmt): Preferences → Plugins → Marketplace → "Oxc"
 4. **Use oxfmt on save**: Preferences → Tools → Actions on Save → Reformat code
-5. **Set TypeScript Version**: Preferences → Languages & Frameworks → TypeScript → Use project TypeScript
+5. **Set TypeScript Version**: Preferences → Languages & Frameworks → TypeScript → select `node_modules/@typescript/old`
 
 ## Next Steps
 
