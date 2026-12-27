@@ -96,7 +96,8 @@ describe('UsageHistoryComponent', () => {
       [
         'adminStats',
         ['where', 'at', '>=', timestampAt(NOON - 47 * HOUR)],
-        ['orderBy', 'at', 'asc'],
+        ['orderBy', 'at', 'desc'],
+        ['limit', 49],
       ],
     ]);
     expect(fake.openListeners()).toEqual(['adminStats']);
@@ -229,6 +230,18 @@ describe('UsageHistoryComponent', () => {
     expect(text()).not.toContain('(so far)');
     // The new day has no snapshot yet, so nothing of it is drawn.
     expect(text()).not.toContain('Today is not over yet');
+  });
+
+  it('does not start a second read while one is running', async () => {
+    const { element, fake, choose, fixture } = await render();
+    await choose('90 days');
+    const reads = fake.queries.length;
+    const reload = element.querySelector<HTMLButtonElement>('button.reload');
+    reload?.click();
+    fixture.detectChanges();
+    reload?.click();
+    fixture.detectChanges();
+    expect(fake.queries).toHaveLength(reads + 1);
   });
 
   it('drops the answer to a range left before it came', async () => {

@@ -48,9 +48,10 @@ table of the last 48 hours, and the owner chooses how far back it goes.
 6. **Plain SVG, no chart library.** Angular Material has no charts, and Vega
    (used by angular-examples) is several hundred kB for five lines. The
    geometry and the slots are pure functions with specs.
-7. **Query by time, not by count:** `where('at', '>=', start)`, ordered by `at`.
-   `limit(49)` would reach past the range when hours are missing. The hourly
-   ranges stay live as before, and a range change ends the old listener. The
+7. **Query by time, not by count:** `where('at', '>=', start)`, newest first.
+   `limit(49)` alone would reach past the range when hours are missing. The hourly
+   ranges stay live as before, with a limit that keeps a page left open from
+   collecting more than the range holds, and a range change ends the old listener. The
    daily ranges are read once per choice (condition of the approval): up to
    2,160 reads, which an open page would repeat on every reconnect. They come
    from the server only, since offline the cache would pass for the whole

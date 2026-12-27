@@ -1,6 +1,6 @@
 import type { AdminStats, Figure } from './admin-stats';
 
-const HOUR_MS = 3_600_000;
+export const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
 /** The figures the usage history shows, in the order of its charts. */

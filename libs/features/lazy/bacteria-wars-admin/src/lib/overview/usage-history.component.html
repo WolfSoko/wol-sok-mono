@@ -23,7 +23,14 @@
   }
 </p>
 @if (isDaily() || read() === "failed") {
-  <button mat-stroked-button type="button" class="reload" (click)="reload()">
+  <button
+    mat-stroked-button
+    type="button"
+    class="reload"
+    disabledInteractive
+    [disabled]="read() === 'loading'"
+    (click)="reload()"
+  >
     {{ "list.reload" | adminT }}
   </button>
 }
@@ -51,7 +58,7 @@
           [values]="history.values[figure]"
           [selected]="selected()"
           [timeLabels]="timeLabels()"
-          [openEnd]="isDaily()"
+          [openEnd]="hasOpenDay()"
           (picked)="pick($event)"
         />
       }

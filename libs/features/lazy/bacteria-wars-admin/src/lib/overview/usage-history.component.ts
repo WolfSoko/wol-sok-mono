@@ -151,7 +151,9 @@ export class UsageHistoryComponent {
 
   /** Reads the range again: a daily one does not follow, a failed read ended. */
   protected reload(): void {
-    this.reloads.update((count) => count + 1);
+    if (this.read() !== 'loading') {
+      this.reloads.update((count) => count + 1);
+    }
   }
 
   protected pick(point: number | null): void {
