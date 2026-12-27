@@ -16,6 +16,8 @@ iOS home screen, instead of the default `favicon.ico` it shares with
 
 ## Decisions
 
+![The icon at 16, 32 and 180 px on a light and a dark tab](3529-favicon-preview.png)
+
 - **Motif: a geometric wolf's head**, for "WolfSoko" / wolsok. The left half is
   orange, the right half blue, with a pale muzzle, on a dark rounded tile. The
   colours are the site's own dark theme tokens (`styles.scss`): `#ff7a1a`
@@ -34,7 +36,8 @@ iOS home screen, instead of the default `favicon.ico` it shares with
   - `favicon.ico` (16, 32 and 48 px), for browsers without SVG favicons and
     for clients that request `/favicon.ico` by name. It is linked with
     `sizes="32x32"`, so Chrome prefers the SVG.
-  - `apple-touch-icon.png` (180 px, square corners, since iOS cuts its own).
+  - `apple-touch-icon.png` (180 px, square corners, since iOS cuts its own,
+    with the head drawn smaller so the rounding stays clear of the ears).
 - **The `.ico` and the PNG are generated** from the SVG by
   `npx nx run portfolio:icons` (`tools/portfolio/generate-icons.ts`), on the
   helpers of `tools/icons/render-icons.ts`, as the other apps do.
