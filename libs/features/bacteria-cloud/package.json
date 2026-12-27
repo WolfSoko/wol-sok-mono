@@ -4,7 +4,7 @@
   "license": "MIT",
   "sideEffects": false,
   "peerDependencies": {
-    "@angular/core": "22.3.0",
+    "@angular/core": "22.3.4",
     "@angular/fire": "22.0.0",
     "firebase": "13.5.1",
     "rxjs": "7.8.2",

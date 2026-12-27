@@ -50,7 +50,7 @@ export class MnistDataService {
       throw new Error('Can not get canvas context');
     }
     const imgRequest = new Promise((resolve) => {
-      img.crossOrigin = '';
+      img.crossOrigin = 'anonymous';
       img.onload = () => {
         img.width = img.naturalWidth;
         img.height = img.naturalHeight;

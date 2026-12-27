@@ -53,10 +53,14 @@ launch-templates:
             ~/.npm
           base-branch: 'main'
 
+      # The rebuild relinks node_modules/.bin/tsc: an npm install over the
+      # restored node_modules can link the tsc of TypeScript 6 (#3459,
+      # tools/ci/typescript-hybrid.test.mjs).
       - name: Install Node Modules
         script: |
           set -eu
           npm install
+          npm rebuild @typescript/native
 
       # Before any task: the Firebase CLI downloads an emulator on first use
       # with a non-atomic copy, so a second emulator task on the same worker

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTheme } from '@wolsok/shared-theme';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AD_SCRIPT_SELECTOR } from './ad-script';
 import { AppComponent } from './app.component';
@@ -226,6 +226,30 @@ describe('index.html', () => {
     }
     expect(head.querySelector('meta[property="og:url"]')).toBeNull();
     expect(head.querySelector('link[rel="canonical"]')).toBeNull();
+  });
+
+  it('links the icons, each a file of the site', () => {
+    const icons = [
+      ...readIndexHtml().head.querySelectorAll(
+        'link[rel="icon"], link[rel="apple-touch-icon"]'
+      ),
+    ].map((link) => link.getAttribute('href') ?? '');
+
+    expect(icons).toEqual([
+      'favicon.ico',
+      'favicon.svg',
+      'apple-touch-icon.png',
+    ]);
+    // Without a size, Chrome takes the .ico instead of the SVG.
+    expect(
+      readIndexHtml()
+        .head.querySelector('link[href="favicon.ico"]')
+        ?.getAttribute('sizes')
+    ).toBe('32x32');
+    const missing = icons.filter(
+      (icon) => !existsSync(join(__dirname, '../../public', icon))
+    );
+    expect(missing).toEqual([]);
   });
 });
 

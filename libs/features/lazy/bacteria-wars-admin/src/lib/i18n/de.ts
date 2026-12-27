@@ -293,8 +293,6 @@ export const DE: Translation<typeof EN> = {
     moderation: 'Moderation',
     boards: 'Einträge auf den Bestenlisten',
     today: 'Heute',
-    history: 'Die letzten 48 Stunden',
-    hour: 'Stunde (UTC)',
     figure: {
       accounts: 'Konten',
       active24h: 'Aktiv (24 h)',
@@ -310,5 +308,33 @@ export const DE: Translation<typeof EN> = {
       bans: 'Aktive Sperren',
       uploadedPictures: 'Hochgeladene Bilder',
     },
+  },
+  usage: {
+    title: 'Nutzungsverlauf',
+    rangeLabel: 'Zeitraum',
+    range: {
+      '24h': '24 h',
+      '48h': '48 h',
+      '7d': '7 Tage',
+      '30d': '30 Tage',
+      '90d': '90 Tage',
+    },
+    figure: {
+      online: 'Online',
+      playing: 'In einer Partie',
+      active24h: 'Aktiv (24 h)',
+      matchesRunning: 'Laufende Partien',
+      replaysToday: 'Wiederholungen, am Tag gespeichert',
+    },
+    hourly: 'Stündliche Werte, Zeiten in UTC.',
+    daily: 'Der höchste Stundenwert jedes Tages (UTC).',
+    openDay:
+      'Der heutige Tag läuft noch: gestrichelte Linie oder hohler Punkt.',
+    since: 'In diesem Zeitraum keine Messwerte vor {time}.',
+    soFar: '{time} (bisher)',
+    pick: 'Zeitpunkt',
+    noSnapshot: 'kein Messwert',
+    empty: 'Keine Messwerte in diesem Zeitraum.',
+    failed: 'Der Nutzungsverlauf konnte nicht gelesen werden.',
   },
 };

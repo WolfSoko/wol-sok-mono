@@ -4,8 +4,8 @@
   "license": "MIT",
   "sideEffects": false,
   "peerDependencies": {
-    "@angular/common": "22.3.0",
-    "@angular/core": "22.3.0",
+    "@angular/common": "22.3.4",
+    "@angular/core": "22.3.4",
     "@wolsok/utils-i18n": "0.0.1",
     "@wolsok/feat-shared-bacteria-engine": "0.0.1"
   },

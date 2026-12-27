@@ -5,19 +5,19 @@
     "@analogjs/vite-plugin-angular": "3.1.0",
     "@analogjs/vite-plugin-nitro": "3.1.0",
     "@analogjs/router": "3.1.0",
-    "@angular/common": "22.3.0",
-    "@angular/core": "22.3.0",
-    "@angular/material": "22.3.0",
-    "@angular/platform-browser": "22.3.0",
-    "@angular/platform-server": "22.3.0",
-    "@angular/router": "22.3.0",
-    "@nx/vite": "24.1.1",
+    "@angular/common": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/material": "22.3.5",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/platform-server": "22.3.4",
+    "@angular/router": "22.3.4",
+    "@nx/vite": "24.2.1",
     "h3": "^1.15.11 || ^2.0.0",
     "vite": "8.3.8",
     "vitest": "5.1.1",
     "@playwright/test": "^1.56.1",
-    "@angular/forms": "22.3.0",
+    "@angular/forms": "22.3.4",
     "rxjs": "7.8.2",
-    "@angular/ssr": "22.3.0"
+    "@angular/ssr": "22.3.2"
   }
 }

@@ -105,6 +105,11 @@ jobs:
       - name: No task is skipped for a change that reaches it
         run: node --test tools/ci/affected-gaps.test.mjs
 
+      # Outside Nx too: which tsc npm linked is no input of tools:test, so its
+      # cached result would not show an install that links another one (#3459).
+      - name: tsc is TypeScript 7
+        run: node --test tools/ci/typescript-hybrid.test.mjs
+
       # The Terraform of the token service (infra/wol-sok-infra) is checked
       # here, when affected: the Nx Cloud workers have no Terraform, so
       # NX_NO_CLOUD keeps the task on this job. Needs no state bucket.

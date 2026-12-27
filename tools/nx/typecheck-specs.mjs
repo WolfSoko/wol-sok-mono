@@ -20,6 +20,7 @@ const PROJECT_FILE = 'project.json';
 // of these targets for it (#3436).
 export const PLUGIN_FILE = 'tools/nx/typecheck-specs.mjs';
 
+// `tsc` is TypeScript 7 here (#3459, tools/ci/typescript-hybrid.test.mjs).
 /** @type {import('@nx/devkit').TargetConfiguration} */
 const TYPECHECK_SPECS_TARGET = {
   command: `tsc -p {projectRoot}/${SPEC_TSCONFIG} --noEmit`,

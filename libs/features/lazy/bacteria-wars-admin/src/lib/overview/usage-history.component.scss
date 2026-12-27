@@ -1,0 +1,51 @@
+:host {
+  // A light blue with 4:1 on the dark theme's card; the charts draw with it.
+  --usage-line: #6aabf1;
+
+  display: block;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h2 {
+  margin: 0;
+}
+
+// The theme's chosen button hardly differs from the others; the smaller text
+// keeps all five in a phone's width.
+mat-button-toggle-group {
+  --mat-button-toggle-label-text-size: 0.875rem;
+  --mat-button-toggle-selected-state-background-color: var(--usage-line);
+  --mat-button-toggle-selected-state-text-color: rgb(0 0 0 / 87%);
+}
+
+.note {
+  color: rgb(255 255 255 / 70%);
+}
+
+.error {
+  color: #ff8a80;
+}
+
+.time {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 4px;
+  }
+}

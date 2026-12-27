@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.235.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.10...v74.235.0) (2026-12-27)
+
+### Features
+
+* **feat-lazy-bacteria-wars-admin:** show the usage history as charts with date ranges ([#3533](https://github.com/WolfSoko/wol-sok-mono/issues/3533)) ([ffa6b38](https://github.com/WolfSoko/wol-sok-mono/commit/ffa6b38da160270b7cdfbbfb31e206b230887194)), references [#3531](https://github.com/WolfSoko/wol-sok-mono/issues/3531)
+* **portfolio:** give wolsok.de a wolf's head as its favicon ([#3530](https://github.com/WolfSoko/wol-sok-mono/issues/3530)) ([4b28f89](https://github.com/WolfSoko/wol-sok-mono/commit/4b28f8963f7e6a7c973e08a7b1580502eafd4cd8)), references [#3529](https://github.com/WolfSoko/wol-sok-mono/issues/3529) [#3529](https://github.com/WolfSoko/wol-sok-mono/issues/3529) [#3529](https://github.com/WolfSoko/wol-sok-mono/issues/3529) [#3529](https://github.com/WolfSoko/wol-sok-mono/issues/3529)
+
+## [74.234.10](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.9...v74.234.10) (2026-12-27)
+
+### Chore
+
+* **deps:** run type checks on the TypeScript 7.1 tsc ([#3459](https://github.com/WolfSoko/wol-sok-mono/issues/3459)) ([#3532](https://github.com/WolfSoko/wol-sok-mono/issues/3532)) ([d6e9ad1](https://github.com/WolfSoko/wol-sok-mono/commit/d6e9ad14184e1716aee5db79aab0884bc59bf4e4))
+
+## [74.234.9](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.8...v74.234.9) (2026-12-26)
+
+### Bug Fixes
+
+* **deps:** update nx monorepo ([#3528](https://github.com/WolfSoko/wol-sok-mono/issues/3528)) ([7f29cd8](https://github.com/WolfSoko/wol-sok-mono/commit/7f29cd8c55a21eac81330237fbfce1a9d615124f))
+
 ## [74.234.8](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.7...v74.234.8) (2026-12-25)
 
 ### Bug Fixes

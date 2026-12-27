@@ -5,6 +5,10 @@
     "outDir": "../../build",
     "module": "esnext",
     "declaration": true,
-    "rootDir": "./src/assembly"
+    "rootDir": "./src/assembly",
+    // TypeScript 7 rejects a declaration of AssemblyScript's own
+    // std/assembly/index.d.ts (TS2316, seen with 0.28.20). Remove this once
+    // `nx typecheck fib-wasm` passes without it.
+    "skipLibCheck": true
   }
 }

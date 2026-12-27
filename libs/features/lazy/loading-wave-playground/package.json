@@ -2,9 +2,9 @@
   "name": "@wolsok/feat-lazy-loading-wave-playground",
   "version": "0.0.1",
   "peerDependencies": {
-    "@angular/core": "22.3.0",
-    "@angular/material": "22.3.0",
-    "@angular/router": "22.3.0",
+    "@angular/core": "22.3.4",
+    "@angular/material": "22.3.5",
+    "@angular/router": "22.3.4",
     "@wolsok/loading-wave": "^0.0.13",
     "@wolsok/ui-kit": "0.0.1"
   },

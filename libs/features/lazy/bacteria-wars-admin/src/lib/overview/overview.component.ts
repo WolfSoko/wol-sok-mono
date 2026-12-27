@@ -7,7 +7,6 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatTableModule } from '@angular/material/table';
 import { type AdminCommand } from '@wolsok/feat-shared-bacteria-engine/cloud';
 import { GameCloud } from '@wolsok/feat-bacteria-cloud';
 import { AdminCommandsService } from '../commands/admin-commands.service';
@@ -21,14 +20,8 @@ import {
   type Figure,
   FIGURE_GROUPS,
   parseAdminStats,
-  snapshotHour,
 } from './admin-stats';
-
-/** An hourly snapshot, as the history table shows it. */
-interface HourRow {
-  hour: number;
-  stats: AdminStats;
-}
+import { UsageHistoryComponent } from './usage-history.component';
 
 /** The commands the overview sends: no target, no arguments. */
 type OverviewCommandType = Extract<
@@ -36,18 +29,19 @@ type OverviewCommandType = Extract<
   { target: null; args: Record<string, never> }
 >['type'];
 
-/** How many hourly snapshots the history shows. */
-const HISTORY_HOURS = 48;
-
 /**
  * The admin area's start page (ADR 0012): the statistics of
- * `adminStats/now`, "Refresh" (`stats.refresh`) and the last 48 hours
- * from the hourly snapshots.
+ * `adminStats/now`, "Refresh" (`stats.refresh`) and the usage history.
  */
 @Component({
   selector: 'feat-lazy-bac-admin-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AdminTextPipe, MatButtonModule, MatCardModule, MatTableModule],
+  imports: [
+    AdminTextPipe,
+    MatButtonModule,
+    MatCardModule,
+    UsageHistoryComponent,
+  ],
   templateUrl: './overview.component.html',
   styleUrl: './overview.component.scss',
 })
@@ -61,18 +55,9 @@ export class OverviewComponent {
     readonly Figure[],
   ][];
   protected readonly stats = signal<AdminStats | null>(null);
-  protected readonly history = signal<HourRow[]>([]);
   protected readonly refreshing = signal(false);
   /** The last refresh's outcome: an error id, or null. */
   protected readonly error = signal<string | null>(null);
-  protected readonly historyFigures: readonly Figure[] = [
-    'online',
-    'playing',
-    'active24h',
-    'matchesRunning',
-    'replaysToday',
-  ];
-  protected readonly historyColumns = ['hour', ...this.historyFigures];
 
   protected groupKey(group: keyof typeof FIGURE_GROUPS): AdminTextKey {
     return `overview.${group}`;
@@ -93,39 +78,12 @@ export class OverviewComponent {
       return;
     }
     const { db, dbSdk } = connection;
-    const stats = dbSdk.collection(db, 'adminStats');
-    const stopNow = dbSdk.onSnapshot(
-      dbSdk.doc(stats, 'now'),
+    const stop = dbSdk.onSnapshot(
+      dbSdk.doc(db, 'adminStats', 'now'),
       (snapshot) => this.stats.set(parseAdminStats(snapshot.data())),
       (error) => console.error('Could not read the statistics', error)
     );
-    const stopHistory = dbSdk.onSnapshot(
-      // Newest first by `at`, which `now` carries too (dropped below): a
-      // descending order on the document id needs an index the release
-      // cannot deploy, one on a field has its index by default.
-      dbSdk.query(
-        stats,
-        dbSdk.orderBy('at', 'desc'),
-        dbSdk.limit(HISTORY_HOURS + 1)
-      ),
-      (snapshot) =>
-        this.history.set(
-          snapshot.docs
-            .flatMap((doc) => {
-              const hour = snapshotHour(doc.id);
-              const parsed = parseAdminStats(doc.data());
-              return hour === null || parsed === null
-                ? []
-                : [{ hour, stats: parsed }];
-            })
-            .slice(0, HISTORY_HOURS)
-        ),
-      (error) => console.error('Could not read the snapshots', error)
-    );
-    inject(DestroyRef).onDestroy(() => {
-      stopNow();
-      stopHistory();
-    });
+    inject(DestroyRef).onDestroy(stop);
   }
 
   protected refresh(): Promise<void> {
