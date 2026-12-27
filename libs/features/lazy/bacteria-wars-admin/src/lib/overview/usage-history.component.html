@@ -15,10 +15,18 @@
 </header>
 <p class="note">
   {{ (isDaily() ? "usage.daily" : "usage.hourly") | adminT }}
+  @if (hasOpenDay()) {
+    {{ "usage.openDay" | adminT }}
+  }
   @if (recordedSince(); as time) {
     {{ "usage.since" | adminT: { time } }}
   }
 </p>
+@if (isDaily() || read() === "failed") {
+  <button mat-stroked-button type="button" class="reload" (click)="reload()">
+    {{ "list.reload" | adminT }}
+  </button>
+}
 @if (read() === "failed") {
   <p class="error" role="alert">{{ "usage.failed" | adminT }}</p>
 } @else if (history(); as history) {

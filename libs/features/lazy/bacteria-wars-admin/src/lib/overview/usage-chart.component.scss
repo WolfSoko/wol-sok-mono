@@ -92,6 +92,16 @@ path {
   stroke-width: 5px;
 }
 
+// A hollow dot: the unfinished day after a gap.
+.ring {
+  stroke-width: 8px;
+}
+
+.hole {
+  stroke: var(--mat-card-outlined-container-color, #424242);
+  stroke-width: 4px;
+}
+
 .marker {
   stroke-width: 9px;
 }

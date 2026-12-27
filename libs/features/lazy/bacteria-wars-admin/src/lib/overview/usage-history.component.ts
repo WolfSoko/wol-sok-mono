@@ -7,6 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { GameCloud } from '@wolsok/feat-bacteria-cloud';
 import {
@@ -43,7 +44,12 @@ const MAX_POINTS_WITH_HOURS = 48;
 @Component({
   selector: 'feat-lazy-bac-admin-usage-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AdminTextPipe, MatButtonToggleModule, UsageChartComponent],
+  imports: [
+    AdminTextPipe,
+    MatButtonModule,
+    MatButtonToggleModule,
+    UsageChartComponent,
+  ],
   templateUrl: './usage-history.component.html',
   styleUrl: './usage-history.component.scss',
 })
@@ -58,6 +64,8 @@ export class UsageHistoryComponent {
   private readonly range = computed(() => USAGE_RANGES[this.rangeId()]);
   protected readonly isDaily = computed(() => this.range().step === 'day');
 
+  /** How often the owner asked to read the range again. */
+  private readonly reloads = signal(0);
   protected readonly read = signal<UsageRead>('loading');
   protected readonly history = computed(() => {
     const read = this.read();
@@ -67,6 +75,11 @@ export class UsageHistoryComponent {
     const history = this.history();
     return history === null ? null : newestRecorded(history);
   });
+
+  /** Whether the charts end with a day that is not over yet. */
+  protected readonly hasOpenDay = computed(
+    () => this.isDaily() && this.newest() === this.range().points - 1
+  );
 
   /** The time picked, by its ms: a new snapshot moves the points. */
   private readonly pickedTime = signal<number | null>(null);
@@ -82,7 +95,7 @@ export class UsageHistoryComponent {
       return '';
     }
     const time = this.timeName(history.times[point]);
-    return this.isDaily() && point === history.times.length - 1
+    return this.hasOpenDay() && point === history.times.length - 1
       ? this.i18n.t('usage.soFar', { time })
       : time;
   });
@@ -123,6 +136,7 @@ export class UsageHistoryComponent {
   public constructor() {
     effect((onCleanup) => {
       const range = this.range();
+      this.reloads();
       onCleanup(untracked(() => this.readRange(range)));
     });
   }
@@ -133,6 +147,11 @@ export class UsageHistoryComponent {
 
   protected rangeKey(id: UsageRangeId): AdminTextKey {
     return `usage.range.${id}`;
+  }
+
+  /** Reads the range again: a daily one does not follow, a failed read ended. */
+  protected reload(): void {
+    this.reloads.update((count) => count + 1);
   }
 
   protected pick(point: number | null): void {
@@ -154,7 +173,8 @@ export class UsageHistoryComponent {
       End: last,
     };
     const target = targets[event.key];
-    if (target === undefined) {
+    const isShortcut = event.altKey || event.ctrlKey || event.metaKey;
+    if (target === undefined || isShortcut) {
       return;
     }
     event.preventDefault();

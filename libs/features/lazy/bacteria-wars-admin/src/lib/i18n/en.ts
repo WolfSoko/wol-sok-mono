@@ -322,8 +322,8 @@ export const EN = {
       replaysToday: 'Replays stored that day',
     },
     hourly: 'Hourly values, times in UTC.',
-    daily:
-      'The highest hourly value of each day (UTC). Today is not over yet: its line is dashed.',
+    daily: 'The highest hourly value of each day (UTC).',
+    openDay: 'Today is not over yet: a dashed line or a hollow dot.',
     since: 'No snapshots in this range before {time}.',
     soFar: '{time} (so far)',
     pick: 'Point in time',

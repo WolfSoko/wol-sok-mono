@@ -45,6 +45,7 @@ import {
             aria-hidden="true"
             (pointerdown)="pick($event)"
             (pointermove)="pick($event)"
+            (pointercancel)="picked.emit(null)"
             (pointerleave)="leave($event)"
           >
             @for (y of gridLines; track y) {
@@ -71,6 +72,8 @@ import {
             @if (cursor()?.marker; as marker) {
               <path class="marker" [attr.d]="marker" />
             }
+            <path class="dots ring" [attr.d]="lines().openDot" />
+            <path class="dots hole" [attr.d]="lines().openDot" />
           </svg>
           <div class="times">
             @for (time of timeLabels(); track $index) {
@@ -95,7 +98,7 @@ export class UsageChartComponent {
   public readonly timeLabels = input<readonly string[]>([]);
   /** Whether the last point is not over yet: the way to it is dashed. */
   public readonly openEnd = input(false);
-  /** The point the pointer is at, null once a mouse left. */
+  /** The point the pointer is at, null once a mouse left or a finger scrolls. */
   public readonly picked = output<number | null>();
 
   protected readonly size = CHART_SIZE;

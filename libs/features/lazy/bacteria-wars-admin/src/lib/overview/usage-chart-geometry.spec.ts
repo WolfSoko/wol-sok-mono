@@ -22,6 +22,7 @@ describe('usageLines', () => {
       line: 'M0 100L50 50L100 0',
       open: '',
       dots: '',
+      openDot: '',
     });
   });
 
@@ -30,6 +31,7 @@ describe('usageLines', () => {
       line: 'M0 0L25 0',
       open: '',
       dots: 'M75 50h0',
+      openDot: '',
     });
   });
 
@@ -38,15 +40,21 @@ describe('usageLines', () => {
       line: 'M0 100L50 0',
       open: 'M50 0L100 50',
       dots: '',
+      openDot: '',
     });
     expect(usageLines([null, 2, 1], 2, { openEnd: true })).toEqual({
       line: '',
       open: 'M50 0L100 50',
       dots: '',
+      openDot: '',
     });
-    expect(usageLines([2, null, 1], 2, { openEnd: true }).dots).toBe(
-      'M0 0h0M100 50h0'
-    );
+    expect(usageLines([2, null, 1], 2, { openEnd: true })).toEqual({
+      line: '',
+      open: '',
+      dots: 'M0 0h0',
+      openDot: 'M100 50h0',
+    });
+    expect(usageLines([2, null], 2, { openEnd: true }).dots).toBe('M0 0h0');
   });
 });
 

@@ -60,9 +60,9 @@ async function render(docs: Record<string, FakeDoc> = STORED) {
         ?.dispatchEvent(new MouseEvent('click'));
       await settle();
     },
-    press: (key: string) => {
+    press: (key: string, modifiers: KeyboardEventInit = {}) => {
       slider()?.dispatchEvent(
-        new KeyboardEvent('keydown', { key, cancelable: true })
+        new KeyboardEvent('keydown', { key, cancelable: true, ...modifiers })
       );
       fixture.detectChanges();
     },
@@ -151,6 +151,8 @@ describe('UsageHistoryComponent', () => {
   it('reads the values by keyboard, a missing hour as such', async () => {
     const { slider, press, heads } = await render();
     expect(slider()?.getAttribute('aria-valuenow')).toBe('47');
+    press('ArrowLeft', { altKey: true });
+    expect(heads()[0]).toBe('4');
     press('ArrowLeft');
     expect(heads()[0]).toBe('3');
     press('ArrowLeft');
@@ -198,6 +200,35 @@ describe('UsageHistoryComponent', () => {
     await choose('30 days');
     expect(text()).toContain('Could not read the usage history.');
     expect(logged).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not pass the cache off as 90 days when offline, and reads again', async () => {
+    jest.spyOn(console, 'error').mockImplementation();
+    const { element, fake, text, choose, heads, settle } = await render();
+    fake.offline = true;
+    await choose('90 days');
+    expect(text()).toContain('Could not read the usage history.');
+
+    fake.offline = false;
+    element.querySelector<HTMLButtonElement>('button.reload')?.click();
+    await settle();
+    expect(text()).not.toContain('Could not read the usage history.');
+    expect(heads()[0]).toBe('8');
+  });
+
+  it('reads a daily range again on demand, past midnight as the new day', async () => {
+    const { element, choose, settle, text } = await render();
+    expect(element.querySelector('button.reload')).toBeNull();
+    await choose('30 days');
+    expect(text()).toContain('Today is not over yet');
+
+    jest.spyOn(Date, 'now').mockReturnValue(NOW + DAY);
+    element.querySelector<HTMLButtonElement>('button.reload')?.click();
+    await settle();
+    expect(text()).toContain('30/10/2026');
+    expect(text()).not.toContain('(so far)');
+    // The new day has no snapshot yet, so nothing of it is drawn.
+    expect(text()).not.toContain('Today is not over yet');
   });
 
   it('drops the answer to a range left before it came', async () => {

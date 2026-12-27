@@ -46,6 +46,17 @@ describe('UsageChartComponent', () => {
     expect(picked).toEqual([1, 2, null]);
   });
 
+  it('drops the point of a finger that scrolls on past the chart', () => {
+    const { fixture, element } = render([1, 2, 3], null);
+    const picked: (number | null)[] = [];
+    fixture.componentInstance.picked.subscribe((point) => picked.push(point));
+    element
+      .querySelector('svg')
+      ?.dispatchEvent(new MouseEvent('pointercancel'));
+
+    expect(picked).toEqual([null]);
+  });
+
   it('keeps the point a finger picked', () => {
     const { fixture, element } = render([1, 2, 3], null);
     const picked: (number | null)[] = [];

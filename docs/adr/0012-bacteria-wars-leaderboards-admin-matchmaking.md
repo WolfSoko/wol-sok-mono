@@ -764,7 +764,7 @@ All text is in English and German, through the game's `I18nService` (via
 admin text lands in the game chunk.
 
 - **Overview**: the statistics below, with "Refresh" (`stats.refresh`) and
-  the last 48 hours from the hourly snapshots.
+  the usage history as charts (#3531) from the hourly snapshots.
 - **Profiles**:
   - lists: newest changes first, "uploaded pictures only"
     (`avatar.kind == 'image'`), a name prefix search

@@ -39,7 +39,9 @@ export function readSnapshots(
     );
   }
   let ended = false;
-  dbSdk.getDocs(query).then(
+  // From the server only: offline, `getDocs` answers with what the cache holds,
+  // which would pass for the whole range.
+  dbSdk.getDocsFromServer(query).then(
     ({ docs }) => ended || reader.next(hourly(docs)),
     (error: unknown) => ended || reader.failed(error)
   );

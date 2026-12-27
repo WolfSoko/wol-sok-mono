@@ -43,7 +43,8 @@ table of the last 48 hours, and the owner chooses how far back it goes.
    names the time and each chart's head its value then. With nothing picked they
    show the newest snapshot. The charts are one `role="slider"`, whose value
    text speaks the time and all five figures, so no table is needed for screen
-   readers or the keyboard.
+   readers or the keyboard. A `mat-slider` would be a sixth control beside the
+   charts, while here the charts themselves are what is moved along.
 6. **Plain SVG, no chart library.** Angular Material has no charts, and Vega
    (used by angular-examples) is several hundred kB for five lines. The
    geometry and the slots are pure functions with specs.
@@ -51,9 +52,11 @@ table of the last 48 hours, and the owner chooses how far back it goes.
    `limit(49)` would reach past the range when hours are missing. The hourly
    ranges stay live as before, and a range change ends the old listener. The
    daily ranges are read once per choice (condition of the approval): up to
-   2,160 reads, which an open page would repeat on every reconnect.
+   2,160 reads, which an open page would repeat on every reconnect. They come
+   from the server only, since offline the cache would pass for the whole
+   range, and "Reload" reads them again (as it does after a failed read).
 8. **Today is marked as incomplete** on the daily ranges (condition of the
-   approval): the line to it is dashed, its date says "so far", and the note
+   approval): the line to it is dashed (a hollow dot after a gap), its date says "so far", and the note
    above the charts explains both.
 9. **The charts have titles of their own** ("Online", "Replays stored that
    day"): "Online now" and "Stored today" would be wrong for a past day.

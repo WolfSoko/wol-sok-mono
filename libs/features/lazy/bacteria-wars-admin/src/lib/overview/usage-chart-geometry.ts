@@ -40,6 +40,8 @@ export interface UsageLines {
   open: string;
   /** Points with a gap on both sides, as lines without length. */
   dots: string;
+  /** An unfinished last point with a gap before it, drawn the same way. */
+  openDot: string;
 }
 
 const path = (places: readonly string[]) =>
@@ -51,10 +53,12 @@ export function usageLines(
   top: number,
   { openEnd }: { openEnd: boolean }
 ): UsageLines {
-  const lines: UsageLines = { line: '', open: '', dots: '' };
+  const lines: UsageLines = { line: '', open: '', dots: '', openDot: '' };
   let run: string[] = [];
   const endRun = (isOpen: boolean) => {
-    if (run.length === 1) {
+    if (run.length === 1 && isOpen) {
+      lines.openDot = `M${run[0]}h0`;
+    } else if (run.length === 1) {
       lines.dots += `M${run[0]}h0`;
     } else if (isOpen) {
       lines.line += path(run.slice(0, -1));

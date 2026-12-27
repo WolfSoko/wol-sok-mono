@@ -324,11 +324,12 @@ export const DE: Translation<typeof EN> = {
       playing: 'In einer Partie',
       active24h: 'Aktiv (24 h)',
       matchesRunning: 'Laufende Partien',
-      replaysToday: 'Wiederholungen des Tages',
+      replaysToday: 'Wiederholungen, am Tag gespeichert',
     },
     hourly: 'Stündliche Werte, Zeiten in UTC.',
-    daily:
-      'Der höchste Stundenwert jedes Tages (UTC). Der heutige Tag läuft noch: Seine Linie ist gestrichelt.',
+    daily: 'Der höchste Stundenwert jedes Tages (UTC).',
+    openDay:
+      'Der heutige Tag läuft noch: gestrichelte Linie oder hohler Punkt.',
     since: 'In diesem Zeitraum keine Messwerte vor {time}.',
     soFar: '{time} (bisher)',
     pick: 'Zeitpunkt',
