@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.235.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.0...v74.235.1) (2026-12-27)
+
+### Chore
+
+* **deps:** update dependency firebase-functions-test to v4 ([#3534](https://github.com/WolfSoko/wol-sok-mono/issues/3534)) ([299ae81](https://github.com/WolfSoko/wol-sok-mono/commit/299ae817cad2164da2894f28e87a08d83ce73490))
+* **nx:** pick CI tasks by their inputs ([#3527](https://github.com/WolfSoko/wol-sok-mono/issues/3527)) ([751d6e6](https://github.com/WolfSoko/wol-sok-mono/commit/751d6e6706ae3ec9475489d4d54951c732b5983b)), references [#3523](https://github.com/WolfSoko/wol-sok-mono/issues/3523)
+
 ## [74.235.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.234.10...v74.235.0) (2026-12-27)
 
 ### Features
