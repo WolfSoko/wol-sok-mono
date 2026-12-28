@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.235.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.2...v74.235.3) (2026-12-28)
+
+### Refactorings
+
+* **feat-bacteria-rendering:** make the GL arena painter the composition root of its passes ([#3544](https://github.com/WolfSoko/wol-sok-mono/issues/3544)) ([8fca4e6](https://github.com/WolfSoko/wol-sok-mono/commit/8fca4e65dedceb0b2d3422508b6b395347638d2f)), references [#3542](https://github.com/WolfSoko/wol-sok-mono/issues/3542)
+
 ## [74.235.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.1...v74.235.2) (2026-12-28)
 
 ### Refactorings
