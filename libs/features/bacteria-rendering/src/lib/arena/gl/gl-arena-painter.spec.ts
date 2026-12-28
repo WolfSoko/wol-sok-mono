@@ -135,6 +135,37 @@ describe('GlArenaPainter diagnostic', () => {
     expect(glow).toEqual([-1, -0.625, -0.0625, 1]);
   });
 
+  it('draws the glow only for a player who did not ask for less motion', () => {
+    const { fake, painter } = painted();
+
+    painter.paint({ ...frame([GPU_COLONY]), reducedMotion: true });
+    expect(boxesOf(fake)).toHaveLength(1);
+
+    painter.paint(frame([GPU_COLONY]));
+    expect(boxesOf(fake)).toHaveLength(3);
+  });
+
+  it('shades a colony with the weapon acting on it', () => {
+    const { fake, painter } = painted();
+    const shield = {
+      weapon: 'biofilm-shield',
+      owner: 1,
+      x: 7,
+      y: 6,
+      radius: 5,
+      remainingSec: 2,
+      durationSec: 4,
+    } as const;
+
+    painter.paint({
+      ...frame([GPU_COLONY]),
+      weaponEffects: [shield],
+      seatColors: new Map([[1, GPU_COLONY.color]]),
+    });
+
+    expect(uniformCalls(fake, 'uniform1i', 'uTintCount')).toEqual([[1]]);
+  });
+
   it('draws no glow for colonies all out of view', () => {
     const { fake, painter } = painted();
     const view = { x: 24, y: 0, width: 8, height: 4 };
@@ -158,6 +189,22 @@ describe('GlArenaPainter diagnostic', () => {
     painter.paint(frame([GPU_COLONY]));
 
     expect(fake.callsOf('getError')).toBe(asked);
+  });
+
+  it('captures nothing of a lost context, and no colony of it once restored', () => {
+    const { fake, canvas, painter } = painterOnFakeContext(WIDTH, HEIGHT);
+    painter.setFloor(arenaTheme('petri-dish'), []);
+    painter.paint(frame([GPU_COLONY]));
+    const diagnostics = painter.diagnose();
+
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(diagnostics.captureLayers()).toEqual([]);
+
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(diagnostics.captureLayers().map(({ label }) => label)).toEqual([
+      'trail',
+    ]);
+    expect(fake.callsOf('getError')).toBeGreaterThan(0);
   });
 
   it("captures the trail, the glow and each colony's cells and density", () => {
@@ -326,6 +373,67 @@ describe('GlArenaPainter trail', () => {
     expect([...floor.units.values()]).toContain(textureOf.get(second));
   });
 
+  it('leaves a trail but on a first frame, a new floor, a cleared one and a restored context', () => {
+    const { fake, canvas, painter } = painted();
+    const paintedAlpha = (painting = frame()) => {
+      painter.paint(painting);
+      return uniformCalls(fake, 'uniform1f', 'uAlpha').at(-1)?.[0];
+    };
+
+    expect(paintedAlpha()).toBe(1);
+    expect(paintedAlpha()).toBe(0.7);
+    painter.setFloor(arenaTheme('leviathan'), []);
+    expect(paintedAlpha()).toBe(1);
+    expect(paintedAlpha()).toBe(0.7);
+    expect(paintedAlpha({ ...frame(), clear: true })).toBe(1);
+    expect(paintedAlpha()).toBe(0.7);
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(paintedAlpha()).toBe(1);
+  });
+
+  it('builds the frames at the render scale and shows them on all of the canvas', () => {
+    const { fake, painter } = painted();
+    painter.paint(frame());
+
+    painter.setRenderScale(0.5);
+    expect(fake.calls.get('blitFramebuffer')?.[0].slice(0, 8)).toEqual([
+      0, 0, 64, 32, 0, 0, 32, 16,
+    ]);
+    painter.paint({ ...frame(), view: { x: 0, y: 0, width: 16, height: 8 } });
+
+    // The frame's target, then the canvas.
+    expect(fake.calls.get('viewport')?.slice(-2)).toEqual([
+      [0, 0, 32, 16],
+      [0, 0, 64, 32],
+    ]);
+  });
+
+  it('captures the frame it built last', () => {
+    const { fake, painter } = painted();
+    painter.paint(frame());
+    const { frameTargets } = replay(fake);
+    const bound = fake.callsOf('bindFramebuffer');
+
+    painter.diagnose().captureLayers();
+
+    expect(fake.calls.get('bindFramebuffer')?.[bound][1]).toBe(frameTargets[0]);
+  });
+
+  it('builds a restored context at the scale set while it was lost', () => {
+    const { fake, canvas, painter } = painted();
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    painter.setRenderScale(0.5);
+    fake.calls.clear();
+
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+
+    const sizes = fake.calls.get('texStorage2D')?.map((call) => call.slice(3));
+    // Both frame targets, and none as big as the canvas.
+    expect(sizes).toContainEqual([WIDTH, HEIGHT]);
+    expect(sizes).not.toContainEqual([2 * WIDTH, 2 * HEIGHT]);
+  });
+
   it('unbinds the last frame once the floor is laid on it', () => {
     const { fake, painter } = painted();
 
@@ -351,7 +459,7 @@ describe('GlArenaPainter trail', () => {
     expect(zones).toEqual([[{ name: 'uZones' }, 0]]);
   });
 
-  it('shows the frame it built last', () => {
+  it('shows the frame it built last, at once and when asked again', () => {
     const { fake, painter } = painted();
     painter.paint(frame());
     painter.paint(frame());
@@ -359,9 +467,12 @@ describe('GlArenaPainter trail', () => {
     painter.showLastFrame();
 
     const { draws, frameTargets, textureOf } = replay(fake);
-    const shown = draws[draws.length - 1];
-    expect(shown.framebuffer).toBeNull();
-    expect(shown.units.get(0)).toBe(textureOf.get(frameTargets[1]));
+    const shown = draws.filter(({ framebuffer }) => framebuffer == null);
+    // Which frame's texture each copy took: the fakes only differ by identity.
+    const built = frameTargets.map((target) => textureOf.get(target));
+    expect(shown.map(({ units }) => built.indexOf(units.get(0)))).toEqual([
+      0, 1, 1,
+    ]);
   });
 
   it('lays the floor, the zones and the walls again in a restored context', () => {

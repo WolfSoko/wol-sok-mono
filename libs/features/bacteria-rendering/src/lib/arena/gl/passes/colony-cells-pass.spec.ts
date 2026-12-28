@@ -5,6 +5,7 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine';
 import { fakeGl, glConstant } from '../../../gl/testing/fake-gl';
 import type { PaintedColony } from '../../arena-painter';
+import { uniformCalls } from '../../../gl/testing/uniforms';
 import { PassKit } from '../pass-kit';
 import { ColonyCellsPass, encodeCells, passMargins } from './colony-cells-pass';
 
@@ -112,7 +113,7 @@ describe('ColonyCellsPass', () => {
       kind: 'state',
       look,
       state: {},
-      owner: 1,
+      owner: 2,
       bounds,
     } as unknown as PaintedColony;
   }
@@ -120,9 +121,29 @@ describe('ColonyCellsPass', () => {
   it('draws the cells of a GPU colony and blurs them both ways, scissored', () => {
     const { fake, prepare } = cellsPass();
 
-    prepare([gpuColony('slime')]);
+    const [{ targets }] = prepare([gpuColony('slime')]);
 
     expect(fake.callsOf('drawArrays')).toBe(3);
+    expect(uniformCalls(fake, 'uniform1ui', 'uOwner')).toEqual([[2]]);
+    expect(fake.calls.get('viewport')).toEqual([[0, 0, 32, 16]]);
+    expect(fake.callsOf('disable', glConstant('BLEND'))).toBe(1);
+    // Across from the cells into a target between, then down into the density.
+    expect(uniformCalls(fake, 'uniform2i', 'uStep')).toEqual([
+      [1, 0],
+      [0, 1],
+    ]);
+    const [cells, across, down] = (
+      fake.calls.get('bindFramebuffer') ?? []
+    ).slice(-3);
+    expect(cells[1]).toBe(targets.cells.framebuffer);
+    expect(down[1]).toBe(targets.density.framebuffer);
+    const between = fake.calls
+      .get('framebufferTexture2D')
+      ?.map(([, , , texture]) => texture)[0];
+    expect(across[1]).not.toBe(down[1]);
+    const sources = (fake.calls.get('bindTexture') ?? []).slice(-2);
+    expect(sources[0][1]).toBe(targets.cells.texture);
+    expect(sources[1][1]).toBe(between);
     // The cells 8 out, then the blur 6 and 4 out.
     expect(fake.calls.get('scissor')).toEqual([
       [4, 0, 20, 16],
@@ -152,6 +173,14 @@ describe('ColonyCellsPass', () => {
 
     const [upload] = fake.calls.get('texSubImage2D') ?? [];
     expect(upload.slice(2, 6)).toEqual([8, 0, 17, 16]);
+    // From the box's corner on, two bytes a cell.
+    expect(upload[9]).toBe(8 * 2);
+    // The rows of the arena only for this upload.
+    const ROW_LENGTH = glConstant('UNPACK_ROW_LENGTH');
+    expect(fake.calls.get('pixelStorei')).toEqual([
+      [ROW_LENGTH, 32],
+      [ROW_LENGTH, 0],
+    ]);
     expect(fake.callsOf('drawArrays')).toBe(0);
   });
 

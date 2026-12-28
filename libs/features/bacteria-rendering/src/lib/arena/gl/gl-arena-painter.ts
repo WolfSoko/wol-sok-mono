@@ -355,9 +355,9 @@ export class GlArenaPainter implements ArenaPainter {
 
   /** Lays another floor: painted into its texture, the old trail cleared. */
   private layFloor(theme: ArenaTheme): void {
+    this.resources?.floor.setTheme(theme);
     // The next frame lays the new floor down fully, no trail of the old
     // one - and a snapshot before it shows black, not the old level.
-    this.resources?.floor.setTheme(theme);
     this.resources?.frames.clear();
   }
 

@@ -1,4 +1,4 @@
-import { fakeGl } from '../../../gl/testing/fake-gl';
+import { fakeGl, glConstant } from '../../../gl/testing/fake-gl';
 import { uniformCalls } from '../../../gl/testing/uniforms';
 import { DishAmbience } from '../../ambience';
 import { PassKit } from '../pass-kit';
@@ -7,6 +7,8 @@ import { BlitPass } from './blit-pass';
 import { ShapePass } from './shape-pass';
 
 const ARENA = { width: 32, height: 16 };
+/** Just big enough for one bubble, which starts out in the view. */
+const DISH = { width: 60, height: 24 };
 const VIEW = { x: 4, y: 2, width: 8, height: 4 };
 const CANVAS = { view: VIEW, width: 64, height: 32 };
 
@@ -20,7 +22,7 @@ function blitWith(ambience: ShownAmbience) {
 
 function ambienceOf(reducedMotion: boolean): ShownAmbience {
   const shown = new ShownAmbience();
-  const dish = new DishAmbience(ARENA.width, ARENA.height, () => 0.2);
+  const dish = new DishAmbience(DISH.width, DISH.height, () => 0.2);
   shown.update(dish, reducedMotion, VIEW, [255, 255, 255]);
   return shown;
 }
@@ -39,8 +41,22 @@ describe('BlitPass', () => {
 
     expect(uniformCalls(fake, 'uniform1i', 'uDepth')).toEqual([[1]]);
     expect(uniformCalls(fake, 'uniform4fv', 'uWisps[0]')).toHaveLength(1);
-    expect(uniformCalls(fake, 'uniform4f', 'uView')).toEqual([[4, 2, 8, 4]]);
+    // For the copy, then for the bubbles.
+    expect(uniformCalls(fake, 'uniform4f', 'uView')).toEqual([
+      [4, 2, 8, 4],
+      [4, 2, 8, 4],
+    ]);
     expect(uniformCalls(fake, 'uniform2f', 'uCanvas')).toEqual([[64, 32]]);
+  });
+
+  it('blends the bubbles over the copy while the ambience moves', () => {
+    const still = blitWith(ambienceOf(true));
+    const moving = blitWith(ambienceOf(false));
+
+    expect(still.callsOf('drawArraysInstanced')).toBe(0);
+    expect(still.callsOf('enable', glConstant('BLEND'))).toBe(0);
+    expect(moving.callsOf('drawArraysInstanced')).toBe(1);
+    expect(moving.callsOf('enable', glConstant('BLEND'))).toBe(1);
   });
 
   it('leaves the mist out for less motion, and keeps the depth', () => {

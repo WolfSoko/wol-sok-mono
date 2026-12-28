@@ -38,7 +38,7 @@ arena/gl/
     colony-pass.ts         a colony over the frame
     colony-shader.ts       COLONY_FRAGMENT (about 700 lines of GLSL)
     glow-pass.ts           the glow of the fights
-    blit-pass.ts           copy to the canvas with depth and mist
+    blit-pass.ts           copy to the canvas with depth, mist and bubbles
 ```
 
 A pass is a class built from the context and the sizes that never change
