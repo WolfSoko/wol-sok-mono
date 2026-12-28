@@ -4,6 +4,7 @@ import { DishAmbience } from '../../ambience';
 import { PassKit } from '../pass-kit';
 import { ShownAmbience } from '../shown-ambience';
 import { BlitPass } from './blit-pass';
+import { ShapePass } from './shape-pass';
 
 const ARENA = { width: 32, height: 16 };
 const VIEW = { x: 4, y: 2, width: 8, height: 4 };
@@ -12,7 +13,8 @@ const CANVAS = { view: VIEW, width: 64, height: 32 };
 /** Copies a frame with that ambience, and gives the context it went to. */
 function blitWith(ambience: ShownAmbience) {
   const fake = fakeGl();
-  new BlitPass(new PassKit(fake.gl, ARENA)).draw({}, CANVAS, ambience);
+  const kit = new PassKit(fake.gl, ARENA);
+  new BlitPass(kit, new ShapePass(kit)).draw({}, CANVAS, ambience);
   return fake;
 }
 

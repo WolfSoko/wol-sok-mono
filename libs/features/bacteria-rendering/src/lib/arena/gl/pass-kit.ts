@@ -1,15 +1,18 @@
-import type { Rect } from '@wolsok/feat-shared-bacteria-engine';
+import type { CellBounds, Rect } from '@wolsok/feat-shared-bacteria-engine';
 import { type Program, type Quad, sharedQuad } from '../../gl/gl-utils';
-import { clipBox, type PixelBox } from './canvas-box';
-import type { ArenaSize } from './colony-box';
+import { canvasBox, clipBox, type PixelBox } from './canvas-box';
+import { arenaBox, type ArenaSize } from './colony-box';
 
-/** A target a pass draws the arena onto: what it shows, on how many pixels. */
-export interface Viewport {
-  /** The part of the arena shown, in cells. */
-  readonly view: Rect;
-  /** The target's size in pixels. */
+/** The size of a target or the canvas in pixels. */
+export interface PixelSize {
   readonly width: number;
   readonly height: number;
+}
+
+/** A target a pass draws the arena onto: what it shows, on how many pixels. */
+export interface Viewport extends PixelSize {
+  /** The part of the arena shown, in cells. */
+  readonly view: Rect;
 }
 
 /**
@@ -32,6 +35,19 @@ export class PassKit {
   public useFullscreen(program: Program): void {
     this.gl.useProgram(program.program);
     this.gl.bindVertexArray(this.quad.vao);
+  }
+
+  /**
+   * The pixels of a target a pass around a colony's cells covers, row 0 at
+   * the bottom of the view - cut to the target, which a box out of view
+   * misses altogether.
+   */
+  public pixelsAround(
+    bounds: CellBounds,
+    margin: number,
+    { view, width, height }: Viewport
+  ): PixelBox {
+    return canvasBox(arenaBox(bounds, margin, this.arena), view, width, height);
   }
 
   /**
