@@ -27,8 +27,9 @@ const CHECK = process.argv.includes('--check');
 const GROUPS = [
   {
     id: 'infra',
-    label: 'Infrastructure (CDK)',
-    match: (p) => p.tags.includes('infra'),
+    label: 'Infrastructure (CDK, Terraform)',
+    match: (p) =>
+      p.tags.includes('infra') || p.tags.includes('infra-terraform'),
   },
   {
     id: 'apps',
