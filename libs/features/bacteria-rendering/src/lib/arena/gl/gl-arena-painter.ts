@@ -17,8 +17,6 @@ import {
 } from '../arena-painter';
 import { checkGl, diagnose, undiagnose } from '../../gl/gl-diagnostics';
 import { flipRows, readFramebuffer, readTexture } from '../../gl/readback';
-import { paintArenaBackground } from '../arena-renderer';
-import { layerScale, paintZoneLayer } from '../zone-decal';
 import { ArenaTheme } from '../arena-theme';
 import { cellDensity, overcharge, strengthOf } from '../colony-energy';
 import { colonyBounds } from '../slime-painter';
@@ -34,9 +32,7 @@ import { Motes } from '../motes';
 import {
   bindTexture,
   createProgram,
-  sharedQuad,
   createTarget,
-  createTexture,
   deleteTarget,
   BOX_VERTEX,
   FULLSCREEN_VERTEX,
@@ -47,31 +43,28 @@ import {
 import {
   canvasBox,
   type CellBox,
-  clipBox,
   isEmptyBox,
   type PixelBox,
 } from './canvas-box';
+import { type ArenaSize, arenaBox, inView, passBox } from './colony-box';
+import { PassKit, type Viewport } from './pass-kit';
+import { BlitPass } from './passes/blit-pass';
+import { FloorPass } from './passes/floor-pass';
+import { ShapePass } from './passes/shape-pass';
+import { WallsPass } from './passes/walls-pass';
+import { ShownAmbience } from './shown-ambience';
 import {
-  BLIT_FRAGMENT,
   BLUR_FRAGMENT,
   COLONY_FRAGMENT,
   EFFECTS_FRAGMENT,
-  FLOOR_FRAGMENT,
-  SHAPE_FRAGMENT,
-  SHAPE_VERTEX,
   MAX_TINTS,
-  WALLS_FRAGMENT,
 } from './shaders';
-import { AMBIENCE, DishAmbience } from '../ambience';
 import { FrontFx } from '../front-fx';
 import {
   pushAmbience,
   pushDynamicWalls,
   pushForeground,
   pushMotes,
-  pushWalls,
-  pushMarks,
-  SHAPE_STRIDE,
   ShapeBatch,
 } from './shape-batch';
 import {
@@ -81,13 +74,6 @@ import {
   TintMode,
   WeaponFx,
 } from '../weapon-fx';
-import { MarkLayer } from '../marks';
-
-/**
- * The texture unit the floor pass reads the last frame from - one no other
- * pass of the frame uses, unbound right after (#3231).
- */
-const PREVIOUS_UNIT = 2;
 
 /** Each tint mode's number in the colony shader. */
 const TINT_INDEX = Object.fromEntries(
@@ -196,13 +182,8 @@ export function passMargins(reach: number): {
 }
 
 interface Programs {
-  floor: Program;
-  /** The walls, laid once into their layer. */
-  walls: Program;
-  blit: Program;
   blur: Program;
   colony: Program;
-  shape: Program;
   /** A GPU colony's cells out of the simulation's state. */
   cells: Program;
   /** The glow of fights, meals and pushes. */
@@ -228,19 +209,14 @@ interface PreparedColony {
   targets: ColonyTargets;
 }
 
+/** What the painter keeps in a context - built anew once one is restored. */
 interface Resources {
+  kit: PassKit;
+  floor: FloorPass;
+  shapes: ShapePass;
+  walls: WallsPass;
+  blit: BlitPass;
   programs: Programs;
-  quad: WebGLVertexArrayObject;
-  shapes: WebGLVertexArrayObject;
-  instances: WebGLBuffer;
-  floor: WebGLTexture;
-  /** The zones' layer, finer than the cells - null without zones. */
-  zones: WebGLTexture | null;
-  /**
-   * The walls, laid once as fine as the zones - they never move, so they
-   * are not drawn shape by shape every frame. Null until the first frame.
-   */
-  walls: Target | null;
   /** The first half of the separable blur, for one colony after another. */
   blur: Target;
   /** Each colony's cells and density, by its place in the frame - grown as needed. */
@@ -287,25 +263,14 @@ export class GlArenaPainter implements ArenaPainter {
   private readonly weapons: WeaponFx;
   /** Who is winning where the colonies fight. */
   private readonly fronts = new FrontFx();
-  /** The marks of a layer, as instances. */
-  private readonly markBatch = new ShapeBatch();
-  /** The ambience's mist and bubbles, over the finished frame. */
+  /** The ambience's bubbles, over the finished frame. */
   private readonly ambienceBatch = new ShapeBatch();
-  /** What the walls' layer was laid for - laid again when either changes. */
-  private wallsFor: { walls: readonly Rect[]; theme: ArenaTheme } | null = null;
-  /**
-   * The dish's ambience while it is on - the frame is copied with its depth
-   * then, and with its mist and bubbles while it moves too.
-   */
-  private ambience: DishAmbience | null = null;
-  private ambienceMoves = false;
-  /** The wisps of mist in view the frame is copied with, four numbers each. */
-  private readonly wisps = new Float32Array(AMBIENCE.wisps * 4);
-  private wispCount = 0;
-  private readonly mist = new Float32Array(3);
+  /** The dish's ambience the last frame showed. */
+  private readonly ambience = new ShownAmbience();
   private readonly tintCircles = new Float32Array(MAX_TINTS * 4);
   private readonly tintModes = new Float32Array(MAX_TINTS);
   private readonly cellBytes: Uint8Array;
+  private readonly arena: ArenaSize;
   private readonly canvasWidth: number;
   private readonly canvasHeight: number;
   /**
@@ -320,8 +285,8 @@ export class GlArenaPainter implements ArenaPainter {
   private readonly unit: number;
   /** Pixels per cell the zones are painted with. */
   private readonly detail: number;
-  /** What of the arena the frame being painted shows. */
-  private view: Rect;
+  /** What of the arena the last frame showed - for the copy of it. */
+  private shownView: Rect;
   /**
    * What the last frame drew from, for the diagnostic's capture: its
    * colonies and those of them prepared. Empty before a frame and after the
@@ -361,8 +326,8 @@ export class GlArenaPainter implements ArenaPainter {
   private constructor(
     canvas: HTMLCanvasElement,
     private readonly gl: WebGL2RenderingContext,
-    private readonly width: number,
-    private readonly height: number,
+    width: number,
+    height: number,
     detail: number,
     unit: number
   ) {
@@ -373,7 +338,8 @@ export class GlArenaPainter implements ArenaPainter {
     this.renderHeight = canvas.height;
     this.unit = unit;
     this.detail = detail;
-    this.view = { x: 0, y: 0, width, height };
+    this.arena = { width, height };
+    this.shownView = { x: 0, y: 0, width, height };
     this.motes = new Motes(width, height);
     this.weapons = new WeaponFx(unit);
     this.cellBytes = new Uint8Array(width * height * 2);
@@ -394,13 +360,12 @@ export class GlArenaPainter implements ArenaPainter {
         return;
       }
       this.resources = this.setup();
-      // The old context's queries and layers went with it.
+      // The old context's queries went with it.
       this.timer = undefined;
-      this.wallsFor = null;
       if (this.theme != null) {
-        this.uploadFloor(this.theme);
+        this.layFloor(this.theme);
       }
-      this.uploadZones(this.zones);
+      this.resources.floor.setZones(this.zones);
     });
   }
 
@@ -499,12 +464,12 @@ export class GlArenaPainter implements ArenaPainter {
   public setFloor(theme: ArenaTheme, zones: readonly Zone[]): void {
     if (this.zones !== zones) {
       this.zones = zones;
-      this.uploadZones(zones);
+      this.resources?.floor.setZones(zones);
     }
     if (this.theme !== theme) {
       this.theme = theme;
       this.motes.reset(theme);
-      this.uploadFloor(theme);
+      this.layFloor(theme);
     }
   }
 
@@ -515,15 +480,15 @@ export class GlArenaPainter implements ArenaPainter {
     if (resources == null || theme == null) {
       return;
     }
-    const { programs } = resources;
+    const { floor, shapes, walls } = resources;
+    const { view } = frame;
     // What was raised since the last frame - uploads, a resize, the timer.
     checkGl(gl, 'between frames');
     this.motes.advance(frame.deltaTimeSec);
     this.weapons.update(frame);
     // Laid before the frame's own target is bound: no switch between them.
-    this.layWalls(resources, frame.walls, theme);
+    walls.lay(frame.walls, theme);
     checkGl(gl, 'walls layer');
-    this.view = frame.view;
     // Every colony's cells and blur before the frame's own target is bound:
     // a GPU that renders in tiles stores and loads a target at each switch.
     const colonies = this.prepareColonies(resources, frame);
@@ -539,49 +504,23 @@ export class GlArenaPainter implements ArenaPainter {
     gl.disable(gl.BLEND);
 
     // Lay the floor over the last frame, so movement leaves a short trail.
-    this.useFullscreen(programs.floor);
-    bindTexture(gl, 0, resources.floor, programs.floor.uniforms['uFloor']);
-    this.setView(programs.floor);
-    gl.uniform2f(programs.floor.uniforms['uArena'], this.width, this.height);
     // A frame without a last one to trail - a fresh target, a new floor -
     // takes the floor whole, or it would show black through it.
-    const floorAlpha = frame.clear || this.freshTrail ? 1 : 0.7;
+    const alpha = frame.clear || this.freshTrail ? 1 : 0.7;
     this.freshTrail = false;
-    gl.uniform1f(programs.floor.uniforms['uAlpha'], floorAlpha);
-    gl.uniform1i(
-      programs.floor.uniforms['uHasZones'],
-      resources.zones == null ? 0 : 1
-    );
-    if (resources.zones == null) {
-      // A sampler is checked even where the shader skips it: pointed at
-      // the floor's unit, it never meets the simulation's integer mask,
-      // which would fail the draw and leave the frame undefined.
-      gl.uniform1i(programs.floor.uniforms['uZones'], 0);
-    } else {
-      bindTexture(gl, 1, resources.zones, programs.floor.uniforms['uZones']);
-    }
-    bindTexture(
-      gl,
-      PREVIOUS_UNIT,
-      resources.trail.texture,
-      programs.floor.uniforms['uPrevious']
-    );
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    // Unbound at once: it is the target of the next frame.
-    gl.activeTexture(gl.TEXTURE0 + PREVIOUS_UNIT);
-    gl.bindTexture(gl.TEXTURE_2D, null);
+    floor.draw({ view, previous: resources.trail.texture, alpha });
     gl.enable(gl.BLEND);
-    this.useAlphaBlend();
+    resources.kit.useAlphaBlend();
     checkGl(gl, 'floor');
 
     this.background.clear();
     pushMotes(this.background, theme, this.motes);
-    this.drawShapes(this.background);
-    this.drawWalls(resources);
+    shapes.draw(this.background, view);
+    walls.draw(view);
     this.background.clear();
     pushDynamicWalls(this.background, theme, this.motes, frame.dynamicWalls);
-    this.drawShapes(this.background);
-    this.drawMarkLayer(this.weapons.ground, false);
+    shapes.draw(this.background, view);
+    shapes.drawMarks(this.weapons.ground, view);
     checkGl(gl, 'ground');
 
     for (const colony of colonies) {
@@ -593,12 +532,12 @@ export class GlArenaPainter implements ArenaPainter {
       checkGl(gl, 'glow');
     }
     this.fronts.update(frame);
-    this.drawMarkLayer(this.fronts.marks, false);
+    shapes.drawMarks(this.fronts.marks, view);
     // The weapons over the colonies - the clouds, the ice and the membrane,
     // then their flashes, shockwaves and sparks as light. The crosshairs
     // stay on top of it all.
-    this.drawMarkLayer(this.weapons.over, false);
-    this.drawMarkLayer(this.weapons.light, true);
+    shapes.drawMarks(this.weapons.over, view);
+    shapes.drawLight(this.weapons.light, view);
 
     this.foreground.clear();
     pushForeground(
@@ -612,11 +551,15 @@ export class GlArenaPainter implements ArenaPainter {
       frame.cursors,
       this.unit
     );
-    this.drawShapes(this.foreground);
+    shapes.draw(this.foreground, view);
     checkGl(gl, 'weapons and crosshairs');
-    this.ambience = frame.ambience ?? null;
-    this.ambienceMoves = this.ambience != null && !frame.reducedMotion;
-    this.packWisps(theme);
+    this.shownView = view;
+    this.ambience.update(
+      frame.ambience ?? null,
+      frame.reducedMotion,
+      view,
+      theme.motes
+    );
     resources.next = resources.trail;
     resources.trail = target;
     this.showLastFrame();
@@ -629,137 +572,29 @@ export class GlArenaPainter implements ArenaPainter {
     if (resources == null) {
       return;
     }
-    const { programs } = resources;
+    const { ambience } = this;
+    const canvas = {
+      view: this.shownView,
+      width: this.canvasWidth,
+      height: this.canvasHeight,
+    };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvasWidth, this.canvasHeight);
+    gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.BLEND);
-    const blit = programs.blit;
-    this.useFullscreen(blit);
-    bindTexture(gl, 0, resources.trail.texture, blit.uniforms['uImage']);
-    const ambience = this.ambience;
-    gl.uniform1i(blit.uniforms['uDepth'], ambience == null ? 0 : 1);
-    gl.uniform1i(blit.uniforms['uWispCount'], this.wispCount);
-    if (this.wispCount > 0) {
-      gl.uniform4fv(blit.uniforms['uWisps[0]'], this.wisps);
-      gl.uniform3fv(blit.uniforms['uMist'], this.mist);
-    }
-    if (ambience != null) {
-      this.setView(blit);
-      gl.uniform2f(blit.uniforms['uArena'], this.width, this.height);
-      gl.uniform1f(
-        blit.uniforms['uReach'],
-        AMBIENCE.rimWidth * Math.min(this.width, this.height)
+    resources.blit.draw(resources.trail.texture, canvas, ambience);
+    if (ambience.dish != null && ambience.moves) {
+      gl.enable(gl.BLEND);
+      resources.kit.useAlphaBlend();
+      this.ambienceBatch.clear();
+      pushAmbience(
+        this.ambienceBatch,
+        ambience.dish,
+        canvas.view,
+        canvas.view.width / canvas.width
       );
-      gl.uniform2f(
-        blit.uniforms['uCanvas'],
-        this.canvasWidth,
-        this.canvasHeight
-      );
-    }
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (ambience != null && this.ambienceMoves) {
-      this.drawAmbience(ambience);
+      resources.shapes.draw(this.ambienceBatch, canvas.view);
     }
     checkGl(gl, 'copy to canvas');
-  }
-
-  /**
-   * Takes the frame's wisps of mist in view - none without the ambience's
-   * motion.
-   */
-  private packWisps(theme: ArenaTheme): void {
-    this.wispCount = 0;
-    const ambience = this.ambience;
-    if (ambience == null || !this.ambienceMoves) {
-      return;
-    }
-    const wisps = this.wisps;
-    ambience.forEachWisp(this.view, (x, y, radius, alpha) => {
-      const at = this.wispCount++ * 4;
-      wisps[at] = x;
-      wisps[at + 1] = y;
-      wisps[at + 2] = radius;
-      wisps[at + 3] = alpha;
-    });
-    const [r, g, b] = theme.motes;
-    this.mist[0] = r / 255;
-    this.mist[1] = g / 255;
-    this.mist[2] = b / 255;
-  }
-
-  /** The ambience's bubbles, over the frame on the canvas. */
-  private drawAmbience(ambience: DishAmbience): void {
-    const gl = this.gl;
-    gl.enable(gl.BLEND);
-    this.useAlphaBlend();
-    this.ambienceBatch.clear();
-    pushAmbience(
-      this.ambienceBatch,
-      ambience,
-      this.view,
-      this.view.width / this.canvasWidth
-    );
-    this.drawShapes(this.ambienceBatch);
-  }
-
-  /**
-   * Lays the walls into their layer, as fine as the zones' - once per
-   * level and look, the walls being the level's and never moving.
-   */
-  private layWalls(
-    resources: Resources,
-    walls: readonly Rect[],
-    theme: ArenaTheme
-  ): void {
-    if (this.wallsFor?.walls === walls && this.wallsFor.theme === theme) {
-      return;
-    }
-    this.wallsFor = { walls, theme };
-    // A level without walls has no layer to lay - nor to draw.
-    if (walls.length === 0) {
-      return;
-    }
-    const gl = this.gl;
-    const scale = layerScale(this.detail);
-    const width = this.width * scale;
-    const height = this.height * scale;
-    resources.walls ??= createTarget(gl, gl.RGBA8, width, height, gl.LINEAR);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, resources.walls.framebuffer);
-    gl.viewport(0, 0, width, height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.enable(gl.BLEND);
-    // Straight colours over a premultiplied layer leave it premultiplied.
-    this.useAlphaBlend();
-    this.background.clear();
-    pushWalls(this.background, theme, walls);
-    // All of the arena, row 0 of the layer at its top - as the zones' is.
-    const view = this.view;
-    this.view = {
-      x: 0,
-      y: this.height,
-      width: this.width,
-      height: -this.height,
-    };
-    this.drawShapes(this.background);
-    this.view = view;
-  }
-
-  /** The walls' layer over the floor and its specks. */
-  private drawWalls(resources: Resources): void {
-    const walls = resources.walls;
-    if (walls == null || this.wallsFor?.walls.length === 0) {
-      return;
-    }
-    const gl = this.gl;
-    const program = resources.programs.walls;
-    this.useFullscreen(program);
-    bindTexture(gl, 0, walls.texture, program.uniforms['uWalls']);
-    this.setView(program);
-    gl.uniform2f(program.uniforms['uArena'], this.width, this.height);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    this.useAlphaBlend();
   }
 
   /**
@@ -776,7 +611,7 @@ export class GlArenaPainter implements ArenaPainter {
     const prepared: PreparedColony[] = [];
     // Every pass here draws on the arena grid, unblended and scissored.
     gl.disable(gl.BLEND);
-    gl.viewport(0, 0, this.width, this.height);
+    gl.viewport(0, 0, this.arena.width, this.arena.height);
     gl.enable(gl.SCISSOR_TEST);
     frame.colonies.forEach((layer, index) => {
       const bounds =
@@ -786,10 +621,15 @@ export class GlArenaPainter implements ArenaPainter {
       // pass before the drawing moves out with it, or it would read stale
       // density.
       const margin = passMargins(lookReach(layer.look, this.unit));
-      if (bounds == null || !this.inView(bounds, margin.colony)) {
+      if (
+        bounds == null ||
+        !inView(bounds, margin.colony, this.arena, frame.view)
+      ) {
         return;
       }
       const targets = this.colonyTargets(resources, index);
+      const boxOf = (reach: number) =>
+        passBox(bounds, reach, this.arena, frame.view);
       // Only the box around the colony, as far as it is in view, is
       // packed, blurred and drawn - the rest of the arena would be bytes to
       // upload and fragments the GPU works on to discard them.
@@ -797,24 +637,23 @@ export class GlArenaPainter implements ArenaPainter {
         this.uploadCells(
           layer.cells,
           frame.balance,
-          this.passBox(bounds, margin.cells),
+          boxOf(margin.cells),
           targets.cells
         );
       }
       if (layer.kind === 'state') {
         this.drawCellsFromState(
           layer,
-          bounds,
           frame.balance,
-          margin.cells,
+          boxOf(margin.cells),
           targets.cells
         );
       }
       if (LOOKS[layer.look].fromDensity) {
-        this.useFullscreen(resources.programs.blur);
-        this.scissorCells(bounds, margin.horizontalBlur);
+        resources.kit.useFullscreen(resources.programs.blur);
+        this.scissorCells(boxOf(margin.horizontalBlur));
         this.blurPass(targets.cells.texture, resources.blur, 1, 0);
-        this.scissorCells(bounds, margin.verticalBlur);
+        this.scissorCells(boxOf(margin.verticalBlur));
         this.blurPass(resources.blur.texture, targets.density, 0, 1);
       }
       prepared.push({ place: index, layer, bounds, margin, targets });
@@ -829,8 +668,8 @@ export class GlArenaPainter implements ArenaPainter {
     const targets = resources.colonies;
     while (targets.length <= index) {
       targets.push({
-        cells: createTarget(gl, gl.RG8, this.width, this.height),
-        density: this.target(this.width, this.height, gl.LINEAR),
+        cells: createTarget(gl, gl.RG8, this.arena.width, this.arena.height),
+        density: this.target(this.arena.width, this.arena.height, gl.LINEAR),
       });
     }
     return targets[index];
@@ -843,19 +682,19 @@ export class GlArenaPainter implements ArenaPainter {
     if (resources == null) {
       return;
     }
-    const { programs } = resources;
+    const { kit, programs } = resources;
+    const { view } = frame;
     const { layer, bounds, margin, targets } = prepared;
     const { color, boostTarget, look } = layer;
-    const box = this.canvasBoxOf(bounds, margin.colony);
+    const box = this.canvasBoxOf(bounds, margin.colony, view);
     if (isEmptyBox(box)) {
       return;
     }
     const program = programs.colony;
-    this.useBox(program, box);
+    kit.useBox(program, box, this.frameViewport(view));
     bindTexture(gl, 0, targets.density.texture, program.uniforms['uDensity']);
     bindTexture(gl, 1, targets.cells.texture, program.uniforms['uCells']);
-    this.setView(program);
-    gl.uniform2f(program.uniforms['uArena'], this.width, this.height);
+    kit.setArena(program, view);
     const { rgb, alpha } = splitColor(color);
     gl.uniform3f(
       program.uniforms['uColor'],
@@ -866,10 +705,7 @@ export class GlArenaPainter implements ArenaPainter {
     gl.uniform1f(program.uniforms['uAlpha'], alpha);
     gl.uniform1i(program.uniforms['uLook'], LOOKS[look].glIndex);
     gl.uniform1f(program.uniforms['uUnit'], this.unit);
-    gl.uniform1f(
-      program.uniforms['uPixel'],
-      this.view.width / this.renderWidth
-    );
+    gl.uniform1f(program.uniforms['uPixel'], view.width / this.renderWidth);
     gl.uniform1f(program.uniforms['uTime'], frame.timeSec);
     const hatch = hatchPattern(color);
     gl.uniform3f(
@@ -903,78 +739,31 @@ export class GlArenaPainter implements ArenaPainter {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  /** The colony's cells grown by a margin, clamped to the arena. */
-  private box(bounds: CellBounds, margin: number): CellBox {
-    return [
-      Math.max(0, bounds.minX - margin),
-      Math.max(0, bounds.minY - margin),
-      Math.min(this.width, bounds.maxX + 1 + margin),
-      Math.min(this.height, bounds.maxY + 1 + margin),
-    ];
-  }
-
   /**
    * The pixels of the frame's target a pass around the colony's cells
    * covers, row 0 at the bottom of the view - cut to the target, which a
    * box out of view misses altogether.
    */
-  private canvasBoxOf(bounds: CellBounds, margin: number): PixelBox {
+  private canvasBoxOf(
+    bounds: CellBounds,
+    margin: number,
+    view: Rect
+  ): PixelBox {
     return canvasBox(
-      this.box(bounds, margin),
-      this.view,
+      arenaBox(bounds, margin, this.arena),
+      view,
       this.renderWidth,
       this.renderHeight
     );
   }
 
-  /**
-   * Readies a pass onto the frame's target to draw only its box: a quad of
-   * the box, never a scissor, which some Android GPUs (Mali) got wrong on
-   * the frame's target while it was kept from frame to frame - old frames
-   * came back inside the scissored box (#3174).
-   */
-  private useBox(program: Program, box: PixelBox): void {
-    this.gl.useProgram(program.program);
-    this.gl.bindVertexArray(this.resources?.quad ?? null);
-    const [x0, y0, x1, y1] = clipBox(box, this.renderWidth, this.renderHeight);
-    this.gl.uniform4f(program.uniforms['uBox'], x0, y0, x1, y1);
-  }
-
-  /** Hands a pass that draws onto the canvas the part of the arena it shows. */
-  private setView(program: Program): void {
-    const { x, y, width, height } = this.view;
-    this.gl.uniform4f(program.uniforms['uView'], x, y, width, height);
-  }
-
-  /** True when any of the colony's box, grown by the margin, is in view. */
-  private inView(bounds: CellBounds, margin: number): boolean {
-    const [x0, y0, x1, y1] = this.box(bounds, margin);
-    const { x, y, width, height } = this.view;
-    return x0 < x + width && x1 > x && y0 < y + height && y1 > y;
-  }
-
-  /**
-   * The colony's box grown by a margin, cut to the view grown by the same
-   * margin: a pass on the arena grid only has to cover what the passes
-   * after it read of the cells in view. The margins grow from one pass to
-   * the one before it, so each still covers what the next one reads.
-   */
-  private passBox(bounds: CellBounds, margin: number): CellBox {
-    const [x0, y0, x1, y1] = this.box(bounds, margin);
-    const { x, y, width, height } = this.view;
-    const left = Math.max(x0, Math.floor(x) - margin);
-    const top = Math.max(y0, Math.floor(y) - margin);
-    return [
-      left,
-      top,
-      Math.max(left, Math.min(x1, Math.ceil(x + width) + margin)),
-      Math.max(top, Math.min(y1, Math.ceil(y + height) + margin)),
-    ];
+  /** The frame's target, showing that part of the arena. */
+  private frameViewport(view: Rect): Viewport {
+    return { view, width: this.renderWidth, height: this.renderHeight };
   }
 
   /** Scissors a pass on the arena grid - its row y is arena row y. */
-  private scissorCells(bounds: CellBounds, margin: number): void {
-    const [x0, y0, x1, y1] = this.passBox(bounds, margin);
+  private scissorCells([x0, y0, x1, y1]: CellBox): void {
     this.gl.scissor(x0, y0, x1 - x0, y1 - y0);
   }
 
@@ -987,14 +776,14 @@ export class GlArenaPainter implements ArenaPainter {
   ): void {
     const gl = this.gl;
     const [x0, y0, x1, y1] = box;
-    encodeCells(this.cellBytes, this.width, bacterias, balance, box);
+    encodeCells(this.cellBytes, this.arena.width, bacterias, balance, box);
     if (x1 <= x0 || y1 <= y0) {
       return;
     }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, cells.texture);
     // The box's rows, out of the arena's.
-    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, this.width);
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, this.arena.width);
     gl.texSubImage2D(
       gl.TEXTURE_2D,
       0,
@@ -1005,7 +794,7 @@ export class GlArenaPainter implements ArenaPainter {
       gl.RG,
       gl.UNSIGNED_BYTE,
       this.cellBytes,
-      (y0 * this.width + x0) * 2
+      (y0 * this.arena.width + x0) * 2
     );
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
   }
@@ -1018,10 +807,9 @@ export class GlArenaPainter implements ArenaPainter {
    */
   private drawCellsFromState(
     colony: StateLayer,
-    bounds: CellBounds,
     balance: GameBalance,
-    /** How far past the bounds to draw - what the horizontal blur reads. */
-    margin: number,
+    /** What the horizontal blur reads. */
+    box: CellBox,
     cells: Target
   ): void {
     const gl = this.gl;
@@ -1031,8 +819,8 @@ export class GlArenaPainter implements ArenaPainter {
     }
     const program = resources.programs.cells;
     gl.bindFramebuffer(gl.FRAMEBUFFER, cells.framebuffer);
-    this.scissorCells(bounds, margin);
-    this.useFullscreen(program);
+    this.scissorCells(box);
+    resources.kit.useFullscreen(program);
     bindTexture(gl, 0, colony.state, program.uniforms['uState']);
     gl.uniform1ui(program.uniforms['uOwner'], colony.owner);
     gl.uniform1f(program.uniforms['uMaxEnergy'], balance.maxEnergy);
@@ -1046,10 +834,13 @@ export class GlArenaPainter implements ArenaPainter {
   /** Adds the glow of what the colonies do over them, light on light. */
   private drawEffects(frame: ArenaFrame): void {
     const gl = this.gl;
-    const program = this.resources?.programs.effects;
-    if (program == null) {
+    const resources = this.resources;
+    if (resources == null) {
       return;
     }
+    const { kit } = resources;
+    const program = resources.programs.effects;
+    const { view } = frame;
     // Only around the colonies can anything glow - the box around all of
     // them spares the GPU the rest of the canvas.
     const colors = this.effectColors.fill(0);
@@ -1067,51 +858,19 @@ export class GlArenaPainter implements ArenaPainter {
     if (effects == null) {
       return;
     }
-    const box = this.canvasBoxOf(around, MARGIN.effects);
+    const box = this.canvasBoxOf(around, MARGIN.effects, view);
     if (isEmptyBox(box)) {
       return;
     }
-    this.useBox(program, box);
+    kit.useBox(program, box, this.frameViewport(view));
     bindTexture(gl, 0, effects, program.uniforms['uEffects']);
-    this.setView(program);
-    gl.uniform2f(program.uniforms['uArena'], this.width, this.height);
+    kit.setArena(program, view);
     // The colours go as bytes - the shader scales them.
     gl.uniform3fv(program.uniforms['uColors[0]'], colors);
     gl.uniform1f(program.uniforms['uTime'], frame.timeSec);
     gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    this.useAlphaBlend();
-  }
-
-  /**
-   * A layer of marks - the weapons' or the fronts' - `light` adds it over
-   * the frame as light.
-   */
-  private drawMarkLayer(layer: MarkLayer, light: boolean): void {
-    if (layer.count === 0) {
-      return;
-    }
-    const gl = this.gl;
-    this.markBatch.clear();
-    pushMarks(this.markBatch, layer);
-    if (light) {
-      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
-    }
-    this.drawShapes(this.markBatch);
-    if (light) {
-      this.useAlphaBlend();
-    }
-  }
-
-  /** The blending everything but the glow is drawn with. */
-  private useAlphaBlend(): void {
-    const gl = this.gl;
-    gl.blendFuncSeparate(
-      gl.SRC_ALPHA,
-      gl.ONE_MINUS_SRC_ALPHA,
-      gl.ONE,
-      gl.ONE_MINUS_SRC_ALPHA
-    );
+    kit.useAlphaBlend();
   }
 
   private blurPass(
@@ -1131,101 +890,14 @@ export class GlArenaPainter implements ArenaPainter {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  /** Draws a batch of shapes in one instanced call. */
-  private drawShapes(batch: ShapeBatch): void {
-    const gl = this.gl;
-    const resources = this.resources;
-    if (resources == null || batch.count === 0) {
-      return;
-    }
-    const program = resources.programs.shape;
-    gl.useProgram(program.program);
-    this.setView(program);
-    gl.bindVertexArray(resources.shapes);
-    gl.bindBuffer(gl.ARRAY_BUFFER, resources.instances);
-    gl.bufferData(gl.ARRAY_BUFFER, batch.instances, gl.DYNAMIC_DRAW);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, batch.count);
-    gl.bindVertexArray(null);
-  }
-
-  private useFullscreen(program: Program): void {
-    this.gl.useProgram(program.program);
-    this.gl.bindVertexArray(this.resources?.quad ?? null);
-  }
-
-  /**
-   * Paints a level's zones once, as fine as the canvas shows them, and
-   * hands them to the GPU - smoothly sampled, for soft edges.
-   */
-  private uploadZones(zones: readonly Zone[]): void {
+  /** Lays another floor: painted into its texture, the old trail cleared. */
+  private layFloor(theme: ArenaTheme): void {
     const gl = this.gl;
     const resources = this.resources;
     if (resources == null) {
       return;
     }
-    if (resources.zones != null) {
-      gl.deleteTexture(resources.zones);
-      resources.zones = null;
-    }
-    const layer = paintZoneLayer(
-      this.width,
-      this.height,
-      zones,
-      this.detail,
-      this.unit
-    );
-    if (layer === null) {
-      return;
-    }
-    resources.zones = createTexture(
-      gl,
-      gl.RGBA8,
-      layer.width,
-      layer.height,
-      gl.LINEAR
-    );
-    gl.bindTexture(gl.TEXTURE_2D, resources.zones);
-    // Premultiplied, so the smooth sampling of an edge never darkens it.
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      0,
-      0,
-      0,
-      layer.width,
-      layer.height,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      new Uint8Array(layer.data.buffer)
-    );
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  }
-
-  /** Paints a level's floor once and hands it to the GPU. */
-  private uploadFloor(theme: ArenaTheme): void {
-    const gl = this.gl;
-    const resources = this.resources;
-    if (resources == null) {
-      return;
-    }
-    const pixels = paintArenaBackground(
-      new Uint8ClampedArray(this.width * this.height * 4),
-      this.width,
-      this.height,
-      theme
-    );
-    gl.bindTexture(gl.TEXTURE_2D, resources.floor);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      0,
-      0,
-      0,
-      this.width,
-      this.height,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      new Uint8Array(pixels.buffer)
-    );
+    resources.floor.setTheme(theme);
     // The next frame lays the new floor down fully, no trail of the old
     // one - and a snapshot before it shows black, not the old level.
     this.freshTrail = true;
@@ -1248,7 +920,7 @@ export class GlArenaPainter implements ArenaPainter {
       return [];
     }
     const gl = this.gl;
-    const { width, height } = this;
+    const { width, height } = this.arena;
     const trail = { width: this.renderWidth, height: this.renderHeight };
     const layers: CapturedLayer[] = [
       {
@@ -1288,7 +960,7 @@ export class GlArenaPainter implements ArenaPainter {
           height,
           pixels: readFramebuffer(gl, target.framebuffer, width, height),
         };
-        keepBox(layer, this.passBox(bounds, reach));
+        keepBox(layer, passBox(bounds, reach, this.arena, this.shownView));
         layers.push(layer);
       }
     }
@@ -1303,31 +975,6 @@ export class GlArenaPainter implements ArenaPainter {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 
     const programs: Programs = {
-      floor: createProgram(gl, FULLSCREEN_VERTEX, FLOOR_FRAGMENT, [
-        'uFloor',
-        'uZones',
-        'uHasZones',
-        'uPrevious',
-        'uView',
-        'uArena',
-        'uAlpha',
-      ]),
-      walls: createProgram(gl, FULLSCREEN_VERTEX, WALLS_FRAGMENT, [
-        'uWalls',
-        'uView',
-        'uArena',
-      ]),
-      blit: createProgram(gl, FULLSCREEN_VERTEX, BLIT_FRAGMENT, [
-        'uImage',
-        'uDepth',
-        'uWispCount',
-        'uWisps[0]',
-        'uMist',
-        'uView',
-        'uArena',
-        'uReach',
-        'uCanvas',
-      ]),
       blur: createProgram(gl, FULLSCREEN_VERTEX, BLUR_FRAGMENT, [
         'uSource',
         'uStep',
@@ -1351,7 +998,6 @@ export class GlArenaPainter implements ArenaPainter {
         'uTints[0]',
         'uTintModes',
       ]),
-      shape: createProgram(gl, SHAPE_VERTEX, SHAPE_FRAGMENT, ['uView']),
       cells: createProgram(gl, FULLSCREEN_VERTEX, CELLS_FRAGMENT, [
         'uState',
         'uOwner',
@@ -1368,52 +1014,21 @@ export class GlArenaPainter implements ArenaPainter {
       ]),
     };
 
-    const { vao: quad, corners } = sharedQuad(gl);
-
-    const shapes = gl.createVertexArray();
-    gl.bindVertexArray(shapes);
-    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const instances = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, instances);
-    const stride = SHAPE_STRIDE * 4;
-    for (let attribute = 0; attribute < 4; attribute++) {
-      const location = attribute + 1;
-      gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(
-        location,
-        4,
-        gl.FLOAT,
-        false,
-        stride,
-        attribute * 16
-      );
-      gl.vertexAttribDivisor(location, 1);
-    }
-    gl.bindVertexArray(null);
-
-    const floor = createTexture(
-      gl,
-      gl.RGBA8,
-      this.width,
-      this.height,
-      gl.NEAREST
-    );
-    const blur = this.target(this.width, this.height, gl.LINEAR);
+    const kit = new PassKit(gl, this.arena);
+    const shapes = new ShapePass(kit);
+    const blur = this.target(this.arena.width, this.arena.height, gl.LINEAR);
     // Sampled smoothly: scaled up to the canvas when it is the smaller.
     const trail = this.target(this.renderWidth, this.renderHeight, gl.LINEAR);
     const next = this.frameTarget(this.renderWidth, this.renderHeight);
     this.freshTrail = true;
 
     return {
-      programs,
-      quad,
+      kit,
+      floor: new FloorPass(kit, this.detail, this.unit),
       shapes,
-      instances,
-      floor,
-      zones: null,
-      walls: null,
+      walls: new WallsPass(kit, shapes, this.detail),
+      blit: new BlitPass(kit),
+      programs,
       blur,
       colonies: [],
       trail,
