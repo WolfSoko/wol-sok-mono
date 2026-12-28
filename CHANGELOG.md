@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.235.2](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.1...v74.235.2) (2026-12-28)
+
+### Refactorings
+
+* **feat-bacteria-rendering:** give the floor, walls, shapes and copy passes of their own ([#3543](https://github.com/WolfSoko/wol-sok-mono/issues/3543)) ([6541a0a](https://github.com/WolfSoko/wol-sok-mono/commit/6541a0a03129fafa203ca808bb9f3d9e011e9f07)), references [#3542](https://github.com/WolfSoko/wol-sok-mono/issues/3542)
+
 ## [74.235.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.0...v74.235.1) (2026-12-27)
 
 ### Chore
