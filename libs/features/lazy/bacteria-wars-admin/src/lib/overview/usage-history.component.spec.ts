@@ -110,6 +110,31 @@ describe('UsageHistoryComponent', () => {
     expect(heads()[0]).toBe('12');
   });
 
+  it('waits for the server before it draws a live range from the cache', async () => {
+    const fake = new FakeFirebase({ docs: STORED });
+    fake.fromCache = true;
+    TestBed.configureTestingModule({
+      providers: [provideFakeGameCloud({ firebase: fake.connection() })],
+    });
+    const fixture = TestBed.createComponent(UsageHistoryComponent);
+    const settle = async () => {
+      fixture.detectChanges();
+      await settleSnapshots();
+      fixture.detectChanges();
+    };
+    const heads = () =>
+      [...fixture.nativeElement.querySelectorAll('.value')].map(
+        (e) => (e as HTMLElement).textContent
+      );
+    await settle();
+    expect(heads()).toEqual([]);
+
+    fake.fromCache = false;
+    fake.resend();
+    await settle();
+    expect(heads()[0]).toBe('4');
+  });
+
   it('keeps its number of points when left open past the hour', async () => {
     const full = Object.fromEntries(
       Array.from({ length: 48 }, (_, i) =>

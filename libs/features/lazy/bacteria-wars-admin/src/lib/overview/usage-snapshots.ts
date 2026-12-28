@@ -38,9 +38,13 @@ export function readSnapshots(
       return hour === null || stats === null ? [] : [{ hour, stats }];
     });
   if (live) {
+    // Like the daily read, from the server only: a cached result may hold part
+    // of the range. Metadata changes are asked for, since a server answer equal
+    // to the cache would otherwise tell nobody.
     return dbSdk.onSnapshot(
       query,
-      ({ docs }) => reader.next(hourly(docs)),
+      { includeMetadataChanges: true },
+      ({ docs, metadata }) => metadata.fromCache || reader.next(hourly(docs)),
       (error) => reader.failed(error)
     );
   }
