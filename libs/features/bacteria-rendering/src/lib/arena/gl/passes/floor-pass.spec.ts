@@ -1,6 +1,7 @@
 import type { Zone } from '@wolsok/feat-shared-bacteria-engine';
 import { fakeGl, glConstant } from '../../../gl/testing/fake-gl';
 import { uniformCalls } from '../../../gl/testing/uniforms';
+import { arenaTheme } from '../../arena-theme';
 import { PassKit } from '../pass-kit';
 import { FloorPass } from './floor-pass';
 
@@ -58,12 +59,18 @@ describe('FloorPass', () => {
     const { fake, pass } = floorPass();
     const PREMULTIPLY = glConstant('UNPACK_PREMULTIPLY_ALPHA_WEBGL');
 
+    pass.setTheme(arenaTheme('petri-dish'));
+
+    const [upload] = fake.calls.get('texSubImage2D') ?? [];
+    expect(upload.slice(4, 6)).toEqual([32, 16]);
+    expect(fake.callsOf('pixelStorei')).toBe(0);
+
     pass.setZones(ZONES);
 
     expect(fake.calls.get('pixelStorei')).toEqual([
       [PREMULTIPLY, true],
       [PREMULTIPLY, false],
     ]);
-    expect(fake.callsOf('texSubImage2D')).toBe(1);
+    expect(fake.callsOf('texSubImage2D')).toBe(2);
   });
 });

@@ -58,7 +58,10 @@ export class PassKit {
     this.gl.uniform2f(program.uniforms['uArena'], width, height);
   }
 
-  /** The blending everything but light and the walls' layer is drawn with. */
+  /**
+   * The blending everything is drawn with but light and the copy of the
+   * walls' layer onto the frame.
+   */
   public useAlphaBlend(): void {
     const gl = this.gl;
     gl.blendFuncSeparate(

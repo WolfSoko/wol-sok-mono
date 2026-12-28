@@ -27,6 +27,7 @@ arena/gl/
   layer-capture.ts         the diagnostic's layers (keepBox, glowOf)
   colony-box.ts            arenaBox, passBox, inView (pure)
   canvas-box.ts            as today
+  shown-ambience.ts        the ambience the last frame showed; outlasts the context
   pass-kit.ts              drawFullscreen/drawBox set-up, setView, alphaBlend
   passes/
     glsl-chunks.ts         ARENA_POSITION, HASH, NOISE, HEX
@@ -46,9 +47,9 @@ again on `webglcontextrestored`.
 
 ## Decisions
 
-1. **The view is an argument of every `draw`.** A pass onto a target takes a
-   `Viewport` (`{ view, width, height }`: the part of the arena shown and the
-   target's pixels), so no pass reads it from the instance. `layWalls` passes
+1. **The view is an argument of every `draw`.** A pass that needs
+   the target's pixels too takes a `Viewport` (`{ view, width, height }`), the
+   others the bare `view`, so no pass reads it from the instance. `layWalls` passes
    its flipped whole-arena view instead of swapping `this.view`. The painter
    keeps the last frame's view only to hand it to `showLastFrame`.
 2. **A pass holds only what the GPU context owns, plus scratch arrays.** What

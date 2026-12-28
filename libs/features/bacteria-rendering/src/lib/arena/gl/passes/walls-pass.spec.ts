@@ -1,4 +1,4 @@
-import { fakeGl } from '../../../gl/testing/fake-gl';
+import { fakeGl, glConstant } from '../../../gl/testing/fake-gl';
 import { uniformCalls } from '../../../gl/testing/uniforms';
 import { arenaTheme } from '../../arena-theme';
 import { PassKit } from '../pass-kit';
@@ -35,6 +35,7 @@ describe('WallsPass', () => {
 
     pass.lay(WALLS, THEME);
 
+    expect(fake.calls.get('bindFramebuffer')?.at(-1)?.[1]).not.toBeNull();
     expect(fake.calls.get('viewport')).toEqual([[0, 0, 64, 32]]);
     expect(uniformCalls(fake, 'uniform4f', 'uView')).toEqual([
       [0, 16, 32, -16],
@@ -51,6 +52,24 @@ describe('WallsPass', () => {
     expect(uniformCalls(fake, 'uniform4f', 'uView').at(-1)).toEqual([
       4, 2, 8, 4,
     ]);
+  });
+
+  it('blends the premultiplied layer as it is and puts the alpha blending back', () => {
+    const { fake, pass } = wallsPass();
+    pass.lay(WALLS, THEME);
+    const blendings = fake.callsOf('blendFuncSeparate');
+
+    pass.draw(VIEW);
+
+    expect(fake.calls.get('blendFunc')).toEqual([
+      [glConstant('ONE'), glConstant('ONE_MINUS_SRC_ALPHA')],
+    ]);
+    expect(fake.callsOf('blendFuncSeparate')).toBe(blendings + 1);
+    expect(fake.calls.get('blendFuncSeparate')?.at(-1)).toEqual(
+      ['SRC_ALPHA', 'ONE_MINUS_SRC_ALPHA', 'ONE', 'ONE_MINUS_SRC_ALPHA'].map(
+        glConstant
+      )
+    );
   });
 
   it('draws nothing on a level without walls, one after walls included', () => {

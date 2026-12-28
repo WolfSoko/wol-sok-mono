@@ -19,7 +19,7 @@ throwaway harness (kept outside the repo). It runs again after every task.
    the chunks. Spec `pass-kit.spec.ts`: the box in clip space, the view's
    uniform, the blend function.
 3. **Shape pass** — `passes/shape-pass.ts` (`draw(batch, view)`,
-   `drawMarks(layer, view, light)`). Spec: an empty batch draws nothing, one
+   `drawMarks(layer, view)`, `drawLight(layer, view)`). Spec: an empty batch draws nothing, one
    instanced call per batch, light blending set and put back.
 4. **Walls pass** — `passes/walls-pass.ts` (`lay(walls, theme)`,
    `draw(view)`), which removes the `this.view` swap. Spec: laid once per walls
@@ -29,8 +29,8 @@ throwaway harness (kept outside the repo). It runs again after every task.
    `draw({ view, previous, alpha })`). Spec: the last frame on unit 2 and
    unbound after, the zones' sampler on unit 0 without zones, the old zones'
    texture deleted.
-6. **Blit pass** — `passes/blit-pass.ts` with the packed ambience as an
-   argument. Spec: depth off without ambience, wisps packed only while it
+6. **Blit pass** — `passes/blit-pass.ts` with the packed ambience
+   (`shown-ambience.ts`) as an argument. Spec: depth off without ambience, wisps packed only while it
    moves.
 7. **Verify and PR 1** — trace, shader sources, pixels, affected lint,
    typecheck, tests and build; review; merge; watch the deploy.
