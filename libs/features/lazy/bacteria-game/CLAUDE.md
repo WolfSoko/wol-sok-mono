@@ -598,7 +598,7 @@ play each other.
   stalls the GPU, so never while it is off. Both GL contexts render with
   dithering off (`useExactOutput`, `gl/gl-utils.ts`): the glow packs colony
   ids into an RGBA8 alpha. The colony and glow passes onto the kept trail
-  draw a quad of their box (`BOX_VERTEX`, `arena/gl/canvas-box.ts`), never
+  draw a quad of their box (`PassKit.useBox`, `arena/gl/pass-kit.ts`), never
   a scissor, which Mali GPUs got wrong there.
 
 ## The fight fronts (#3349)

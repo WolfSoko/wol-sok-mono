@@ -5,10 +5,12 @@ import {
   type Program,
 } from '../../../gl/gl-utils';
 import { glslFloat } from '../../../gl/simulation-shaders';
-import { AMBIENCE } from '../../ambience';
+import { AMBIENCE, type DishAmbience } from '../../ambience';
 import type { PassKit, Viewport } from '../pass-kit';
+import { pushAmbience, ShapeBatch } from '../shape-batch';
 import type { ShownAmbience } from '../shown-ambience';
 import { ARENA_POSITION } from './glsl-chunks';
+import type { ShapePass } from './shape-pass';
 
 /**
  * Copies the finished frame onto the canvas - and, with the ambience on,
@@ -74,11 +76,17 @@ void main() {
   outColor = vec4(color, 1.0);
 }`;
 
-/** The copy of the finished frame onto the canvas. */
+/** The copy of the finished frame onto the canvas, with the ambience over it. */
 export class BlitPass {
   private readonly program: Program;
 
-  public constructor(private readonly kit: PassKit) {
+  /** The ambience's bubbles. */
+  private readonly bubbles = new ShapeBatch();
+
+  public constructor(
+    private readonly kit: PassKit,
+    private readonly shapes: ShapePass
+  ) {
     this.program = createProgram(kit.gl, FULLSCREEN_VERTEX, BLIT_FRAGMENT, [
       'uImage',
       'uDepth',
@@ -92,7 +100,10 @@ export class BlitPass {
     ]);
   }
 
-  /** Copies the frame with the ambience's depth and mist, unblended. */
+  /**
+   * Copies the frame with the ambience's depth and mist, unblended, and
+   * draws its bubbles over it while it moves.
+   */
   public draw(
     frame: WebGLTexture,
     canvas: Viewport,
@@ -117,5 +128,17 @@ export class BlitPass {
       gl.uniform2f(uniforms['uCanvas'], canvas.width, canvas.height);
     }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (ambience.dish != null && ambience.moves) {
+      this.drawBubbles(ambience.dish, canvas);
+    }
+  }
+
+  private drawBubbles(dish: DishAmbience, { view, width }: Viewport): void {
+    const { gl } = this.kit;
+    gl.enable(gl.BLEND);
+    this.kit.useAlphaBlend();
+    this.bubbles.clear();
+    pushAmbience(this.bubbles, dish, view, view.width / width);
+    this.shapes.draw(this.bubbles, view);
   }
 }

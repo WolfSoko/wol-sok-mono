@@ -857,7 +857,7 @@ framebuffer and `showLastFrame()` re-blits from that.
 ### Where it hooks in
 
 - `arena/gl/`: `distance-field.ts` (jump flooding), `particles.ts`,
-  `post-process.ts`, new fragments in `shaders.ts`.
+  `post-process.ts`, a pass each under `passes/`.
 - `arena-theme.ts`: `lut`, `grain`, `caustics` per theme.
 - `settings.service.ts`: `quality`, `colonyPattern`.
 - The CPU painter (`canvas-arena-painter.ts`) stays as the fallback and gets

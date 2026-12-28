@@ -73,6 +73,25 @@ export function createTarget(
   return { texture, framebuffer };
 }
 
+/** Clears a target to opaque black and leaves none bound. */
+export function clearToBlack(gl: WebGL2RenderingContext, target: Target): void {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+/** A smoothly sampled RGBA8 target, cleared to black. */
+export function createBlackTarget(
+  gl: WebGL2RenderingContext,
+  width: number,
+  height: number
+): Target {
+  const target = createTarget(gl, gl.RGBA8, width, height, gl.LINEAR);
+  clearToBlack(gl, target);
+  return target;
+}
+
 /** Frees a target's framebuffer and texture. */
 export function deleteTarget(gl: WebGL2RenderingContext, target: Target): void {
   gl.deleteFramebuffer(target.framebuffer);

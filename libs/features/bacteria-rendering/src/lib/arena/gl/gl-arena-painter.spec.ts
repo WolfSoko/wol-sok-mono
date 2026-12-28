@@ -1,152 +1,10 @@
-import {
-  BlockCounts,
-  Cells,
-  gameBalance,
-} from '@wolsok/feat-shared-bacteria-engine';
+import { BlockCounts, gameBalance } from '@wolsok/feat-shared-bacteria-engine';
 import type { ArenaFrame, PaintedColony } from '../arena-painter';
 import { arenaTheme } from '../arena-theme';
-import { ColonyTint, TINT_MODES, WHOLE_COLONY } from '../weapon-fx';
 import { fakeGl, glConstant } from '../../gl/testing/fake-gl';
 import { uniformCalls } from '../../gl/testing/uniforms';
 import { aWar, sideBySide } from '../testing/fronts';
-import {
-  encodeCells,
-  keepBox,
-  GlArenaPainter,
-  packTints,
-  passMargins,
-} from './gl-arena-painter';
-import { MAX_TINTS } from './shaders';
-
-describe('packTints', () => {
-  const ORANGE = [255, 140, 0, 255];
-  const BLUE = [40, 120, 255, 255];
-
-  function tint(
-    mode: ColonyTint['mode'],
-    enemies: boolean,
-    radius = 18
-  ): ColonyTint {
-    return {
-      mode,
-      x: 10,
-      y: 20,
-      radius,
-      strength: 0.5,
-      ownerColor: ORANGE,
-      enemies,
-    };
-  }
-
-  it('packs the tints that shade a colony for the colony shader', () => {
-    const circles = new Float32Array(MAX_TINTS * 4);
-    const modes = new Float32Array(4);
-    const tints = [tint('toxin', true), tint('shield', false, WHOLE_COLONY)];
-
-    // The enemy sickens in the cloud.
-    expect(packTints(tints, BLUE, circles, modes)).toBe(1);
-    expect(Array.from(circles.slice(0, 4))).toEqual([10, 20, 18, 0.5]);
-    expect(modes[0]).toBe(TINT_MODES.indexOf('toxin'));
-
-    // The owner wears its shield.
-    expect(packTints(tints, ORANGE, circles, modes)).toBe(1);
-    expect(circles[2]).toBe(WHOLE_COLONY);
-    expect(modes[0]).toBe(TINT_MODES.indexOf('shield'));
-  });
-
-  it('packs no more tints than the shader takes', () => {
-    const circles = new Float32Array(MAX_TINTS * 4);
-    const modes = new Float32Array(4);
-    const tints = Array.from({ length: MAX_TINTS + 3 }, () =>
-      tint('cryo', true)
-    );
-
-    expect(packTints(tints, BLUE, circles, modes)).toBe(MAX_TINTS);
-  });
-});
-
-describe('encodeCells', () => {
-  const width = 8;
-  const height = 4;
-  const whole = [0, 0, width, height] as const;
-
-  it('packs density and overcharge per cell', () => {
-    const out = new Uint8Array(width * height * 2);
-
-    encodeCells(
-      out,
-      width,
-      Cells.of([
-        { x: 1, y: 1, energy: gameBalance.maxEnergy },
-        { x: 5, y: 2, energy: gameBalance.superChargedMaxEnergy },
-        { x: 3, y: 3, energy: 0 },
-      ]),
-      gameBalance,
-      whole
-    );
-
-    // Full strength, not overcharged.
-    expect([out[(1 * width + 1) * 2], out[(1 * width + 1) * 2 + 1]]).toEqual([
-      255, 0,
-    ]);
-    // Supercharged: full strength and full heat.
-    expect([out[(2 * width + 5) * 2], out[(2 * width + 5) * 2 + 1]]).toEqual([
-      255, 255,
-    ]);
-    // Out of energy - still a bacterium, at the lowest density.
-    expect(out[(3 * width + 3) * 2]).toBe(Math.round(255 * 0.55));
-    // Empty cells stay 0.
-    expect(out[0]).toBe(0);
-  });
-
-  it('clears the last frame inside the box and leaves the rest alone', () => {
-    const out = new Uint8Array(width * height * 2).fill(9);
-
-    encodeCells(
-      out,
-      width,
-      Cells.of([
-        { x: 2, y: 1, energy: gameBalance.maxEnergy },
-        { x: 6, y: 1, energy: gameBalance.maxEnergy },
-      ]),
-      gameBalance,
-      [1, 1, 4, 3]
-    );
-
-    const byteAt = (x: number, y: number) => out[(y * width + x) * 2];
-    expect(byteAt(2, 1)).toBe(255);
-    expect([byteAt(1, 1), byteAt(3, 2)]).toEqual([0, 0]);
-    // Outside the box: neither cleared nor packed.
-    expect([byteAt(6, 1), byteAt(0, 0), byteAt(4, 1)]).toEqual([9, 9, 9]);
-  });
-});
-
-describe('passMargins', () => {
-  // The colony pass reads the vertical blur one cell further out than its
-  // box, the vertical blur the horizontal one two rows, the horizontal blur
-  // the cells two columns: each pass has to cover what the next one reads,
-  // or the next one picks up the other colony's stale density.
-  it.each([0, 3, 5, 10])(
-    'lets every pass cover what the next one reads, at a reach of %i',
-    (reach) => {
-      const margin = passMargins(reach);
-
-      expect(margin.verticalBlur).toBeGreaterThanOrEqual(margin.colony + 1);
-      expect(margin.horizontalBlur).toBeGreaterThanOrEqual(
-        margin.verticalBlur + 2
-      );
-      expect(margin.cells).toBeGreaterThanOrEqual(margin.horizontalBlur + 2);
-    }
-  );
-
-  it('moves the whole chain out by the reach', () => {
-    const near = passMargins(0);
-    const far = passMargins(5);
-
-    expect(far.colony).toBe(near.colony + 5);
-    expect(far.cells).toBe(near.cells + 5);
-  });
-});
+import { GlArenaPainter } from './gl-arena-painter';
 
 /** A GL painter of a 32×16 arena on a fake WebGL2 context, twice as many pixels. */
 function painterOnFakeContext(width = 32, height = 16) {
@@ -277,6 +135,37 @@ describe('GlArenaPainter diagnostic', () => {
     expect(glow).toEqual([-1, -0.625, -0.0625, 1]);
   });
 
+  it('draws the glow only for a player who did not ask for less motion', () => {
+    const { fake, painter } = painted();
+
+    painter.paint({ ...frame([GPU_COLONY]), reducedMotion: true });
+    expect(boxesOf(fake)).toHaveLength(1);
+
+    painter.paint(frame([GPU_COLONY]));
+    expect(boxesOf(fake)).toHaveLength(3);
+  });
+
+  it('shades a colony with the weapon acting on it', () => {
+    const { fake, painter } = painted();
+    const shield = {
+      weapon: 'biofilm-shield',
+      owner: 1,
+      x: 7,
+      y: 6,
+      radius: 5,
+      remainingSec: 2,
+      durationSec: 4,
+    } as const;
+
+    painter.paint({
+      ...frame([GPU_COLONY]),
+      weaponEffects: [shield],
+      seatColors: new Map([[1, GPU_COLONY.color]]),
+    });
+
+    expect(uniformCalls(fake, 'uniform1i', 'uTintCount')).toEqual([[1]]);
+  });
+
   it('draws no glow for colonies all out of view', () => {
     const { fake, painter } = painted();
     const view = { x: 24, y: 0, width: 8, height: 4 };
@@ -302,6 +191,22 @@ describe('GlArenaPainter diagnostic', () => {
     expect(fake.callsOf('getError')).toBe(asked);
   });
 
+  it('captures nothing of a lost context, and no colony of it once restored', () => {
+    const { fake, canvas, painter } = painterOnFakeContext(WIDTH, HEIGHT);
+    painter.setFloor(arenaTheme('petri-dish'), []);
+    painter.paint(frame([GPU_COLONY]));
+    const diagnostics = painter.diagnose();
+
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(diagnostics.captureLayers()).toEqual([]);
+
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(diagnostics.captureLayers().map(({ label }) => label)).toEqual([
+      'trail',
+    ]);
+    expect(fake.callsOf('getError')).toBeGreaterThan(0);
+  });
+
   it("captures the trail, the glow and each colony's cells and density", () => {
     const { painter } = painted();
     painter.paint(frame([GPU_COLONY]));
@@ -321,22 +226,6 @@ describe('GlArenaPainter diagnostic', () => {
       { label: 'colony 1 cells', width: 32, height: 16, bytes: 32 * 16 * 4 },
       { label: 'colony 1 density', width: 32, height: 16, bytes: 32 * 16 * 4 },
     ]);
-  });
-});
-
-describe('keepBox', () => {
-  it('blacks out what lies outside the box', () => {
-    const layer = {
-      label: 'cells',
-      width: 3,
-      height: 2,
-      pixels: new Uint8Array(3 * 2 * 4).fill(9),
-    };
-
-    keepBox(layer, [1, 0, 2, 1]);
-
-    const kept = Array.from({ length: 6 }, (_, i) => layer.pixels[i * 4]);
-    expect(kept).toEqual([0, 9, 0, 0, 0, 0]);
   });
 });
 
@@ -484,6 +373,67 @@ describe('GlArenaPainter trail', () => {
     expect([...floor.units.values()]).toContain(textureOf.get(second));
   });
 
+  it('leaves a trail but on a first frame, a new floor, a cleared one and a restored context', () => {
+    const { fake, canvas, painter } = painted();
+    const paintedAlpha = (painting = frame()) => {
+      painter.paint(painting);
+      return uniformCalls(fake, 'uniform1f', 'uAlpha').at(-1)?.[0];
+    };
+
+    expect(paintedAlpha()).toBe(1);
+    expect(paintedAlpha()).toBe(0.7);
+    painter.setFloor(arenaTheme('leviathan'), []);
+    expect(paintedAlpha()).toBe(1);
+    expect(paintedAlpha()).toBe(0.7);
+    expect(paintedAlpha({ ...frame(), clear: true })).toBe(1);
+    expect(paintedAlpha()).toBe(0.7);
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(paintedAlpha()).toBe(1);
+  });
+
+  it('builds the frames at the render scale and shows them on all of the canvas', () => {
+    const { fake, painter } = painted();
+    painter.paint(frame());
+
+    painter.setRenderScale(0.5);
+    expect(fake.calls.get('blitFramebuffer')?.[0].slice(0, 8)).toEqual([
+      0, 0, 64, 32, 0, 0, 32, 16,
+    ]);
+    painter.paint({ ...frame(), view: { x: 0, y: 0, width: 16, height: 8 } });
+
+    // The frame's target, then the canvas.
+    expect(fake.calls.get('viewport')?.slice(-2)).toEqual([
+      [0, 0, 32, 16],
+      [0, 0, 64, 32],
+    ]);
+  });
+
+  it('captures the frame it built last', () => {
+    const { fake, painter } = painted();
+    painter.paint(frame());
+    const { frameTargets } = replay(fake);
+    const bound = fake.callsOf('bindFramebuffer');
+
+    painter.diagnose().captureLayers();
+
+    expect(fake.calls.get('bindFramebuffer')?.[bound][1]).toBe(frameTargets[0]);
+  });
+
+  it('builds a restored context at the scale set while it was lost', () => {
+    const { fake, canvas, painter } = painted();
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    painter.setRenderScale(0.5);
+    fake.calls.clear();
+
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+
+    const sizes = fake.calls.get('texStorage2D')?.map((call) => call.slice(3));
+    // Both frame targets, and none as big as the canvas.
+    expect(sizes).toContainEqual([WIDTH, HEIGHT]);
+    expect(sizes).not.toContainEqual([2 * WIDTH, 2 * HEIGHT]);
+  });
+
   it('unbinds the last frame once the floor is laid on it', () => {
     const { fake, painter } = painted();
 
@@ -509,7 +459,7 @@ describe('GlArenaPainter trail', () => {
     expect(zones).toEqual([[{ name: 'uZones' }, 0]]);
   });
 
-  it('shows the frame it built last', () => {
+  it('shows the frame it built last, at once and when asked again', () => {
     const { fake, painter } = painted();
     painter.paint(frame());
     painter.paint(frame());
@@ -517,9 +467,12 @@ describe('GlArenaPainter trail', () => {
     painter.showLastFrame();
 
     const { draws, frameTargets, textureOf } = replay(fake);
-    const shown = draws[draws.length - 1];
-    expect(shown.framebuffer).toBeNull();
-    expect(shown.units.get(0)).toBe(textureOf.get(frameTargets[1]));
+    const shown = draws.filter(({ framebuffer }) => framebuffer == null);
+    // Which frame's texture each copy took: the fakes only differ by identity.
+    const built = frameTargets.map((target) => textureOf.get(target));
+    expect(shown.map(({ units }) => built.indexOf(units.get(0)))).toEqual([
+      0, 1, 1,
+    ]);
   });
 
   it('lays the floor, the zones and the walls again in a restored context', () => {
