@@ -253,6 +253,25 @@ describe('UsageHistoryComponent', () => {
     expect(text()).not.toContain('Today is not over yet');
   });
 
+  it('stops calling the day open once it is over, without a new read', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      jest.spyOn(Date, 'now').mockReturnValue(NOW);
+      const { fixture, choose, text } = await render();
+      await choose('30 days');
+      expect(text()).toContain('(so far)');
+
+      jest.spyOn(Date, 'now').mockReturnValue(NOW + DAY);
+      jest.advanceTimersByTime(60_000);
+      fixture.detectChanges();
+
+      expect(text()).not.toContain('(so far)');
+      expect(text()).not.toContain('Today is not over yet');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('does not start a second read while one is running', async () => {
     const { element, fake, choose, fixture } = await render();
     await choose('90 days');
