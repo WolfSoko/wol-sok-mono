@@ -52,6 +52,11 @@ export interface UsageHistory {
 
 const STEP_MS = { hour: HOUR_MS, day: DAY_MS } as const;
 
+/** The start of the UTC day a time falls on. */
+export function utcDayStart(time: number): number {
+  return Math.floor(time / DAY_MS) * DAY_MS;
+}
+
 /** When each point of the range begins; the last is the running hour or day. */
 export function usageWindow(range: UsageRange, now: number): number[] {
   const step = STEP_MS[range.step];
