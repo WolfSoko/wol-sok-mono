@@ -7,6 +7,7 @@ import type { ArenaFrame, PaintedColony } from '../arena-painter';
 import { arenaTheme } from '../arena-theme';
 import { ColonyTint, TINT_MODES, WHOLE_COLONY } from '../weapon-fx';
 import { fakeGl, glConstant } from '../../gl/testing/fake-gl';
+import { uniformCalls } from '../../gl/testing/uniforms';
 import { aWar, sideBySide } from '../testing/fronts';
 import {
   encodeCells,
@@ -519,6 +520,30 @@ describe('GlArenaPainter trail', () => {
     const shown = draws[draws.length - 1];
     expect(shown.framebuffer).toBeNull();
     expect(shown.units.get(0)).toBe(textureOf.get(frameTargets[1]));
+  });
+
+  it('lays the floor, the zones and the walls again in a restored context', () => {
+    const { fake, canvas, painter } = painterOnFakeContext(WIDTH, HEIGHT);
+    const walls = [{ x: 1, y: 1, width: 2, height: 2 }];
+    // The walls' layer shows all of the arena, its first row at the top.
+    const wallLayings = () =>
+      uniformCalls(fake, 'uniform4f', 'uView').filter(
+        ([, , , height]) => height === -HEIGHT
+      ).length;
+    painter.setFloor(arenaTheme('petri-dish'), [
+      { kind: 'ice', x: 8, y: 4, width: 8, height: 8 },
+    ]);
+    painter.paint({ ...frame(), walls });
+    expect(fake.callsOf('texSubImage2D')).toBe(2);
+    expect(wallLayings()).toBe(1);
+
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    painter.paint({ ...frame(), walls });
+
+    expect(fake.callsOf('texSubImage2D')).toBe(4);
+    expect(wallLayings()).toBe(2);
+    expect(uniformCalls(fake, 'uniform1i', 'uHasZones')).toEqual([[1], [1]]);
   });
 
   it('never samples the target a frame is drawn into, after a new scale and a restored context too', () => {
