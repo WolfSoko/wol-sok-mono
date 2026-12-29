@@ -33,8 +33,12 @@ const STORED = Object.fromEntries([
   hourly(NOON - 5 * DAY + HOUR, { online: 5, replaysToday: 7 }),
 ]);
 
-async function render(docs: Record<string, FakeDoc> = STORED) {
+async function render(
+  docs: Record<string, FakeDoc> = STORED,
+  { fromCache = false } = {}
+) {
   const fake = new FakeFirebase({ docs });
+  fake.fromCache = fromCache;
   TestBed.configureTestingModule({
     providers: [provideFakeGameCloud({ firebase: fake.connection() })],
   });
@@ -106,6 +110,29 @@ describe('UsageHistoryComponent', () => {
   it('follows a new snapshot', async () => {
     const { fake, heads, settle } = await render();
     fake.put(...hourly(NOON, { online: 12 }));
+    await settle();
+    expect(heads()[0]).toBe('12');
+  });
+
+  it('waits for the server before it draws a live range from the cache', async () => {
+    const { fake, heads, settle } = await render(STORED, { fromCache: true });
+    expect(heads()).toEqual([]);
+
+    fake.fromCache = false;
+    fake.resend();
+    await settle();
+    expect(heads()[0]).toBe('4');
+  });
+
+  it('keeps a drawn live range when a later snapshot comes from the cache', async () => {
+    const { fake, heads, settle } = await render();
+    fake.fromCache = true;
+    fake.put(...hourly(NOON, { online: 12 }));
+    await settle();
+    expect(heads()[0]).toBe('4');
+
+    fake.fromCache = false;
+    fake.resend();
     await settle();
     expect(heads()[0]).toBe('12');
   });
