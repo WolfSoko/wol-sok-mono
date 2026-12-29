@@ -11,7 +11,8 @@ All files are in `libs/features/lazy/bacteria-wars-admin/src/lib/overview/`.
 ## Task 2: a read that spans midnight (test first)
 
 - `usage-history.component.spec.ts`: a read answered after midnight shows
-  neither text (red), the texts stay while the day runs, and destroying the
+  neither text while its newest point is yesterday's and both at once when it
+  holds the new day's (red), the charts' open end goes with the texts, the texts stay while the day runs, and destroying the
   component clears the interval.
 - `usage-history.component.ts`: the answer sets the clock with the time its
   points are built from (green).

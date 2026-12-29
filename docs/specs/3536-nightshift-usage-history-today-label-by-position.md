@@ -45,9 +45,12 @@ range is read once, so after midnight its last point is yesterday.
    not over yet" within a minute, without a new read.
 2. Before midnight both texts stay, also after the clock ticked.
 3. A read that starts before midnight and is answered after it shows neither
-   text.
-4. The interval is cleared when the component is destroyed.
-5. `test`, `typecheck-specs`, `lint` and `lint-templates` of
+   text while its newest point is yesterday's; an answer that already holds a
+   point of the new day shows both at once.
+4. The charts draw their last day as open (dashed line or hollow dot) exactly
+   while the texts show.
+5. The interval is cleared when the component is destroyed.
+6. `test`, `typecheck-specs`, `lint` and `lint-templates` of
    `feat-lazy-bacteria-wars-admin` are green.
 
 ## Open questions
