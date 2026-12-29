@@ -9,6 +9,8 @@ import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Observable, Subject } from 'rxjs';
 import { type ArenaFrame, arenaTheme } from '@wolsok/feat-bacteria-rendering';
+import { FakeOnlineMatch } from '../testing/fake-online-match';
+import { OnlineMatchService } from './net/online-match.service';
 import { recordingPainters } from '../testing/recording-painter';
 import { BacteriaGameComponent } from './bacteria-game.component';
 import { CampaignService } from './campaign.service';
@@ -169,6 +171,21 @@ describe('BacteriaGameComponent', () => {
 
       fixture.destroy();
       expect(play.active()).toBe(false);
+    });
+  });
+
+  describe('online play', () => {
+    it('has the seat before the flow starts the match of the matchmaking', () => {
+      // Heard the other way round, the flow would start a local match.
+      const online = new FakeOnlineMatch();
+      create(false, false, false, [
+        { provide: OnlineMatchService, useValue: online },
+      ]);
+
+      online.connect(0, true);
+
+      expect(online.startMatch).toHaveBeenCalledTimes(1);
+      expect(store.snapshot().online?.seat).toBe(0);
     });
   });
 
