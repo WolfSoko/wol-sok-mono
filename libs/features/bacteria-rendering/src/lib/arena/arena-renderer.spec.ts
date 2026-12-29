@@ -5,7 +5,7 @@ import {
   LEVELS,
   WEAPONS,
 } from '@wolsok/feat-shared-bacteria-engine';
-import { WeaponFx } from './weapon-fx';
+import { WeaponFx } from './weapon-fx/weapon-fx';
 import { MarkLayer } from './marks';
 
 /** A 2D context that records what is drawn and how it is blended. */

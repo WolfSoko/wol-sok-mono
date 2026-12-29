@@ -5,7 +5,7 @@ import {
   type WeaponId,
   WEAPONS,
 } from '@wolsok/feat-shared-bacteria-engine';
-import type { MarkLayer } from './marks';
+import type { MarkLayer } from '../marks';
 import { WeaponFx } from './weapon-fx';
 
 /**

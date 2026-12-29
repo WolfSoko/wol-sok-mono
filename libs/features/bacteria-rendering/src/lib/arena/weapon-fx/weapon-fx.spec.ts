@@ -4,16 +4,13 @@ import {
   WeaponId,
   WEAPONS,
 } from '@wolsok/feat-shared-bacteria-engine';
-import {
-  BURST_SEC,
-  effectFade,
-  particleBudget,
-  STRIKE_SEC,
-  tintApplies,
-  WeaponFx,
-  WeaponFrame,
-} from './weapon-fx';
-import { MarkLayer, Mark } from './marks';
+import { MarkLayer, Mark } from '../marks';
+import { BURST_SEC } from './burst';
+import { tintApplies } from './colony-tint';
+import { effectFade } from './effect-moment';
+import { particleBudget } from './particles';
+import { STRIKE_SEC } from './phage-strike';
+import { WeaponFx, WeaponFrame } from './weapon-fx';
 
 const ORANGE = [255, 140, 0, 255];
 const BLUE = [40, 120, 255, 255];

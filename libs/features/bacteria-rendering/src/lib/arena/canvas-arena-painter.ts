@@ -6,7 +6,7 @@ import { drawCursors } from './canvas-cursors';
 import { ColonyRenderer } from './colony-renderer';
 import { FrontFx } from './front-fx';
 import { drawJam } from './jam';
-import { WeaponFx } from './weapon-fx';
+import { WeaponFx } from './weapon-fx/weapon-fx';
 
 /**
  * The arena drawn with the Canvas 2D API - the fallback for browsers

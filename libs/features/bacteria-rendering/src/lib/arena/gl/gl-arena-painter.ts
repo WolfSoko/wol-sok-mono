@@ -16,7 +16,7 @@ import { ArenaTheme } from '../arena-theme';
 import { FrontFx } from '../front-fx';
 import { jamDrops } from '../jam';
 import { Motes } from '../motes';
-import { WeaponFx } from '../weapon-fx';
+import { WeaponFx } from '../weapon-fx/weapon-fx';
 import type { ArenaSize } from './colony-box';
 import { FrameTargets } from './frame-targets';
 import { captureLayers } from './layer-capture';
