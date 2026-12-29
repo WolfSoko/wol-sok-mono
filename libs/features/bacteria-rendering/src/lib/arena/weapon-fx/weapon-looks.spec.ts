@@ -11,6 +11,7 @@ import { blankMoment, type EffectMoment } from './effect-moment';
 import { Particles } from './particles';
 import type { LookContext } from './weapon-look';
 import { WEAPON_LOOKS } from './weapon-looks';
+import { WHITE_HOT } from './whites';
 
 const OWNER: Color = [255, 140, 0];
 const IDS = WEAPONS.map(({ id }) => id);
@@ -83,6 +84,8 @@ describe('WEAPON_LOOKS', () => {
     expect(core('cryo-pulse')).toEqual(WEAPON_COLORS['cryo-pulse']);
     expect(core('agar-bloom')).toEqual(WEAPON_COLORS['agar-bloom']);
     expect(core('biofilm-shield')).toEqual(OWNER);
+    // The phages keep their colour for the light: the core is white-hot.
+    expect(core('phage-strike')).toEqual(WHITE_HOT);
   });
 
   it('tints the whole colony with the shield only', () => {
@@ -130,5 +133,28 @@ describe('WEAPON_LOOKS', () => {
     for (const { x, y } of phages) {
       expect(Math.hypot(x - 100, y - 60)).toBeGreaterThanOrEqual(25);
     }
+  });
+
+  it('flashes as the phages strike, then runs a wave out and turns bacteria', () => {
+    const strike = (age: number) => {
+      const ctx = context();
+      WEAPON_LOOKS['phage-strike'].aftermath?.marks(
+        { x: 100, y: 60, radius: 20, ownerColor: OWNER, age },
+        ctx
+      );
+      return ctx;
+    };
+    const early = strike(0.05);
+    const late = strike(0.5);
+    const [earlyWave] = early.light.ofKind('field');
+    const [lateWave] = late.light.ofKind('field');
+
+    expect(early.light.ofKind('glow')).toHaveLength(2);
+    expect(early.particles.flying).toBe(0);
+    expect(late.light.ofKind('glow')).toHaveLength(0);
+    expect(late.particles.flying).toBeGreaterThan(0);
+    expect(lateWave).toMatchObject({ weapon: 'phage-strike', color2: OWNER });
+    expect(lateWave.growth).toBeGreaterThan(earlyWave.growth);
+    expect(lateWave.alpha).toBeLessThan(earlyWave.alpha);
   });
 });

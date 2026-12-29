@@ -1,7 +1,6 @@
 import {
   clamp,
   type ScreenResolution,
-  seeded,
 } from '@wolsok/feat-shared-bacteria-engine';
 import type { Rgb } from '../arena-theme';
 import { lerp } from '../canvas-math';
@@ -38,7 +37,7 @@ const PARTICLE_BUDGETS: Record<ScreenResolution, number> = {
 /** The most particles there ever are - the pool is this big. */
 export const MAX_PARTICLES = 320;
 
-/** The budget the emission rates below are written for. */
+/** The budget the emission rates of the looks are written for. */
 const REFERENCE_BUDGET = 200;
 
 /**
@@ -56,7 +55,7 @@ export class Particles {
     /** Cells per base cell - sparks are as big on every grid. */
     private readonly unit: number,
     /** The effects' own randomness - never the engine's. */
-    private readonly random: () => number = seeded(0x5eed)
+    private readonly random: () => number
   ) {}
 
   /** The particles flying right now. */
@@ -64,7 +63,7 @@ export class Particles {
     return this.aliveCount;
   }
 
-  /** The particles the pool holds, flying or spent. */
+  /** The particles the pool holds, flying or spent, for the specs. */
   public get length(): number {
     return this.pool.length;
   }
