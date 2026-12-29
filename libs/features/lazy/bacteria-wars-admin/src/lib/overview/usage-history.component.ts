@@ -20,6 +20,7 @@ import { UsageChartComponent } from './usage-chart.component';
 import {
   firstRecorded,
   newestRecorded,
+  stepStart,
   USAGE_FIGURES,
   USAGE_RANGES,
   type UsageFigure,
@@ -27,7 +28,6 @@ import {
   usageHistory,
   type UsageRangeId,
   usageWindow,
-  utcDayStart,
 } from './usage-history';
 import { readSnapshots } from './usage-snapshots';
 
@@ -81,7 +81,7 @@ export class UsageHistoryComponent {
     return history === null ? null : newestRecorded(history);
   });
 
-  /** The clock the open day is judged by, read again every minute. */
+  /** The clock the open day is judged by: read every minute and per answer. */
   private readonly now = signal(Date.now());
 
   /** Whether the newest point is the current UTC day, which is not over yet. */
@@ -92,7 +92,7 @@ export class UsageHistoryComponent {
       this.isDaily() &&
       history !== null &&
       newest !== null &&
-      history.times[newest] === utcDayStart(this.now())
+      history.times[newest] === stepStart(this.now(), 'day')
     );
   });
 
@@ -214,7 +214,6 @@ export class UsageHistoryComponent {
   private readRange(range: (typeof USAGE_RANGES)[UsageRangeId]): () => void {
     this.read.set('loading');
     this.pickedTime.set(null);
-    this.now.set(Date.now());
     const failed = (error: unknown) => {
       console.error('Could not read the snapshots', error);
       this.read.set('failed');
@@ -229,8 +228,11 @@ export class UsageHistoryComponent {
       connection,
       { start, live: range.step === 'hour' },
       {
-        next: (snapshots) =>
-          this.read.set(usageHistory(snapshots, range, Date.now())),
+        next: (snapshots) => {
+          const now = Date.now();
+          this.now.set(now);
+          this.read.set(usageHistory(snapshots, range, now));
+        },
         failed,
       }
     );

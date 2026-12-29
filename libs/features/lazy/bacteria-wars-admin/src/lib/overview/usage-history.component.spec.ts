@@ -253,23 +253,70 @@ describe('UsageHistoryComponent', () => {
     expect(text()).not.toContain('Today is not over yet');
   });
 
-  it('stops calling the day open once it is over, without a new read', async () => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
-    try {
-      jest.spyOn(Date, 'now').mockReturnValue(NOW);
-      const { fixture, choose, text } = await render();
-      await choose('30 days');
-      expect(text()).toContain('(so far)');
+  describe('as midnight UTC passes', () => {
+    const MIDNIGHT = Date.UTC(2026, 9, 31);
+    const MINUTE = 60_000;
 
-      jest.spyOn(Date, 'now').mockReturnValue(NOW + DAY);
-      jest.advanceTimersByTime(60_000);
-      fixture.detectChanges();
+    beforeEach(() =>
+      jest.useFakeTimers({ doNotFake: ['Date', 'nextTick', 'setImmediate'] })
+    );
+    afterEach(() => jest.useRealTimers());
 
-      expect(text()).not.toContain('(so far)');
-      expect(text()).not.toContain('Today is not over yet');
-    } finally {
-      jest.useRealTimers();
+    const setClock = (time: number) =>
+      jest.spyOn(Date, 'now').mockReturnValue(time);
+
+    function expectOpenDay(text: string, isOpen: boolean): void {
+      expect(text.includes('(so far)')).toBe(isOpen);
+      expect(text.includes('Today is not over yet')).toBe(isOpen);
     }
+
+    /** Asks for 30 days a second before midnight, answered a second after. */
+    async function readAcrossMidnight(docs: Record<string, FakeDoc>) {
+      const { element, fixture, settle, text } = await render(docs);
+      setClock(MIDNIGHT - 1000);
+      [...element.querySelectorAll('mat-button-toggle button')]
+        .find((button) => button.textContent?.trim() === '30 days')
+        ?.dispatchEvent(new MouseEvent('click'));
+      fixture.detectChanges();
+      setClock(MIDNIGHT + 1000);
+      await settle();
+      return text();
+    }
+
+    it('calls the day open until it is over, without a new read', async () => {
+      const { fake, fixture, choose, text } = await render();
+      await choose('30 days');
+      const reads = fake.queries.length;
+
+      setClock(MIDNIGHT - 1);
+      jest.advanceTimersByTime(MINUTE);
+      fixture.detectChanges();
+      expectOpenDay(text(), true);
+
+      setClock(MIDNIGHT);
+      jest.advanceTimersByTime(MINUTE);
+      fixture.detectChanges();
+      expectOpenDay(text(), false);
+      expect(fake.queries).toHaveLength(reads);
+    });
+
+    it('calls no day open when the answer comes after it ended', async () => {
+      expectOpenDay(await readAcrossMidnight(STORED), false);
+    });
+
+    it('calls the new day open at once when the answer holds it', async () => {
+      const newDay = Object.fromEntries([hourly(MIDNIGHT, { online: 1 })]);
+      const text = await readAcrossMidnight({ ...STORED, ...newDay });
+      expect(text).toContain('31/10/2026');
+      expectOpenDay(text, true);
+    });
+
+    it('stops its clock with the view', async () => {
+      const { fixture } = await render();
+      const running = jest.getTimerCount();
+      fixture.destroy();
+      expect(jest.getTimerCount()).toBe(running - 1);
+    });
   });
 
   it('does not start a second read while one is running', async () => {
