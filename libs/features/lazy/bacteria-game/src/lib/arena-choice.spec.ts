@@ -5,7 +5,9 @@ import { ArenaChoice, type ArenaChoiceState, drawnArena } from './arena-choice';
 import { PROGRESS_STORAGE_KEY } from './progress.service';
 import { GameSettingsService } from './settings.service';
 import { GameStateService } from './state/game-state.service';
+import { GameStateStore } from './state/game.states';
 import { OnlineMatchService } from './net/online-match.service';
+import { OnlinePlayService } from './net/online-play.service';
 
 const [FIRST, SECOND, THIRD] = LEVELS.map(({ id }) => id);
 
@@ -152,6 +154,9 @@ describe('ArenaChoice', () => {
 
   function create(): ArenaChoice {
     const choice = TestBed.inject(ArenaChoice);
+    TestBed.inject(GameStateService).playOnline(
+      TestBed.inject(OnlinePlayService)
+    );
     TestBed.inject(GameSettingsService).set('freePlay', true);
     TestBed.inject(GameStateService).setLevel(FIRST);
     TestBed.tick();
@@ -190,6 +195,7 @@ describe('ArenaChoice', () => {
       const choice = create();
       online.connect(0);
       TestBed.tick();
+      expect(TestBed.inject(GameStateStore).online()?.levelId).toBe(FIRST);
       expect(online.sendArena).toHaveBeenLastCalledWith({
         levelId: FIRST,
         arena: null,

@@ -212,8 +212,8 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   });
 
   constructor() {
-    // First: the seat must hear of a connection before the flow does, which
-    // starts the online match on it.
+    // Before the reset and the flow's start: the seat must hear of a
+    // connection before the flow does, which starts the online match on it.
     this.gameStateService.playOnline(inject(OnlinePlayService));
     this.stageFullscreen.bind(() => this.stageRef?.nativeElement);
     this.arenaStage.bind({
