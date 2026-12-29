@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.235.6](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.5...v74.235.6) (2026-12-29)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** state no longer imports net ([#3549](https://github.com/WolfSoko/wol-sok-mono/issues/3549)) ([7be3c08](https://github.com/WolfSoko/wol-sok-mono/commit/7be3c08ba22ffd21e0f17f8b8c385a02abf28bf7)), references [#3540](https://github.com/WolfSoko/wol-sok-mono/issues/3540)
+
 ## [74.235.5](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.4...v74.235.5) (2026-12-29)
 
 ### Bug Fixes
