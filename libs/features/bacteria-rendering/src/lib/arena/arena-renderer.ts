@@ -17,7 +17,7 @@ import {
   valueNoise,
 } from './canvas-math';
 import { paintZoneLayer } from './zone-decal';
-import { ColonyTint } from './weapon-fx';
+import { ColonyTint } from './weapon-fx/colony-tint';
 import { CHEVRON_SPREAD, MarkLayer, sameRgb, Mark } from './marks';
 
 /**

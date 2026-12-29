@@ -14,7 +14,7 @@ import {
 import type { ArenaContent } from './arena-view.component';
 import { frontBudget, type FrontLook } from './front-fx';
 import type { PacedBlockSource } from './paced-block-source';
-import { particleBudget } from './weapon-fx';
+import { particleBudget } from './weapon-fx/particles';
 
 /** What a frame of a match is drawn from - the game's or a replay's. */
 export interface ArenaSource {

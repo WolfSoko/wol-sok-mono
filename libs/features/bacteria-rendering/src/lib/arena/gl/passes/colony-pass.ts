@@ -11,7 +11,7 @@ import {
   TINT_MODES,
   tintApplies,
   type TintMode,
-} from '../../weapon-fx';
+} from '../../weapon-fx/colony-tint';
 import { isEmptyBox } from '../canvas-box';
 import type { PassKit, Viewport } from '../pass-kit';
 import type { PreparedColony } from './colony-cells-pass';

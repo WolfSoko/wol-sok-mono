@@ -1,7 +1,11 @@
 import { fakeGl } from '../../../gl/testing/fake-gl';
 import { uniformCalls } from '../../../gl/testing/uniforms';
 import { LOOKS } from '../../lattice-cells';
-import { type ColonyTint, TINT_MODES, WHOLE_COLONY } from '../../weapon-fx';
+import {
+  type ColonyTint,
+  TINT_MODES,
+  WHOLE_COLONY,
+} from '../../weapon-fx/colony-tint';
 import { PassKit } from '../pass-kit';
 import { passMargins, type PreparedColony } from './colony-cells-pass';
 import { ColonyPass, packTints } from './colony-pass';
