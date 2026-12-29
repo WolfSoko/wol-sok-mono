@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.235.5](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.4...v74.235.5) (2026-12-29)
+
+### Bug Fixes
+
+* **feat-lazy-bacteria-wars-admin:** hold live usage ranges until the server answers ([#3547](https://github.com/WolfSoko/wol-sok-mono/issues/3547)) ([8a84a27](https://github.com/WolfSoko/wol-sok-mono/commit/8a84a27c471ae230b533002fae7ba7ce99427ac4)), closes [#3535](https://github.com/WolfSoko/wol-sok-mono/issues/3535), references [#3535](https://github.com/WolfSoko/wol-sok-mono/issues/3535)
+
 ## [74.235.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.3...v74.235.4) (2026-12-29)
 
 ### Refactorings
