@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.235.4](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.3...v74.235.4) (2026-12-29)
+
+### Refactorings
+
+* **feat-bacteria-rendering:** split WeaponFx into a particle pool and one look per weapon ([#3546](https://github.com/WolfSoko/wol-sok-mono/issues/3546)) ([c602fff](https://github.com/WolfSoko/wol-sok-mono/commit/c602fff75340e78010b7ea2dfb68ddc87fb9fa76)), references [#3541](https://github.com/WolfSoko/wol-sok-mono/issues/3541)
+
 ## [74.235.3](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.2...v74.235.3) (2026-12-28)
 
 ### Refactorings
