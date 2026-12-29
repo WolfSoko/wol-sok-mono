@@ -28,10 +28,12 @@ import { PROGRESS_STORAGE_KEY, ProgressService } from '../progress.service';
 import { GameSettingsService } from '../settings.service';
 import { ArenaChoice } from '../arena-choice';
 import { TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
 import { MatchRecorder } from './match-recorder';
 import { GameState, GameStateStore } from './game.states';
 import { SETUP_MATCH } from './match-rules';
+import type { OnlinePlay, SeatChange } from './online-play';
 import { MATCH_COUNTDOWN_SECONDS } from './match-countdown';
 import { PlayerStore } from './player.store';
 import { PlayerService } from './player.service';
@@ -882,6 +884,82 @@ describe('GameStateService', () => {
 
       expect(store.snapshot().earnings).toBeNull();
     });
+  });
+});
+
+describe('GameStateService.playOnline', () => {
+  let service: GameStateService;
+  let store: GameStateStore;
+
+  /** Online play that has nothing to say but what the spec tells. */
+  function stubPlay() {
+    const changes = new Subject<SeatChange>();
+    return {
+      changes,
+      changes$: changes.asObservable(),
+      connected: true,
+      setupChanged: jest.fn(() => null),
+      matchStart: jest.fn(() => null),
+      countWin: jest.fn(),
+      leave: jest.fn(),
+    } satisfies OnlinePlay & { changes: Subject<SeatChange> };
+  }
+
+  const SEAT: SeatChange = {
+    kind: 'patch',
+    patch: {
+      online: { seat: 0, levelId: 'petri-dish', colors: ['orange', 'blue'] },
+    },
+  };
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [NO_COUNTDOWN] });
+    service = TestBed.inject(GameStateService);
+    store = TestBed.inject(GameStateStore);
+    service.setArenaSize(WIDTH, HEIGHT);
+  });
+
+  it('plays without it: a setup changes, a match starts, nothing is left', () => {
+    service.setLevel('serpentine');
+    service.start();
+    service.leaveOnline();
+
+    expect(store.snapshot().levelId).toBe('serpentine');
+    expect(store.snapshot().currentState).toBe(GameState.RUNNING);
+  });
+
+  it('takes the changes of the seat and leaves through it', () => {
+    const play = stubPlay();
+    service.playOnline(play);
+
+    play.changes.next(SEAT);
+    expect(store.snapshot().online?.seat).toBe(0);
+
+    service.leaveOnline();
+    expect(play.leave).toHaveBeenCalledTimes(1);
+    expect(store.snapshot().online).toBeNull();
+  });
+
+  it('applies a change once when a later stage connects it again', () => {
+    const play = stubPlay();
+    service.playOnline(play);
+    service.playOnline(play);
+    const init = jest.spyOn(TestBed.inject(PlayerService), 'init');
+
+    play.changes.next(SEAT);
+
+    expect(init).toHaveBeenCalledTimes(1);
+  });
+
+  it('hears nothing more of the one it replaced', () => {
+    const first = stubPlay();
+    service.playOnline(first);
+    service.playOnline(stubPlay());
+
+    first.changes.next(SEAT);
+
+    expect(store.snapshot().online).toBeNull();
   });
 });
 

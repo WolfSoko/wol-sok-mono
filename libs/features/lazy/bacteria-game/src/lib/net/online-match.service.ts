@@ -30,6 +30,7 @@ import {
   type Relay,
   type UnreachableKind,
 } from './peer-transport';
+import type { OnlineMatchRef } from '../state/online-play';
 import { PlayerService } from '../state/player.service';
 import type { Ruleset } from '@wolsok/feat-shared-bacteria-engine';
 import type { GameText } from '../i18n/game-texts';
@@ -62,12 +63,6 @@ export interface OnlineLobby {
   notice: GameText | null;
   /** True for a match the matchmaking set up: the host starts at once. */
   auto: boolean;
-}
-
-/** The room of an online match and its number there - with the seed, its replay's id. */
-export interface OnlineMatchRef {
-  roomCode: string;
-  n: number;
 }
 
 /** Why an online connection ended. */

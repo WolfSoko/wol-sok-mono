@@ -7,6 +7,7 @@ import {
 import { FakeOnlineMatch } from '../../../../testing/fake-online-match';
 import { OnlineMatchService } from '../../../net/online-match.service';
 import { GuestRoom } from '../../../net/guest-room';
+import { OnlinePlayService } from '../../../net/online-play.service';
 import { RoomTally } from '../../../net/room-tally';
 import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { GameStateService } from '../../../state/game-state.service';
@@ -180,7 +181,9 @@ describe('OnlineRoomComponent', () => {
     const online = TestBed.inject(
       OnlineMatchService
     ) as unknown as FakeOnlineMatch;
-    TestBed.inject(GameStateService);
+    TestBed.inject(GameStateService).playOnline(
+      TestBed.inject(OnlinePlayService)
+    );
     online.connect(0);
     const { fixture, host } = render();
 

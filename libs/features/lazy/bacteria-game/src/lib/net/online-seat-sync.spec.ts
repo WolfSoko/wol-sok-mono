@@ -3,7 +3,8 @@ import { LEVELS, onlineColors } from '@wolsok/feat-shared-bacteria-engine';
 import { GameStateStore, OnlineSeat } from '../state/game.states';
 import { Lockstep } from './lockstep';
 import { OnlineMatchService } from './online-match.service';
-import { OnlineSeatSync, SeatChange } from './online-seat-sync';
+import type { SeatChange } from '../state/online-play';
+import { OnlineSeatSync } from './online-seat-sync';
 import { FakeOnlineMatch } from '../../testing/fake-online-match';
 
 describe('OnlineSeatSync', () => {

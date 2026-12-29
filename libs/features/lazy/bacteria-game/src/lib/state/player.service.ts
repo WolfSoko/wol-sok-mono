@@ -33,7 +33,7 @@ import {
 import { GameStateStore } from './game.states';
 import { PlayerStore } from './player.store';
 import { injectGameAnalytics } from '../analytics/game-analytics';
-import type { Lockstep } from '../net/lockstep';
+import type { MatchLockstep } from './online-play';
 import type { DeviceSimulations } from '@wolsok/feat-bacteria-rendering';
 
 export type {
@@ -77,7 +77,7 @@ export class PlayerService {
   /** What the last frame did, for the sound. */
   private frameEvents: FrameEvents = noFrameEvents();
   /** The lockstep of an online match, null in any other. */
-  private lockstep: Lockstep | null = null;
+  private lockstep: MatchLockstep | null = null;
   /** Where the player at this device sent the crosshair since the last tick. */
   private localDrag: Point | null = null;
   /** True when the player at this device fired the boost since the last tick. */
@@ -107,7 +107,7 @@ export class PlayerService {
       /** Where every chance of the match comes from - a fresh one when absent. */
       seed?: number;
       /** The lockstep with the other device of an online match. */
-      lockstep?: Lockstep;
+      lockstep?: MatchLockstep;
       /**
        * The ruleset both devices of an online match agreed on - `cpu` when
        * absent - or the one a local match must play: a ranked match's.
@@ -327,7 +327,7 @@ export class PlayerService {
    * GPU; any other match plays what the device plays.
    */
   private requestOf(
-    lockstep: Lockstep | undefined,
+    lockstep: MatchLockstep | undefined,
     ruleset: Ruleset | undefined,
     recordedSeats: ReadonlySet<number> | undefined
   ): SimulationRequest {

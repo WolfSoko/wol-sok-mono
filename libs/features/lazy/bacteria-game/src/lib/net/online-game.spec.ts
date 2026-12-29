@@ -22,6 +22,7 @@ import { PlayerStore } from '../state/player.store';
 import { INPUT_DELAY_TICKS, Lockstep } from './lockstep';
 import type { NetMessage, OnlineStart } from './net-message';
 import { OnlineMatchService } from './online-match.service';
+import { OnlinePlayService } from './online-play.service';
 import { RoomTally } from './room-tally';
 
 /** The specs drive the match tick by tick from its start. */
@@ -47,6 +48,7 @@ describe('GameStateService online', () => {
       ],
     });
     service = TestBed.inject(GameStateService);
+    service.playOnline(TestBed.inject(OnlinePlayService));
     recorder = TestBed.inject(MatchRecorder);
     store = TestBed.inject(GameStateStore);
     playerStore = TestBed.inject(PlayerStore);

@@ -20,6 +20,7 @@ import {
   FilmScreen,
 } from './films/film-screen';
 import { IntroFilm } from './films/intro-film';
+import { OnlineFlow } from './flow/online-flow';
 import { I18nService } from './i18n/i18n.service';
 import { MainMenuComponent } from './menu/main/main-menu.component';
 import { ProfileGate } from './menu/profile/profile-gate';
@@ -186,6 +187,21 @@ describe('BacteriaGameComponent', () => {
 
       expect(online.startMatch).toHaveBeenCalledTimes(1);
       expect(store.snapshot().online?.seat).toBe(0);
+    });
+
+    it('is connected before the game is reset and the flow starts', () => {
+      const connect = jest.spyOn(GameStateService.prototype, 'playOnline');
+      const reset = jest.spyOn(GameStateService.prototype, 'reset');
+      const flow = jest.spyOn(OnlineFlow.prototype, 'start');
+
+      create(false, false, false);
+
+      const [connected, wasReset, flowed] = [connect, reset, flow].map(
+        (spy) => spy.mock.invocationCallOrder[0]
+      );
+      jest.restoreAllMocks();
+      expect(connected).toBeLessThan(wasReset);
+      expect(connected).toBeLessThan(flowed);
     });
   });
 
