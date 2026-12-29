@@ -81,12 +81,7 @@ import { PlayerStore } from './player.store';
 import { PlayerService } from './player.service';
 import { ProgressService } from '../progress.service';
 import { EvolutionService } from '../evolution.service';
-import {
-  OnlineMatchStart,
-  OnlineSeatSync,
-  SeatChange,
-} from '../net/online-seat-sync';
-import { RoomTally } from '../net/room-tally';
+import type { OnlineMatchStart, OnlinePlay, SeatChange } from './online-play';
 import { MatchAnalytics, MatchState } from '../analytics/match-analytics';
 import {
   type MatchKind,
@@ -121,14 +116,14 @@ export class GameStateService {
   private playerService = inject(PlayerService);
   private progress = inject(ProgressService);
   private evolution = inject(EvolutionService);
-  private readonly seatSync = inject(OnlineSeatSync);
-  /** The wins of the online room, which every online match adds to. */
-  private readonly roomTally = inject(RoomTally);
   private matchAnalytics = inject(MatchAnalytics);
   private readonly recorder = inject(MatchRecorder);
   private readonly countdownSeconds = inject(MATCH_COUNTDOWN_SECONDS);
   /** What the colonies on the board were spawned from - see `initPlayers`. */
   private plan: MatchPlan | null = null;
+  /** Online play once the stage connected it - see {@link playOnline}. */
+  private online: OnlinePlay | null = null;
+  private onlineChanges?: Subscription;
   /** Frames in a row an online match could not go on, waiting for the other device. */
   private stalledFrames = 0;
 
@@ -160,8 +155,17 @@ export class GameStateService {
    */
   public readonly frames$: Observable<GameFrame> = this.frames.asObservable();
 
-  public constructor() {
-    this.seatSync.changes$.subscribe((change) => this.applySeat(change));
+  /**
+   * Connects online play, before anything starts a match: the stage does it
+   * as it comes up, since this root service sees no provider of the route or
+   * the stage. Connected again, by a later stage, it replaces the last one.
+   */
+  public playOnline(online: OnlinePlay): void {
+    this.onlineChanges?.unsubscribe();
+    this.online = online;
+    this.onlineChanges = online.changes$.subscribe((change) =>
+      this.applySeat(change)
+    );
   }
 
   /**
@@ -356,7 +360,7 @@ export class GameStateService {
     this.matchAnalytics.ended(outcome, this.matchState(), earnings);
     const recording = this.recorder.finish(outcome, this.playerService);
     if (state.online !== null) {
-      this.roomTally.count(winnerSeat(outcome.winner));
+      this.online?.countWin(winnerSeat(outcome.winner));
     }
     // One update, so the result and the award reach the readers together.
     this.gameStateStore.update({
@@ -771,7 +775,7 @@ export class GameStateService {
         JSON.stringify(setup[key]) !== JSON.stringify(current[key])
     );
     this.gameStateStore.update(changed ? { ...setup, series: null } : setup);
-    const seatPatch = this.seatSync.setupChanged(current);
+    const seatPatch = this.online?.setupChanged(current) ?? null;
     if (seatPatch !== null) {
       this.gameStateStore.update(seatPatch);
     }
@@ -878,7 +882,7 @@ export class GameStateService {
     // Online wins over a one-match setting still set (see `nextMatch`).
     const next = this.gameStateStore.nextMatch();
     if (next.kind === 'online') {
-      const match = this.seatSync.matchStart(next.seat);
+      const match = this.online?.matchStart(next.seat) ?? null;
       if (match === null) {
         return false;
       }
@@ -928,12 +932,12 @@ export class GameStateService {
    * which the other device then wins.
    */
   public leaveOnline(): void {
-    if (!this.seatSync.connected) {
+    if (this.online === null || !this.online.connected) {
       return;
     }
     // Whoever leaves wins nothing: the match goes with the connection.
     this.gameStateStore.update({ online: null, waitingForPeer: false });
-    this.seatSync.leave();
+    this.online.leave();
   }
 
   public reset(): void {

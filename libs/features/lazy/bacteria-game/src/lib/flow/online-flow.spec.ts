@@ -5,6 +5,7 @@ import { Subject } from 'rxjs';
 import { MatchmakerService } from '../net/matchmaker.service';
 import type { OnlineStart } from '../net/net-message';
 import { OnlineEvent, OnlineMatchService } from '../net/online-match.service';
+import { OnlinePlayService } from '../net/online-play.service';
 import { FakeOnlineMatch } from '../../testing/fake-online-match';
 import { SocialService } from '../social/social.service';
 import { STAGE_PROVIDERS } from '../stage-providers';
@@ -29,6 +30,10 @@ describe('OnlineFlow', () => {
         { provide: OnlineMatchService, useValue: match },
       ],
     });
+    // As the stage does, before the flow.
+    TestBed.inject(GameStateService).playOnline(
+      TestBed.inject(OnlinePlayService)
+    );
     online = TestBed.inject(OnlineFlow);
     flow = TestBed.inject(PlayFlow);
     store = TestBed.inject(GameStateStore);

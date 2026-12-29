@@ -8,7 +8,8 @@ English texts it renders itself) is the lib `feat-shared-bacteria-engine`
 (`libs/features/bacteria-engine`, see its `CLAUDE.md`). Paths below that
 start with `state/` are in that lib unless they name one of the five
 Angular files that stay here (`game-state.service.ts`, `game.states.ts`,
-`match-recorder.ts`, `player.service.ts`, `player.store.ts`) or `match-rules.ts`. The game imports the engine only
+`match-recorder.ts`, `player.service.ts`, `player.store.ts`), `match-rules.ts`,
+`match-countdown.ts` or `online-play.ts`. The game imports the engine only
 through `@wolsok/feat-shared-bacteria-engine` and its entries (`/cloud`, and
 `/gpu` in specs and the bench).
 
@@ -454,6 +455,15 @@ colour handshake (the guest offers its pick, the host makes the pair and
 shares the setup), starts the match (`matchStart`) and hands its changes
 to `GameStateService` as patches (`changes$`), which applies them and
 ends the match when the connection goes.
+
+`state/` imports nothing of `net/`, types and specs included (#3540): it
+declares what it needs in `state/online-play.ts` (the port `OnlinePlay`,
+`MatchLockstep`, `OnlineMatchRef`), and `OnlinePlayService`
+(`net/online-play.service.ts`) implements it over `OnlineSeatSync` and
+`RoomTally`. The stage connects the two with `GameStateService.playOnline`,
+first in its constructor: the seat must hear of a connection before
+`OnlineFlow` starts a match on it. A spec that plays online on
+`GameStateService` without the stage makes that call itself.
 
 Online matches run in lockstep (`net/lockstep.ts`, ADR 0009): both devices
 play the same `MatchEngine` from the same seed and the same inputs. Anything

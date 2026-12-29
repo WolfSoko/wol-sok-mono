@@ -7,9 +7,9 @@ import {
   IDLE_LOBBY,
   type OnlineEvent,
   type OnlineLobby,
-  type OnlineMatchRef,
   type OnlineMatchService,
 } from '../lib/net/online-match.service';
+import type { OnlineMatchRef } from '../lib/state/online-play';
 
 /**
  * The online match without a network, for specs of what uses it: the spec

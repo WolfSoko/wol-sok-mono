@@ -9,6 +9,8 @@ import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Observable, Subject } from 'rxjs';
 import { type ArenaFrame, arenaTheme } from '@wolsok/feat-bacteria-rendering';
+import { FakeOnlineMatch } from '../testing/fake-online-match';
+import { OnlineMatchService } from './net/online-match.service';
 import { recordingPainters } from '../testing/recording-painter';
 import { BacteriaGameComponent } from './bacteria-game.component';
 import { CampaignService } from './campaign.service';
@@ -18,6 +20,7 @@ import {
   FilmScreen,
 } from './films/film-screen';
 import { IntroFilm } from './films/intro-film';
+import { OnlineFlow } from './flow/online-flow';
 import { I18nService } from './i18n/i18n.service';
 import { MainMenuComponent } from './menu/main/main-menu.component';
 import { ProfileGate } from './menu/profile/profile-gate';
@@ -169,6 +172,36 @@ describe('BacteriaGameComponent', () => {
 
       fixture.destroy();
       expect(play.active()).toBe(false);
+    });
+  });
+
+  describe('online play', () => {
+    it('has the seat before the flow starts the match of the matchmaking', () => {
+      // Heard the other way round, the flow would start a local match.
+      const online = new FakeOnlineMatch();
+      create(false, false, false, [
+        { provide: OnlineMatchService, useValue: online },
+      ]);
+
+      online.connect(0, true);
+
+      expect(online.startMatch).toHaveBeenCalledTimes(1);
+      expect(store.snapshot().online?.seat).toBe(0);
+    });
+
+    it('is connected before the game is reset and the flow starts', () => {
+      const connect = jest.spyOn(GameStateService.prototype, 'playOnline');
+      const reset = jest.spyOn(GameStateService.prototype, 'reset');
+      const flow = jest.spyOn(OnlineFlow.prototype, 'start');
+
+      create(false, false, false);
+
+      const [connected, wasReset, flowed] = [connect, reset, flow].map(
+        (spy) => spy.mock.invocationCallOrder[0]
+      );
+      jest.restoreAllMocks();
+      expect(connected).toBeLessThan(wasReset);
+      expect(connected).toBeLessThan(flowed);
     });
   });
 

@@ -5,7 +5,6 @@ import {
   onlineColors,
   playableOnline,
   randomSeed,
-  type Ruleset,
   sameColors,
   seatFirst,
 } from '@wolsok/feat-shared-bacteria-engine';
@@ -15,35 +14,10 @@ import {
   GameStateStore,
   OnlineSeat,
 } from '../state/game.states';
+import type { OnlineMatchStart, SeatChange } from '../state/online-play';
 import { GuestRoom } from './guest-room';
-import type { Lockstep } from './lockstep';
 import type { OnlineSetup } from './net-message';
-import {
-  OnlineEvent,
-  OnlineMatchRef,
-  OnlineMatchService,
-} from './online-match.service';
-
-/**
- * What the online seat changed: a patch of the game's state - the seat,
- * the setup of the next match - after which the idle board is spawned
- * anew, a respawn alone, or the end of the connection.
- */
-export type SeatChange =
-  | { kind: 'patch'; patch: Partial<GameStateState> }
-  | { kind: 'respawn' }
-  | { kind: 'ended' };
-
-/** An online match about to start: its seed, lockstep and agreed ruleset. */
-export interface OnlineMatchStart {
-  seed: number;
-  lockstep: Lockstep;
-  ruleset: Ruleset;
-  /** Its room and number there - null before the room's first match. */
-  ref: OnlineMatchRef | null;
-  /** The seat to play it on - the guest's with the host's setup. */
-  seat: OnlineSeat;
-}
+import { OnlineEvent, OnlineMatchService } from './online-match.service';
 
 /**
  * Keeps this device's online seat in step with the other device: who sits

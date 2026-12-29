@@ -5,11 +5,12 @@ import {
 } from '@wolsok/feat-shared-bacteria-engine';
 import { TestBed } from '@angular/core/testing';
 import { FakeOnlineMatch } from '../../testing/fake-online-match';
-import { parseNetMessage } from '../net/net-message';
-import { OnlineMatchService } from '../net/online-match.service';
-import { GameStateService } from './game-state.service';
-import { GameStateStore } from './game.states';
-import { PlayerStore } from './player.store';
+import { parseNetMessage } from './net-message';
+import { OnlineMatchService } from './online-match.service';
+import { OnlinePlayService } from './online-play.service';
+import { GameStateService } from '../state/game-state.service';
+import { GameStateStore } from '../state/game.states';
+import { PlayerStore } from '../state/player.store';
 
 describe('onlineColors', () => {
   it('gives each player their own colour when they differ', () => {
@@ -76,6 +77,7 @@ describe('GameStateService online colours', () => {
       providers: [{ provide: OnlineMatchService, useValue: online }],
     });
     service = TestBed.inject(GameStateService);
+    service.playOnline(TestBed.inject(OnlinePlayService));
     store = TestBed.inject(GameStateStore);
     playerStore = TestBed.inject(PlayerStore);
     service.setArenaSize(320, 180);

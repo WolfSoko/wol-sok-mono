@@ -11,6 +11,7 @@ import {
   SteeringVector,
   TICKS_PER_SEC,
 } from '@wolsok/feat-shared-bacteria-engine';
+import type { MatchLockstep } from '../state/online-play';
 import { NetMessage, TickInput } from './net-message';
 
 /** Moved to `state/match/checksum.ts` (ADR 0011); kept here for the net code. */
@@ -38,7 +39,7 @@ export const CHECK_EVERY_TICKS = TICKS_PER_SEC;
  * the devices exchange a checksum of the match; should they ever disagree -
  * floating point that differs between browsers, say - the match is over.
  */
-export class Lockstep {
+export class Lockstep implements MatchLockstep {
   /** The inputs by seat, then by tick. */
   private readonly inputs = [
     new Map<number, GhostInputs>(),

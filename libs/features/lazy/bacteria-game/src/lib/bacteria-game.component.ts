@@ -24,6 +24,7 @@ import {
   ArenaViewComponent,
   type GpuSelfTestResult,
 } from '@wolsok/feat-bacteria-rendering';
+import { OnlinePlayService } from './net/online-play.service';
 import { StageBusyComponent } from './busy/stage-busy.component';
 import { ArenaChoice } from './arena-choice';
 import { CampaignService } from './campaign.service';
@@ -211,6 +212,9 @@ export class BacteriaGameComponent implements AfterViewInit, OnDestroy {
   });
 
   constructor() {
+    // Before the reset and the flow's start: the seat must hear of a
+    // connection before the flow does, which starts the online match on it.
+    this.gameStateService.playOnline(inject(OnlinePlayService));
     this.stageFullscreen.bind(() => this.stageRef?.nativeElement);
     this.arenaStage.bind({
       arenaView: this.arenaView,
