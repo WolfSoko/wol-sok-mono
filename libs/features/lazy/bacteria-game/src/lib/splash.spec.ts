@@ -10,7 +10,7 @@ import {
   SPLASH_HIDDEN_CLASS,
   SPLASH_ID,
 } from './splash';
-import { FILM_SKIP_GUARD_MS } from './films/skip-keys';
+import { FILM_SKIP_GUARD_MS } from './skip-keys';
 
 describe('the loading screen', () => {
   let splash: HTMLElement;

@@ -6,10 +6,10 @@ import {
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import type { TranslationKey } from '../i18n/game-texts';
-import { I18nService } from '../i18n/i18n.service';
-import { TranslatePipe } from '../i18n/translate.pipe';
-import { GameSettingsService } from '../settings.service';
+import type { TranslationKey } from '../../i18n/game-texts';
+import { I18nService } from '../../i18n/i18n.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
+import { GameSettingsService } from '../../settings.service';
 import {
   type BindingSlot,
   CONTROL_ACTIONS,
@@ -24,9 +24,9 @@ import {
   sameBindings,
   type Seat,
   SEATS,
-} from './control-bindings';
-import { ControlBindings } from './control-bindings.service';
-import { inputText } from './input-label';
+} from '../../controls/control-bindings';
+import { ControlBindings } from '../../controls/control-bindings.service';
+import { inputText } from '../../controls/input-label';
 
 /** The seats' names, as the colour picker calls them. */
 const SEAT_NAMES: Readonly<Record<Seat, TranslationKey>> = {

@@ -1,5 +1,5 @@
 import { Subject } from 'rxjs';
-import type { ConnectionRoute } from '../lib/net/connection-route';
+import type { ConnectionRoute } from '../lib/connection-route';
 import {
   type PeerConnection,
   type PeerTransport,

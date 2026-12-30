@@ -1,5 +1,5 @@
 import type { MissionId } from '@wolsok/feat-shared-bacteria-engine';
-import type { PlayKind } from '../flow/play-modes';
+import type { PlayKind } from '../play-kinds';
 
 /**
  * The training missions the tutorial film belongs to: it shows what they

@@ -1,5 +1,6 @@
 import type { MatchEndAction } from '../winner-info/winner.component';
-import { type NewGameEntry, type PlayKind, stepsOf } from './play-modes';
+import type { PlayKind } from '../play-kinds';
+import { type NewGameEntry, stepsOf } from './play-modes';
 import type { GameMode } from '../state/game.states';
 import type { MatchKind } from '../state/match-rules';
 import type { MenuScreen } from './stage-screens';

@@ -4,7 +4,7 @@ import { LEVELS } from '@wolsok/feat-shared-bacteria-engine';
 import { settle } from '../../testing/fullscreen-stubs';
 import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 import { stubReducedMotion } from '../../testing/media-stubs';
-import type { PlayKind } from '../flow/play-modes';
+import type { PlayKind } from '../play-kinds';
 import { PROGRESS_STORAGE_KEY } from '../progress.service';
 import { GameSettingsService, SETTINGS_STORAGE_KEY } from '../settings.service';
 import { DeviceStorage } from '@wolsok/feat-bacteria-cloud';

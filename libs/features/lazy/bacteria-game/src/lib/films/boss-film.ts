@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { PlayKind } from '../flow/play-modes';
+import type { PlayKind } from '../play-kinds';
 import { ProgressService } from '../progress.service';
 import { GameSettingsService } from '../settings.service';
 import {
