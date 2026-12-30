@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.235.7](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.6...v74.235.7) (2026-12-30)
+
+### Refactorings
+
+* **feat-lazy-bacteria-game:** move leaf types and helpers below their users ([#3550](https://github.com/WolfSoko/wol-sok-mono/issues/3550)) ([2a2c137](https://github.com/WolfSoko/wol-sok-mono/commit/2a2c13743caa06495bd962e3d4b6b7e2e324aa5b)), references [#3540](https://github.com/WolfSoko/wol-sok-mono/issues/3540)
+
 ## [74.235.6](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.5...v74.235.6) (2026-12-29)
 
 ### Refactorings
