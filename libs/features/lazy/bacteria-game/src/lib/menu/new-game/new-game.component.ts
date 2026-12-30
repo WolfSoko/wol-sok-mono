@@ -79,12 +79,12 @@ import { LevelPreviewService } from './level-preview.service';
 import { OnlineLobbyComponent } from './online/online-lobby.component';
 import { IDLE_LOBBY, OnlineLobby } from '../../net/online-match.service';
 import type { DailyCard } from '../../flow/daily-card';
+import type { PlayKind } from '../../play-kinds';
 import { dailyNoteText, endlessNoteText, levelColors } from './menu-cards';
 import {
   type NewGameEntry,
   type NewGameStep,
   PLAY_MODES,
-  type PlayKind,
   STEP_LABELS,
   stepsOf,
 } from '../../flow/play-modes';

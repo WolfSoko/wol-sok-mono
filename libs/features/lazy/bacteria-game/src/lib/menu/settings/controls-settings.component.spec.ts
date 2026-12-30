@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { GameSettingsService, SETTINGS_STORAGE_KEY } from '../settings.service';
-import { DEFAULT_CONTROL_BINDINGS } from './control-bindings';
-import { ControlBindings } from './control-bindings.service';
+import {
+  GameSettingsService,
+  SETTINGS_STORAGE_KEY,
+} from '../../settings.service';
+import { DEFAULT_CONTROL_BINDINGS } from '../../controls/control-bindings';
+import { ControlBindings } from '../../controls/control-bindings.service';
 import { ControlsSettingsComponent } from './controls-settings.component';
 
 describe('ControlsSettingsComponent', () => {

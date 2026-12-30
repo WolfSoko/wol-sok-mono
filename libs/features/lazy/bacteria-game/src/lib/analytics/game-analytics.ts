@@ -4,7 +4,7 @@ import type {
   EndReason,
   SimulationVariant,
 } from '@wolsok/feat-shared-bacteria-engine';
-import type { ConnectionRoute } from '../net/connection-route';
+import type { ConnectionRoute } from '../connection-route';
 
 /** How a match is played, as the statistics tell the modes apart. */
 export type MatchKind =

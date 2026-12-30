@@ -888,7 +888,7 @@ play each other.
   `watched`, `skipped` or `failed` film it comes back as the logo page
   (`showLogoPage`: class `logo-page`, no loading bar, moved into the
   fullscreen element where the stage is in native fullscreen, held
-  `LOGO_PAGE_HOLD_MS`; a tap or the film's skip keys (`films/skip-keys.ts`)
+  `LOGO_PAGE_HOLD_MS`; a tap or the film's skip keys (`skip-keys.ts`)
   after `FILM_SKIP_GUARD_MS` end it, no key pressed alone reaches the game
   while it shows, and it lets go once something else removed or hid the
   splash; `index.html`'s fallback spares a splash with `done` or
@@ -1023,7 +1023,7 @@ play each other.
   (boost, weapon, the held keys in `keysPressed` as codes) and
   `PlayerService` (steering, `steeringSets`) read; with one local human the
   right seat's inputs are that human's too (`humanForInput`). Settings →
-  Controls (`controls/controls-settings.component.ts`) rebinds them, an
+  Controls (`menu/settings/controls-settings.component.ts`) rebinds them, an
   input another action holds swaps; P, F, Escape and Tab stay the game's.
   The help screen and the training's briefing (its tips, #3327) show the
   keys in force. A play input matches

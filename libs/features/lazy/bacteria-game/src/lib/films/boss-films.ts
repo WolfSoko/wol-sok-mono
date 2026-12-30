@@ -1,4 +1,4 @@
-import type { PlayKind } from '../flow/play-modes';
+import type { PlayKind } from '../play-kinds';
 import type { FilmId } from './film-catalog';
 
 /**

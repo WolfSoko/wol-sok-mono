@@ -17,7 +17,7 @@ import {
   filmSources,
   filmTitle,
 } from './film-catalog';
-import { FILM_SKIP_GUARD_MS, isSkipKey, isSkipKeyName } from './skip-keys';
+import { FILM_SKIP_GUARD_MS, isSkipKey, isSkipKeyName } from '../skip-keys';
 
 /**
  * How a film ended for whoever asked for it:
@@ -108,7 +108,7 @@ export const FILM_LENGTH_UNKNOWN_MS = 20_000;
  * film had any chance. Counted in steps, a block costs the film one step.
  */
 export const FILM_DEADLINE_STEP_MS = 250;
-export { FILM_SKIP_GUARD_MS } from './skip-keys';
+export { FILM_SKIP_GUARD_MS } from '../skip-keys';
 
 /** What is left of a deadline, and what is due at its end. */
 interface Deadline {

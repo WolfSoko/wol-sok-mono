@@ -1,15 +1,6 @@
 import type { GameMode } from '../state/game.states';
 import type { TranslationKey } from '../i18n/game-texts';
-
-/** The ways to play a new game offers, each with steps of its own. */
-export type PlayKind =
-  | 'training'
-  | 'campaign'
-  | 'daily'
-  | 'endless'
-  | 'free'
-  | 'two-players'
-  | 'online';
+import type { PlayKind } from '../play-kinds';
 
 /**
  * The steps of a new game: the mode, then the level - the training's

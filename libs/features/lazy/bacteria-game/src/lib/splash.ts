@@ -3,7 +3,7 @@ import {
   hasModifier,
   isSkipKey,
   isSkipKeyName,
-} from './films/skip-keys';
+} from './skip-keys';
 import { SPLASH_ID } from '@wolsok/feat-shared-bacteria-engine/site';
 import { fullscreenElementOf } from './fullscreen';
 

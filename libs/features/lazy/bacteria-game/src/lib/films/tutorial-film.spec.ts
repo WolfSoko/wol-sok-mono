@@ -5,7 +5,7 @@ import { earnXp } from '../../testing/earn-xp';
 import { settle } from '../../testing/fullscreen-stubs';
 import { LateGameStorage } from '@wolsok/feat-bacteria-cloud/testing';
 import { stubReducedMotion } from '../../testing/media-stubs';
-import type { PlayKind } from '../flow/play-modes';
+import type { PlayKind } from '../play-kinds';
 import { GameSettingsService, SETTINGS_STORAGE_KEY } from '../settings.service';
 import { DeviceStorage, GameStorage } from '@wolsok/feat-bacteria-cloud';
 import { type FilmEnding, FilmScreen, type FilmShowing } from './film-screen';

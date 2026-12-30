@@ -1,4 +1,4 @@
-import type { PlayKind } from './play-modes';
+import type { PlayKind } from '../play-kinds';
 import type { MatchEndAction } from '../winner-info/winner.component';
 import {
   levelsEntry,

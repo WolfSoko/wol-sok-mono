@@ -1,6 +1,6 @@
 import type { Observable } from 'rxjs';
 import type { RelayServer } from '@wolsok/feat-bacteria-cloud';
-import type { ConnectionRoute } from './connection-route';
+import type { ConnectionRoute } from '../connection-route';
 
 /**
  * A direct connection to the other device of an online match: ordered and
