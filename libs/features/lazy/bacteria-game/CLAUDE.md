@@ -679,6 +679,9 @@ play each other.
   nothing unless the remote's app config provides analytics and the player
   said yes. A new event goes into `GameEvents`, `docs/analytics.md` and the
   privacy page (section 11).
+- `analytics/` holds the catalog and the screen views only and imports
+  nothing of what it reports on (#3540): what works out an event sits next
+  to its subject (`state/match-analytics.ts`, `stage/user-properties.ts`).
 - Matches: `GameStateService` tells `MatchAnalytics` when a match starts,
   ends and is left; what the match was (mode, level, ruleset) and what it
   earned is worked out there, not in the state. `MatchAnalytics` injects
@@ -688,9 +691,9 @@ play each other.
 - Screens: the stage's panel gives the `screen_view`s (`trackScreenViews`),
   `match` while one runs.
 - Settings: `GameSettingsService.set` reports the settings `SETTINGS`
-  marks `reported` (`analytics/setting-change.ts`), not the match setup,
+  marks `reported` (`settings/setting-change.ts`), not the match setup,
   the volumes or what the game remembers for itself.
-- The consent question (`StatsBannerComponent`, `StatsConsent`) comes before
+- The consent question (`StatsBannerComponent`, `StatsConsent` in `stats-consent/`) comes before
   the guest and install banners and only once `GameAds.consentSettled`.
   `/watch` stays free of analytics (the narrow entry); its page view comes
   from the router.

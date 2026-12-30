@@ -8,18 +8,15 @@ import {
   type Simulation,
   xpClimb,
 } from '@wolsok/feat-shared-bacteria-engine';
-import type { GameStateState } from '../state/game.states';
-import type {
-  MatchKind as MatchRulesKind,
-  MatchRules,
-} from '../state/match-rules';
+import type { GameStateState } from './game.states';
+import type { MatchKind as MatchRulesKind, MatchRules } from './match-rules';
 import {
   GameEvents,
   injectGameAnalytics,
   MatchKind,
   MatchOutcomeName,
   MatchParams,
-} from './game-analytics';
+} from '../analytics/game-analytics';
 
 /** What of the game's state tells how a match is played. */
 export type MatchState = Pick<

@@ -9,7 +9,7 @@ import {
   output,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { StatsConsent } from '../../analytics/stats-consent.service';
+import { StatsConsent } from '../../stats-consent/stats-consent.service';
 import { ControlsSettingsComponent } from './controls-settings.component';
 import type { SettingsPage } from '../../flow/stage-screens';
 import { Size } from '../../fullscreen';

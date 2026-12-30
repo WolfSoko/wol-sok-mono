@@ -12,4 +12,4 @@ export { SPLASH_ID } from './lib/splash';
 export { buyMeACoffeeUrl } from './lib/support/game-support';
 export { GameAds } from './lib/support/ads/game-ads.service';
 export type { AdNetworkName } from './lib/support/ads/ad-network-options';
-export { StatsConsent } from './lib/analytics/stats-consent.service';
+export { StatsConsent } from './lib/stats-consent/stats-consent.service';

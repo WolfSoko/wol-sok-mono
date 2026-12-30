@@ -10,7 +10,7 @@ import {
   type Player,
 } from '@wolsok/feat-shared-bacteria-engine';
 import { type RankedOutcome } from '@wolsok/feat-shared-bacteria-engine/cloud';
-import type { MatchKind } from '../state/match-rules';
+import type { MatchKind } from './match-rules';
 import {
   MatchAnalytics,
   matchParams,

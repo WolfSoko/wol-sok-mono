@@ -27,10 +27,12 @@ cycle left has 6 units, and a spec fails when a cycle comes back.
 | 4    | `net` / `social` / `guest` get one direction         | 6, 4                    |
 | 5    | The guard, `menu-boundaries.spec.ts` stale entry out | 6, 4                    |
 
-Step 1 was merged in
-[#3549](https://github.com/WolfSoko/wol-sok-mono/pull/3549) and deployed with
-74.235.6. The figures come from a dry run that applies the moves below to today's import
-graph. Step 1 alone does not shrink the cycle, since `analytics` still joins
+Merged and deployed: step 1 in
+[#3549](https://github.com/WolfSoko/wol-sok-mono/pull/3549) with 74.235.6, step 2 in
+[#3550](https://github.com/WolfSoko/wol-sok-mono/pull/3550) with 74.235.7.
+
+The figures come from a dry run that applies the moves below to the import
+graph before step 1. Step 1 alone does not shrink the cycle, since `analytics` still joins
 `state` and `net`; it removes the pair that is hardest to undo.
 
 The two cycles left: `evolution.service.ts`, `films`, `settings`,

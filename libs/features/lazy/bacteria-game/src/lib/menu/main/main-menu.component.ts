@@ -51,8 +51,8 @@ import { AccountChipComponent } from '../../guest/account-chip.component';
 import { LabPassCardComponent } from '../../guest/lab-pass-card.component';
 import { LabPass } from '../../guest/lab-pass.service';
 import { InstallBannerComponent } from '../../support/install-banner.component';
-import { StatsBannerComponent } from '../../analytics/stats-banner.component';
-import { StatsConsent } from '../../analytics/stats-consent.service';
+import { StatsBannerComponent } from '../../stats-consent/stats-banner.component';
+import { StatsConsent } from '../../stats-consent/stats-consent.service';
 import { InstallOffer } from '../../support/install-offer.service';
 import { SiteFooterComponent } from '../../support/site-footer.component';
 import {

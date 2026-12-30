@@ -2,7 +2,7 @@ import { Injectable, inject, type Signal, signal } from '@angular/core';
 import { isObject } from '@wolsok/feat-shared-bacteria-engine/guards';
 import { take } from 'rxjs';
 import { injectGameAnalytics } from './analytics/game-analytics';
-import { settingChange } from './analytics/setting-change';
+import { settingChange } from './settings/setting-change';
 import { ControlBindings } from './controls/control-bindings.service';
 import { I18nService } from './i18n/i18n.service';
 import { DeviceSettings } from './settings/device-settings';

@@ -14,7 +14,7 @@ import { FakeGameAccount } from '@wolsok/feat-bacteria-cloud/testing';
 import { GameAccount } from '@wolsok/feat-bacteria-cloud';
 import { GlDebugService } from '../../gl-debug/gl-debug.service';
 import type { SettingsPage } from '../../flow/stage-screens';
-import { StatsConsent } from '../../analytics/stats-consent.service';
+import { StatsConsent } from '../../stats-consent/stats-consent.service';
 
 describe('SettingsComponent', () => {
   beforeEach(() => {

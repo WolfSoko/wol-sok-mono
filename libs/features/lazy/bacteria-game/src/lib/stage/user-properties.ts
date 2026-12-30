@@ -8,7 +8,7 @@ import { GameAccount, type PlayerProfile } from '@wolsok/feat-bacteria-cloud';
 import { GAME_SUPPORT, GameSupportOptions } from '../support/game-support';
 import { isInstalledWebApp } from '../support/install-offer.service';
 import { isTwaSession } from '../support/twa-session';
-import { injectGameAnalytics } from './game-analytics';
+import { injectGameAnalytics } from '../analytics/game-analytics';
 
 /** Where the game runs: the Play Store app, an installed web app, a tab. */
 export type GamePlatform = 'android_app' | 'web_app' | 'browser';

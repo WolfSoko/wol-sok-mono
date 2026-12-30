@@ -16,7 +16,7 @@ export {
 export { gameFirebaseApp } from '@wolsok/feat-bacteria-cloud';
 export { provideGameCloud } from '@wolsok/feat-bacteria-cloud/provide';
 export type { GameCloudOptions } from '@wolsok/feat-bacteria-cloud';
-export { StatsConsent } from './lib/analytics/stats-consent.service';
+export { StatsConsent } from './lib/stats-consent/stats-consent.service';
 export { provideGameSupport } from './lib/support/provide-game-support';
 export { GameAds } from './lib/support/ads/game-ads.service';
 export type { GameSupportOptions } from './lib/support/game-support';
