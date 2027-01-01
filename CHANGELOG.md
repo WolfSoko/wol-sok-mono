@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.236.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.7...v74.236.0) (2027-01-01)
+
+### Features
+
+* **angular-examples:** BVH playground with TinyBVH on WebGPU and the CPU ([#3557](https://github.com/WolfSoko/wol-sok-mono/issues/3557)) ([9a11d85](https://github.com/WolfSoko/wol-sok-mono/commit/9a11d85ba6807a2afdca28880b9ba698002e6870)), references [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556)
+
 ## [74.235.7](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.6...v74.235.7) (2026-12-30)
 
 ### Refactorings
