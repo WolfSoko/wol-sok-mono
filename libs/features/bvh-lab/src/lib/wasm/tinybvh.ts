@@ -9,7 +9,9 @@ import {
 import { BOX_WORDS, LevelBoxes } from '../boxes/level-boxes';
 import { CAMERA_FLOATS } from '../camera';
 import { HIT_BYTES, HIT_WORDS } from '../hits';
+import { SUM_FLOATS, SURFACE_FLOATS, surfaceFloats } from '../light/light';
 import { EVENT, EVENT_WORDS, RayPick, RecordedWalk } from '../ray/ray-walk';
+import { MATERIAL_LIST } from '../scene/materials';
 import { FLOATS_PER_TRIANGLE, Mesh } from '../scene/mesh-builder';
 import { Vec3 } from '../scene/vec3';
 
@@ -47,6 +49,19 @@ interface LabExports {
   readonly lab_depth: (side: number) => number;
   readonly lab_labels: (side: number, level: number, out: number) => void;
   readonly lab_boxes: (side: number, level: number, out: number) => number;
+  readonly lab_light: (
+    side: number,
+    camera: number,
+    light: number,
+    surfaces: number,
+    lamps: number,
+    attributes: number,
+    width: number,
+    height: number,
+    firstRow: number,
+    endRow: number,
+    sum: number
+  ) => void;
   readonly lab_trace: (
     side: number,
     camera: number,
@@ -89,7 +104,13 @@ export interface BvhTree {
 
 /** TinyBVH in WebAssembly, holding one scene and a tree for each side. */
 export class TinyBvh {
-  private triangles: { pointer: number; count: number } | null = null;
+  private triangles: {
+    pointer: number;
+    attributes: number;
+    count: number;
+  } | null = null;
+  /** all materials, then the lamps; they never change */
+  private surfaces = 0;
 
   private constructor(private readonly lab: LabExports) {
     lab._initialize?.();
@@ -115,12 +136,15 @@ export class TinyBvh {
     this.lab.lab_load(0);
     if (this.triangles) {
       this.lab.lab_free(this.triangles.pointer);
+      this.lab.lab_free(this.triangles.attributes);
       this.triangles = null;
     }
     const pointer = this.allocate(mesh.vertices.byteLength);
     new Float32Array(this.lab.memory.buffer, pointer).set(mesh.vertices);
+    const attributes = this.allocate(mesh.attributes.byteLength);
+    new Uint32Array(this.lab.memory.buffer, attributes).set(mesh.attributes);
     this.lab.lab_load(pointer);
-    this.triangles = { pointer, count: mesh.triangleCount };
+    this.triangles = { pointer, attributes, count: mesh.triangleCount };
   }
 
   /** Builds the tree of one side; the other side stays as it is. */
@@ -210,6 +234,55 @@ export class TinyBvh {
         return this.copyWords(out, pixels * HIT_WORDS);
       })
     );
+  }
+
+  /**
+   * One pass of the full light for the rows from `firstRow` up to `endRow`,
+   * `SUM_FLOATS` per pixel.
+   */
+  public light(
+    side: SideId,
+    camera: Float32Array,
+    light: Float32Array,
+    { width, height }: { readonly width: number; readonly height: number },
+    firstRow: number,
+    endRow: number
+  ): Float32Array<ArrayBuffer> {
+    const { triangles } = this;
+    if (!triangles) {
+      throw new Error('There is no scene to light.');
+    }
+    const surfaces = this.surfacesInMemory();
+    const floats = width * (endRow - firstRow) * SUM_FLOATS;
+    return this.withFloats(camera.subarray(0, CAMERA_FLOATS), (view) =>
+      this.withFloats(light, (sky) =>
+        this.withFloats(new Float32Array(floats), (sum) => {
+          this.lab.lab_light(
+            SIDE_IDS.indexOf(side),
+            view,
+            sky,
+            surfaces,
+            surfaces + MATERIAL_LIST.length * SURFACE_FLOATS * 4,
+            triangles.attributes,
+            width,
+            height,
+            firstRow,
+            endRow,
+            sum
+          );
+          return new Float32Array(this.copyWords(sum, floats).buffer);
+        })
+      )
+    );
+  }
+
+  private surfacesInMemory(): number {
+    if (this.surfaces === 0) {
+      const floats = surfaceFloats();
+      this.surfaces = this.allocate(floats.byteLength);
+      new Float32Array(this.lab.memory.buffer, this.surfaces).set(floats);
+    }
+    return this.surfaces;
   }
 
   /** Everything that happens on the way of one pixel's ray, for `readWalk`. */
