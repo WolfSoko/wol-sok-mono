@@ -200,10 +200,30 @@ export class BvhPlaygroundPage {
     return this.page.getByTestId(`ray-text-${side}`);
   }
 
-  /** How many of the overlay's pixels have something drawn on them. */
-  public overlayPixels(): Promise<number> {
+  /** Draws the boxes of a level and waits until the page counts them. */
+  public async showBoxes(level: number): Promise<void> {
+    await this.toggleBoxes();
+    await expect(this.page.getByTestId('box-overlay')).toBeVisible();
+    await this.page.getByTestId('level').fill(String(level));
+  }
+
+  public async toggleBoxes(): Promise<void> {
+    await this.page
+      .getByRole('switch', { name: 'Show bounding boxes' })
+      .click();
+  }
+
+  /** What the page says about the boxes on show. */
+  public get boxCount(): Locator {
+    return this.page.getByTestId('box-count');
+  }
+
+  /** How many of an overlay's pixels have something drawn on them. */
+  public overlayPixels(
+    overlay: 'ray-overlay' | 'box-overlay' = 'ray-overlay'
+  ): Promise<number> {
     return this.page
-      .getByTestId('ray-overlay')
+      .getByTestId(overlay)
       .evaluate((canvas: HTMLCanvasElement) => {
         const { width, height } = canvas;
         const data = canvas

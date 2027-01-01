@@ -37,9 +37,9 @@ export function drawBoxes(
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, size.width, size.height);
   for (const { words, depthAt, from, to } of scenes) {
-    const boxes = readBoxes(words).map((box) => ({
-      color: colorOf(box),
-      pieces: edgesOf(box).flatMap(([start, end]) =>
+    const boxes = drawingOf(words).map(({ color, edges }) => ({
+      color,
+      pieces: edges.flatMap(([start, end]) =>
         piecesOf(camera, start, end, size, STEP * density, depthAt)
       ),
     }));
@@ -80,6 +80,27 @@ function strokePieces(
     context.lineTo(to.x * width, to.y * height);
   }
   context.stroke();
+}
+
+interface DrawnBox {
+  readonly color: string;
+  readonly edges: ReturnType<typeof edgesOf>;
+}
+
+/** What stays the same while the camera moves. */
+const drawings = new WeakMap<Uint32Array, readonly DrawnBox[]>();
+
+function drawingOf(words: Uint32Array): readonly DrawnBox[] {
+  const known = drawings.get(words);
+  if (known) {
+    return known;
+  }
+  const drawing = readBoxes(words).map((box) => ({
+    color: colorOf(box),
+    edges: edgesOf(box),
+  }));
+  drawings.set(words, drawing);
+  return drawing;
 }
 
 /** A light tone of the colour the layer "BVH level" gives its triangles. */

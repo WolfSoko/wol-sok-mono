@@ -45,6 +45,26 @@ A new layer "All steps" shows the steps of all rays of a pixel: primary, mirrore
 
 Both draw the same picture with the same random numbers. Rounding differs along many bounces, so they are compared as averages over blocks of pixels, not bit by bit.
 
+### D8: A fixed limit for the GPU
+
+No submission may take longer than a fixed limit, whatever the bounces: with 8 bounces, 1 million triangles and Compare on, too. Parts get smaller, or a path is split by bounce. The limit and the way are settled in a WGSL trial on SwiftShader before the page is built, and named here. With Compare both sides take turns, one pass each.
+
+### D9: Weak graphics cards and lost ones
+
+When a pass takes too long although its parts are as small as they get, the page goes back to Simple and says so, unless the visitor chose Full. When the GPU is lost and the CPU takes over, a choice made by the visitor stays; otherwise the CPU starts with Simple.
+
+### D10: The middle of the pixel stays exact
+
+Heatmaps, depth, the followed ray and the hidden lines of the boxes keep to the ray through the middle of the pixel, which Full traces besides its random samples. The ray view says that mirrored, bent and shadow rays are not followed.
+
+### D11: What is counted
+
+"All steps" is the average over the passes of the steps of all rays of a pixel, on a scale of its own. With Simple these are the primary and the shadow ray. Rays per second counts all rays. With Simple, glass is drawn as a bright surface with a highlight and a mirror ball mirrors the sky, as metal does today.
+
+### D12: How GPU and CPU are compared
+
+Random generator, seed, block size, number of passes, tolerance and scenes are named here after the trial and before the page is built. The exact comparisons of today stay and set Simple.
+
 ## Acceptance
 
 1. Full light shows diffuse, specular, glossy, mirrored and transparent surfaces, soft shadows and three lamps.
@@ -52,5 +72,8 @@ Both draw the same picture with the same random numbers. Rounding differs along 
 3. Bounces, sun and lamps can be set; with 0 bounces no mirrored or bent light is left.
 4. "All steps" and the table show the cost of all rays, and it grows with the bounces.
 5. GPU and CPU agree on average. Simple light looks as before, except for the balls with new materials.
-6. No GPU submission gets longer than in step 3 by more than the bounces explain; measured and named in the PR.
-7. Compare, fullscreen, phone, following a ray and the bounding boxes work with both kinds of light.
+6. No GPU submission takes longer than the limit of D8, measured with 8 bounces, 1 million triangles and Compare.
+7. After the last pass no GPU work runs; camera, size, settings and a new tree start it again. A test covers both.
+8. Keyboard, screen reader labels and reduced motion work, and the new controls have room at phone size and in fullscreen. Budgets are not raised.
+9. The check on a real GPU that #3556 asks for is there, or the PR and the issue say that it is outstanding.
+10. Compare, fullscreen, phone, following a ray and the bounding boxes work with both kinds of light.

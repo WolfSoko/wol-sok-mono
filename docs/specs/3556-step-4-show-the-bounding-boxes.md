@@ -31,12 +31,13 @@ Where the scene stands before a line, the line is drawn much fainter. The depth 
 
 ### D4: Not more than can be seen
 
-At most 4,096 boxes are drawn. With more on a level, the page says how many there are and asks for a level nearer to the root. The slider ends at the tree's depth.
+Up to 4,096 boxes are drawn. With more on a level none is drawn: the page says how many there are and asks for a lower level. The slider ends at the depth of the deepest tree on show, so with Compare the shallower tree shows its leaves from its own depth on.
 
 ## Acceptance
 
 1. The switch shows boxes over every layer, and the slider changes the level; the page says how many boxes there are.
-2. For every builder and width the boxes of a level contain all triangles that lie in them, and their colours are those of the level layer.
+2. The boxes are the ones the walk tests, compared with the recording of step 3 for 2, 4 and 8 boxes per node. For every builder they hold the triangles of their label. Where spatial splits cut triangles, a box holds only a part of some, so there the test asks that they overlap. Their colours are tones of the level layer's.
 3. Lines behind the scene are fainter than those before it.
-4. Compare, fullscreen, phone size, keyboard, WebGPU and CPU work.
-5. Budgets pass; WASM and production build are checked as before.
+4. The cost of drawing 4,096 boxes, with hidden lines, is measured and named in the PR.
+5. Compare, fullscreen, phone size, keyboard, WebGPU and CPU work.
+6. Budgets pass; WASM and production build are checked as before.

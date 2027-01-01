@@ -209,6 +209,37 @@ describe('BvhLabComponent', () => {
     expect(byId(fixture, 'legend')).toBeNull();
   });
 
+  it('shows the bounding boxes on demand, with their number and level', async () => {
+    const { fixture, lab } = await setUp();
+    expect(byId(fixture, 'level')).toBeNull();
+    expect(byId(fixture, 'box-overlay')?.hidden).toBe(true);
+    await press(fixture, 'show-boxes');
+    expect(lab.last.boxes).toBe(true);
+    expect(byId(fixture, 'box-overlay')?.hidden).toBe(false);
+
+    const words = new Uint32Array(7);
+    await report(fixture, lab, {
+      boxes: { a: { level: 8, count: 1, words }, b: null },
+    });
+    expect(byId(fixture, 'box-count')?.textContent).toContain('1 box');
+    // the tree is 4 levels deep, and so is the slider
+    expect(byId(fixture, 'level')?.getAttribute('max')).toBe('4');
+  });
+
+  it('says when there are too many boxes to draw', async () => {
+    const { fixture, lab } = await setUp();
+    await press(fixture, 'show-boxes');
+    await report(fixture, lab, {
+      boxes: {
+        a: { level: 8, count: 47573, words: new Uint32Array() },
+        b: null,
+      },
+    });
+    const text = byId(fixture, 'box-count')?.textContent;
+    expect(text).toContain('47,573 boxes');
+    expect(text).toContain('choose a lower level');
+  });
+
   it('keeps the settings for the next visit, and resets them', async () => {
     const storage = memoryStorage({ builder: 'binned', layer: 'nonsense' });
     const { fixture, lab } = await setUp(storage);
