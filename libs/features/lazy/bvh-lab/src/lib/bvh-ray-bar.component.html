@@ -1,0 +1,121 @@
+<div class="texts" [attr.aria-live]="player.playing() ? 'off' : 'polite'">
+  @for (line of lines(); track line.side) {
+    <p [attr.data-testid]="'ray-text-' + line.side">
+      @if (comparing()) {
+        <strong>{{ line.side.toUpperCase() }}</strong>
+      }
+      {{ line.text }}
+    </p>
+  } @empty {
+    <p>Recording the ray …</p>
+  }
+</div>
+
+<div class="steps">
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="To the start"
+    data-testid="ray-start"
+    (click)="player.goTo(0)"
+  >
+    <mat-icon>first_page</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="One step back"
+    data-testid="ray-back"
+    (click)="player.goTo(player.position() - 1)"
+  >
+    <mat-icon>chevron_left</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    data-testid="ray-play"
+    [attr.aria-label]="player.playing() ? 'Pause' : 'Play'"
+    (click)="player.togglePlay()"
+  >
+    <mat-icon>{{ player.playing() ? "pause" : "play_arrow" }}</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="One step on"
+    data-testid="ray-next"
+    (click)="player.goTo(player.position() + 1)"
+  >
+    <mat-icon>chevron_right</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="To the end"
+    data-testid="ray-end"
+    (click)="player.goTo(player.end())"
+  >
+    <mat-icon>last_page</mat-icon>
+  </button>
+  <mat-slider [min]="1" [max]="player.end() + 1" [displayWith]="shown" discrete>
+    <input
+      #thumb
+      matSliderThumb
+      aria-label="Step"
+      data-testid="ray-slider"
+      [value]="player.position() + 1"
+      (input)="player.goTo(thumb.valueAsNumber - 1)"
+    />
+  </mat-slider>
+</div>
+
+<div class="options">
+  <mat-button-toggle-group
+    aria-label="Speed"
+    hideSingleSelectionIndicator
+    [value]="player.stepsPerSecond()"
+    (change)="player.stepsPerSecond.set($event.value)"
+  >
+    @for (speed of speeds; track speed.stepsPerSecond) {
+      <mat-button-toggle [value]="speed.stepsPerSecond">
+        {{ speed.label }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <mat-slide-toggle
+    data-testid="ray-close-up"
+    [checked]="player.stayClose()"
+    (change)="player.stayClose.set($event.checked)"
+  >
+    Stay close to the box
+  </mat-slide-toggle>
+  <button
+    mat-stroked-button
+    type="button"
+    data-testid="ray-close"
+    (click)="closed.emit()"
+  >
+    <mat-icon>close</mat-icon>
+    Close the ray
+  </button>
+</div>
+
+<ul class="legend" aria-label="Legend">
+  @for (mark of marks; track mark.id) {
+    <li>
+      <svg width="30" height="8" aria-hidden="true">
+        <line
+          x1="3"
+          x2="27"
+          y1="4"
+          y2="4"
+          stroke-linecap="round"
+          [attr.stroke]="mark.color"
+          [attr.stroke-width]="mark.width"
+          [attr.stroke-dasharray]="mark.dashes || null"
+        />
+      </svg>
+      {{ mark.label }}
+    </li>
+  }
+</ul>

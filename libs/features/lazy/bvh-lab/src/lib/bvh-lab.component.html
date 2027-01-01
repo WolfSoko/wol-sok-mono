@@ -8,7 +8,13 @@
   </p>
 </header>
 
-<div #bench class="bench" data-testid="bench" [class.open]="controlsOpen()">
+<div
+  #bench
+  class="bench"
+  data-testid="bench"
+  [class.open]="controlsOpen()"
+  [class.following]="player.ray() !== null"
+>
   <section
     #stage
     class="stage"
@@ -18,6 +24,13 @@
     aria-label="Ray-traced temple: drag or use the arrow keys to look around, plus and minus to zoom"
   >
     <div #screen class="screen"></div>
+    <canvas
+      #overlay
+      class="ray"
+      aria-hidden="true"
+      data-testid="ray-overlay"
+      [hidden]="player.ray() === null"
+    ></canvas>
 
     <div class="overlay">
       <span class="badge" data-testid="renderer-badge">{{
@@ -104,6 +117,15 @@
     }
   </section>
 
+  @if (player.ray()) {
+    <feat-lazy-bvh-lab-ray-bar
+      class="ray-bar"
+      data-testid="ray-bar"
+      [comparing]="store.settings().compare"
+      (closed)="closeRay()"
+    />
+  }
+
   <!-- Around the stage on the page; in fullscreen a drawer over it. -->
   <div class="tools" data-testid="tools">
     <div class="below">
@@ -135,7 +157,19 @@
             {{ view.label }}
           </button>
         }
-        <span class="hint">Drag to look around, scroll or pinch to zoom.</span>
+        <button
+          mat-stroked-button
+          type="button"
+          data-testid="follow-middle"
+          (click)="followRay()"
+        >
+          <mat-icon>timeline</mat-icon>
+          Follow the middle ray
+        </button>
+        <span class="hint"
+          >Click a pixel to follow its ray. Drag to look around, scroll or pinch
+          to zoom.</span
+        >
       </div>
 
       <feat-lazy-bvh-lab-layers />

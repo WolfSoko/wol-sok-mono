@@ -17,6 +17,7 @@
   display: grid;
   grid-template:
     'stage panel' auto
+    'ray panel' auto
     'below panel' 1fr / minmax(0, 1fr) 320px;
   column-gap: 24px;
   margin-bottom: 24px;
@@ -54,6 +55,24 @@
 .screen {
   position: absolute;
   inset: 0;
+}
+
+/* the boxes stand out from a picture that steps back */
+.following .screen {
+  filter: brightness(0.5) saturate(0.6);
+}
+
+.ray {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.ray-bar {
+  grid-area: ray;
+  margin-block-start: 12px;
 }
 
 .overlay {
@@ -173,6 +192,7 @@
   .bench {
     grid-template:
       'stage' auto
+      'ray' auto
       'below' auto
       'panel' auto / minmax(0, 1fr);
     row-gap: 24px;
@@ -214,10 +234,39 @@
   }
 }
 
+/* in fullscreen the steps stand below the picture, never over it */
+.bench.following:fullscreen {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: #08080d;
+
+  .stage {
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .ray-bar {
+    margin: 8px;
+  }
+}
+
+/* the open drawer stands beside the steps, not on the end of their slider */
+@media (width >= 700px) {
+  .bench.following.open:fullscreen .ray-bar {
+    margin-inline-end: 376px;
+  }
+}
+
 /* on a phone the drawer leaves the upper half of the picture free */
 @media (width < 700px) {
   .bench:fullscreen .tools {
     inset: 50% 8px 8px;
     inline-size: auto;
+  }
+
+  /* one of them at a time: there is no room for both and the picture */
+  .bench:fullscreen.open .ray-bar {
+    display: none;
   }
 }

@@ -8,7 +8,15 @@ import {
 /** The part of the running playground the page drives. */
 export type BvhLabHandle = Pick<
   BvhLab,
-  'updateSettings' | 'moveCamera' | 'resize' | 'inspect' | 'restart' | 'destroy'
+  | 'updateSettings'
+  | 'moveCamera'
+  | 'resize'
+  | 'inspect'
+  | 'followRay'
+  | 'stopRay'
+  | 'lookAtRay'
+  | 'restart'
+  | 'destroy'
 >;
 
 export type BvhLabFactory = (options: CreateBvhLabOptions) => BvhLabHandle;
