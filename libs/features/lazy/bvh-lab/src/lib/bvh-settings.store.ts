@@ -13,6 +13,7 @@ import {
   LabSettings,
   LAYERS,
   normalizeSettings,
+  Variant,
 } from '@wolsok/feat-shared-bvh-lab';
 import {
   deviceStorage,
@@ -51,8 +52,13 @@ export class BvhSettingsStore {
   );
 
   public readonly settings = this.state.asReadonly();
+  /** the variant of the side the controls change */
+  public readonly variant = computed(() => {
+    const { variants, side } = this.state();
+    return variants[side];
+  });
   public readonly builder = computed(() =>
-    BUILDERS.find(({ id }) => id === this.state().builder)
+    BUILDERS.find(({ id }) => id === this.variant().builder)
   );
   public readonly layer = computed(() =>
     LAYERS.find(({ id }) => id === this.state().layer)
@@ -68,6 +74,14 @@ export class BvhSettingsStore {
     this.state.update((settings) =>
       normalizeSettings({ ...settings, ...change }, settings)
     );
+  }
+
+  /** Changes the variant of the chosen side. */
+  public updateVariant(change: Partial<Variant>): void {
+    const { variants, side } = this.state();
+    this.update({
+      variants: { ...variants, [side]: { ...variants[side], ...change } },
+    });
   }
 
   public reset(): void {

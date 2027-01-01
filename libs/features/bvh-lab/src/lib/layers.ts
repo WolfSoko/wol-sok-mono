@@ -26,7 +26,7 @@ export const LAYERS: readonly ImageLayer[] = [
     id: 'steps',
     label: 'Steps',
     explanation:
-      'How many nodes of the tree each pixel’s ray had to visit. One step reads one node and tests its two child boxes.',
+      'How many nodes of the tree each pixel’s ray had to visit. One step reads one node and tests the boxes in it, up to 2, 4 or 8.',
   },
   {
     id: 'tests',

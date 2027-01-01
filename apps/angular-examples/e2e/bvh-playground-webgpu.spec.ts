@@ -101,34 +101,70 @@ async function drawOffscreen(page: Page): Promise<void> {
   });
 }
 
-test('traces and draws the same as the CPU', async ({ page, bvh }) => {
-  await drawOffscreen(page);
-  await bvh.open({ renderer: 'webgpu' });
-  await expect(bvh.rendererBadge).toHaveText('WebGPU');
-  const gpuNumbers = await bvh.numbersOfAll(BUILDERS);
-  const gpuPictures = await bvh.picturesOf(COMPARED_LAYERS, () =>
+/** the GPU's picture, or the CPU's, for each of the compared layers */
+const gpuPictures = (page: Page, bvh: BvhPlaygroundPage) =>
+  bvh.picturesOf(COMPARED_LAYERS, () =>
     page.evaluate(() =>
       (
         window as unknown as { gpuPicture: () => Promise<number[]> }
       ).gpuPicture()
     )
   );
+const cpuPictures = (bvh: BvhPlaygroundPage) =>
+  bvh.picturesOf(COMPARED_LAYERS, () => bvh.canvasColors());
 
+const WIDTHS = [
+  { width: 2, variant: '2-4' },
+  { width: 4, variant: '4-4' },
+  { width: 8, variant: '8-3' },
+];
+
+for (const { width, variant } of WIDTHS) {
+  test(`traces and draws the same as the CPU with ${width} boxes per node`, async ({
+    page,
+    bvh,
+  }) => {
+    await drawOffscreen(page);
+    await bvh.open({ renderer: 'webgpu' });
+    await expect(bvh.rendererBadge).toHaveText('WebGPU');
+    await bvh.chooseWidth(width);
+    const gpuCounts = await bvh.countsOfAll(BUILDERS, variant);
+    const gpu = await gpuPictures(page, bvh);
+
+    await bvh.chooseRenderer('cpu');
+    await expect(bvh.rendererBadge).toHaveText('CPU (WebAssembly)');
+    expect(await bvh.countsOfAll(BUILDERS, variant)).toEqual(gpuCounts);
+    expectSamePictures(await cpuPictures(bvh), gpu);
+  });
+}
+
+test('draws the split view the same as the CPU', async ({ page, bvh }) => {
+  await drawOffscreen(page);
+  await bvh.open({
+    renderer: 'webgpu',
+    compare: true,
+    divider: 0.3,
+    variants: {
+      a: { builder: 'hploc', width: 8 },
+      b: { builder: 'sweep', width: 4 },
+    },
+  });
+  await bvh.numbersOf('hploc-8-3');
+  await bvh.numbersOf('sweep-4-4');
+  const gpu = await gpuPictures(page, bvh);
   await bvh.chooseRenderer('cpu');
   await expect(bvh.rendererBadge).toHaveText('CPU (WebAssembly)');
-  // steps, highest steps and triangle tests of every builder
-  expect(await bvh.numbersOfAll(BUILDERS)).toEqual(gpuNumbers);
-  const cpuPictures = await bvh.picturesOf(COMPARED_LAYERS, () =>
-    bvh.canvasColors()
-  );
+  await bvh.numbersOf('hploc-8-3');
+  await bvh.numbersOf('sweep-4-4');
+  expectSamePictures(await cpuPictures(bvh), gpu);
+});
 
+function expectSamePictures(cpu: number[][], gpu: number[][]): void {
   COMPARED_LAYERS.forEach((layer, index) => {
-    const gpu = gpuPictures[index];
-    const cpu = cpuPictures[index];
-    expect(cpu, layer).toHaveLength(gpu.length);
-    const off = cpu.filter(
-      (color, at) => Math.abs(color - gpu[at]) > ROUNDING
+    expect(cpu[index], layer).toHaveLength(gpu[index].length);
+    const off = cpu[index].filter(
+      (color, at) => Math.abs(color - gpu[index][at]) > ROUNDING
     ).length;
     expect(off, `${layer}: channels that differ`).toBe(0);
   });
-});
+}

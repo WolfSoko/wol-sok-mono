@@ -1,37 +1,31 @@
-import { BUILDER_IDS, LEAF_LIMITS } from '../builders';
+import {
+  BUILDER_IDS,
+  BuilderId,
+  LEAF_LIMITS,
+  LeafLimit,
+  leafLimitOf,
+  NODE_WIDTHS,
+  NodeWidth,
+  SideId,
+  Variant,
+} from '../builders';
 import { CAMERA_VIEWS, cameraFloats, eyeOf, pixelDirection } from '../camera';
 import { HitImage } from '../hits';
 import { MeshBuilder } from '../scene/mesh-builder';
 import { buildTempleScene } from '../scene/temple-scene';
 import { loadTinyBvh } from '../testing/load-tinybvh';
-import { NODE_BYTES, TinyBvh } from './tinybvh';
+import { TinyBvh } from './tinybvh';
 
-const LEAF_BIT = 0x80000000;
 const SIZE = { width: 64, height: 36 };
 /** TinyBVH's distance for a miss */
 const FAR = 1e30;
+const WHOLE_TREE = 100;
 
-interface Leaf {
-  readonly first: number;
-  readonly count: number;
-}
-
-/** Every leaf reachable from the root. */
-function leavesOf(nodes: Uint32Array): Leaf[] {
-  const leaves: Leaf[] = [];
-  const open = [0];
-  for (let index = open.pop(); index !== undefined; index = open.pop()) {
-    const word = index * (NODE_BYTES / 4);
-    for (const child of [nodes[word + 3], nodes[word + 7]]) {
-      if (child & LEAF_BIT) {
-        leaves.push({ first: child & 0xffffff, count: (child >>> 24) & 127 });
-      } else {
-        open.push(child);
-      }
-    }
-  }
-  return leaves;
-}
+const variant = (
+  builder: BuilderId,
+  width: NodeWidth = 2,
+  leafLimit: LeafLimit = 4
+): Variant => ({ builder, width, leafLimit });
 
 describe('TinyBvh', () => {
   const mesh = buildTempleScene({ size: 'small', harp: true });
@@ -42,110 +36,154 @@ describe('TinyBvh', () => {
     bvh.load(mesh);
   });
 
-  describe.each(BUILDER_IDS)('with the %s builder', (builder) => {
-    it.each(LEAF_LIMITS)(
-      'keeps every triangle in leaves of at most %i',
-      (limit) => {
-        const { nodes, slots } = bvh.build(builder, limit);
-        const leaves = leavesOf(nodes);
-        const found = new Set<number>();
-        for (const { first, count } of leaves) {
-          slots.subarray(first, first + count).forEach((t) => found.add(t));
-        }
-        const largest = leaves.reduce(
-          (most, { count }) => Math.max(most, count),
-          0
-        );
-        expect(largest).toBeLessThanOrEqual(limit);
-        expect(found.size).toBe(mesh.triangleCount);
-      }
+  const camera = cameraFloats(CAMERA_VIEWS[0].camera, 16 / 9);
+  const traced = (side: SideId) =>
+    new HitImage(
+      SIZE.width,
+      SIZE.height,
+      bvh.trace(side, camera, SIZE, 0, SIZE.height)
     );
 
-    it('finds the same hits as TinyBVH itself', () => {
-      bvh.build(builder, 4);
-      const camera = cameraFloats(CAMERA_VIEWS[0].camera, 16 / 9);
-      const image = new HitImage(
-        SIZE.width,
-        SIZE.height,
-        bvh.trace(camera, SIZE, 0, SIZE.height)
-      );
-      const origin = eyeOf(CAMERA_VIEWS[0].camera);
-      const wrong = Array.from(
-        { length: SIZE.width * SIZE.height },
-        (_, pixel) => pixel
-      ).filter((pixel) => {
-        const x = pixel % SIZE.width;
-        const y = Math.floor(pixel / SIZE.width);
-        const direction = pixelDirection(camera, x, y, SIZE.width, SIZE.height);
-        const reference = bvh.referenceDistance(origin, direction);
-        const { distance } = image.at(pixel);
-        return distance === null
-          ? reference < FAR
-          : Math.abs(distance / reference - 1) > 1e-3;
-      });
-      expect(wrong).toEqual([]);
+  /** pixels where the walk and TinyBVH's own closest hit disagree */
+  const wrongPixels = (side: SideId): number[] => {
+    const image = traced(side);
+    const origin = eyeOf(CAMERA_VIEWS[0].camera);
+    return Array.from(
+      { length: SIZE.width * SIZE.height },
+      (_, pixel) => pixel
+    ).filter((pixel) => {
+      const x = pixel % SIZE.width;
+      const y = Math.floor(pixel / SIZE.width);
+      const direction = pixelDirection(camera, x, y, SIZE.width, SIZE.height);
+      const reference = bvh.referenceDistance(side, origin, direction);
+      const { distance } = image.at(pixel);
+      return distance === null
+        ? reference < FAR
+        : Math.abs(distance / reference - 1) > 1e-3;
+    });
+  };
+
+  describe.each(NODE_WIDTHS)('with %i boxes per node', (width) => {
+    it.each(BUILDER_IDS)('keeps every triangle of the %s tree', (builder) => {
+      for (const leafLimit of LEAF_LIMITS) {
+        const { slots } = bvh.build('a', variant(builder, width, leafLimit));
+        expect(new Set(slots).size).toBe(mesh.triangleCount);
+        // every slot lies in a leaf the walk can reach
+        const labels = bvh.labels('a', WHOLE_TREE);
+        expect(labels.every((label) => label > 0)).toBe(true);
+        // and the boxes at the end of the tree keep to the limit
+        const perLeaf = new Map<number, number>();
+        labels.forEach((l) => perLeaf.set(l, (perLeaf.get(l) ?? 0) + 1));
+        const largest = [...perLeaf.values()].reduce((a, b) => Math.max(a, b));
+        expect(largest).toBeLessThanOrEqual(
+          leafLimitOf(variant(builder, width, leafLimit))
+        );
+      }
+    });
+
+    it.each(BUILDER_IDS)('finds the same hits as TinyBVH: %s', (builder) => {
+      for (const leafLimit of [4, 127] as const) {
+        bvh.build('a', variant(builder, width, leafLimit));
+        expect(wrongPixels('a')).toEqual([]);
+      }
     });
   });
 
+  it('needs fewer steps the wider the nodes, and as many triangle tests', () => {
+    const [two, four, eight] = NODE_WIDTHS.map((width) => {
+      bvh.build('a', variant('sbvh', width));
+      return traced('a').stats();
+    });
+    expect(four.averageSteps).toBeLessThan(two.averageSteps * 0.7);
+    expect(eight.averageSteps).toBeLessThan(four.averageSteps);
+    expect(four.averageTests).toBeLessThan(two.averageTests * 1.3);
+  });
+
+  it('finds the same shadows through every width', () => {
+    const shadows = NODE_WIDTHS.map((width) => {
+      bvh.build('a', variant('sbvh', width));
+      const image = traced('a');
+      return Array.from(
+        { length: SIZE.width * SIZE.height },
+        (_, pixel) => image.at(pixel).lit
+      );
+    });
+    expect(new Set(shadows[0]).size).toBe(2);
+    expect(shadows[1]).toEqual(shadows[0]);
+    expect(shadows[2]).toEqual(shadows[0]);
+  });
+
+  it('keeps one side while the other is built, cleared and built again', () => {
+    bvh.build('a', variant('sbvh', 8));
+    const before = traced('a').words;
+    bvh.build('b', variant('hploc', 4));
+    expect(wrongPixels('b')).toEqual([]);
+    bvh.clear('b');
+    bvh.build('b', variant('binned', 2));
+    expect(traced('a').words).toEqual(before);
+    bvh.clear('b');
+  });
+
   it('needs the fewest steps with spatial splits', () => {
-    const camera = cameraFloats(CAMERA_VIEWS[0].camera, 16 / 9);
     const steps = (builder: 'sbvh' | 'binned') => {
-      bvh.build(builder, 4);
-      const words = bvh.trace(camera, SIZE, 0, SIZE.height);
-      return new HitImage(SIZE.width, SIZE.height, words).stats().averageSteps;
+      bvh.build('a', variant(builder));
+      return traced('a').stats().averageSteps;
     };
     expect(steps('sbvh') * 2).toBeLessThan(steps('binned'));
   });
 
   it('traces an image in parts as in one go', () => {
-    bvh.build('sbvh', 4);
-    const camera = cameraFloats(CAMERA_VIEWS[1].camera, 16 / 9);
+    bvh.build('a', variant('sbvh'));
     const parts = new HitImage(SIZE.width, SIZE.height);
-    parts.setRows(0, bvh.trace(camera, SIZE, 0, 10));
-    parts.setRows(10, bvh.trace(camera, SIZE, 10, SIZE.height));
-    expect(parts.words).toEqual(bvh.trace(camera, SIZE, 0, SIZE.height));
+    parts.setRows(0, bvh.trace('a', camera, SIZE, 0, 10));
+    parts.setRows(10, bvh.trace('a', camera, SIZE, 10, SIZE.height));
+    expect(parts.words).toEqual(bvh.trace('a', camera, SIZE, 0, SIZE.height));
   });
 
-  it('labels all slots with the root at level 0 and splits them further down', () => {
-    bvh.build('sbvh', 4);
-    const boxes = (level: number) => new Set(bvh.labels(level)).size;
-    expect(boxes(0)).toBe(1);
-    expect(boxes(1)).toBe(2);
-    expect(boxes(5)).toBeGreaterThan(boxes(3));
-  });
+  it.each(NODE_WIDTHS)(
+    'splits the boxes level by level with %i per node',
+    (width) => {
+      bvh.build('a', variant('sbvh', width));
+      const boxes = (level: number) => new Set(bvh.labels('a', level)).size;
+      expect(boxes(0)).toBe(1);
+      expect(boxes(1)).toBeGreaterThan(1);
+      expect(boxes(1)).toBeLessThanOrEqual(width);
+      expect(boxes(4)).toBeGreaterThan(boxes(2));
+    }
+  );
 
-  it('counts one step and one test for a lone triangle it looks at', async () => {
-    const lone = new MeshBuilder();
-    lone.triangle(
-      [
-        [-9, -9, -5],
-        [9, -9, -5],
-        [0, 9, -5],
-      ],
-      0
-    );
-    const small = await loadTinyBvh();
-    small.load(lone.build());
-    small.build('sweep', 4);
-    // from the origin along -z
-    const camera = new Float32Array([
-      0, 0, 0, 0, 0, -1, 0.1, 0, 0, 0, 0.1, 0, 0, 1, 0,
-    ]);
-    const image = new HitImage(
-      1,
-      1,
-      small.trace(camera, { width: 1, height: 1 }, 0, 1)
-    );
-    expect(image.at(0)).toMatchObject({
-      distance: 5,
-      steps: 1,
-      tests: 1,
-      lit: true,
-    });
-  });
+  it.each(NODE_WIDTHS)(
+    'counts one step and one test for a lone triangle, %i per node',
+    async (width) => {
+      const lone = new MeshBuilder();
+      lone.triangle(
+        [
+          [-9, -9, -5],
+          [9, -9, -5],
+          [0, 9, -5],
+        ],
+        0
+      );
+      const small = await loadTinyBvh();
+      small.load(lone.build());
+      small.build('a', variant('sweep', width));
+      // from the origin along -z
+      const ahead = new Float32Array([
+        0, 0, 0, 0, 0, -1, 0.1, 0, 0, 0, 0.1, 0, 0, 1, 0,
+      ]);
+      const pixel = { width: 1, height: 1 };
+      const image = new HitImage(1, 1, small.trace('a', ahead, pixel, 0, 1));
+      expect(image.at(0)).toMatchObject({
+        distance: 5,
+        steps: 1,
+        tests: 1,
+        lit: true,
+      });
+    }
+  );
 
   it('refuses to build without a scene', async () => {
     const empty = await loadTinyBvh();
-    expect(() => empty.build('sbvh', 4)).toThrow('no scene');
+    expect(() => empty.build('a', variant('sbvh'))).toThrow('no scene');
   });
 });

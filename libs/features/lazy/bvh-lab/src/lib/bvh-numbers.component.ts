@@ -1,6 +1,5 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { BuilderId } from '@wolsok/feat-shared-bvh-lab';
 import { VariantRow } from './variant-history';
 
 /** The builders tried on this view, side by side in numbers. */
@@ -13,5 +12,6 @@ import { VariantRow } from './variant-history';
 })
 export class BvhNumbersComponent {
   public readonly rows = input.required<readonly VariantRow[]>();
-  public readonly current = input.required<BuilderId>();
+  /** the keys of the variants on show */
+  public readonly current = input.required<readonly string[]>();
 }

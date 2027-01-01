@@ -1,6 +1,28 @@
-export { BUILDER_IDS, BUILDERS, LEAF_LIMITS } from './lib/builders';
-export type { BuilderId, BvhBuilder, LeafLimit } from './lib/builders';
-export type { BvhLab, LabState, LabStatus, TreeStats } from './lib/bvh-lab';
+export {
+  BUILDER_IDS,
+  BUILDERS,
+  LEAF_LIMITS,
+  leafLimitOf,
+  NODE_WIDTHS,
+  SIDE_IDS,
+  variantKey,
+  WIDEST_LEAF_LIMIT,
+} from './lib/builders';
+export type {
+  BuilderId,
+  BvhBuilder,
+  LeafLimit,
+  NodeWidth,
+  SideId,
+  Variant,
+} from './lib/builders';
+export type {
+  BvhLab,
+  LabState,
+  LabStatus,
+  SideState,
+  TreeStats,
+} from './lib/bvh-lab';
 export { CAMERA_VIEWS, orbit, zoom } from './lib/camera';
 export type { CameraView, OrbitCamera } from './lib/camera';
 export { createBvhLab, LICENSES_URL } from './lib/create-bvh-lab';

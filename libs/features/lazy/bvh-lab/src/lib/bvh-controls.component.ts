@@ -6,8 +6,11 @@ import {
   BUILDERS,
   LEAF_LIMITS,
   LeafLimit,
+  NODE_WIDTHS,
   RendererPreference,
   SceneSize,
+  SIDE_IDS,
+  WIDEST_LEAF_LIMIT,
 } from '@wolsok/feat-shared-bvh-lab';
 import { BvhSettingsStore } from './bvh-settings.store';
 
@@ -43,6 +46,9 @@ export class BvhControlsComponent {
   protected readonly builders = BUILDERS;
   protected readonly sizes = SIZES;
   protected readonly renderers = RENDERERS;
+  protected readonly widths = NODE_WIDTHS;
+  protected readonly sides = SIDE_IDS;
+  protected readonly widestLeaf = WIDEST_LEAF_LIMIT;
   protected readonly leafLimits = LEAF_LIMITS.map((limit) => ({
     limit,
     label: leafLabel(limit),

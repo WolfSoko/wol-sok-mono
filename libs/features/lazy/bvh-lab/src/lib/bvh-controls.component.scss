@@ -24,6 +24,13 @@ h3 {
   min-height: 6.5em;
 }
 
+.compare {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .options {
   display: grid;
   gap: 16px;

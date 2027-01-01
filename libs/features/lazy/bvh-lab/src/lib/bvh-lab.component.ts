@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -17,15 +17,22 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import {
   attachOrbitInput,
+  BUILDERS,
   CAMERA_VIEWS,
   LabState,
   LICENSES_URL,
   orbit,
   OrbitCamera,
+  OrbitTarget,
   PixelHit,
+  SIDE_IDS,
+  SideId,
+  SideState,
+  variantKey,
   zoom,
 } from '@wolsok/feat-shared-bvh-lab';
 import { BvhControlsComponent } from './bvh-controls.component';
+import { BvhDividerComponent } from './bvh-divider.component';
 import { BVH_LAB_FACTORY, BvhLabHandle } from './bvh-lab-factory';
 import { BvhLayersComponent } from './bvh-layers.component';
 import { BvhNumbersComponent } from './bvh-numbers.component';
@@ -40,11 +47,15 @@ const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
   failed: '',
 };
 
+/** From this width on the drawer leaves most of the picture free, in pixels. */
+const ROOM_FOR_BOTH = 1000;
+
 /** The BVH playground: the ray-traced stage, its layers, builders and numbers. */
 @Component({
   selector: 'feat-lazy-bvh-lab-page',
   imports: [
     BvhControlsComponent,
+    BvhDividerComponent,
     BvhLayersComponent,
     BvhNumbersComponent,
     DecimalPipe,
@@ -59,31 +70,73 @@ const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
 })
 export class BvhLabComponent {
   protected readonly store = inject(BvhSettingsStore);
+  private readonly document = inject(DOCUMENT);
   private readonly createLab = inject(BVH_LAB_FACTORY);
+  private readonly bench = viewChild.required<ElementRef<HTMLElement>>('bench');
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly screen =
     viewChild.required<ElementRef<HTMLElement>>('screen');
 
   protected readonly views = CAMERA_VIEWS;
   protected readonly licensesUrl = LICENSES_URL;
-  protected readonly canFullscreen =
-    globalThis.document?.fullscreenEnabled ?? false;
+  protected readonly canFullscreen = this.document.fullscreenEnabled ?? false;
+
+  private readonly toggle = viewChild('toggle', {
+    read: ElementRef<HTMLElement>,
+  });
+
+  protected readonly isFullscreen = signal(false);
+  /** the drawer with the controls in fullscreen */
+  protected readonly controlsOpen = signal(false);
 
   private readonly lab = signal<BvhLabHandle | null>(null);
   private readonly camera = signal<OrbitCamera>(CAMERA_VIEWS[0].camera);
   private readonly history = signal(EMPTY_HISTORY);
   protected readonly state = signal<LabState | null>(null);
-  private recorded: LabState['frame'] = null;
+  /** where the pointer rests on the stage, 0–1 */
+  private pointer: Parameters<OrbitTarget['point']>[0] = null;
+  /** the last state of each side that went into the history */
+  private readonly recorded: Record<SideId, SideState | null> = {
+    a: null,
+    b: null,
+  };
   protected readonly pixel = signal<PixelHit | null>(null);
 
   /** Names what the numbers depend on besides the builder. */
   private readonly view = computed(() => {
-    const { size, harp, leafLimit } = this.store.settings();
+    const { size, harp } = this.store.settings();
     // the one in use, since "Auto" can change over from the GPU to the CPU
     const renderer = this.state()?.renderer;
-    return JSON.stringify([this.camera(), size, harp, leafLimit, renderer]);
+    return JSON.stringify([this.camera(), size, harp, renderer]);
   });
   protected readonly rows = computed(() => rowsOf(this.history(), this.view()));
+  /** the variants on show, as the table names them */
+  protected readonly current = computed(() => {
+    const { variants, compare } = this.store.settings();
+    return (compare ? SIDE_IDS : (['a'] as const)).map((side) =>
+      variantKey(variants[side])
+    );
+  });
+  /** what stands on each side of the divider */
+  protected readonly sideLabels = computed(() => {
+    const { variants } = this.store.settings();
+    const sides = this.state()?.sides;
+    return SIDE_IDS.map((side) => {
+      const shown = sides?.[side];
+      // the steps of the variant chosen before would stand under the new name
+      const current =
+        shown && variantKey(shown.variant) === variantKey(variants[side]);
+      const { builder, width } = variants[side];
+      const { label } = BUILDERS.find(({ id }) => id === builder) ?? {
+        label: builder,
+      };
+      return {
+        side,
+        label: `${label} · ${width} boxes`,
+        steps: current ? (shown.frame?.averageSteps ?? null) : null,
+      };
+    });
+  });
   protected readonly statusText = computed(
     () => STATUS_TEXT[this.state()?.status ?? 'loading']
   );
@@ -100,7 +153,10 @@ export class BvhLabComponent {
 
   public constructor() {
     const destroyRef = inject(DestroyRef);
-    afterNextRender(() => this.start(destroyRef));
+    afterNextRender(() => {
+      this.start(destroyRef);
+      this.followFullscreen(destroyRef);
+    });
     effect(() => this.lab()?.updateSettings(this.store.settings()));
     effect(() => {
       this.lab()?.moveCamera(this.camera());
@@ -117,8 +173,36 @@ export class BvhLabComponent {
     this.lab()?.restart();
   }
 
-  protected fullscreen(): void {
-    void this.stage().nativeElement.requestFullscreen?.();
+  protected toggleFullscreen(): void {
+    if (this.isFullscreen()) {
+      void this.document.exitFullscreen?.();
+      return;
+    }
+    // not the stage alone: only what is inside the element stays visible
+    void this.bench().nativeElement.requestFullscreen?.();
+  }
+
+  private followFullscreen(destroyRef: DestroyRef): void {
+    const follow = () => {
+      const fullscreen =
+        this.document.fullscreenElement === this.bench().nativeElement;
+      if (
+        !fullscreen &&
+        this.toggle()?.nativeElement === this.document.activeElement
+      ) {
+        // the button goes away, the keyboard stays at the picture
+        this.stage().nativeElement.focus();
+      }
+      this.isFullscreen.set(fullscreen);
+      // where there is room for both, the controls are there at once
+      this.controlsOpen.set(
+        fullscreen && this.bench().nativeElement.clientWidth >= ROOM_FOR_BOTH
+      );
+    };
+    this.document.addEventListener('fullscreenchange', follow);
+    destroyRef.onDestroy(() =>
+      this.document.removeEventListener('fullscreenchange', follow)
+    );
   }
 
   private start(destroyRef: DestroyRef): void {
@@ -135,8 +219,10 @@ export class BvhLabComponent {
         turn: (yaw, pitch) =>
           this.camera.update((camera) => orbit(camera, yaw, pitch)),
         zoom: (factor) => this.camera.update((camera) => zoom(camera, factor)),
-        point: (place) =>
-          this.pixel.set(place && lab.inspect(place.x, place.y)),
+        point: (place) => {
+          this.pointer = place;
+          this.readPixel();
+        },
       })
     );
     this.watchSize(stage, lab, destroyRef);
@@ -149,13 +235,33 @@ export class BvhLabComponent {
       // the numbers under the pointer belong to the last tree
       this.pixel.set(null);
     }
-    // a state can come twice, and by then another builder may be chosen
-    if (state.status === 'ready' && state.frame !== this.recorded) {
-      this.recorded = state.frame;
-      const { builder } = untracked(this.store.settings);
-      const view = untracked(this.view);
-      this.history.update((history) => remember(history, view, builder, state));
+    if (state.compareProblem !== null) {
+      // the message stays, the switch goes back
+      this.store.update({ compare: false });
     }
+    if (state.status === 'ready') {
+      // the pointer may have rested while the picture changed under it
+      this.readPixel();
+    }
+    for (const side of SIDE_IDS) {
+      this.record(side, state.sides[side]);
+    }
+  }
+
+  private readPixel(): void {
+    const { pointer } = this;
+    const lab = untracked(this.lab);
+    this.pixel.set(pointer && lab ? lab.inspect(pointer.x, pointer.y) : null);
+  }
+
+  /** Each traced image goes into the table once. */
+  private record(side: SideId, state: SideState | null): void {
+    if (!state?.frame || state.frame === this.recorded[side]?.frame) {
+      return;
+    }
+    this.recorded[side] = state;
+    const view = untracked(this.view);
+    this.history.update((history) => remember(history, view, state));
   }
 
   /** A canvas keeps its first kind of context, so each renderer gets its own. */

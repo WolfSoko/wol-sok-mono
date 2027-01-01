@@ -46,8 +46,11 @@ export function attachOrbitInput(
   stage.addEventListener(
     'pointerdown',
     (event) => {
-      // capturing the pointer would take the click from the button
-      if (event.target instanceof Element && event.target.closest('button')) {
+      // a button needs its click, the divider its own drag
+      if (
+        event.target instanceof Element &&
+        event.target.closest('button, [role="slider"]')
+      ) {
         return;
       }
       const place = { x: event.clientX, y: event.clientY };

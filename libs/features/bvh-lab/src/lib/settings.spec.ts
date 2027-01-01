@@ -13,9 +13,13 @@ describe('normalizeSettings', () => {
   it('keeps valid values', () => {
     const stored = {
       ...defaults,
-      builder: 'hploc',
       harp: false,
-      leafLimit: 16,
+      compare: true,
+      side: 'b',
+      variants: {
+        a: { builder: 'hploc', width: 8, leafLimit: 16 },
+        b: { builder: 'sweep', width: 4, leafLimit: 127 },
+      },
     };
     expect(normalizeSettings(stored, defaults)).toEqual(stored);
   });
@@ -26,6 +30,19 @@ describe('normalizeSettings', () => {
       defaults
     );
     expect(settings).toEqual({ ...defaults, blend: 1, level: 3 });
+  });
+
+  it('takes the builder of the first version as side A', () => {
+    const { variants, compare } = normalizeSettings(
+      { builder: 'hploc', leafLimit: 16, layer: 'steps' },
+      defaults
+    );
+    expect(variants.a).toEqual({ builder: 'hploc', width: 2, leafLimit: 16 });
+    expect(compare).toBe(false);
+  });
+
+  it('changes side A unless two are compared', () => {
+    expect(normalizeSettings({ side: 'b' }, defaults).side).toBe('a');
   });
 
   it('starts with the small scene on a weak device', () => {

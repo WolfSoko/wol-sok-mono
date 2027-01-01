@@ -8,107 +8,155 @@
   </p>
 </header>
 
-<div class="bench">
-  <div class="view">
-    <section
-      #stage
-      class="stage"
-      data-testid="stage"
-      tabindex="0"
-      role="application"
-      aria-label="Ray-traced temple: drag or use the arrow keys to look around, plus and minus to zoom"
-    >
-      <div #screen class="screen"></div>
+<div #bench class="bench" data-testid="bench" [class.open]="controlsOpen()">
+  <section
+    #stage
+    class="stage"
+    data-testid="stage"
+    tabindex="0"
+    role="application"
+    aria-label="Ray-traced temple: drag or use the arrow keys to look around, plus and minus to zoom"
+  >
+    <div #screen class="screen"></div>
 
-      <div class="overlay">
-        <span class="badge" data-testid="renderer-badge">{{
-          rendererName()
-        }}</span>
-        @if (pixel(); as hit) {
-          <span class="badge" data-testid="pixel">
-            {{ hit.steps }} steps · {{ hit.tests }} triangle tests ·
-            @if (hit.distance !== null) {
-              {{ hit.distance | number: "1.1-1" }} away
-            } @else {
-              no hit
-            }
-          </span>
-        }
-        <span class="spacer"></span>
-        @if (canFullscreen) {
-          <button
-            mat-icon-button
-            type="button"
-            aria-label="Fullscreen"
-            (click)="fullscreen()"
-          >
-            <mat-icon>fullscreen</mat-icon>
-          </button>
-        }
-      </div>
-
-      @if (statusText(); as text) {
-        <div class="status" role="status" data-testid="progress">
-          <span class="badge">{{ text }}</span>
-          <mat-progress-bar mode="indeterminate" />
-        </div>
-      }
-      @if (state()?.status === "failed") {
-        <div class="problem" role="alert" data-testid="problem">
-          <p class="mat-title-medium">The playground stopped.</p>
-          <p class="mat-body-small">{{ state()?.problem }}</p>
-          <button mat-flat-button type="button" (click)="restart()">
-            Start again
-          </button>
-        </div>
-      }
-    </section>
-
-    @if (state()?.fallback; as reason) {
-      <p class="fallback" role="status" data-testid="fallback">
-        <mat-icon>info</mat-icon>
-        <span>
-          The rays run on the CPU with WebAssembly, in a smaller image, because
-          WebGPU is not available: {{ reason }}
+    <div class="overlay">
+      <span class="badge" data-testid="renderer-badge">{{
+        rendererName()
+      }}</span>
+      @if (pixel(); as hit) {
+        <span class="badge pixel" data-testid="pixel">
+          {{ hit.steps }} steps · {{ hit.tests }} triangle tests ·
+          @if (hit.distance !== null) {
+            {{ hit.distance | number: "1.1-1" }} away
+          } @else {
+            no hit
+          }
         </span>
-      </p>
-    }
-
-    <div class="views" role="group" aria-label="Camera">
-      @for (view of views; track view.id) {
+      }
+      <span class="spacer"></span>
+      @if (isFullscreen()) {
         <button
-          mat-stroked-button
+          #toggle
+          mat-flat-button
           type="button"
-          [attr.data-testid]="'view-' + view.id"
-          (click)="show(view.camera)"
+          data-testid="toggle-controls"
+          [attr.aria-expanded]="controlsOpen()"
+          (click)="controlsOpen.set(!controlsOpen())"
         >
-          {{ view.label }}
+          <mat-icon>tune</mat-icon>
+          Controls
         </button>
       }
-      <span class="hint">Drag to look around, scroll or pinch to zoom.</span>
+      @if (canFullscreen) {
+        <button
+          mat-icon-button
+          type="button"
+          [attr.aria-label]="isFullscreen() ? 'Leave fullscreen' : 'Fullscreen'"
+          (click)="toggleFullscreen()"
+        >
+          <mat-icon>{{
+            isFullscreen() ? "fullscreen_exit" : "fullscreen"
+          }}</mat-icon>
+        </button>
+      }
+      @if (isFullscreen() && !controlsOpen() && state()?.compareProblem) {
+        <span class="badge note" role="status" data-testid="compare-note">
+          Only one variant fits here: {{ state()?.compareProblem }}
+        </span>
+      }
+      @if (store.settings().compare) {
+        <div class="sides">
+          @for (shown of sideLabels(); track shown.side) {
+            <span class="badge" [attr.data-testid]="'label-' + shown.side">
+              <strong>{{ shown.side.toUpperCase() }}</strong>
+              {{ shown.label }}
+              @if (shown.steps !== null) {
+                · {{ shown.steps | number: "1.0-0" }} steps
+              }
+            </span>
+          }
+        </div>
+      }
     </div>
 
-    <feat-lazy-bvh-lab-layers />
-  </div>
+    @if (store.settings().compare) {
+      <feat-lazy-bvh-lab-divider
+        data-testid="divider"
+        [position]="store.settings().divider"
+        (moved)="store.update({ divider: $event })"
+      />
+    }
 
-  <aside class="panel">
-    <feat-lazy-bvh-lab-controls />
-    <button
-      mat-stroked-button
-      type="button"
-      data-testid="reset"
-      (click)="store.reset()"
-    >
-      <mat-icon>restart_alt</mat-icon>
-      Reset settings
-    </button>
-  </aside>
+    @if (statusText(); as text) {
+      <div class="status" role="status" data-testid="progress">
+        <span class="badge">{{ text }}</span>
+        <mat-progress-bar mode="indeterminate" />
+      </div>
+    }
+    @if (state()?.status === "failed") {
+      <div class="problem" role="alert" data-testid="problem">
+        <p class="mat-title-medium">The playground stopped.</p>
+        <p class="mat-body-small">{{ state()?.problem }}</p>
+        <button mat-flat-button type="button" (click)="restart()">
+          Start again
+        </button>
+      </div>
+    }
+  </section>
+
+  <!-- Around the stage on the page; in fullscreen a drawer over it. -->
+  <div class="tools" data-testid="tools">
+    <div class="below">
+      @if (state()?.fallback; as reason) {
+        <p class="fallback" role="status" data-testid="fallback">
+          <mat-icon>info</mat-icon>
+          <span>
+            The rays run on the CPU with WebAssembly, in a smaller image,
+            because WebGPU is not available: {{ reason }}
+          </span>
+        </p>
+      }
+
+      @if (state()?.compareProblem; as reason) {
+        <p class="fallback" role="status" data-testid="compare-problem">
+          <mat-icon>info</mat-icon>
+          <span>Only one variant fits here: {{ reason }}</span>
+        </p>
+      }
+
+      <div class="views" role="group" aria-label="Camera">
+        @for (view of views; track view.id) {
+          <button
+            mat-stroked-button
+            type="button"
+            [attr.data-testid]="'view-' + view.id"
+            (click)="show(view.camera)"
+          >
+            {{ view.label }}
+          </button>
+        }
+        <span class="hint">Drag to look around, scroll or pinch to zoom.</span>
+      </div>
+
+      <feat-lazy-bvh-lab-layers />
+    </div>
+
+    <aside class="panel">
+      <feat-lazy-bvh-lab-controls />
+      <button
+        mat-stroked-button
+        type="button"
+        data-testid="reset"
+        (click)="store.reset()"
+      >
+        <mat-icon>restart_alt</mat-icon>
+        Reset settings
+      </button>
+    </aside>
+  </div>
 </div>
 
-<feat-lazy-bvh-lab-numbers
-  [rows]="rows()"
-  [current]="store.settings().builder"
-/>
+<feat-lazy-bvh-lab-numbers [rows]="rows()" [current]="current()" />
 
 <footer class="credits mat-body-small">
   Trees by

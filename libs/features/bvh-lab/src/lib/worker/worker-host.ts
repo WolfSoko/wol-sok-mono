@@ -72,9 +72,12 @@ export class WorkerHost {
         return mesh;
       }
       case 'build':
-        return bvh.build(task.builder, task.leafLimit);
+        return bvh.build(task.side, task.variant);
+      case 'clear':
+        bvh.clear(task.side);
+        return null;
       case 'labels':
-        return bvh.labels(task.level);
+        return bvh.labels(task.side, task.level);
       case 'trace':
         return this.trace(bvh, id, task);
     }
@@ -92,9 +95,9 @@ export class WorkerHost {
       if (this.cancelled.has(id)) {
         break;
       }
-      const end = Math.min(task.height, row + part.rows);
+      const end = Math.min(task.height, row + part.amount);
       const start = performance.now();
-      const rows = bvh.trace(task.camera, task, row, end);
+      const rows = bvh.trace(task.side, task.camera, task, row, end);
       const ms = performance.now() - start;
       spent += ms;
       this.post({ kind: 'rows', id, firstRow: row, rows }, [rows.buffer]);
@@ -107,7 +110,7 @@ export class WorkerHost {
 
 /** Everything big is handed over, not copied. */
 function buffersOf(result: TaskResults[WorkerTask['kind']]): ArrayBuffer[] {
-  if (typeof result === 'number') {
+  if (typeof result === 'number' || result === null) {
     return [];
   }
   if (result instanceof Uint32Array) {

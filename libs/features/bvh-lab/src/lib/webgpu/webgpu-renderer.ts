@@ -1,8 +1,10 @@
+import { NodeWidth, SIDE_IDS, SideId } from '../builders';
 import { HIT_BYTES, HitImage } from '../hits';
 import { layerCode } from '../layers';
 import {
   FrameRequest,
   FrameSize,
+  NoRoomError,
   PartSize,
   SceneRenderer,
   TracedFrame,
@@ -13,18 +15,34 @@ import { BvhTree } from '../wasm/tinybvh';
 import {
   DRAW_SHADER,
   FRAME_BYTES,
-  TRACE_SHADER,
+  traceShader,
   WORKGROUP_SIZE,
 } from './shaders';
 import { BUFFER_USAGE, MAP_READ_MODE } from './usage-flags';
 
-/** A first part small enough for the slowest tree on a weak GPU. */
-const FIRST_PART_ROWS = 64;
+/**
+ * The first part of a tree's first frame, small enough for the slowest tree
+ * on a weak GPU: a submission that runs for seconds would freeze the screen.
+ * Later parts and frames go on from what this one took.
+ */
+const FIRST_PART_PIXELS = 32_768;
 const TIMESTAMP_BYTES = 16;
 const NANOSECONDS_PER_MS = 1e6;
 
 interface Target extends FrameSize {
   readonly hits: GPUBuffer;
+}
+
+/** One tree on the GPU and what was traced through it. */
+interface GpuSide {
+  readonly pipeline: GPUComputePipeline;
+  readonly nodes: GPUBuffer;
+  readonly slots: GPUBuffer;
+  readonly drawFrame: GPUBuffer;
+  readonly part: PartSize;
+  labels: GPUBuffer;
+  target: Target | null;
+  camera: Float32Array<ArrayBuffer> | null;
 }
 
 /** Traces in a compute shader and draws the hits in a render pass. */
@@ -34,17 +52,12 @@ export class WebGpuRenderer implements SceneRenderer {
   public readonly pixelBudget = 2_073_600;
 
   private readonly traceFrame: GPUBuffer;
-  private readonly drawFrame: GPUBuffer;
-  private readonly tracePipeline: GPUComputePipeline;
+  private readonly tracePipelines = new Map<NodeWidth, GPUComputePipeline>();
   private readonly drawPipeline: GPURenderPipeline;
   private readonly timer: GpuTimer | null;
   private vertices: GPUBuffer | null = null;
   private attributes: GPUBuffer | null = null;
-  private nodes: GPUBuffer | null = null;
-  private slots: GPUBuffer | null = null;
-  private labels: GPUBuffer;
-  private target: Target | null = null;
-  private camera: Float32Array<ArrayBuffer> | null = null;
+  private readonly sides: Record<SideId, GpuSide | null> = { a: null, b: null };
   private destroyed = false;
 
   private constructor(
@@ -53,20 +66,7 @@ export class WebGpuRenderer implements SceneRenderer {
     private readonly device: GPUDevice,
     format: GPUTextureFormat
   ) {
-    const uniform = {
-      size: FRAME_BYTES,
-      usage: BUFFER_USAGE.UNIFORM | BUFFER_USAGE.COPY_DST,
-    };
-    this.traceFrame = device.createBuffer(uniform);
-    this.drawFrame = device.createBuffer(uniform);
-    this.labels = this.upload(new Uint32Array(1));
-    this.tracePipeline = device.createComputePipeline({
-      layout: 'auto',
-      compute: {
-        module: device.createShaderModule({ code: TRACE_SHADER }),
-        entryPoint: 'trace',
-      },
-    });
+    this.traceFrame = this.uniform();
     const module = device.createShaderModule({ code: DRAW_SHADER });
     this.drawPipeline = device.createRenderPipeline({
       layout: 'auto',
@@ -130,53 +130,87 @@ export class WebGpuRenderer implements SceneRenderer {
   public setMesh(mesh: Mesh): void {
     this.vertices?.destroy();
     this.attributes?.destroy();
+    SIDE_IDS.forEach((side) => this.clearSide(side));
     this.vertices = this.upload(mesh.vertices);
     this.attributes = this.upload(mesh.attributes);
-    this.forgetHits();
   }
 
-  public setTree(tree: BvhTree): void {
-    this.nodes?.destroy();
-    this.slots?.destroy();
-    this.nodes = this.upload(tree.nodes);
-    this.slots = this.upload(tree.slots);
-    this.setLabels(new Uint32Array(1));
-    // hits name slots of the tree they were traced with
-    this.forgetHits();
+  public async setTree(side: SideId, tree: BvhTree): Promise<void> {
+    this.clearSide(side);
+    const pipeline = await this.pipelineFor(tree.width);
+    this.sides[side] = await this.withRoom(() => ({
+      pipeline,
+      nodes: this.upload(tree.nodes),
+      slots: this.upload(tree.slots),
+      drawFrame: this.uniform(),
+      part: new PartSize(FIRST_PART_PIXELS),
+      labels: this.upload(new Uint32Array(1)),
+      target: null,
+      camera: null,
+    }));
   }
 
-  public setLabels(labels: Uint32Array<ArrayBuffer>): void {
-    this.labels.destroy();
-    this.labels = this.upload(labels);
+  public clearSide(side: SideId): void {
+    const shown = this.sides[side];
+    this.sides[side] = null;
+    if (shown) {
+      const { nodes, slots, labels, drawFrame, target } = shown;
+      [nodes, slots, labels, drawFrame].forEach((buffer) => buffer.destroy());
+      target?.hits.destroy();
+    }
   }
 
-  public async trace(request: FrameRequest): Promise<TracedFrame | null> {
-    const { nodes, slots, vertices } = this;
-    if (!nodes || !slots || !vertices) {
+  public async setLabels(
+    side: SideId,
+    labels: Uint32Array<ArrayBuffer>
+  ): Promise<void> {
+    const shown = this.sides[side];
+    if (shown) {
+      const buffer = await this.withRoom(() => this.upload(labels));
+      shown.labels.destroy();
+      shown.labels = buffer;
+    }
+  }
+
+  public async trace(
+    side: SideId,
+    request: FrameRequest
+  ): Promise<TracedFrame | null> {
+    const { vertices } = this;
+    const shown = this.sides[side];
+    if (!shown || !vertices) {
       throw new Error('There is no tree to trace.');
     }
-    const target = this.targetFor(request);
-    this.camera = request.camera;
-    const bindings = this.bind(this.tracePipeline, [
+    const target = await this.targetFor(shown, request);
+    shown.camera = request.camera;
+    const bindings = this.bind(shown.pipeline, [
       this.traceFrame,
-      nodes,
-      slots,
+      shown.nodes,
+      shown.slots,
       vertices,
       target.hits,
     ]);
-    const part = new PartSize(FIRST_PART_ROWS);
+    const { part } = shown;
     let traceMs = 0;
     for (let row = 0; row < target.height;) {
       const rows = Math.min(
         target.height - row,
-        Math.ceil(part.rows / WORKGROUP_SIZE) * WORKGROUP_SIZE
+        Math.max(1, Math.floor(part.amount / target.width / WORKGROUP_SIZE)) *
+          WORKGROUP_SIZE
       );
       const start = performance.now();
-      const gpuMs = await this.tracePart(bindings, target, row, rows);
+      const gpuMs = await this.tracePart(
+        shown.pipeline,
+        bindings,
+        request.camera,
+        target,
+        row,
+        rows
+      );
       if (this.destroyed || request.cancelled()) {
         return null;
       }
-      part.adjust(rows, performance.now() - start);
+      part.adjust(rows * target.width, performance.now() - start);
       traceMs += gpuMs ?? 0;
       row += rows;
       request.progress();
@@ -187,13 +221,13 @@ export class WebGpuRenderer implements SceneRenderer {
       : { image, traceMs: this.timer ? traceMs : null };
   }
 
-  public draw(look: Look): void {
-    const { target, camera, slots, vertices, attributes } = this;
-    if (!target || !camera || !slots || !vertices || !attributes) {
+  public draw(look: Look, divider: number | null): void {
+    if (!this.sides.a?.target) {
       return;
     }
     this.fitCanvas();
-    this.writeFrame(this.drawFrame, camera, target, 0, look);
+    const { width, height } = this.canvas;
+    const edge = divider === null ? width : Math.round(divider * width);
     const encoder = this.device.createCommandEncoder();
     const pass = encoder.beginRenderPass({
       colorAttachments: [
@@ -205,18 +239,14 @@ export class WebGpuRenderer implements SceneRenderer {
       ],
     });
     pass.setPipeline(this.drawPipeline);
-    pass.setBindGroup(
-      0,
-      this.bind(this.drawPipeline, [
-        this.drawFrame,
-        slots,
-        vertices,
-        attributes,
-        this.labels,
-        target.hits,
-      ])
-    );
-    pass.draw(3);
+    if (edge > 0) {
+      pass.setScissorRect(0, 0, edge, height);
+      this.drawSide(pass, this.sides.a, look);
+    }
+    if (this.sides.b && edge < width) {
+      pass.setScissorRect(edge, 0, width - edge, height);
+      this.drawSide(pass, this.sides.b, look);
+    }
     pass.end();
     this.device.queue.submit([encoder.finish()]);
   }
@@ -227,22 +257,97 @@ export class WebGpuRenderer implements SceneRenderer {
     this.device.destroy();
   }
 
+  private drawSide(
+    pass: GPURenderPassEncoder,
+    { slots, labels, drawFrame, target, camera }: GpuSide,
+    look: Look
+  ): void {
+    const { vertices, attributes } = this;
+    if (!target || !camera || !vertices || !attributes) {
+      return;
+    }
+    this.writeFrame(drawFrame, camera, target, 0, look);
+    pass.setBindGroup(
+      0,
+      this.bind(this.drawPipeline, [
+        drawFrame,
+        slots,
+        vertices,
+        attributes,
+        labels,
+        target.hits,
+      ])
+    );
+    pass.draw(3);
+  }
+
+  /**
+   * Creates buffers, or rejects with `NoRoomError`. Filling a buffer that
+   * found no memory is a validation error of its own, so both are caught here,
+   * before they reach the device's listener as a lost GPU.
+   */
+  private async withRoom<T>(create: () => T): Promise<T> {
+    const { device } = this;
+    device.pushErrorScope('validation');
+    device.pushErrorScope('out-of-memory');
+    let problems: Promise<(GPUError | null)[]>;
+    let created: T;
+    try {
+      created = create();
+    } finally {
+      // the inner scope first
+      problems = Promise.all([device.popErrorScope(), device.popErrorScope()]);
+    }
+    const [memory, validation] = await problems;
+    if (memory) {
+      throw new NoRoomError('The GPU has no memory left.');
+    }
+    if (validation) {
+      throw new Error(validation.message);
+    }
+    return created;
+  }
+
+  /** The walk of that layout; compiled when a tree first needs it. */
+  private async pipelineFor(width: NodeWidth): Promise<GPUComputePipeline> {
+    const known = this.tracePipelines.get(width);
+    if (known) {
+      return known;
+    }
+    const { device } = this;
+    const pipeline = await device.createComputePipelineAsync({
+      layout: 'auto',
+      compute: {
+        module: device.createShaderModule({ code: traceShader(width) }),
+        entryPoint: 'trace',
+      },
+    });
+    this.tracePipelines.set(width, pipeline);
+    return pipeline;
+  }
+
+  private uniform(): GPUBuffer {
+    return this.device.createBuffer({
+      size: FRAME_BYTES,
+      usage: BUFFER_USAGE.UNIFORM | BUFFER_USAGE.COPY_DST,
+    });
+  }
+
   private async tracePart(
+    pipeline: GPUComputePipeline,
     bindings: GPUBindGroup,
+    camera: Float32Array,
     target: Target,
     firstRow: number,
     rows: number
   ): Promise<number | null> {
-    const { device, camera, timer } = this;
-    if (!camera) {
-      return null;
-    }
+    const { device, timer } = this;
     this.writeFrame(this.traceFrame, camera, target, firstRow);
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginComputePass(
       timer ? { timestampWrites: timer.writes } : {}
     );
-    pass.setPipeline(this.tracePipeline);
+    pass.setPipeline(pipeline);
     pass.setBindGroup(0, bindings);
     pass.dispatchWorkgroups(
       Math.ceil(target.width / WORKGROUP_SIZE),
@@ -282,19 +387,25 @@ export class WebGpuRenderer implements SceneRenderer {
     this.device.queue.writeBuffer(buffer, 0, floats);
   }
 
-  private targetFor({ width, height }: FrameSize): Target {
-    const { target } = this;
+  private async targetFor(
+    side: GpuSide,
+    { width, height }: FrameSize
+  ): Promise<Target> {
+    const { target } = side;
     if (target?.width === width && target.height === height) {
       return target;
     }
     target?.hits.destroy();
-    const hits = this.device.createBuffer({
-      size: width * height * HIT_BYTES,
-      usage:
-        BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_SRC | BUFFER_USAGE.COPY_DST,
-    });
-    this.target = { width, height, hits };
-    return this.target;
+    side.target = null;
+    const hits = await this.withRoom(() =>
+      this.device.createBuffer({
+        size: width * height * HIT_BYTES,
+        usage:
+          BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_SRC | BUFFER_USAGE.COPY_DST,
+      })
+    );
+    side.target = { width, height, hits };
+    return side.target;
   }
 
   private async readHits({ hits, width, height }: Target): Promise<HitImage> {
@@ -309,11 +420,6 @@ export class WebGpuRenderer implements SceneRenderer {
     const words = new Uint32Array(copy.getMappedRange().slice(0));
     copy.destroy();
     return new HitImage(width, height, words);
-  }
-
-  private forgetHits(): void {
-    this.target?.hits.destroy();
-    this.target = null;
   }
 
   private fitCanvas(): void {
@@ -331,7 +437,7 @@ export class WebGpuRenderer implements SceneRenderer {
   ): GPUBuffer {
     const limit = this.device.limits.maxStorageBufferBindingSize;
     if (data.byteLength > limit) {
-      throw new Error('This scene is too large for the GPU.');
+      throw new NoRoomError('This tree is too large for the GPU.');
     }
     const buffer = this.device.createBuffer({
       size: data.byteLength,

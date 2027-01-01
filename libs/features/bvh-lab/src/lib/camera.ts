@@ -25,12 +25,12 @@ export const CAMERA_VIEWS: readonly CameraView[] = [
   {
     id: 'aisle',
     label: 'Colonnade',
-    camera: { target: [1.2, 2.6, -5], yaw: 0.42, pitch: -0.07, distance: 9.5 },
+    camera: { target: [2.6, 2.7, -6], yaw: -0.4, pitch: -0.06, distance: 13.6 },
   },
   {
     id: 'above',
     label: 'From above',
-    camera: { target: [0, 1.5, -3], yaw: 0.7, pitch: 0.8, distance: 19 },
+    camera: { target: [0, 1.5, -3], yaw: 0.7, pitch: 0.95, distance: 14 },
   },
 ];
 

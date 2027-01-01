@@ -1,4 +1,11 @@
-import { BUILDER_IDS, BuilderId, LEAF_LIMITS, LeafLimit } from './builders';
+import {
+  BUILDER_IDS,
+  LEAF_LIMITS,
+  NODE_WIDTHS,
+  SIDE_IDS,
+  SideId,
+  Variant,
+} from './builders';
 import { LAYER_IDS, LayerId } from './layers';
 import { SCENE_SIZES, SceneSize } from './scene/temple-scene';
 
@@ -9,8 +16,13 @@ export type RendererPreference = (typeof RENDERER_PREFERENCES)[number];
 export interface LabSettings {
   readonly size: SceneSize;
   readonly harp: boolean;
-  readonly builder: BuilderId;
-  readonly leafLimit: LeafLimit;
+  /** side A, and side B while comparing */
+  readonly variants: Readonly<Record<SideId, Variant>>;
+  readonly compare: boolean;
+  /** B's left edge, 0–1 across the picture */
+  readonly divider: number;
+  /** the side the controls change */
+  readonly side: SideId;
   readonly renderer: RendererPreference;
   readonly layer: LayerId;
   /** 0 shows the final image, 1 only the layer */
@@ -22,11 +34,17 @@ export interface LabSettings {
   readonly maxTests: number;
 }
 
-export type LabNumberKey = 'blend' | 'level' | 'maxSteps' | 'maxTests';
+export type LabNumberKey =
+  | 'divider'
+  | 'blend'
+  | 'level'
+  | 'maxSteps'
+  | 'maxTests';
 
 export const LAB_RANGES: Readonly<
   Record<LabNumberKey, { min: number; max: number; step: number }>
 > = {
+  divider: { min: 0, max: 1, step: 0.01 },
   blend: { min: 0, max: 1, step: 0.05 },
   level: { min: 0, max: 30, step: 1 },
   maxSteps: { min: 20, max: 1000, step: 20 },
@@ -50,8 +68,13 @@ export function defaultSettings(lowPower = false): LabSettings {
   return {
     size: lowPower ? 'small' : 'medium',
     harp: true,
-    builder: 'sbvh',
-    leafLimit: 4,
+    variants: {
+      a: { builder: 'sbvh', width: 2, leafLimit: 4 },
+      b: { builder: 'binned', width: 2, leafLimit: 4 },
+    },
+    compare: false,
+    divider: 0.5,
+    side: 'a',
     renderer: 'auto',
     layer: 'final',
     blend: 1,
@@ -61,18 +84,29 @@ export function defaultSettings(lowPower = false): LabSettings {
   };
 }
 
+type Given = Readonly<Record<string, unknown>>;
+
+const asObject = (value: unknown): Given =>
+  typeof value === 'object' && value !== null ? (value as Given) : {};
+
+const oneOf = <T>(options: readonly T[], value: unknown, fallback: T): T =>
+  (options as readonly unknown[]).includes(value) ? (value as T) : fallback;
+
+function normalizeVariant(value: unknown, fallback: Variant): Variant {
+  const given = asObject(value);
+  return {
+    builder: oneOf(BUILDER_IDS, given['builder'], fallback.builder),
+    width: oneOf(NODE_WIDTHS, given['width'], fallback.width),
+    leafLimit: oneOf(LEAF_LIMITS, given['leafLimit'], fallback.leafLimit),
+  };
+}
+
 /** Valid settings out of anything, such as a stored value of an old version. */
 export function normalizeSettings(
   value: unknown,
   defaults: LabSettings
 ): LabSettings {
-  const given = (
-    typeof value === 'object' && value !== null ? value : {}
-  ) as Partial<Record<keyof LabSettings, unknown>>;
-  const oneOf = <T>(options: readonly T[], key: keyof LabSettings): T =>
-    (options as readonly unknown[]).includes(given[key])
-      ? (given[key] as T)
-      : (defaults[key] as T);
+  const given = asObject(value);
   const number = (key: LabNumberKey): number => {
     const { min, max } = LAB_RANGES[key];
     const candidate = given[key];
@@ -80,13 +114,21 @@ export function normalizeSettings(
       ? Math.min(max, Math.max(min, candidate))
       : defaults[key];
   };
+  const variants = asObject(given['variants']);
+  const compare = oneOf([true, false], given['compare'], defaults.compare);
   return {
-    size: oneOf(SCENE_SIZES, 'size'),
-    harp: oneOf([true, false], 'harp'),
-    builder: oneOf(BUILDER_IDS, 'builder'),
-    leafLimit: oneOf(LEAF_LIMITS, 'leafLimit'),
-    renderer: oneOf(RENDERER_PREFERENCES, 'renderer'),
-    layer: oneOf(LAYER_IDS, 'layer'),
+    size: oneOf(SCENE_SIZES, given['size'], defaults.size),
+    harp: oneOf([true, false], given['harp'], defaults.harp),
+    variants: {
+      // the first version kept its one builder at the top
+      a: normalizeVariant(variants['a'] ?? given, defaults.variants.a),
+      b: normalizeVariant(variants['b'], defaults.variants.b),
+    },
+    compare,
+    divider: number('divider'),
+    side: compare ? oneOf(SIDE_IDS, given['side'], defaults.side) : 'a',
+    renderer: oneOf(RENDERER_PREFERENCES, given['renderer'], defaults.renderer),
+    layer: oneOf(LAYER_IDS, given['layer'], defaults.layer),
     blend: number('blend'),
     level: Math.round(number('level')),
     maxSteps: number('maxSteps'),

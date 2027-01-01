@@ -1,4 +1,11 @@
-import { BuilderId } from '../builders';
+import {
+  BuilderId,
+  leafLimitOf,
+  NodeWidth,
+  SIDE_IDS,
+  SideId,
+  Variant,
+} from '../builders';
 import { CAMERA_FLOATS } from '../camera';
 import { HIT_BYTES, HIT_WORDS } from '../hits';
 import { Mesh } from '../scene/mesh-builder';
@@ -15,28 +22,30 @@ const BUILDER_CODES: Readonly<Record<BuilderId, number>> = {
   sbvh: 6,
 };
 
-/** Bytes of a `BVH_GPU` node: the boxes and links of its two children. */
-export const NODE_BYTES = 64;
-
 interface LabExports {
   readonly memory: WebAssembly.Memory;
   readonly _initialize?: () => void;
   readonly lab_alloc: (bytes: number) => number;
   readonly lab_free: (pointer: number) => void;
+  readonly lab_load: (triangles: number) => void;
   readonly lab_build: (
-    triangles: number,
+    side: number,
     count: number,
     builder: number,
+    width: number,
     leafLimit: number
   ) => void;
-  readonly lab_nodes: () => number;
-  readonly lab_node_count: () => number;
-  readonly lab_slots: () => number;
-  readonly lab_slot_count: () => number;
-  readonly lab_sah_cost: () => number;
-  readonly lab_depth: () => number;
-  readonly lab_labels: (level: number, out: number) => void;
+  readonly lab_clear: (side: number) => void;
+  readonly lab_nodes: (side: number) => number;
+  readonly lab_node_bytes: (side: number) => number;
+  readonly lab_node_count: (side: number) => number;
+  readonly lab_slots: (side: number) => number;
+  readonly lab_slot_count: (side: number) => number;
+  readonly lab_sah_cost: (side: number) => number;
+  readonly lab_depth: (side: number) => number;
+  readonly lab_labels: (side: number, level: number, out: number) => void;
   readonly lab_trace: (
+    side: number,
     camera: number,
     width: number,
     height: number,
@@ -45,6 +54,7 @@ interface LabExports {
     out: number
   ) => void;
   readonly lab_reference_distance: (
+    side: number,
     origin: number,
     direction: number
   ) => number;
@@ -52,7 +62,9 @@ interface LabExports {
 
 /** A built tree, copied out of the module's memory. */
 export interface BvhTree {
-  /** `NODE_BYTES` per node */
+  /** boxes per node, which says how `nodes` is laid out */
+  readonly width: NodeWidth;
+  /** TinyBVH's layout for that width, word by word */
   readonly nodes: Uint32Array<ArrayBuffer>;
   /** the triangle of each slot; leaves name ranges of slots */
   readonly slots: Uint32Array<ArrayBuffer>;
@@ -63,7 +75,7 @@ export interface BvhTree {
   readonly buildMs: number;
 }
 
-/** TinyBVH in WebAssembly, holding one scene and one tree at a time. */
+/** TinyBVH in WebAssembly, holding one scene and a tree for each side. */
 export class TinyBvh {
   private triangles: { pointer: number; count: number } | null = null;
 
@@ -87,54 +99,70 @@ export class TinyBvh {
   }
 
   public load(mesh: Mesh): void {
+    // frees the trees, which point into the triangles
+    this.lab.lab_load(0);
     if (this.triangles) {
       this.lab.lab_free(this.triangles.pointer);
       this.triangles = null;
     }
     const pointer = this.allocate(mesh.vertices.byteLength);
     new Float32Array(this.lab.memory.buffer, pointer).set(mesh.vertices);
+    this.lab.lab_load(pointer);
     this.triangles = { pointer, count: mesh.triangleCount };
   }
 
+  /** Builds the tree of one side; the other side stays as it is. */
   public build(
-    builder: BuilderId,
-    leafLimit: number,
+    side: SideId,
+    variant: Variant,
     now: () => number = () => performance.now()
   ): BvhTree {
     if (!this.triangles) {
       throw new Error('There is no scene to build a tree for.');
     }
     const { lab, triangles } = this;
+    const index = SIDE_IDS.indexOf(side);
     const start = now();
     lab.lab_build(
-      triangles.pointer,
+      index,
       triangles.count,
-      BUILDER_CODES[builder],
-      leafLimit
+      BUILDER_CODES[variant.builder],
+      variant.width,
+      leafLimitOf(variant)
     );
     const buildMs = now() - start;
-    const nodeCount = lab.lab_node_count();
     return {
-      nodes: this.copyWords(lab.lab_nodes(), (nodeCount * NODE_BYTES) / 4),
-      slots: this.copyWords(lab.lab_slots(), lab.lab_slot_count()),
-      nodeCount,
-      sahCost: lab.lab_sah_cost(),
-      depth: lab.lab_depth(),
+      width: variant.width,
+      nodes: this.copyWords(
+        lab.lab_nodes(index),
+        lab.lab_node_bytes(index) / 4
+      ),
+      slots: this.copyWords(lab.lab_slots(index), lab.lab_slot_count(index)),
+      nodeCount: lab.lab_node_count(index),
+      sahCost: lab.lab_sah_cost(index),
+      depth: lab.lab_depth(index),
       buildMs,
     };
   }
 
-  /** For every slot, the tree node at `level` that holds it. */
-  public labels(level: number): Uint32Array<ArrayBuffer> {
-    const count = this.lab.lab_slot_count();
+  /** Frees the tree of one side. */
+  public clear(side: SideId): void {
+    this.lab.lab_clear(SIDE_IDS.indexOf(side));
+  }
+
+  /** For every slot, the box at `level` that holds it. */
+  public labels(side: SideId, level: number): Uint32Array<ArrayBuffer> {
+    const index = SIDE_IDS.indexOf(side);
+    const count = this.lab.lab_slot_count(index);
     return this.withMemory(count * 4, (out) => {
-      this.lab.lab_labels(level, out);
+      this.lab.lab_labels(index, level, out);
       return this.copyWords(out, count);
     });
   }
 
   /** The hits of the rows from `firstRow` up to `endRow`, `HIT_WORDS` each. */
   public trace(
+    side: SideId,
     camera: Float32Array,
     size: { readonly width: number; readonly height: number },
     firstRow: number,
@@ -144,16 +172,28 @@ export class TinyBvh {
     return this.withFloats(camera.subarray(0, CAMERA_FLOATS), (view) =>
       this.withMemory(pixels * HIT_BYTES, (out) => {
         const { width, height } = size;
-        this.lab.lab_trace(view, width, height, firstRow, endRow, out);
+        this.lab.lab_trace(
+          SIDE_IDS.indexOf(side),
+          view,
+          width,
+          height,
+          firstRow,
+          endRow,
+          out
+        );
         return this.copyWords(out, pixels * HIT_WORDS);
       })
     );
   }
 
   /** TinyBVH's own closest hit: what the tracers are checked against. */
-  public referenceDistance(origin: Vec3, direction: Vec3): number {
+  public referenceDistance(
+    side: SideId,
+    origin: Vec3,
+    direction: Vec3
+  ): number {
     return this.withFloats(new Float32Array([...origin, ...direction]), (ray) =>
-      this.lab.lab_reference_distance(ray, ray + 3 * 4)
+      this.lab.lab_reference_distance(SIDE_IDS.indexOf(side), ray, ray + 3 * 4)
     );
   }
 

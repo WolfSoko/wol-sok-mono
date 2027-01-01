@@ -65,3 +65,29 @@ export const BUILDERS: readonly BvhBuilder[] = [
 /** The most triangles a leaf keeps; TinyBVH's GPU layout can count to 127. */
 export const LEAF_LIMITS = [4, 16, 127] as const;
 export type LeafLimit = (typeof LEAF_LIMITS)[number];
+
+/** Child boxes per node: TinyBVH's `BVH_GPU`, `BVH4_GPU` and `BVH8_CWBVH`. */
+export const NODE_WIDTHS = [2, 4, 8] as const;
+export type NodeWidth = (typeof NODE_WIDTHS)[number];
+
+/** A leaf of `BVH8_CWBVH` holds no more, whatever the limit says. */
+export const WIDEST_LEAF_LIMIT = 3;
+
+/** One way to build the tree and lay it out. */
+export interface Variant {
+  readonly builder: BuilderId;
+  readonly width: NodeWidth;
+  readonly leafLimit: LeafLimit;
+}
+
+/** Two variants can stand side by side. */
+export const SIDE_IDS = ['a', 'b'] as const;
+export type SideId = (typeof SIDE_IDS)[number];
+
+/** The leaf limit that counts for this width. */
+export const leafLimitOf = ({ width, leafLimit }: Variant): number =>
+  width === 8 ? WIDEST_LEAF_LIMIT : leafLimit;
+
+/** Names a variant; two that build the same tree share the name. */
+export const variantKey = (variant: Variant): string =>
+  `${variant.builder}-${variant.width}-${leafLimitOf(variant)}`;

@@ -1,3 +1,4 @@
+import { SideId } from './builders';
 import { HitImage } from './hits';
 import { Mesh } from './scene/mesh-builder';
 import { Look } from './shade';
@@ -28,17 +29,27 @@ export interface TracedFrame {
   readonly traceMs: number | null;
 }
 
-/** Traces and draws on one canvas. */
+/** The device has no memory left for what it was asked to hold. */
+export class NoRoomError extends Error {}
+
+/**
+ * Traces and draws on one canvas. Side A covers the canvas; side B, when
+ * there is one, covers it from the divider on.
+ */
 export interface SceneRenderer {
   readonly kind: RendererKind;
   /** the most pixels worth tracing for a full frame */
   readonly pixelBudget: number;
   setMesh(mesh: Mesh): void;
-  setTree(tree: BvhTree): void;
-  setLabels(labels: Uint32Array<ArrayBuffer>): void;
+  /** this and the next two reject with `NoRoomError` when memory runs out */
+  setTree(side: SideId, tree: BvhTree): Promise<void>;
+  setLabels(side: SideId, labels: Uint32Array<ArrayBuffer>): Promise<void>;
   /** null when it was cancelled */
-  trace(request: FrameRequest): Promise<TracedFrame | null>;
-  draw(look: Look): void;
+  trace(side: SideId, request: FrameRequest): Promise<TracedFrame | null>;
+  /** frees what the side holds */
+  clearSide(side: SideId): void;
+  /** `divider` is B's left edge, 0–1, or null without side B */
+  draw(look: Look, divider: number | null): void;
   destroy(): void;
 }
 
@@ -54,23 +65,29 @@ export function fitSize(wanted: FrameSize, pixels: number): FrameSize {
   };
 }
 
-/** Rows per part, so that a part takes about `TARGET_MS`. */
+/**
+ * How much of a frame to trace at once, so that a part takes about
+ * `TARGET_MS`. The next part can be far harder than the last (the harp after
+ * the sky: about 36 times in the worst case measured), so parts stay short and
+ * grow slowly; a GPU submission of two seconds would be cut off by the system.
+ */
 export class PartSize {
-  private static readonly TARGET_MS = 40;
-  private static readonly MOST_GROWTH = 4;
+  private static readonly TARGET_MS = 16;
+  private static readonly MOST_GROWTH = 2;
 
-  public constructor(private rowCount: number) {}
+  /** counted in whatever the tracer divides a frame by: rows or pixels */
+  public constructor(private current: number) {}
 
-  public get rows(): number {
-    return this.rowCount;
+  public get amount(): number {
+    return this.current;
   }
 
-  /** Learns from a part of `rows` rows that took `ms`. */
-  public adjust(rows: number, ms: number): void {
-    const wanted = (rows * PartSize.TARGET_MS) / Math.max(ms, 1);
-    this.rowCount = Math.max(
+  /** Learns from a part of `amount` that took `ms`. */
+  public adjust(amount: number, ms: number): void {
+    const wanted = (amount * PartSize.TARGET_MS) / Math.max(ms, 1);
+    this.current = Math.max(
       1,
-      Math.round(Math.min(wanted, rows * PartSize.MOST_GROWTH))
+      Math.round(Math.min(wanted, amount * PartSize.MOST_GROWTH))
     );
   }
 }
