@@ -6,6 +6,7 @@ import {
   SideId,
   Variant,
 } from '../builders';
+import { BOX_WORDS, LevelBoxes } from '../boxes/level-boxes';
 import { CAMERA_FLOATS } from '../camera';
 import { HIT_BYTES, HIT_WORDS } from '../hits';
 import { EVENT, EVENT_WORDS, RayPick, RecordedWalk } from '../ray/ray-walk';
@@ -45,6 +46,7 @@ interface LabExports {
   readonly lab_sah_cost: (side: number) => number;
   readonly lab_depth: (side: number) => number;
   readonly lab_labels: (side: number, level: number, out: number) => void;
+  readonly lab_boxes: (side: number, level: number, out: number) => number;
   readonly lab_trace: (
     side: number,
     camera: number,
@@ -168,6 +170,20 @@ export class TinyBvh {
       this.lab.lab_labels(index, level, out);
       return this.copyWords(out, count);
     });
+  }
+
+  /** The boxes at `level`; only their number when there are more than `most`. */
+  public boxes(side: SideId, level: number, most: number): LevelBoxes {
+    const index = SIDE_IDS.indexOf(side);
+    const count = this.lab.lab_boxes(index, level, 0);
+    if (count > most) {
+      return { count, words: new Uint32Array() };
+    }
+    const words = this.withMemory(count * BOX_WORDS * 4, (out) => {
+      this.lab.lab_boxes(index, level, out);
+      return this.copyWords(out, count * BOX_WORDS);
+    });
+    return { count, words };
   }
 
   /** The hits of the rows from `firstRow` up to `endRow`, `HIT_WORDS` each. */

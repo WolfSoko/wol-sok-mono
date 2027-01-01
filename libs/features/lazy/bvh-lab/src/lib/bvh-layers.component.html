@@ -20,6 +20,30 @@
   {{ store.layer()?.explanation }}
 </p>
 
+<div class="boxes">
+  <mat-slide-toggle
+    data-testid="show-boxes"
+    [checked]="settings.boxes"
+    (change)="store.update({ boxes: $event.checked })"
+  >
+    Show bounding boxes
+  </mat-slide-toggle>
+  <!-- always there: a status that comes with its text is not read out -->
+  <span role="status" data-testid="box-count">
+    @for (shown of boxes(); track shown.side) {
+      <span>
+        @if (shown.name) {
+          <strong>{{ shown.name }}</strong>
+        }
+        {{ shown.count | number }} {{ shown.count === 1 ? "box" : "boxes" }}
+      </span>
+    }
+    @if (tooMany()) {
+      <span>That is too many to draw: choose a lower level.</span>
+    }
+  </span>
+</div>
+
 <div class="tuning">
   @if (settings.layer === "steps" || settings.layer === "tests") {
     @let max =
@@ -44,10 +68,11 @@
       "
     />
   }
-  @if (settings.layer === "level") {
+  @if (settings.layer === "level" || settings.boxes) {
     <feat-lazy-bvh-lab-slider
       key="level"
       label="Level"
+      [last]="deepest()"
       [value]="settings.level"
       (valueChange)="set('level', $event)"
     />

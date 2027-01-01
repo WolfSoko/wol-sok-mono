@@ -2,7 +2,7 @@
 
 Spec: [3556-step-3-follow-one-ray.md](../specs/3556-step-3-follow-one-ray.md)
 
-One PR, branch `3556-step-3-follow-a-ray`, one commit per task, tests first. It is the last step, so the PR closes #3556.
+One PR, branch `3556-step-3-follow-a-ray`, one commit per task, tests first. The issue stays open for [steps 4 and 5](3556-steps-4-and-5.md).
 
 1. **Left over from step 2** (done on the branch): GPU parts cut across as well, `nextTile` in `renderer.ts` with its tests; the fullscreen e2e waits for the drawer.
 2. **Recording.** `native/tinybvh.cpp`: the walks take a recorder that does nothing while tracing. `wasm/tinybvh.ts`, `worker/`: `record(side, ray)`. Tests: every builder × width records the steps, tests and hit the tracer counts; a ray that misses; the longest ray; and tracing is not slower than before.

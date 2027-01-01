@@ -107,6 +107,7 @@ function setUp(
           load: { triangleCount: 5, vertices: words, attributes: words },
           build: { nodes: words, slots: words, nodeCount: 1, buildMs: 3 },
           labels: words,
+          boxes: { count: 2, words: new Uint32Array(14) },
           clear: null,
           record: ONE_STEP,
           look: CAMERA_VIEWS[2].camera,
@@ -436,6 +437,100 @@ describe('BvhLab', () => {
     lab.updateSettings({ ...settings, renderer: 'cpu' });
     await settle();
     expect(state()).toMatchObject({ renderer: 'cpu', fallback: null });
+  });
+
+  describe('showing the bounding boxes', () => {
+    const showing = async (settings: Partial<LabSettings> = {}) => {
+      const all = setUp({ boxes: true, ...settings });
+      all.lab.resize({ width: 40, height: 20 });
+      await settle();
+      return all;
+    };
+
+    it('asks for none until they are switched on, and then for no new rays', async () => {
+      const { lab, tasks, state, settings } = await showing({ boxes: false });
+      expect(tasks).not.toContain('boxes');
+      expect(state().boxes.a).toBeNull();
+      tasks.length = 0;
+      lab.updateSettings({ ...settings, boxes: true });
+      await settle();
+      expect(tasks).toEqual(['boxes']);
+      expect(state().boxes.a).toMatchObject({ level: 8, count: 2 });
+    });
+
+    it('asks again for another level and another tree', async () => {
+      const { lab, tasks, states, state, settings } = await showing();
+      tasks.length = 0;
+      lab.updateSettings({ ...settings, level: 3 });
+      await settle();
+      expect(tasks).toEqual(['boxes']);
+      expect(state().boxes.a?.level).toBe(3);
+
+      states.length = 0;
+      lab.updateSettings(withBuilder({ ...settings, level: 3 }, 'a', 'hploc'));
+      await settle();
+      // those of the last tree do not stay over the new one
+      expect(states.some(({ boxes }) => boxes.a === null)).toBe(true);
+      expect(state().boxes.a).not.toBeNull();
+    });
+
+    it('shows each tree its own, and forgets those of side B', async () => {
+      const { lab, state, settings } = await showing({ compare: true });
+      expect(state().boxes.b).not.toBeNull();
+      lab.updateSettings({ ...settings, compare: false });
+      await settle();
+      expect(state().boxes.b).toBeNull();
+      expect(state().boxes.a).not.toBeNull();
+    });
+
+    it('forgets them when they are switched off', async () => {
+      const { lab, state, settings } = await showing();
+      lab.updateSettings({ ...settings, boxes: false });
+      expect(state().boxes.a).toBeNull();
+      lab.updateSettings({ ...settings, level: 3 });
+      await settle();
+      expect(state().boxes.a?.level).toBe(3);
+    });
+
+    it('drops those that arrive after they were switched off', async () => {
+      const { lab, state, settings } = await showing();
+      lab.updateSettings({ ...settings, level: 3 });
+      lab.updateSettings({ ...settings, level: 3, boxes: false });
+      await settle();
+      expect(state().boxes.a).toBeNull();
+    });
+
+    it('does not wait for a slow frame', async () => {
+      const { lab, renderers, tasks, state, settings } = await showing();
+      renderers[0].slow = true;
+      lab.moveCamera(CAMERA_VIEWS[1].camera);
+      jest.advanceTimersByTime(1000);
+      await settle();
+      renderers[0].release?.();
+      await settle();
+      tasks.length = 0;
+      renderers[0].calls.length = 0;
+      lab.updateSettings({ ...settings, level: 3 });
+      renderers[0].slow = false;
+      renderers[0].release?.();
+      await settle();
+      expect(tasks).toEqual(['boxes']);
+      // the frame that was given up is traced again
+      expect(renderers[0].calls).toContain('full a');
+      expect(state().boxes.a?.level).toBe(3);
+      expect(state().status).toBe('ready');
+    });
+
+    it('knows the depth only from where the camera stands', async () => {
+      const { lab } = await showing();
+      expect(lab.depthOf('a')?.(0.5, 1)).toBe(0);
+      expect(lab.depthOf('b')).toBeNull();
+      lab.moveCamera(CAMERA_VIEWS[1].camera);
+      expect(lab.depthOf('a')).toBeNull();
+      jest.advanceTimersByTime(1000);
+      await settle();
+      expect(lab.depthOf('a')).not.toBeNull();
+    });
   });
 
   describe('comparing two variants', () => {

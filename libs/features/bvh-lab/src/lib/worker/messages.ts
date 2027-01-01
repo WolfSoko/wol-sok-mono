@@ -1,4 +1,5 @@
 import { SideId, Variant } from '../builders';
+import { LevelBoxes } from '../boxes/level-boxes';
 import { OrbitCamera } from '../camera';
 import { Aim, Ray } from '../ray/ray-view';
 import { RayPick, RecordedWalk } from '../ray/ray-walk';
@@ -20,6 +21,13 @@ export type WorkerTask =
       readonly kind: 'labels';
       readonly side: SideId;
       readonly level: number;
+    }
+  | {
+      /** only counted when there are more than `most` */
+      readonly kind: 'boxes';
+      readonly side: SideId;
+      readonly level: number;
+      readonly most: number;
     }
   | {
       readonly kind: 'record';
@@ -50,6 +58,7 @@ export interface TaskResults {
   readonly build: BvhTree;
   readonly clear: null;
   readonly labels: Uint32Array<ArrayBuffer>;
+  readonly boxes: LevelBoxes;
   readonly record: RecordedWalk;
   readonly look: OrbitCamera;
   readonly free: OrbitCamera | null;

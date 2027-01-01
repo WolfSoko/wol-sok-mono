@@ -80,6 +80,8 @@ export class WorkerHost {
         return null;
       case 'labels':
         return bvh.labels(task.side, task.level);
+      case 'boxes':
+        return bvh.boxes(task.side, task.level, task.most);
       case 'record':
         return bvh.record(task.side, task.pick);
       case 'look':
@@ -138,6 +140,9 @@ function buffersOf(result: TaskResults[WorkerTask['kind']]): ArrayBuffer[] {
   }
   if (result instanceof Uint32Array) {
     return [result.buffer];
+  }
+  if ('words' in result) {
+    return [result.words.buffer];
   }
   if ('events' in result) {
     return [result.events.buffer, result.corners.buffer];

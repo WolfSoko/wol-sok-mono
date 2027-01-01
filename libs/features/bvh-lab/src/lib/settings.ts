@@ -27,7 +27,9 @@ export interface LabSettings {
   readonly layer: LayerId;
   /** 0 shows the final image, 1 only the layer */
   readonly blend: number;
-  /** the tree level the level layer shows, 0 is the root */
+  /** whether the boxes at `level` are drawn over the picture */
+  readonly boxes: boolean;
+  /** the tree level of the boxes and the level layer, 0 is the root */
   readonly level: number;
   /** the count the heatmap's brightest colour stands for */
   readonly maxSteps: number;
@@ -46,7 +48,7 @@ export const LAB_RANGES: Readonly<
 > = {
   divider: { min: 0, max: 1, step: 0.01 },
   blend: { min: 0, max: 1, step: 0.05 },
-  level: { min: 0, max: 30, step: 1 },
+  level: { min: 0, max: 60, step: 1 },
   maxSteps: { min: 20, max: 1000, step: 20 },
   maxTests: { min: 10, max: 1000, step: 10 },
 };
@@ -78,6 +80,7 @@ export function defaultSettings(lowPower = false): LabSettings {
     renderer: 'auto',
     layer: 'final',
     blend: 1,
+    boxes: false,
     level: 8,
     maxSteps: 160,
     maxTests: 50,
@@ -130,6 +133,7 @@ export function normalizeSettings(
     renderer: oneOf(RENDERER_PREFERENCES, given['renderer'], defaults.renderer),
     layer: oneOf(LAYER_IDS, given['layer'], defaults.layer),
     blend: number('blend'),
+    boxes: oneOf([true, false], given['boxes'], defaults.boxes),
     level: Math.round(number('level')),
     maxSteps: number('maxSteps'),
     maxTests: number('maxTests'),

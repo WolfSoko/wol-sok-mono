@@ -13,6 +13,22 @@
   font: var(--mat-sys-body-medium);
 }
 
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  margin-block-end: 8px;
+  font: var(--mat-sys-body-medium);
+  font-variant-numeric: tabular-nums;
+
+  [role='status'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+}
+
 .tuning {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));

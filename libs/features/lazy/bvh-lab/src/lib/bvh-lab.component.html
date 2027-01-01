@@ -14,6 +14,7 @@
   data-testid="bench"
   [class.open]="controlsOpen()"
   [class.following]="player.ray() !== null"
+  [class.boxed]="store.settings().boxes"
 >
   <section
     #stage
@@ -25,8 +26,15 @@
   >
     <div #screen class="screen"></div>
     <canvas
+      #boxOverlay
+      class="drawing"
+      aria-hidden="true"
+      data-testid="box-overlay"
+      [hidden]="!store.settings().boxes"
+    ></canvas>
+    <canvas
       #overlay
-      class="ray"
+      class="drawing"
       aria-hidden="true"
       data-testid="ray-overlay"
       [hidden]="player.ray() === null"
@@ -172,7 +180,7 @@
         >
       </div>
 
-      <feat-lazy-bvh-lab-layers />
+      <feat-lazy-bvh-lab-layers [state]="state()" />
     </div>
 
     <aside class="panel">

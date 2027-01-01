@@ -47,6 +47,7 @@ class FakeLab implements BvhLabHandle {
     tests: 7,
     lit: true,
   });
+  public depthOf = () => null;
   public readonly picked: [number, number][] = [];
   public readonly looks: (Box | null)[] = [];
   public readonly followRay = (x: number, y: number) =>
@@ -100,6 +101,7 @@ const ready = (a: SideState, b: SideState | null = null): LabState => ({
   problem: null,
   compareProblem: null,
   sides: { a, b },
+  boxes: { a: null, b: null },
   ray: null,
 });
 
@@ -205,6 +207,75 @@ describe('BvhLabComponent', () => {
     expect(byId(fixture, 'legend')?.textContent).toContain('160 or more');
     await press(fixture, 'layer-depth');
     expect(byId(fixture, 'legend')).toBeNull();
+  });
+
+  it('shows the bounding boxes on demand, with their number and level', async () => {
+    const { fixture, lab } = await setUp();
+    expect(byId(fixture, 'level')).toBeNull();
+    expect(byId(fixture, 'box-overlay')?.hidden).toBe(true);
+    await press(fixture, 'show-boxes');
+    expect(lab.last.boxes).toBe(true);
+    expect(byId(fixture, 'box-overlay')?.hidden).toBe(false);
+
+    const words = new Uint32Array(7);
+    await report(fixture, lab, {
+      boxes: { a: { level: 8, count: 1, words }, b: null },
+    });
+    expect(byId(fixture, 'box-count')?.textContent).toContain('1 box');
+    // the tree is 4 levels deep, and so is the slider
+    expect(byId(fixture, 'level')?.getAttribute('max')).toBe('4');
+  });
+
+  it('keeps level and slider together while a tree is built', async () => {
+    const { fixture, lab } = await setUp();
+    await press(fixture, 'show-boxes');
+    const side = (depth: number): SideState => {
+      const state = traced(SBVH);
+      return { ...state, tree: state.tree && { ...state.tree, depth } };
+    };
+    const thumb = () => byId(fixture, 'level') as HTMLInputElement;
+    const shown = () =>
+      byId(fixture, 'level')?.closest('feat-lazy-bvh-lab-slider')?.textContent;
+
+    await report(fixture, lab, { sides: { a: side(5), b: null } });
+    expect([thumb().max, thumb().value]).toEqual(['5', '5']);
+    expect(shown()).toContain('5');
+    // no tree: the slider stays as it is
+    await report(fixture, lab, { sides: { a: null, b: null } });
+    expect(thumb().max).toBe('5');
+    // the level of the settings is back where the tree is deep enough
+    await report(fixture, lab, { sides: { a: side(23), b: null } });
+    expect([thumb().max, thumb().value]).toEqual(['23', '8']);
+    expect(shown()).toContain('8');
+  });
+
+  it('counts only the boxes of the sides and the level on show', async () => {
+    const { fixture, lab } = await setUp();
+    await press(fixture, 'show-boxes');
+    const boxes = (level: number) => ({
+      level,
+      count: 32,
+      words: new Uint32Array(7),
+    });
+    const count = () => byId(fixture, 'box-count')?.textContent?.trim();
+    await report(fixture, lab, { boxes: { a: boxes(8), b: boxes(8) } });
+    expect(count()).toMatch(/^32\s+boxes$/);
+    await report(fixture, lab, { boxes: { a: boxes(3), b: null } });
+    expect(count()).toBe('');
+  });
+
+  it('says when there are too many boxes to draw', async () => {
+    const { fixture, lab } = await setUp();
+    await press(fixture, 'show-boxes');
+    await report(fixture, lab, {
+      boxes: {
+        a: { level: 8, count: 47573, words: new Uint32Array() },
+        b: null,
+      },
+    });
+    const text = byId(fixture, 'box-count')?.textContent;
+    expect(text).toContain('47,573 boxes');
+    expect(text).toContain('choose a lower level');
   });
 
   it('keeps the settings for the next visit, and resets them', async () => {
