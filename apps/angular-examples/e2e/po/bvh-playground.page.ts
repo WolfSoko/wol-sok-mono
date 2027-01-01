@@ -230,6 +230,15 @@ export class BvhPlaygroundPage {
     return this.pixelsAbove(overlay, 200);
   }
 
+  /**
+   * The share of the box lines' pixels at full strength: about 0.4 when what
+   * is hidden is faint, 0.6 when nothing is, since lines have soft edges.
+   */
+  public async strongShareOfBoxes(): Promise<number> {
+    const strong = await this.strongOverlayPixels('box-overlay');
+    return strong / (await this.overlayPixels('box-overlay'));
+  }
+
   private pixelsAbove(overlay: string, alpha: number): Promise<number> {
     return this.page
       .getByTestId(overlay)

@@ -189,8 +189,7 @@ test('hides the same lines of the bounding boxes as the CPU', async ({
   await expect(bvh.boxCount).toContainText('64 boxes');
   const onGpu = await bvh.strongOverlayPixels('box-overlay');
   expect(onGpu).toBeGreaterThan(100);
-  // some of what is drawn is only a hint
-  expect(onGpu).toBeLessThan(await bvh.overlayPixels('box-overlay'));
+  expect(await bvh.strongShareOfBoxes()).toBeLessThan(0.5);
 
   await bvh.chooseRenderer('cpu');
   await expect(bvh.rendererBadge).toHaveText('CPU (WebAssembly)');

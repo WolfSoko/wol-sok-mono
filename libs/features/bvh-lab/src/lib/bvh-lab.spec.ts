@@ -492,6 +492,14 @@ describe('BvhLab', () => {
       expect(state().boxes.a?.level).toBe(3);
     });
 
+    it('drops those that arrive after they were switched off', async () => {
+      const { lab, state, settings } = await showing();
+      lab.updateSettings({ ...settings, level: 3 });
+      lab.updateSettings({ ...settings, level: 3, boxes: false });
+      await settle();
+      expect(state().boxes.a).toBeNull();
+    });
+
     it('does not wait for a slow frame', async () => {
       const { lab, renderers, tasks, state, settings } = await showing();
       renderers[0].slow = true;

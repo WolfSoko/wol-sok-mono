@@ -661,6 +661,10 @@ export class BvhLab {
       level,
       most: MOST_BOXES,
     }).result;
+    if (!this.settings.boxes) {
+      // switched off meanwhile
+      return;
+    }
     this.sides[side].boxes = key;
     this.showBoxes(side, { ...boxes, level });
   }
