@@ -3,10 +3,10 @@ import { AngularExamplesPage } from './angular-examples.page';
 
 /** `BVH_SETTINGS_KEY` of the page's settings store */
 const SETTINGS_KEY = 'bvh-lab.settings';
-/** how Chromium starts the console error of a request that failed */
-const FAILED_RESOURCE = 'Failed to load resource';
 /** what the shell fetches of each remote first */
 const REMOTE_ENTRY = '/remoteEntry.json';
+/** the shell's animated title, where the browser has no GPU; this page uses no WebGL */
+const TITLE_WITHOUT_WEBGL = 'Could not create WebGL2 context';
 /** building and tracing on a busy machine without a GPU */
 const TRACED_TIMEOUT_MS = 45_000;
 
@@ -24,19 +24,25 @@ export class BvhPlaygroundPage {
   public readonly pixel: Locator;
 
   /**
-   * Script errors since this object was made, except the failed loads of the
-   * remotes' entries, since the shell's dev server serves none of them.
+   * Script errors since this object was made, except two of the shell's own:
+   * the remotes' entries, which its dev server does not serve, and its title.
    */
   public readonly scriptErrors: string[] = [];
 
   public constructor(private readonly page: Page) {
     page.on('pageerror', (error) => this.scriptErrors.push(error.message));
     page.on('console', (message) => {
+      const text = message.text();
+      // Chromium names the address in the location, Firefox in the text
       const remoteMissing =
-        message.text().startsWith(FAILED_RESOURCE) &&
+        text.includes(REMOTE_ENTRY) ||
         message.location().url.endsWith(REMOTE_ENTRY);
-      if (message.type() === 'error' && !remoteMissing) {
-        this.scriptErrors.push(message.text());
+      if (
+        message.type() === 'error' &&
+        !remoteMissing &&
+        text !== TITLE_WITHOUT_WEBGL
+      ) {
+        this.scriptErrors.push(text);
       }
     });
     this.canvas = page.getByTestId('bvh-canvas');
