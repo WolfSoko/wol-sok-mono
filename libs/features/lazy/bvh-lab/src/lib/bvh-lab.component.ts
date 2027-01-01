@@ -23,6 +23,7 @@ import {
   LICENSES_URL,
   orbit,
   OrbitCamera,
+  OrbitTarget,
   PixelHit,
   SIDE_IDS,
   SideId,
@@ -80,6 +81,10 @@ export class BvhLabComponent {
   protected readonly licensesUrl = LICENSES_URL;
   protected readonly canFullscreen = this.document.fullscreenEnabled ?? false;
 
+  private readonly toggle = viewChild('toggle', {
+    read: ElementRef<HTMLElement>,
+  });
+
   protected readonly isFullscreen = signal(false);
   /** the drawer with the controls in fullscreen */
   protected readonly controlsOpen = signal(false);
@@ -88,6 +93,8 @@ export class BvhLabComponent {
   private readonly camera = signal<OrbitCamera>(CAMERA_VIEWS[0].camera);
   private readonly history = signal(EMPTY_HISTORY);
   protected readonly state = signal<LabState | null>(null);
+  /** where the pointer rests on the stage, 0–1 */
+  private pointer: Parameters<OrbitTarget['point']>[0] = null;
   /** the last state of each side that went into the history */
   private readonly recorded: Record<SideId, SideState | null> = {
     a: null,
@@ -179,6 +186,13 @@ export class BvhLabComponent {
     const follow = () => {
       const fullscreen =
         this.document.fullscreenElement === this.bench().nativeElement;
+      if (
+        !fullscreen &&
+        this.toggle()?.nativeElement === this.document.activeElement
+      ) {
+        // the button goes away, the keyboard stays at the picture
+        this.stage().nativeElement.focus();
+      }
       this.isFullscreen.set(fullscreen);
       // where there is room for both, the controls are there at once
       this.controlsOpen.set(
@@ -205,8 +219,10 @@ export class BvhLabComponent {
         turn: (yaw, pitch) =>
           this.camera.update((camera) => orbit(camera, yaw, pitch)),
         zoom: (factor) => this.camera.update((camera) => zoom(camera, factor)),
-        point: (place) =>
-          this.pixel.set(place && lab.inspect(place.x, place.y)),
+        point: (place) => {
+          this.pointer = place;
+          this.readPixel();
+        },
       })
     );
     this.watchSize(stage, lab, destroyRef);
@@ -223,9 +239,19 @@ export class BvhLabComponent {
       // the message stays, the switch goes back
       this.store.update({ compare: false });
     }
+    if (state.status === 'ready') {
+      // the pointer may have rested while the picture changed under it
+      this.readPixel();
+    }
     for (const side of SIDE_IDS) {
       this.record(side, state.sides[side]);
     }
+  }
+
+  private readPixel(): void {
+    const { pointer } = this;
+    const lab = untracked(this.lab);
+    this.pixel.set(pointer && lab ? lab.inspect(pointer.x, pointer.y) : null);
   }
 
   /** Each traced image goes into the table once. */

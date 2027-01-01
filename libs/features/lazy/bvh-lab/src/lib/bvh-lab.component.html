@@ -24,7 +24,7 @@
         rendererName()
       }}</span>
       @if (pixel(); as hit) {
-        <span class="badge" data-testid="pixel">
+        <span class="badge pixel" data-testid="pixel">
           {{ hit.steps }} steps · {{ hit.tests }} triangle tests ·
           @if (hit.distance !== null) {
             {{ hit.distance | number: "1.1-1" }} away
@@ -36,6 +36,7 @@
       <span class="spacer"></span>
       @if (isFullscreen()) {
         <button
+          #toggle
           mat-flat-button
           type="button"
           data-testid="toggle-controls"
@@ -43,7 +44,7 @@
           (click)="controlsOpen.set(!controlsOpen())"
         >
           <mat-icon>tune</mat-icon>
-          {{ controlsOpen() ? "Hide controls" : "Controls" }}
+          Controls
         </button>
       }
       @if (canFullscreen) {
@@ -57,6 +58,11 @@
             isFullscreen() ? "fullscreen_exit" : "fullscreen"
           }}</mat-icon>
         </button>
+      }
+      @if (isFullscreen() && !controlsOpen() && state()?.compareProblem) {
+        <span class="badge note" role="status" data-testid="compare-note">
+          Only one variant fits here: {{ state()?.compareProblem }}
+        </span>
       }
       @if (store.settings().compare) {
         <div class="sides">

@@ -88,8 +88,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* rows of their own, so the buttons keep their place when a badge comes */
+.note {
+  order: 1;
+}
+
+@media (width < 700px) {
+  .pixel {
+    order: 1;
+  }
+}
+
 /* a row of its own in the overlay: A on the left, B on the right */
 .sides {
+  order: 2;
   flex-basis: 100%;
   display: flex;
   justify-content: space-between;

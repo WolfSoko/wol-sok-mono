@@ -313,7 +313,8 @@ describe('BvhLabComponent', () => {
       configurable: true,
       value: true,
     });
-    const { fixture } = await setUp();
+    const { fixture, lab } = await setUp();
+    document.body.append(fixture.nativeElement);
     const bench = byId(fixture, 'bench') as HTMLElement;
     const request = jest.fn();
     bench.requestFullscreen = request;
@@ -343,8 +344,14 @@ describe('BvhLabComponent', () => {
     expect(bench.classList).toContain('open');
     await press(fixture, 'toggle-controls');
     expect(bench.classList).not.toContain('open');
+    // a closed drawer hides its messages, so the picture shows this one
+    await report(fixture, lab, { compareProblem: 'No memory left.' });
+    expect(byId(fixture, 'compare-note')?.textContent).toContain('No memory');
+
+    byId(fixture, 'toggle-controls')?.focus();
     await enter(null);
     expect(byId(fixture, 'toggle-controls')).toBeNull();
+    expect(document.activeElement).toBe(byId(fixture, 'stage'));
   });
 
   it('says why the rays run on the CPU', async () => {
@@ -358,6 +365,15 @@ describe('BvhLabComponent', () => {
     const { fixture } = await setUp();
     byId(fixture, 'stage')?.dispatchEvent(new MouseEvent('pointermove'));
     await fixture.whenStable();
+    expect(byId(fixture, 'pixel')?.textContent).toContain('31 steps');
+  });
+
+  it('reads the pixel again when a new picture is there', async () => {
+    const { fixture, lab } = await setUp();
+    byId(fixture, 'stage')?.dispatchEvent(new MouseEvent('pointermove'));
+    await press(fixture, 'view-above');
+    expect(byId(fixture, 'pixel')).toBeNull();
+    await report(fixture, lab);
     expect(byId(fixture, 'pixel')?.textContent).toContain('31 steps');
   });
 

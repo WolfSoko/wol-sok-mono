@@ -92,6 +92,12 @@ test.describe('BVH playground on the CPU', () => {
       const toggle = page.getByTestId('toggle-controls');
       await expect(toggle).toBeVisible();
       const tools = page.getByTestId('tools');
+      // the button stays put when the numbers of a pixel come up
+      await page.mouse.move(0, 0);
+      const place = await toggle.boundingBox();
+      await bvh.pointAtMiddle();
+      await expect(bvh.pixel).toBeVisible();
+      expect(await toggle.boundingBox()).toEqual(place);
       await expect(tools).toBeVisible({ visible: openAtOnce });
       if (!openAtOnce) {
         await toggle.click();
