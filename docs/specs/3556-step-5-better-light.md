@@ -47,7 +47,18 @@ Both draw the same picture with the same random numbers. Rounding differs along 
 
 ### D8: A fixed limit for the GPU
 
-No submission may take longer than a fixed limit, whatever the bounces: with 8 bounces, 1 million triangles and Compare on, too. Parts get smaller, or a path is split by bounce. The limit and the way are settled in a WGSL trial on SwiftShader before the page is built, and named here. With Compare both sides take turns, one pass each.
+No submission may take longer than 0.3 s on SwiftShader, the emulated graphics card of the tests, whatever the bounces: with 8 bounces, 1 million triangles and Compare on, too. That is no more than the simple light needs today.
+
+A submission therefore traces one bounce of one part of the picture. Between them the path of each pixel waits in a buffer: where it goes, how much light it still carries, what it has gathered and its random state. So a submission never holds more than one ray ahead and two shadow rays per pixel, one to the sun and one to a lamp picked at random. With Compare both sides take turns, one pass each.
+
+The trial in WGSL on SwiftShader, 640×360, parts of 2,048 pixels, 8 bounces, 1 million triangles:
+
+| Tree                                | Longest submission | One pass |
+| ----------------------------------- | ------------------ | -------- |
+| Midpoint, 2 boxes, leaves up to 127 | 93 ms              | 7.5 s    |
+| Binned SAH, 8 boxes                 | 186 ms             | 22.9 s   |
+
+![The trial: 16 passes, 5 bounces, traced with WebGPU](3556-step-5-trial-webgpu.jpg)
 
 ### D9: Weak graphics cards and lost ones
 
