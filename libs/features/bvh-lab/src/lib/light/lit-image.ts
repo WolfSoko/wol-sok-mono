@@ -54,18 +54,22 @@ export class LitImage {
 
   public stats(): LightStats {
     const { traceMs } = this;
+    const pixels = this.width * this.height;
     let steps = 0;
     let rays = 0;
-    let samples = 0;
+    let allRays = 0;
     for (let at = 0; at < this.sums.length; at += SUM_FLOATS) {
-      steps += this.sums[at + 3];
-      rays += this.sums[at + 4];
-      samples += this.sums[at + 5];
+      // an interrupted pass leaves some pixels with a sample more than others:
+      // each counts once all the same
+      const samples = Math.max(1, this.sums[at + 5]);
+      steps += this.sums[at + 3] / samples;
+      rays += this.sums[at + 4] / samples;
+      allRays += this.sums[at + 4];
     }
     return {
-      raysPerPixel: rays / samples,
-      stepsPerPixel: steps / samples,
-      raysPerSecond: traceMs ? (rays / traceMs) * 1000 : null,
+      raysPerPixel: rays / pixels,
+      stepsPerPixel: steps / pixels,
+      raysPerSecond: traceMs ? (allRays / traceMs) * 1000 : null,
     };
   }
 }
