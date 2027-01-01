@@ -25,21 +25,26 @@ The binary walk was recorded in a script over step 2's trees and drawn over the 
 - The first boxes are larger than the picture, the last ones a few pixels wide. Without coming closer, the deep steps cannot be seen.
 - The same pixel differs as much as the heatmap says: 46 steps and 8 triangle tests with SBVH, 268 and 216 with H-PLOC.
 
-Not tried yet: recording the 4- and 8-box walks.
+### Confirmed while building
+
+- Recordings of all 21 variants, at two leaf limits, have exactly the steps, triangle tests and nearest hit the picture counts, rays that hit nothing included.
+- The longest ray found in the heaviest case, binned SAH at 1 million triangles, has 2,585 steps and 9,315 triangle tests. It records in about 4 ms to 0.6 MB, so nothing is cut off.
+- Tracing did not get slower: 219 ms against 212 ms per frame with 2 boxes, 307 against 304 with 4, 374 against 447 with 8 (one machine, median of 9).
+- The side camera was tried from every view in three picture shapes, with rays across the whole picture: start and end are always in the picture, and it never stands inside anything.
 
 ## Decisions
 
 ### D1: A click picks the ray
 
-A click or tap without dragging picks the pixel; for the keyboard a button "Follow the middle ray" takes the pixel in the middle. The ray stays fixed in the scene while the camera moves, until the visitor picks another or closes it. A drag still turns the camera.
+A click or tap that moves at most 5 pixels, 12 with a finger, picks the pixel; for the keyboard a button "Follow the middle ray" takes the pixel in the middle. The ray stays fixed in the scene while the camera moves, until the visitor picks another or closes it. A drag still turns the camera.
 
 ### D2: The walk records itself
 
-The recording comes from the same C++ walks that trace the picture, through a recorder they call at each node, box and triangle. It is not a second implementation, so it cannot tell another story than the heatmap. It runs in the worker and works the same with WebGPU and on the CPU. A walk of more than 4,096 steps is cut there, and the page says so.
+The recording comes from the same C++ walks that trace the picture, through a recorder they call at each node, box and triangle. It is not a second implementation, so it cannot tell another story than the heatmap. It runs in the worker and works the same with WebGPU and on the CPU. The walk is counted first and then written, so that none is ever cut off.
 
 ### D3: Seen from the side
 
-On a click the camera swings to the side of the ray, so that start and hit are both in the picture. "Back to the ray's camera" returns. The swing is a short movement, or a jump where the system asks for reduced motion.
+On a click the camera swings to the side of the ray, so that start and hit are both in the picture. Of several angles it takes the first with little in the way, judged by small pictures the worker traces, so it never ends up inside a column. Closing the ray returns to the camera from before. The swing is a short movement. Where the system asks for reduced motion it is a jump, and staying close to the boxes is off at first.
 
 ### D4: Boxes over the picture
 

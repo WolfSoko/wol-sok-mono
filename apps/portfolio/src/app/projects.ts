@@ -278,8 +278,8 @@ export const EXPERIMENTS: Project[] = [
       de: 'Sieh, wie ein Raytracer fast alles überspringt.',
     },
     description: {
-      en: 'A ray-traced temple of half a million triangles on WebGPU or the CPU: switch between seven TinyBVH builders with 2, 4 or 8 boxes per node, compare two of them in a split view, see as a heatmap how many steps each pixel takes, and look at triangle tests, tree levels, depth and normals.',
-      de: 'Ein Tempel aus einer halben Million Dreiecken, per Raytracing auf WebGPU oder der CPU: Wechsle zwischen sieben TinyBVH-Verfahren mit 2, 4 oder 8 Boxen pro Knoten, vergleiche zwei im geteilten Bild, sieh als Heatmap, wie viele Schritte jeder Pixel braucht, und betrachte Dreieckstests, Baumebenen, Tiefe und Normalen.',
+      en: 'A ray-traced temple of half a million triangles on WebGPU or the CPU: switch between seven TinyBVH builders with 2, 4 or 8 boxes per node, compare two of them in a split view, click a pixel to follow its ray through the boxes, see as a heatmap how many steps each pixel takes, and look at triangle tests, tree levels, depth and normals.',
+      de: 'Ein Tempel aus einer halben Million Dreiecken, per Raytracing auf WebGPU oder der CPU: Wechsle zwischen sieben TinyBVH-Verfahren mit 2, 4 oder 8 Boxen pro Knoten, vergleiche zwei im geteilten Bild, folge per Klick dem Strahl eines Pixels durch die Boxen, sieh als Heatmap, wie viele Schritte jeder Pixel braucht, und betrachte Dreieckstests, Baumebenen, Tiefe und Normalen.',
     },
     accent: '#f97316',
     tech: ['WebGPU', 'WGSL', 'WebAssembly', 'TinyBVH', 'Angular'],

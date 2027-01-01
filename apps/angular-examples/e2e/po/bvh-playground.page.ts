@@ -180,4 +180,38 @@ export class BvhPlaygroundPage {
     await this.page.mouse.move(box.x + box.width * place, y, { steps: 5 });
     await this.page.mouse.up();
   }
+
+  /** Clicks a place on the picture, 0–1, and waits for the ray's steps. */
+  public async followRayAt(x: number, y: number): Promise<void> {
+    const stage = this.page.getByTestId('stage');
+    await stage.scrollIntoViewIfNeeded();
+    const box = await stage.boundingBox();
+    if (!box) {
+      throw new Error('the stage is not shown');
+    }
+    await this.page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await expect(this.rayText('a')).toContainText('Step 1 of', {
+      timeout: TRACED_TIMEOUT_MS,
+    });
+  }
+
+  /** What the ray bar says about the walk of a side. */
+  public rayText(side: 'a' | 'b'): Locator {
+    return this.page.getByTestId(`ray-text-${side}`);
+  }
+
+  /** How many of the overlay's pixels have something drawn on them. */
+  public overlayPixels(): Promise<number> {
+    return this.page
+      .getByTestId('ray-overlay')
+      .evaluate((canvas: HTMLCanvasElement) => {
+        const { width, height } = canvas;
+        const data = canvas
+          .getContext('2d')
+          ?.getImageData(0, 0, width, height).data;
+        return Array.from(data ?? []).filter(
+          (value, index) => index % 4 === 3 && value > 0
+        ).length;
+      });
+  }
 }
