@@ -19,7 +19,7 @@ _Trial over the real tree. It draws hidden lines as bright as visible ones, whic
 
 ### D1: An option over every layer
 
-"Show bounding boxes" is a switch beside the image layers, not a layer of its own, so the boxes can stand over the final image, the steps or any other layer. It shares the level with the layer "BVH level", and every box has the colour its triangles have there. With Compare each side draws the boxes of its own tree. It works while a ray is followed, too.
+"Show bounding boxes" is a switch beside the image layers, not a layer of its own, so the boxes can stand over the final image, the steps or any other layer. It shares the level with the layer "BVH level", and every box has a light tone of the colour its triangles have there. With Compare each side draws the boxes of its own tree. It works while a ray is followed, too.
 
 ### D2: The boxes the rays test
 
@@ -31,7 +31,7 @@ Where the scene stands before a line, the line is drawn much fainter. The depth 
 
 ### D4: Not more than can be seen
 
-At most 4,096 boxes are drawn. With more on a level, the page says how many there are and asks for a higher level. The slider ends at the tree's depth.
+At most 4,096 boxes are drawn. With more on a level, the page says how many there are and asks for a level nearer to the root. The slider ends at the tree's depth.
 
 ## Acceptance
 
