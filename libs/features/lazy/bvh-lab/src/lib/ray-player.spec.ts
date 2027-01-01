@@ -70,6 +70,37 @@ describe('RayPlayer', () => {
     expect(player.position()).toBe(0);
   });
 
+  it('goes on playing where it was once another tree is recorded', () => {
+    const { player, settle } = setUp();
+    const pick = {};
+    player.receive(rayWith(30, pick));
+    player.goTo(20);
+    player.togglePlay();
+    settle();
+    player.receive({
+      ...rayWith(0, pick),
+      walks: { a: null, b: null },
+    } as RayState);
+    jest.advanceTimersByTime(2000);
+    expect(player.position()).toBe(20);
+    player.receive(rayWith(500, pick));
+    jest.advanceTimersByTime(1000);
+    expect(player.playing()).toBe(true);
+    expect(player.position()).toBeGreaterThan(20);
+  });
+
+  it('comes close again with the next ray after a move by hand', () => {
+    const { player } = setUp();
+    player.receive(rayWith(5));
+    player.release();
+    expect(player.stayClose()).toBe(false);
+    player.receive(rayWith(5));
+    expect(player.stayClose()).toBe(true);
+    player.followClosely(false);
+    player.receive(rayWith(5));
+    expect(player.stayClose()).toBe(false);
+  });
+
   it('does not come close to the boxes by itself when less motion is wanted', () => {
     expect(setUp(true).player.stayClose()).toBe(false);
     TestBed.resetTestingModule();

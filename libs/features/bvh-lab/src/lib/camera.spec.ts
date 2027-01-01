@@ -21,6 +21,12 @@ describe('orbit camera', () => {
     expect(zoom(camera, 0).distance).toBeGreaterThan(0);
   });
 
+  it('does not jump back when it comes closer from very near', () => {
+    const near = { ...camera, distance: 0.5 };
+    expect(zoom(near, 0.9).distance).toBe(0.5);
+    expect(zoom(near, 1.5).distance).toBeCloseTo(0.75);
+  });
+
   it('looks at its target through the middle of the image', () => {
     const middle = pixelDirection(cameraFloats(camera, 2), 49.5, 24.5, 100, 50);
     const wanted = normalize(sub(camera.target, eyeOf(camera)));

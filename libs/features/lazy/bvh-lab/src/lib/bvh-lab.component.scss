@@ -243,18 +243,35 @@
 
   .stage {
     flex: 1;
-    min-block-size: 0;
+    /* whatever the steps need, the picture and its buttons stay */
+    min-block-size: 45%;
+    min-inline-size: 0;
   }
 
   .ray-bar {
     margin: 8px;
+    min-block-size: 0;
+    overflow: auto;
   }
 }
 
 /* the open drawer stands beside the steps, not on the end of their slider */
-@media (width >= 700px) {
+@media (width >= 1000px) and (height >= 500px) {
   .bench.following.open:fullscreen .ray-bar {
     margin-inline-end: 376px;
+  }
+}
+
+/* a phone held sideways: the steps stand beside the picture */
+@media (height < 500px) {
+  .bench.following:fullscreen {
+    flex-direction: row;
+
+    .ray-bar {
+      flex: 0 0 min(300px, 45%);
+      align-content: start;
+      box-sizing: border-box;
+    }
   }
 }
 
@@ -263,10 +280,5 @@
   .bench:fullscreen .tools {
     inset: 50% 8px 8px;
     inline-size: auto;
-  }
-
-  /* one of them at a time: there is no room for both and the picture */
-  .bench:fullscreen.open .ray-bar {
-    display: none;
   }
 }

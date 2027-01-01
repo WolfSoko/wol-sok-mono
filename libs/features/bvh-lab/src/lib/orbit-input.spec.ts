@@ -103,6 +103,23 @@ describe('attachOrbitInput', () => {
       expect(target.turn).toHaveBeenCalled();
     });
 
+    it.each([1, 2])('leaves mouse button %i to the browser', (button) => {
+      const { stage, target } = setUp();
+      const fire = (type: string, x: number) =>
+        stage.dispatchEvent(
+          Object.assign(
+            new MouseEvent(type, { button, clientX: x, clientY: 50 }),
+            { pointerId: 1 }
+          )
+        );
+      fire('pointerdown', 50);
+      fire('pointerup', 50);
+      expect(target.pick).not.toHaveBeenCalled();
+      fire('pointerdown', 50);
+      fire('pointermove', 90);
+      expect(target.turn).not.toHaveBeenCalled();
+    });
+
     it('is nothing when the system takes the pointer away', () => {
       expect(press('touch', [], 'pointercancel').pick).not.toHaveBeenCalled();
     });

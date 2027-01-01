@@ -1,7 +1,7 @@
 import { cameraFloats, eyeOf, OrbitCamera, pixelDirection } from '../camera';
 import { HitImage } from '../hits';
 import { FrameSize } from '../renderer';
-import { add, dot, length, scale, sub, Vec3 } from '../scene/vec3';
+import { add, dot, length, normalize, scale, sub, Vec3 } from '../scene/vec3';
 import { Box, RayPick } from './ray-walk';
 
 /** A ray in the scene, as long as it is worth looking at. */
@@ -156,6 +156,108 @@ function obstruction(
     hidden += found !== null && found < length(sub(point, eye)) * SEEN ? 1 : 0;
   }
   return inTheWay / pixels + (inPicture === 0 ? 1 : hidden / inPicture);
+}
+
+/** How far before the hit the points are that the camera may look at. */
+const BEFORE_THE_HIT = [0.1, 0.4, 1, 2, 4];
+/** What a camera should have around it, if there is that much. */
+const ROOM = 0.8;
+/** Nearer than this a surface is only a blur of one colour. */
+const TOO_CLOSE = 0.12;
+/** With more of that in the picture the camera has to go elsewhere. */
+const CROWDED = 0.5;
+/** The camera keeps this share of the way to what is behind it. */
+const OFF_THE_WALL = 0.85;
+
+/**
+ * A camera turned by hand may end up inside something. All of the ray before
+ * its hit is open space, so a camera that sees a point of it is outside. This
+ * one keeps its angles and looks for a point with a free way to the camera
+ * and a picture that is not all wall. Null when it can stay.
+ */
+export function outOfTheWall(
+  ray: Ray,
+  camera: OrbitCamera,
+  trace: (camera: Float32Array<ArrayBuffer>, size: FrameSize) => HitImage
+): OrbitCamera | null {
+  if (crowded(camera, trace) < CROWDED && seesTheRay(ray, camera, trace)) {
+    return null;
+  }
+  const along = dot(sub(camera.target, ray.origin), ray.direction);
+  const backwards = normalize(sub(eyeOf(camera), camera.target));
+  let best = camera;
+  let least = Infinity;
+  for (const before of BEFORE_THE_HIT) {
+    const target = pointOn(
+      ray,
+      Math.max(0, Math.min(along, ray.length - before))
+    );
+    const free = freeWay(target, backwards, trace) * OFF_THE_WALL;
+    const distance = Math.min(Math.max(camera.distance, ROOM), free);
+    const candidate = { ...camera, target, distance };
+    const share = crowded(candidate, trace);
+    if (share < least) {
+      least = share;
+      best = candidate;
+    }
+    if (share < CROWDED && distance >= Math.min(ROOM, camera.distance)) {
+      return candidate;
+    }
+  }
+  return best;
+}
+
+/** Whether nothing is between the camera and what it looks at on the ray. */
+function seesTheRay(
+  ray: Ray,
+  camera: OrbitCamera,
+  trace: (camera: Float32Array<ArrayBuffer>, size: FrameSize) => HitImage
+): boolean {
+  const along = dot(sub(camera.target, ray.origin), ray.direction);
+  const target = pointOn(
+    ray,
+    Math.max(0, Math.min(along, ray.length - BEFORE_THE_HIT[0]))
+  );
+  const way = sub(eyeOf(camera), target);
+  return freeWay(target, normalize(way), trace) >= length(way);
+}
+
+/** The share of the picture that is something right before the camera. */
+function crowded(
+  camera: OrbitCamera,
+  trace: (camera: Float32Array<ArrayBuffer>, size: FrameSize) => HitImage
+): number {
+  const size = { width: 16, height: 9 };
+  const image = trace(cameraFloats(camera, size.width / size.height), size);
+  const pixels = size.width * size.height;
+  let close = 0;
+  for (let pixel = 0; pixel < pixels; pixel++) {
+    close += (image.at(pixel).distance ?? Infinity) < TOO_CLOSE ? 1 : 0;
+  }
+  return close / pixels;
+}
+
+/** How far it is from a point to the next surface in that direction. */
+function freeWay(
+  from: Vec3,
+  direction: Vec3,
+  trace: (camera: Float32Array<ArrayBuffer>, size: FrameSize) => HitImage
+): number {
+  // one pixel without a width looks exactly that way
+  const camera = new Float32Array([
+    ...from,
+    ...direction,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ]);
+  return trace(camera, { width: 1, height: 1 }).at(0).distance ?? Infinity;
 }
 
 /** What lies nearer to the camera than this cannot be drawn. */

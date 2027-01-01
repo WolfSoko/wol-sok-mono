@@ -159,6 +159,25 @@ test('draws the split view the same as the CPU', async ({ page, bvh }) => {
   expectSamePictures(await cpuPictures(bvh), gpu);
 });
 
+test('follows a ray with WebGPU, and keeps it on the CPU', async ({
+  page,
+  bvh,
+}) => {
+  await drawOffscreen(page);
+  await bvh.open({ renderer: 'webgpu' });
+  await expect(bvh.rendererBadge).toHaveText('WebGPU');
+  await bvh.numbersOf('sbvh-2-4');
+  await bvh.followRayAt(0.5, 0.5);
+  await page.getByTestId('ray-next').click();
+  const onGpu = await bvh.rayText('a').innerText();
+  expect(onGpu).toContain('Step 2 of');
+  expect(await bvh.overlayPixels()).toBeGreaterThan(100);
+
+  await bvh.chooseRenderer('cpu');
+  await expect(bvh.rendererBadge).toHaveText('CPU (WebAssembly)');
+  await expect(bvh.rayText('a')).toHaveText(onGpu);
+});
+
 function expectSamePictures(cpu: number[][], gpu: number[][]): void {
   COMPARED_LAYERS.forEach((layer, index) => {
     expect(cpu[index], layer).toHaveLength(gpu[index].length);

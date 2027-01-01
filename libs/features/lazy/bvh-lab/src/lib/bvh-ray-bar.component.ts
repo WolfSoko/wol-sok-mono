@@ -53,6 +53,8 @@ export class BvhRayBarComponent {
     }))
   );
   /** the slider counts from 1, its last place is the end */
-  protected readonly shown = (value: number): string =>
-    value > this.player.end() ? 'End' : String(value);
+  protected readonly shown = computed(() => {
+    const position = this.player.position();
+    return position >= this.player.end() ? 'End' : `Step ${position + 1}`;
+  });
 }

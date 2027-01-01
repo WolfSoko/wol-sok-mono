@@ -24,6 +24,12 @@ export type LookAtRay = (
   current: OrbitCamera | null
 ) => Promise<OrbitCamera | null>;
 
+/** Gets it out of what it was turned into, see `BvhLab.leaveTheWall`. */
+export type LeaveTheWall = (camera: OrbitCamera) => Promise<OrbitCamera | null>;
+
+/** How long a move by hand rests before the camera is checked. */
+const HAND_REST_MS = 150;
+
 /**
  * The camera of the stage: moved by hand, and while a ray is followed by
  * itself, to the side of the ray and close to the box of each step.
@@ -39,11 +45,17 @@ export class StageCamera {
     (camera) => this.state.set(camera),
     inject(REDUCED_MOTION)
   );
-  /** where the camera stood when the ray was picked */
+  /** where the camera stood when the first ray was picked */
   private home: OrbitCamera | null = null;
+  /** where it is flying back to after a ray was closed */
+  private returning: OrbitCamera | null = null;
+  /** counts the moves by hand */
+  private handMoves = 0;
+  private makeRoom?: ReturnType<typeof setTimeout>;
   /** the pick the camera already stands beside */
   private seen: RayPick | null = null;
   private look: LookAtRay | null = null;
+  private leaveTheWall: LeaveTheWall | null = null;
   private looking = false;
   private lookAgain = false;
 
@@ -55,7 +67,10 @@ export class StageCamera {
   });
 
   public constructor() {
-    inject(DestroyRef).onDestroy(() => this.flight.stop());
+    inject(DestroyRef).onDestroy(() => {
+      this.flight.stop();
+      clearTimeout(this.makeRoom);
+    });
     effect(() => {
       const ray = this.player.ray();
       const ready = this.player.progress().length > 0;
@@ -63,6 +78,9 @@ export class StageCamera {
         untracked(() => this.leave());
         return;
       }
+      // a click while it flies home means the view it was flying to
+      this.home ??= this.returning ?? untracked(this.state);
+      this.returning = null;
       if (this.player.stayClose()) {
         this.box();
       } else if (this.seen === ray.pick) {
@@ -74,13 +92,9 @@ export class StageCamera {
     });
   }
 
-  public connect(look: LookAtRay): void {
+  public connect(look: LookAtRay, leaveTheWall: LeaveTheWall): void {
     this.look = look;
-  }
-
-  /** Remembers the view to come back to; the next ray keeps the first one. */
-  public rememberHome(): void {
-    this.home ??= untracked(this.state);
+    this.leaveTheWall = leaveTheWall;
   }
 
   public turn(yaw: number, pitch: number): void {
@@ -97,18 +111,33 @@ export class StageCamera {
 
   private byHand(change: (camera: OrbitCamera) => OrbitCamera): void {
     this.flight.stop();
+    this.returning = null;
+    this.handMoves++;
+    this.state.update(change);
     if (untracked(this.player.ray)) {
       // who moves the camera wants to look somewhere else
-      this.player.stayClose.set(false);
+      this.player.release();
+      clearTimeout(this.makeRoom);
+      this.makeRoom = setTimeout(() => void this.checkTheWall(), HAND_REST_MS);
     }
-    this.state.update(change);
+  }
+
+  /** So near to the boxes a turn easily ends inside something. */
+  private async checkTheWall(): Promise<void> {
+    const camera = this.state();
+    const free = await this.leaveTheWall?.(camera);
+    if (free && this.state() === camera && this.player.ray()) {
+      this.flight.to(free);
+    }
   }
 
   private leave(): void {
     this.seen = null;
+    clearTimeout(this.makeRoom);
     const { home } = this;
     if (home) {
       this.home = null;
+      this.returning = home;
       this.flight.to(home);
     }
   }
@@ -126,6 +155,7 @@ export class StageCamera {
         const pick = this.player.ray()?.pick ?? null;
         const first = this.seen !== pick;
         const close = this.player.stayClose();
+        const moves = this.handMoves;
         const camera =
           (await this.look?.(
             close ? this.box() : null,
@@ -135,9 +165,9 @@ export class StageCamera {
         const wanted =
           pick !== null &&
           this.player.ray()?.pick === pick &&
-          (first || this.player.stayClose());
+          this.handMoves === moves;
+        this.seen = pick;
         if (camera && wanted) {
-          this.seen = pick;
           this.flight.to(camera);
         }
       } while (this.lookAgain);

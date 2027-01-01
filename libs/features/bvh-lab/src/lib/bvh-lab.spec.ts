@@ -110,6 +110,7 @@ function setUp(
           clear: null,
           record: ONE_STEP,
           look: CAMERA_VIEWS[2].camera,
+          free: null,
         }[task.kind]
       ),
     };
@@ -644,6 +645,16 @@ describe('BvhLab', () => {
       expect(requests[requests.length - 1].cancelled()).toBe(false);
       lab.followRay(0.5, 0.5);
       expect(requests[requests.length - 1].cancelled()).toBe(true);
+    });
+
+    it('keeps the last ray on show until the next one is recorded', async () => {
+      const { lab, states, state } = await following();
+      const before = state().ray?.pick;
+      states.length = 0;
+      lab.followRay(0.1, 0.1);
+      await settle();
+      expect(states.every(({ ray }) => ray !== null)).toBe(true);
+      expect(state().ray?.pick).not.toBe(before);
     });
 
     it('finds a camera beside the ray', async () => {

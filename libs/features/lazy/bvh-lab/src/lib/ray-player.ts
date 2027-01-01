@@ -54,13 +54,20 @@ export class RayPlayer {
   public readonly stepsPerSecond = signal<number>(
     PLAY_SPEEDS[1].stepsPerSecond
   );
-  /** whether the camera follows the boxes; a movement of its own */
-  public readonly stayClose = signal(!this.reducedMotion);
+  /** what the visitor wants; a movement of its own, so off for less motion */
+  private readonly wantsClose = signal(!this.reducedMotion);
+  /** the camera was moved by hand, which holds until the next ray */
+  private readonly released = signal(false);
+  /** whether the camera follows the boxes */
+  public readonly stayClose = computed(
+    () => this.wantsClose() && !this.released()
+  );
 
-  public readonly end = computed(() => {
-    const walks = this.ray()?.walks;
-    return Math.max(...SIDE_IDS.map((side) => walks?.[side]?.length ?? 0));
-  });
+  /**
+   * The place after the last step of the longer walk. Keeps its value while
+   * the walks are recorded again through another tree.
+   */
+  public readonly end = signal(0);
   public readonly progress = computed<readonly WalkProgress[]>(() => {
     const walks = this.ray()?.walks;
     return SIDE_IDS.flatMap((side) => {
@@ -95,13 +102,28 @@ export class RayPlayer {
     if (ray?.pick !== this.lastPick) {
       this.position.set(0);
       this.playing.set(false);
+      this.released.set(false);
       this.lastPick = ray?.pick ?? null;
     }
     this.ray.set(ray);
-    if (ray && this.end() > 0) {
+    const longest = Math.max(
+      ...SIDE_IDS.map((side) => ray?.walks[side]?.length ?? 0)
+    );
+    if (longest > 0) {
+      this.end.set(longest);
       // another tree may have a shorter walk
       this.position.update((position) => Math.min(position, this.end()));
     }
+  }
+
+  public followClosely(close: boolean): void {
+    this.wantsClose.set(close);
+    this.released.set(false);
+  }
+
+  /** The camera was moved by hand: it stays where it was put. */
+  public release(): void {
+    this.released.set(true);
   }
 
   /** Goes to a position by hand, which ends playing. */
@@ -118,6 +140,10 @@ export class RayPlayer {
   }
 
   private advance(): void {
+    if (this.progress().length === 0) {
+      // the walks are being recorded again
+      return;
+    }
     this.position.update((position) => Math.min(this.end(), position + 1));
     if (this.position() >= this.end()) {
       this.playing.set(false);

@@ -226,7 +226,7 @@ export class BvhLab {
       x: pixel(x, size.width),
       y: pixel(y, size.height),
     };
-    this.show({ ray: null });
+    // the last ray stays on show until this one is recorded
     this.wake();
   }
 
@@ -261,11 +261,27 @@ export class BvhLab {
     }
   }
 
+  /**
+   * Where the camera should go when it was turned into something beside the
+   * ray; null when it can stay.
+   */
+  public async leaveTheWall(camera: OrbitCamera): Promise<OrbitCamera | null> {
+    const ray = this.state.ray?.ray;
+    try {
+      return ray
+        ? await this.worker.run({ kind: 'free', ray, camera }).result
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Starts over after a failure, with a worker that has not seen it. */
   public restart(): void {
     this.replaceWorker();
     this.gpuProblem = null;
     this.compareProblem = null;
+    this.pick = null;
     this.show({ ...START });
     this.wake();
   }

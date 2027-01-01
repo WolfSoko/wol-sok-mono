@@ -108,4 +108,60 @@ test.describe('following one ray', () => {
       await expect(bvh.rayText('b')).toContainText('Done after');
     });
   }
+
+  for (const { device, viewport } of [
+    { device: 'upright', viewport: { width: 390, height: 844 } },
+    { device: 'sideways', viewport: { width: 740, height: 360 } },
+  ]) {
+    test(`leaves picture and steps usable on a phone held ${device}`, async ({
+      page,
+      bvh,
+      browserName,
+    }) => {
+      test.skip(
+        browserName === 'firefox',
+        'Firefox takes the whole screen in fullscreen, never a phone’s size'
+      );
+      await page.setViewportSize(viewport);
+      await bvh.open({ renderer: 'cpu', compare: true });
+      await bvh.numbersOf('sbvh-2-4');
+      await page.getByRole('button', { name: 'Fullscreen' }).click();
+      const toggle = page.getByTestId('toggle-controls');
+      await toggle.click();
+      await expect(page.getByTestId('tools')).toBeVisible();
+
+      // the drawer makes way for the steps
+      await page.getByTestId('follow-middle').click();
+      await expect(bvh.rayText('a')).toContainText('Step 1 of');
+      await expect(page.getByTestId('tools')).toBeHidden();
+      await page.getByTestId('ray-next').click();
+      await expect(bvh.rayText('a')).toContainText('Step 2 of');
+
+      const stage = await page.getByTestId('stage').boundingBox();
+      expect(stage?.width).toBeGreaterThan(viewport.width * 0.5);
+      expect(stage?.height).toBeGreaterThan(viewport.height * 0.4);
+
+      // real clicks: the buttons on the picture are still there
+      await toggle.click();
+      await expect(page.getByTestId('tools')).toBeVisible();
+      await toggle.click();
+      await page.getByTestId('ray-close').click();
+      await page.getByRole('button', { name: 'Leave fullscreen' }).click();
+      await expect(toggle).toHaveCount(0);
+    });
+  }
+
+  test('comes back to the first view after several rays', async ({
+    page,
+    bvh,
+  }) => {
+    await bvh.open({ renderer: 'cpu' });
+    await bvh.numbersOf('sbvh-2-4');
+    const before = await bvh.picture();
+    await bvh.followRayAt(...KNOT);
+    await bvh.followRayAt(0.3, 0.6);
+    await page.getByTestId('ray-close').click();
+    await expect(page.getByTestId('ray-bar')).toHaveCount(0);
+    await expect.poll(() => bvh.picture(), { timeout: 15_000 }).toBe(before);
+  });
 });

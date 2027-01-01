@@ -57,6 +57,9 @@ class FakeLab implements BvhLabHandle {
     this.looks.push(box);
     return BESIDE;
   };
+  /** where the camera has to go after a turn by hand */
+  public wayOut: OrbitCamera | null = null;
+  public readonly leaveTheWall = async () => this.wayOut;
   public restart = () => void this.restarts++;
   public destroy = () => void (this.destroyed = true);
 
@@ -517,6 +520,63 @@ describe('BvhLabComponent', () => {
       );
     });
 
+    it('comes back to the first view after several rays', async () => {
+      const { fixture, lab } = await setUp();
+      await press(fixture, 'view-above');
+      const before = camera(lab);
+      for (let pick = 0; pick < 3; pick++) {
+        await press(fixture, 'follow-middle');
+        await report(fixture, lab, { ray: rayOf(3) });
+      }
+      expect(camera(lab)).toEqual(BESIDE);
+      await press(fixture, 'ray-close');
+      expect(camera(lab)).toEqual(before);
+    });
+
+    it('leaves the wall a turn by hand ended in', async () => {
+      const { fixture, lab } = await following();
+      lab.wayOut = { ...BESIDE, distance: 1.5 };
+      byId(fixture, 'stage')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft' })
+      );
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await fixture.whenStable();
+      expect(camera(lab)).toEqual(lab.wayOut);
+    });
+
+    it('keeps its step and the slider when another tree is recorded', async () => {
+      const first = rayOf(27);
+      const { fixture, lab } = await following(first);
+      for (let step = 0; step < 15; step++) {
+        await press(fixture, 'ray-next');
+      }
+      await report(fixture, lab, {
+        ray: { ...first, walks: { a: null, b: null } },
+      });
+      await report(fixture, lab, {
+        ray: { ...first, walks: rayOf(260).walks },
+      });
+      expect(text(fixture, 'a')).toContain('Step 16 of 260');
+      const slider = byId(fixture, 'ray-slider') as HTMLInputElement;
+      expect(slider.value).toBe('16');
+      expect(slider.max).toBe('261');
+    });
+
+    it('closes a drawer that would hide the steps', async () => {
+      const { fixture, lab } = await setUp();
+      const bench = byId(fixture, 'bench') as HTMLElement;
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        value: bench,
+      });
+      document.dispatchEvent(new Event('fullscreenchange'));
+      await fixture.whenStable();
+      await press(fixture, 'toggle-controls');
+      expect(bench.classList).toContain('open');
+      await report(fixture, lab, { ray: rayOf(3) });
+      expect(bench.classList).not.toContain('open');
+    });
+
     it('stays still when less motion is wanted, until asked to come close', async () => {
       const { fixture, lab } = await following();
       expect(lab.looks).toEqual([null]);
@@ -545,9 +605,14 @@ describe('BvhLabComponent', () => {
       const { fixture, lab } = await setUp();
       await report(fixture, lab);
       await press(fixture, 'follow-middle');
-      await report(fixture, lab, { ray: rayOf(3) });
+      await report(fixture, lab, {
+        ray: rayOf(3),
+        sides: { a: traced(SBVH, 999), b: null },
+      });
       await press(fixture, 'ray-close');
-      expect(byId(fixture, 'numbers-sbvh-2-4')).not.toBeNull();
+      const row = byId(fixture, 'numbers-sbvh-2-4')?.textContent;
+      expect(row).toContain('36.0');
+      expect(row).not.toContain('999');
     });
 
     it('stands inside what goes fullscreen', async () => {

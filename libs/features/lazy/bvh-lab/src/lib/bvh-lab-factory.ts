@@ -15,6 +15,7 @@ export type BvhLabHandle = Pick<
   | 'followRay'
   | 'stopRay'
   | 'lookAtRay'
+  | 'leaveTheWall'
   | 'restart'
   | 'destroy'
 >;

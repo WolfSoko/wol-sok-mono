@@ -52,6 +52,10 @@ export function attachOrbitInput(
   stage.addEventListener(
     'pointerdown',
     (event) => {
+      if (event.button !== 0) {
+        // the other mouse buttons belong to the browser
+        return;
+      }
       // a button needs its click, the divider its own drag
       if (
         event.target instanceof Element &&

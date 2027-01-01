@@ -1,4 +1,4 @@
-import { CAMERA_VIEWS, cameraFloats, eyeOf } from '../camera';
+import { CAMERA_VIEWS, cameraFloats, eyeOf, OrbitCamera } from '../camera';
 import { HitImage } from '../hits';
 import { FrameSize } from '../renderer';
 import { buildTempleScene } from '../scene/temple-scene';
@@ -8,12 +8,14 @@ import {
   aimAtBox,
   aimAtRay,
   lookFromTheSide,
+  outOfTheWall,
   pointOn,
   projectLine,
   projectPoint,
   Ray,
   rayOf,
 } from './ray-view';
+import { Box } from './ray-walk';
 
 const SHAPES = [
   { shape: 'a phone', width: 45, height: 80 },
@@ -81,6 +83,74 @@ describe('the camera beside a ray', () => {
       expect(bad).toEqual([]);
     }
   );
+
+  /** the share of a small picture that is right before the camera */
+  const closeShare = (
+    trace: (camera: Float32Array<ArrayBuffer>, size: FrameSize) => HitImage,
+    camera: OrbitCamera
+  ): number => {
+    const size = { width: 24, height: 16 };
+    const picture = trace(cameraFloats(camera, 1.5), size);
+    let close = 0;
+    for (let pixel = 0; pixel < 24 * 16; pixel++) {
+      const { distance } = picture.at(pixel);
+      close += distance !== null && distance < 0.06 ? 1 : 0;
+    }
+    return close / (24 * 16);
+  };
+
+  it.each(CAMERA_VIEWS)(
+    'comes close to the last boxes, and out of every wall it is turned into: $label',
+    async ({ camera }) => {
+      const trace = await ready;
+      const size = { width: 96, height: 54 };
+      const floats = cameraFloats(camera, 16 / 9);
+      const image = trace(floats, size);
+      const bad: string[] = [];
+      let inWall = 0;
+      for (let y = 5; y < size.height; y += 11) {
+        for (let x = 5; x < size.width; x += 11) {
+          const { distance } = image.at(y * size.width + x);
+          const ray = rayOf({ camera: floats, ...size, x, y }, distance);
+          const end = pointOn(ray, ray.length);
+          const around = (reach: number): Box => ({
+            low: [end[0] - reach, end[1] - reach, end[2] - reach],
+            high: [end[0] + reach, end[1] + reach, end[2] + reach],
+          });
+          for (const reach of [0.05, 0.4]) {
+            const aim = aimAtBox(ray, around(reach), 16 / 9);
+            const near = lookFromTheSide(aim, null, 16 / 9, trace);
+            if (closeShare(trace, near) > 0.5) {
+              bad.push(`close to ${x}/${y}`);
+            }
+            for (let turn = 0.6; turn < 2 * Math.PI; turn += 0.6) {
+              const turned = { ...near, yaw: near.yaw + turn };
+              inWall += closeShare(trace, turned) > 0.9 ? 1 : 0;
+              const out = outOfTheWall(ray, turned, trace) ?? turned;
+              if (closeShare(trace, out) > 0.9) {
+                bad.push(`turned ${turn.toFixed(1)} at ${x}/${y}`);
+              }
+            }
+          }
+        }
+      }
+      expect(bad).toEqual([]);
+      // the walls are really there, or this would show nothing
+      expect(inWall).toBeGreaterThan(0);
+    }
+  );
+
+  it('leaves a camera alone that stands free', async () => {
+    const trace = await ready;
+    const ray: Ray = {
+      origin: [0, 2, 6],
+      direction: [0, 0, -1],
+      length: 6,
+      hits: true,
+    };
+    const free = lookFromTheSide(aimAtRay(ray, 1.8), null, 1.8, trace);
+    expect(outOfTheWall(ray, free, trace)).toBeNull();
+  });
 
   it('keeps its angles while nothing is in the way', async () => {
     const trace = await ready;

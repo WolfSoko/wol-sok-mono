@@ -50,8 +50,8 @@ const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
   failed: '',
 };
 
-/** From this width on the drawer leaves most of the picture free, in pixels. */
-const ROOM_FOR_BOTH = 1000;
+/** From this size on the drawer leaves enough of the picture free, in pixels. */
+const ROOM_FOR_BOTH = { width: 1000, height: 500 };
 
 /** The BVH playground: the ray-traced stage, its layers, builders and numbers. */
 @Component({
@@ -182,7 +182,6 @@ export class BvhLabComponent {
 
   /** The ray of a pixel; for the keyboard the one in the middle. */
   protected followRay(place = { x: 0.5, y: 0.5 }): void {
-    this.stageCamera.rememberHome();
     this.lab()?.followRay(place.x, place.y);
   }
 
@@ -218,14 +217,28 @@ export class BvhLabComponent {
       }
       this.isFullscreen.set(fullscreen);
       // where there is room for both, the controls are there at once
-      this.controlsOpen.set(
-        fullscreen && this.bench().nativeElement.clientWidth >= ROOM_FOR_BOTH
-      );
+      this.controlsOpen.set(fullscreen && this.hasRoomForBoth());
     };
     this.document.addEventListener('fullscreenchange', follow);
     destroyRef.onDestroy(() =>
       this.document.removeEventListener('fullscreenchange', follow)
     );
+  }
+
+  private hasRoomForBoth(): boolean {
+    const { clientWidth, clientHeight } = this.bench().nativeElement;
+    return (
+      clientWidth >= ROOM_FOR_BOTH.width && clientHeight >= ROOM_FOR_BOTH.height
+    );
+  }
+
+  /** The open drawer would hide the steps of the ray where space is short. */
+  private makeWayForTheSteps(): void {
+    if (this.controlsOpen() && !this.hasRoomForBoth()) {
+      this.controlsOpen.set(false);
+      // the button that was pressed may have gone with the drawer
+      this.stage().nativeElement.focus();
+    }
   }
 
   private start(destroyRef: DestroyRef): void {
@@ -248,7 +261,10 @@ export class BvhLabComponent {
         },
       })
     );
-    this.stageCamera.connect((box, current) => lab.lookAtRay(box, current));
+    this.stageCamera.connect(
+      (box, current) => lab.lookAtRay(box, current),
+      (camera) => lab.leaveTheWall(camera)
+    );
     this.watchSize(stage, lab, destroyRef);
     this.lab.set(lab);
   }
@@ -257,6 +273,9 @@ export class BvhLabComponent {
     this.state.set(state);
     const followed = untracked(this.player.ray);
     if (state.ray !== followed) {
+      if (state.ray && state.ray.pick !== followed?.pick) {
+        this.makeWayForTheSteps();
+      }
       this.player.receive(state.ray);
     }
     if (state.status === 'loading' || state.status === 'building') {

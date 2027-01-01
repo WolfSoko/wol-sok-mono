@@ -1,6 +1,6 @@
 import { HitImage } from '../hits';
-import { lookFromTheSide } from '../ray/ray-view';
-import { PartSize } from '../renderer';
+import { lookFromTheSide, outOfTheWall } from '../ray/ray-view';
+import { FrameSize, PartSize } from '../renderer';
 import { buildTempleScene } from '../scene/temple-scene';
 import { TinyBvh } from '../wasm/tinybvh';
 import {
@@ -87,13 +87,10 @@ export class WorkerHost {
           task.aim,
           task.current,
           task.aspect,
-          (camera, size) =>
-            new HitImage(
-              size.width,
-              size.height,
-              bvh.trace('a', camera, size, 0, size.height)
-            )
+          pictureOf(bvh)
         );
+      case 'free':
+        return outOfTheWall(task.ray, task.camera, pictureOf(bvh));
       case 'trace':
         return this.trace(bvh, id, task);
     }
@@ -123,6 +120,16 @@ export class WorkerHost {
     return spent;
   }
 }
+
+/** What a camera would see through the tree of side A, which is always there. */
+const pictureOf =
+  (bvh: TinyBvh) =>
+  (camera: Float32Array<ArrayBuffer>, size: FrameSize): HitImage =>
+    new HitImage(
+      size.width,
+      size.height,
+      bvh.trace('a', camera, size, 0, size.height)
+    );
 
 /** Everything big is handed over, not copied. */
 function buffersOf(result: TaskResults[WorkerTask['kind']]): ArrayBuffer[] {
