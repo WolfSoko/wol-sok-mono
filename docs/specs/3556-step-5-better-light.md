@@ -74,7 +74,15 @@ Heatmaps, depth, the followed ray and the hidden lines of the boxes keep to the 
 
 ### D12: How GPU and CPU are compared
 
-Random generator, seed, block size, number of passes, tolerance and scenes are named here after the trial and before the page is built. The exact comparisons of today stay and set Simple.
+Both use the random generator PCG with the same start: the hash of the pixel's number and the hash of the pass. So they follow the same paths until rounding sends one another way. Compared are 8 passes of the small scene at 320×176, for three trees and the three views:
+
+| Tree, view, bounces                | Average colour      | Pixels within 0.01 | Largest difference, blocks of 16×16 |
+| ---------------------------------- | ------------------- | ------------------ | ----------------------------------- |
+| SBVH, 2 boxes, Knot, 5             | equal to 4 decimals | 99.48 %            | 0.006                               |
+| H-PLOC, 4 boxes, Colonnade, 8      | equal to 4 decimals | 99.62 %            | 0.003                               |
+| Binned SAH, 8 boxes, From above, 3 | equal to 4 decimals | 99.90 %            | 0.001                               |
+
+The tests ask for a difference of at most 0.02 in every block of 16×16 pixels and of 0.002 in the average. The exact comparisons of today stay and set Simple.
 
 ## Acceptance
 

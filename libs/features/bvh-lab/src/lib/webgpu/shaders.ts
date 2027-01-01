@@ -43,6 +43,15 @@ fn pixelDirection(frame: Frame, pixel: vec2u) -> vec3f {
 }
 `;
 
+export const UNPACK_NORMAL = /* wgsl */ `
+fn unpackNormal(bits: u32) -> vec3f {
+  let p = unpack2x16snorm(bits);
+  let z = 1.0 - abs(p.x) - abs(p.y);
+  let signs = select(vec2f(1.0), vec2f(-1.0), p < vec2f(0.0));
+  return normalize(vec3f(select(p, (1.0 - abs(p.yx)) * signs, z < 0.0), z));
+}
+`;
+
 /** Traces the primary and the shadow rays through a tree of that width. */
 export const traceShader = (width: NodeWidth): string => /* wgsl */ `
 ${FRAME}
@@ -130,12 +139,7 @@ fn heat(value: f32) -> vec3f {
   return mix(stops[index], stops[index + 1u], position - f32(index));
 }
 
-fn unpackNormal(bits: u32) -> vec3f {
-  let p = unpack2x16snorm(bits);
-  let z = 1.0 - abs(p.x) - abs(p.y);
-  let signs = select(vec2f(1.0), vec2f(-1.0), p < vec2f(0.0));
-  return normalize(vec3f(select(p, (1.0 - abs(p.yx)) * signs, z < 0.0), z));
-}
+${UNPACK_NORMAL}
 
 fn towards(normal: vec3f, side: vec3f) -> vec3f {
   return select(normal, -normal, dot(normal, side) < 0.0);
