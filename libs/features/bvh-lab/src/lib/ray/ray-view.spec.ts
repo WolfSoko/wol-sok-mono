@@ -87,14 +87,15 @@ describe('the camera beside a ray', () => {
   /** the share of a small picture that is right before the camera */
   const closeShare = (
     trace: (camera: Float32Array<ArrayBuffer>, size: FrameSize) => HitImage,
-    camera: OrbitCamera
+    camera: OrbitCamera,
+    reach = 0.06
   ): number => {
     const size = { width: 24, height: 16 };
     const picture = trace(cameraFloats(camera, 1.5), size);
     let close = 0;
     for (let pixel = 0; pixel < 24 * 16; pixel++) {
       const { distance } = picture.at(pixel);
-      close += distance !== null && distance < 0.06 ? 1 : 0;
+      close += distance !== null && distance < reach ? 1 : 0;
     }
     return close / (24 * 16);
   };
@@ -137,6 +138,42 @@ describe('the camera beside a ray', () => {
       expect(bad).toEqual([]);
       // the walls are really there, or this would show nothing
       expect(inWall).toBeGreaterThan(0);
+    }
+  );
+
+  it.each(CAMERA_VIEWS)(
+    'leaves free views alone, even with something before the ray: $label',
+    async ({ camera }) => {
+      const trace = await ready;
+      const size = { width: 96, height: 54 };
+      const floats = cameraFloats(camera, 16 / 9);
+      const image = trace(floats, size);
+      let free = 0;
+      let moved = 0;
+      for (let y = 5; y < size.height; y += 11) {
+        for (let x = 5; x < size.width; x += 11) {
+          const { distance } = image.at(y * size.width + x);
+          const ray = rayOf({ camera: floats, ...size, x, y }, distance);
+          const aside = lookFromTheSide(
+            aimAtRay(ray, 16 / 9),
+            null,
+            16 / 9,
+            trace
+          );
+          const views = CAMERA_VIEWS.map((view) => view.camera);
+          for (let turn = 0.6; turn < 2 * Math.PI; turn += 0.6) {
+            views.push({ ...aside, yaw: aside.yaw + turn });
+          }
+          for (const view of views) {
+            if (closeShare(trace, view, 1) < 0.5) {
+              free++;
+              moved += outOfTheWall(ray, view, trace) ? 1 : 0;
+            }
+          }
+        }
+      }
+      expect(free).toBeGreaterThan(200);
+      expect(moved).toBe(0);
     }
   );
 

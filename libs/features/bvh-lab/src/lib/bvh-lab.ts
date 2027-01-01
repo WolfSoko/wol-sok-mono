@@ -42,6 +42,8 @@ export interface RayState {
   /** a new object for every pick */
   readonly pick: RayPick;
   readonly ray: Ray;
+  /** whether every side on show is recorded */
+  readonly complete: boolean;
   /** null while it is recorded, and for a side that is not shown */
   readonly walks: Readonly<Record<SideId, readonly WalkStep[] | null>>;
 }
@@ -587,6 +589,7 @@ export class BvhLab {
         // every tree finds the same hit
         ray: known?.ray ?? rayOf(pick, steps[steps.length - 1].nearest),
         walks: { ...(known?.walks ?? { a: null, b: null }), [side]: steps },
+        complete: this.shown.every((id) => this.sides[id].walked === pick),
       },
     });
   }
@@ -595,7 +598,9 @@ export class BvhLab {
   private forgetWalk(side: SideId): void {
     const { ray } = this.state;
     if (ray?.walks[side]) {
-      this.show({ ray: { ...ray, walks: { ...ray.walks, [side]: null } } });
+      const walks = { ...ray.walks, [side]: null };
+      const complete = this.shown.every((id) => walks[id] !== null);
+      this.show({ ray: { ...ray, walks, complete } });
     }
   }
 

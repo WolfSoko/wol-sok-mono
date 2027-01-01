@@ -81,6 +81,10 @@ export class StageCamera {
       // a click while it flies home means the view it was flying to
       this.home ??= this.returning ?? untracked(this.state);
       this.returning = null;
+      if (ray.pick !== this.seen) {
+        // the camera is about to leave for the new ray anyway
+        clearTimeout(this.makeRoom);
+      }
       if (this.player.stayClose()) {
         this.box();
       } else if (this.seen === ray.pick) {
@@ -105,8 +109,10 @@ export class StageCamera {
     this.byHand((camera) => zoom(camera, factor));
   }
 
+  /** One of the views to choose from, which needs no check. */
   public show(camera: OrbitCamera): void {
     this.byHand(() => camera);
+    clearTimeout(this.makeRoom);
   }
 
   private byHand(change: (camera: OrbitCamera) => OrbitCamera): void {
@@ -154,6 +160,10 @@ export class StageCamera {
         this.lookAgain = false;
         const pick = this.player.ray()?.pick ?? null;
         const first = this.seen !== pick;
+        if (pick === null || (!first && !this.player.stayClose())) {
+          // closed, or moved by hand since this was asked for
+          return;
+        }
         const close = this.player.stayClose();
         const moves = this.handMoves;
         const camera =

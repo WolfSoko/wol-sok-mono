@@ -53,10 +53,10 @@ class FakeLab implements BvhLabHandle {
     void this.picked.push([x, y]);
   public readonly stopRay = () =>
     this.options.onState({ ...ready(traced(SBVH)), ray: null });
-  public readonly lookAtRay = async (box: Box | null) => {
+  public async lookAtRay(box: Box | null): Promise<OrbitCamera | null> {
     this.looks.push(box);
     return BESIDE;
-  };
+  }
   /** where the camera has to go after a turn by hand */
   public wayOut: OrbitCamera | null = null;
   public readonly leaveTheWall = async () => this.wayOut;
@@ -123,6 +123,7 @@ const rayOf = (a: number, b: number | null = null): RayState => ({
   pick: { camera: new Float32Array(15), width: 9, height: 9, x: 1, y: 1 },
   ray: { origin: [0, 0, 0], direction: [0, 0, -1], length: 5, hits: true },
   walks: { a: walkOf(a), b: b === null ? null : walkOf(b) },
+  complete: true,
 });
 
 function memoryStorage(stored?: object): KeyValueStorage {
@@ -544,6 +545,40 @@ describe('BvhLabComponent', () => {
       expect(camera(lab)).toEqual(lab.wayOut);
     });
 
+    it('stays at a view that was chosen while a ray is followed', async () => {
+      const { fixture, lab } = await following();
+      lab.wayOut = BESIDE;
+      await press(fixture, 'view-above');
+      const chosen = camera(lab);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await fixture.whenStable();
+      expect(camera(lab)).toBe(chosen);
+      expect(chosen).not.toEqual(BESIDE);
+    });
+
+    it('lets a move by hand win over a look that waits', async () => {
+      const { fixture, lab } = await following();
+      await press(fixture, 'ray-close-up');
+      const answers: (() => void)[] = [];
+      jest
+        .spyOn(lab, 'lookAtRay')
+        .mockImplementation(
+          () => new Promise((resolve) => answers.push(() => resolve(BESIDE)))
+        );
+      await press(fixture, 'ray-next');
+      // asked for while the last answer is still out
+      await press(fixture, 'ray-next');
+      byId(fixture, 'stage')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft' })
+      );
+      await fixture.whenStable();
+      const turned = camera(lab);
+      answers.forEach((answer) => answer());
+      await fixture.whenStable();
+      expect(answers).toHaveLength(1);
+      expect(camera(lab)).toBe(turned);
+    });
+
     it('keeps its step and the slider when another tree is recorded', async () => {
       const first = rayOf(27);
       const { fixture, lab } = await following(first);
@@ -551,7 +586,7 @@ describe('BvhLabComponent', () => {
         await press(fixture, 'ray-next');
       }
       await report(fixture, lab, {
-        ray: { ...first, walks: { a: null, b: null } },
+        ray: { ...first, walks: { a: null, b: null }, complete: false },
       });
       await report(fixture, lab, {
         ray: { ...first, walks: rayOf(260).walks },
@@ -560,6 +595,9 @@ describe('BvhLabComponent', () => {
       const slider = byId(fixture, 'ray-slider') as HTMLInputElement;
       expect(slider.value).toBe('16');
       expect(slider.max).toBe('261');
+      expect(slider.getAttribute('aria-valuetext')).toBe('Step 16');
+      await press(fixture, 'ray-end');
+      expect(slider.getAttribute('aria-valuetext')).toBe('End');
     });
 
     it('closes a drawer that would hide the steps', async () => {

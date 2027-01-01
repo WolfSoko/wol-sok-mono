@@ -45,7 +45,7 @@ The recording comes from the same C++ walks that trace the picture, through a re
 
 ### D3: Seen from the side
 
-On a click the camera swings to the side of the ray, so that start and hit are both in the picture. Of several angles it takes the first with little in the way, judged by small pictures the worker traces, so it does not end up inside a column. A turn by hand can still lead into something, since the camera now stands close to surfaces. All of the ray before its hit is open space, so once the hand rests the camera moves to where it sees a point of the ray. Closing the ray returns to the camera from before. The swing is a short movement. Where the system asks for reduced motion it is a jump, and staying close to the boxes is off at first.
+On a click the camera swings to the side of the ray, so that start and hit are both in the picture. Of several angles it takes the first with little in the way, judged by small pictures the worker traces, so it does not end up inside a column. A turn by hand can still lead into something, since the camera now stands close to surfaces. All of the ray before its hit is open space, so once the hand rests, a camera that is enclosed moves to where it sees a point of the ray. Something thin before the ray does not count, and a view chosen by button stays as it is. Closing the ray returns to the camera from before. The swing is a short movement. Where the system asks for reduced motion it is a jump, and staying close to the boxes is off at first.
 
 ### D4: Boxes over the picture
 

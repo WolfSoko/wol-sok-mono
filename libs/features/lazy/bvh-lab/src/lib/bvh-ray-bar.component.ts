@@ -52,9 +52,7 @@ export class BvhRayBarComponent {
         : `Step ${index + 1} of ${steps.length}: ${describeStep(steps, index)}`,
     }))
   );
-  /** the slider counts from 1, its last place is the end */
-  protected readonly shown = computed(() => {
-    const position = this.player.position();
-    return position >= this.player.end() ? 'End' : `Step ${position + 1}`;
-  });
+  /** What a screen reader says for a place; the slider counts from 1. */
+  protected readonly named = (place: number): string =>
+    place > this.player.end() ? 'End' : `Step ${place}`;
 }

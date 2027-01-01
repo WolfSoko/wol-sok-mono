@@ -613,6 +613,25 @@ describe('BvhLab', () => {
       expect(state().ray?.walks.a).not.toBeNull();
     });
 
+    it('says when a side is recorded again, and when none is missing', async () => {
+      const { lab, states, state, settings } = await following({
+        compare: true,
+      });
+      expect(state().ray?.complete).toBe(true);
+      states.length = 0;
+      lab.updateSettings(withBuilder(settings, 'a', 'hploc'));
+      await settle();
+      const incomplete = states.filter(({ ray }) => ray && !ray.complete);
+      expect(incomplete.length).toBeGreaterThan(0);
+      expect(incomplete[0].ray?.walks.a).toBeNull();
+      expect(incomplete[0].ray?.walks.b).not.toBeNull();
+      expect(state().ray?.complete).toBe(true);
+
+      lab.updateSettings({ ...settings, compare: false });
+      await settle();
+      expect(state().ray).toMatchObject({ complete: true, walks: { b: null } });
+    });
+
     it('stays with the ray while the camera moves', async () => {
       const { lab, tasks, state } = await following();
       lab.moveCamera(orbit(CAMERA_VIEWS[0].camera, 1, 0));

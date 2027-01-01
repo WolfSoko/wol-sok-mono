@@ -7,6 +7,7 @@ import { RayPlayer, REDUCED_MOTION } from './ray-player';
 const rayWith = (steps: number, pick = {}): RayState =>
   ({
     pick,
+    complete: true,
     walks: { a: new Array<WalkStep>(steps).fill({} as WalkStep), b: null },
   }) as unknown as RayState;
 
@@ -79,6 +80,7 @@ describe('RayPlayer', () => {
     settle();
     player.receive({
       ...rayWith(0, pick),
+      complete: false,
       walks: { a: null, b: null },
     } as RayState);
     jest.advanceTimersByTime(2000);
@@ -87,6 +89,28 @@ describe('RayPlayer', () => {
     jest.advanceTimersByTime(1000);
     expect(player.playing()).toBe(true);
     expect(player.position()).toBeGreaterThan(20);
+  });
+
+  it('keeps its place while only the longer of two walks is recorded again', () => {
+    const { player } = setUp();
+    const pick = {};
+    const short = rayWith(27, pick).walks.a;
+    const both = (steps: number): RayState => ({
+      ...rayWith(steps, pick),
+      walks: { a: rayWith(steps, pick).walks.a, b: short },
+    });
+    player.receive(both(580));
+    player.goTo(576);
+    player.receive({
+      ...both(0),
+      complete: false,
+      walks: { a: null, b: short },
+    });
+    expect(player.position()).toBe(576);
+    player.receive(both(600));
+    expect(player.position()).toBe(576);
+    player.receive(both(228));
+    expect(player.position()).toBe(228);
   });
 
   it('comes close again with the next ray after a move by hand', () => {

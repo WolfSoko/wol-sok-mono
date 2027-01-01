@@ -109,7 +109,8 @@ export class RayPlayer {
     const longest = Math.max(
       ...SIDE_IDS.map((side) => ray?.walks[side]?.length ?? 0)
     );
-    if (longest > 0) {
+    // with a side still missing the longer walk may be the one to come
+    if (ray?.complete && longest > 0) {
       this.end.set(longest);
       // another tree may have a shorter walk
       this.position.update((position) => Math.min(position, this.end()));
@@ -140,8 +141,8 @@ export class RayPlayer {
   }
 
   private advance(): void {
-    if (this.progress().length === 0) {
-      // the walks are being recorded again
+    if (!this.ray()?.complete) {
+      // a walk is being recorded again
       return;
     }
     this.position.update((position) => Math.min(this.end(), position + 1));

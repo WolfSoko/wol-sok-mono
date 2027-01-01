@@ -166,6 +166,9 @@ const ROOM = 0.8;
 const TOO_CLOSE = 0.12;
 /** With more of that in the picture the camera has to go elsewhere. */
 const CROWDED = 0.5;
+/** Inside a column everything is nearer than this, in nearly all the picture. */
+const ENCLOSING = 1;
+const ENCLOSED = 0.8;
 /** The camera keeps this share of the way to what is behind it. */
 const OFF_THE_WALL = 0.85;
 
@@ -180,7 +183,12 @@ export function outOfTheWall(
   camera: OrbitCamera,
   trace: (camera: Float32Array<ArrayBuffer>, size: FrameSize) => HitImage
 ): OrbitCamera | null {
-  if (crowded(camera, trace) < CROWDED && seesTheRay(ray, camera, trace)) {
+  const blurred = nearShare(camera, TOO_CLOSE, trace) >= CROWDED;
+  // one string before the ray is no wall: all around it must be close, too
+  const enclosed =
+    nearShare(camera, ENCLOSING, trace) >= ENCLOSED &&
+    !seesTheRay(ray, camera, trace);
+  if (!blurred && !enclosed) {
     return null;
   }
   const along = dot(sub(camera.target, ray.origin), ray.direction);
@@ -195,7 +203,7 @@ export function outOfTheWall(
     const free = freeWay(target, backwards, trace) * OFF_THE_WALL;
     const distance = Math.min(Math.max(camera.distance, ROOM), free);
     const candidate = { ...camera, target, distance };
-    const share = crowded(candidate, trace);
+    const share = nearShare(candidate, TOO_CLOSE, trace);
     if (share < least) {
       least = share;
       best = candidate;
@@ -222,9 +230,10 @@ function seesTheRay(
   return freeWay(target, normalize(way), trace) >= length(way);
 }
 
-/** The share of the picture that is something right before the camera. */
-function crowded(
+/** The share of the picture that is nearer than `reach`. */
+function nearShare(
   camera: OrbitCamera,
+  reach: number,
   trace: (camera: Float32Array<ArrayBuffer>, size: FrameSize) => HitImage
 ): number {
   const size = { width: 16, height: 9 };
@@ -232,7 +241,7 @@ function crowded(
   const pixels = size.width * size.height;
   let close = 0;
   for (let pixel = 0; pixel < pixels; pixel++) {
-    close += (image.at(pixel).distance ?? Infinity) < TOO_CLOSE ? 1 : 0;
+    close += (image.at(pixel).distance ?? Infinity) < reach ? 1 : 0;
   }
   return close / pixels;
 }

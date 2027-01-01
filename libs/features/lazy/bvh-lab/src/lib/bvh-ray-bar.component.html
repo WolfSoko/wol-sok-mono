@@ -57,12 +57,11 @@
   >
     <mat-icon>last_page</mat-icon>
   </button>
-  <mat-slider [min]="1" [max]="player.end() + 1">
+  <mat-slider [min]="1" [max]="player.end() + 1" [displayWith]="named">
     <input
       #thumb
       matSliderThumb
       aria-label="Step"
-      [attr.aria-valuetext]="shown()"
       data-testid="ray-slider"
       [value]="player.position() + 1"
       (input)="player.goTo(thumb.valueAsNumber - 1)"
