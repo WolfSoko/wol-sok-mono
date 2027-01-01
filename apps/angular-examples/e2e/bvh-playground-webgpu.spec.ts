@@ -169,8 +169,8 @@ test('follows a ray with WebGPU, and keeps it on the CPU', async ({
   await bvh.numbersOf('sbvh-2-4');
   await bvh.followRayAt(0.5, 0.5);
   await page.getByTestId('ray-next').click();
+  await expect(bvh.rayText('a')).toContainText('Step 2 of');
   const onGpu = await bvh.rayText('a').innerText();
-  expect(onGpu).toContain('Step 2 of');
   expect(await bvh.overlayPixels()).toBeGreaterThan(100);
 
   await bvh.chooseRenderer('cpu');

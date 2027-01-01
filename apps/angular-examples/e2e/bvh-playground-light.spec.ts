@@ -1,5 +1,5 @@
 import { expect, test as base } from './fixtures/page-diagnostics';
-import { BvhPlaygroundPage } from './po/bvh-playground.page';
+import { BvhPlaygroundPage, PASSES_TIMEOUT_MS } from './po/bvh-playground.page';
 
 /** the page object, and no script error in the page once a test is done */
 const test = base.extend<{ bvh: BvhPlaygroundPage }>({
@@ -55,10 +55,14 @@ test('is darker without the sun, and darker still without the lamps', async ({
   };
   const both = await brightness();
   await page.getByRole('switch', { name: 'Sun' }).click();
-  await expect.poll(brightness, { timeout: 45_000 }).toBeLessThan(both - 3);
+  await expect
+    .poll(brightness, { timeout: PASSES_TIMEOUT_MS })
+    .toBeLessThan(both - 3);
   const lamps = await brightness();
   await page.getByRole('switch', { name: 'Coloured lamps' }).click();
-  await expect.poll(brightness, { timeout: 45_000 }).toBeLessThan(lamps - 1);
+  await expect
+    .poll(brightness, { timeout: PASSES_TIMEOUT_MS })
+    .toBeLessThan(lamps - 1);
 });
 
 test('goes together with two variants, the boxes and a followed ray', async ({
@@ -102,6 +106,8 @@ test('has its controls in fullscreen on a phone', async ({
   await bvh.allPasses(8);
   await page.getByRole('button', { name: 'Fullscreen' }).click();
   await page.getByTestId('toggle-controls').click();
+  // the panel takes no focus before it is shown
+  await expect(page.getByTestId('bounces')).toBeVisible();
   await page.getByTestId('bounces').press('ArrowRight');
   await expect(page.getByTestId('bounces')).toHaveValue('5');
   await page.getByTestId('light-simple').click();
