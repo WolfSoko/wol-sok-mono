@@ -1,7 +1,13 @@
-import { SIDE_IDS, SideId, Variant, variantKey } from './builders';
+import { NodeWidth, SIDE_IDS, SideId, Variant, variantKey } from './builders';
 import { cameraFloats, OrbitCamera } from './camera';
 import { FrameStats, HitImage, PixelHit } from './hits';
-import { fitSize, FrameSize, RendererKind, SceneRenderer } from './renderer';
+import {
+  fitSize,
+  FrameSize,
+  NoRoomError,
+  RendererKind,
+  SceneRenderer,
+} from './renderer';
 import { LabSettings } from './settings';
 import { WorkerClient, WorkerError } from './worker/worker-client';
 
@@ -16,7 +22,7 @@ export interface TreeStats {
   readonly depth: number;
   readonly sahCost: number;
   readonly buildMs: number;
-  /** nodes and slots, as the layout stores them */
+  /** nodes and slots; the triangles come on top in every layout */
   readonly bytes: number;
 }
 
@@ -54,6 +60,9 @@ export interface BvhLabOptions {
   readonly camera: OrbitCamera;
   readonly onState: (state: LabState) => void;
 }
+
+/** Bytes of a node by boxes per node, without the triangles between them. */
+const NODE_BYTES: Readonly<Record<NodeWidth, number>> = { 2: 64, 4: 64, 8: 80 };
 
 /** How long the camera rests before a full frame replaces the previews. */
 const REST_MS = 160;
@@ -240,6 +249,16 @@ export class BvhLab {
     try {
       await job();
     } catch (error) {
+      if (
+        this.comparing &&
+        // before there is a scene, a second tree is not what failed
+        this.done.scene !== null &&
+        !this.destroyed &&
+        (error instanceof NoRoomError || error instanceof WorkerError)
+      ) {
+        this.dropSideB(error);
+        return;
+      }
       if (this.renderer?.kind !== 'webgpu' || error instanceof WorkerError) {
         throw error;
       }
@@ -286,8 +305,7 @@ export class BvhLab {
   private nextTreeJob(side: SideId, wanted: SideWanted): Job | null {
     const done = this.sides[side];
     if (done.tree !== wanted.tree) {
-      const build = () => this.buildTree(side, wanted.tree);
-      return side === 'b' ? () => this.attemptSideB(build) : build;
+      return () => this.buildTree(side, wanted.tree);
     }
     return this.settings.layer === 'level' && done.labels !== wanted.labels
       ? () => this.labelBoxes(side, wanted.labels)
@@ -423,7 +441,7 @@ export class BvhLab {
         depth: tree.depth,
         sahCost: tree.sahCost,
         buildMs: tree.buildMs,
-        bytes: tree.nodes.byteLength + tree.slots.byteLength,
+        bytes: tree.nodeCount * NODE_BYTES[tree.width] + tree.slots.byteLength,
       },
       frame: null,
       raysPerSecond: null,
@@ -431,23 +449,14 @@ export class BvhLab {
   }
 
   /**
-   * A second tree may find no room. The page then goes on with side A; the
-   * worker is replaced, since TinyBVH may have stopped halfway.
+   * Two trees may not fit, whichever job runs out of room. The page goes on
+   * with side A alone; the worker is replaced, since TinyBVH may have stopped
+   * halfway, and the renderer with it.
    */
-  private async attemptSideB(build: Job): Promise<void> {
-    const { renderer } = this;
-    try {
-      await build();
-    } catch (error) {
-      if (this.destroyed || this.renderer !== renderer || this.gpuProblem) {
-        throw error;
-      }
-      this.compareProblem =
-        (error instanceof Error && error.message) ||
-        'The second tree could not be built.';
-      this.show({ compareProblem: this.compareProblem });
-      this.replaceWorker();
-    }
+  private dropSideB(error: Error): void {
+    this.compareProblem = error.message || 'The second tree found no room.';
+    this.show({ compareProblem: this.compareProblem });
+    this.replaceWorker();
   }
 
   private async clearSideB(): Promise<void> {
@@ -462,7 +471,7 @@ export class BvhLab {
     const { level } = this.settings;
     const labels = await this.worker.run({ kind: 'labels', side, level })
       .result;
-    this.renderer?.setLabels(side, labels);
+    await this.renderer?.setLabels(side, labels);
     this.sides[side].labels = key;
     this.done.look = null;
   }
@@ -485,6 +494,11 @@ export class BvhLab {
     const done = this.sides[side];
     done.frame = null;
     done.image = null;
+    const shown = this.state.sides[side];
+    if (shown?.frame) {
+      // its numbers belong to the last view
+      this.showSide(side, { ...shown, frame: null, raysPerSecond: null });
+    }
     if (quality === 'full') {
       this.show({ status: 'tracing' });
     }
@@ -530,12 +544,14 @@ export class BvhLab {
     key: string,
     quality: 'preview' | 'full'
   ): boolean {
-    const wanted = this.wantedOf(side);
-    return quality === 'full'
-      ? key !== wanted.frame || !this.shown.includes(side)
-      : this.sides[side].tree !== wanted.tree ||
-          this.done.renderer !== this.wanted.renderer ||
-          !this.shown.includes(side);
+    const { renderer, scene } = this.wanted;
+    const { tree, frame } = this.wantedOf(side);
+    return (
+      this.done.renderer !== renderer ||
+      this.done.scene !== scene ||
+      !this.shown.includes(side) ||
+      (quality === 'full' ? key !== frame : this.sides[side].tree !== tree)
+    );
   }
 
   private draw(): void {

@@ -64,17 +64,65 @@ test.describe('BVH playground on the CPU', () => {
     expect(await bvh.averageSteps('sbvh-2-4')).toBe(sbvh);
   });
 
-  test('opens fullscreen with a real click on the stage’s button', async ({
-    page,
-    bvh,
-  }) => {
-    await bvh.open({ renderer: 'cpu' });
-    await bvh.numbersOf('sbvh-2-4');
-    await page.getByRole('button', { name: 'Fullscreen' }).click();
-    await expect
-      .poll(() => page.evaluate(() => document.fullscreenElement !== null))
-      .toBe(true);
-  });
+  for (const { device, viewport, openAtOnce } of [
+    {
+      device: 'a desktop',
+      viewport: { width: 1440, height: 900 },
+      openAtOnce: true,
+    },
+    {
+      device: 'a phone',
+      viewport: { width: 390, height: 844 },
+      openAtOnce: false,
+    },
+  ]) {
+    test(`keeps the controls in fullscreen on ${device}`, async ({
+      page,
+      bvh,
+      browserName,
+    }) => {
+      test.skip(
+        browserName === 'firefox' && !openAtOnce,
+        'Firefox takes the whole screen in fullscreen, never a phone’s width'
+      );
+      await page.setViewportSize(viewport);
+      await bvh.open({ renderer: 'cpu' });
+      await bvh.numbersOf('sbvh-2-4');
+      await page.getByRole('button', { name: 'Fullscreen' }).click();
+      const toggle = page.getByTestId('toggle-controls');
+      await expect(toggle).toBeVisible();
+      const tools = page.getByTestId('tools');
+      await expect(tools).toBeVisible({ visible: openAtOnce });
+      if (!openAtOnce) {
+        await toggle.click();
+      }
+
+      // one below the other, not on top of each other
+      const layers = await tools.getByTestId('layer-final').boundingBox();
+      const compare = await tools.getByTestId('compare').boundingBox();
+      expect(compare?.y).toBeGreaterThan(layers?.y ?? Infinity);
+
+      // real clicks: a control under something else would not take them
+      await bvh.chooseLayer('steps');
+      await bvh.chooseWidth(4);
+      await bvh.compare();
+      await expect(page.getByTestId('label-a')).toContainText('4 boxes');
+      await expect(page.getByTestId('label-b')).toContainText('steps', {
+        timeout: 45_000,
+      });
+
+      await toggle.click();
+      await expect(tools).toBeHidden();
+      await bvh.dragDividerTo(0.3);
+      await expect(page.getByTestId('divider')).toHaveAttribute(
+        'aria-valuenow',
+        '30'
+      );
+      await page.getByRole('button', { name: 'Leave fullscreen' }).click();
+      await expect(toggle).toHaveCount(0);
+      await expect(tools.getByTestId('layer-steps')).toBeVisible();
+    });
+  }
 
   test('compares two variants with a divider to drag', async ({
     page,

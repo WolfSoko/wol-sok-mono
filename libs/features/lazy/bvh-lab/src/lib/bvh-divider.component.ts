@@ -12,6 +12,8 @@ const KEY_STEP = 0.02;
 const KEYS: Readonly<Record<string, (at: number) => number>> = {
   ArrowLeft: (at) => at - KEY_STEP,
   ArrowRight: (at) => at + KEY_STEP,
+  ArrowDown: (at) => at - KEY_STEP,
+  ArrowUp: (at) => at + KEY_STEP,
   Home: () => 0,
   End: () => 1,
 };

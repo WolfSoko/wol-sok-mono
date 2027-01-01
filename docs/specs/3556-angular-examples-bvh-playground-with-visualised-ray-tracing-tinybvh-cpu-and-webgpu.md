@@ -145,7 +145,7 @@ A large canvas with an overlay: GPU/CPU badge, steps and triangle tests under th
 6. TinyBVH's licence and source are named on the page.
 7. The page stays responsive while a tree is built.
 8. Build budgets pass. A needed raise of `allScript` is a commit of its own with the measured size (ADR 0014).
-9. A check on a real GPU is recorded in the PR. This session has none, so the user does it or agrees to do it after the release.
+9. A check on a real GPU is recorded in the PR. This session has none, so the user does it or agrees to do it after the release. Status on 2027-01-01: checked off by the user after the release, no details given.
 
 ## Open questions
 

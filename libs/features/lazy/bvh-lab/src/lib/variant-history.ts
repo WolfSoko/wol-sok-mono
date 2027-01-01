@@ -17,7 +17,7 @@ export interface VariantRow {
   readonly leafLimit: number;
   readonly tree: TreeStats;
   readonly frame: FrameStats;
-  /** every step tests all places of a node at once */
+  /** at most: steps times places per node, of which some are empty */
   readonly boxTests: number;
   readonly raysPerSecond: number | null;
   /** this row's average steps as a share of the highest, for its bar */

@@ -62,7 +62,10 @@ export class CpuRenderer implements SceneRenderer {
     this.sides[side] = null;
   }
 
-  public setLabels(side: SideId, labels: Uint32Array<ArrayBuffer>): void {
+  public async setLabels(
+    side: SideId,
+    labels: Uint32Array<ArrayBuffer>
+  ): Promise<void> {
     const shown = this.sides[side];
     if (shown) {
       shown.labels = labels;
@@ -106,7 +109,7 @@ export class CpuRenderer implements SceneRenderer {
     const edge = divider === null ? width : Math.round(divider * width);
     this.paintColumns(a, look, 0, edge);
     if (b?.image && edge < width) {
-      // a preview of B beside a full A: B is scaled to A's pixels
+      // while one side is a preview, B is scaled to A's pixels
       this.paintColumns(b, look, edge, width);
     } else {
       this.context.clearRect(edge, 0, width - edge, height);

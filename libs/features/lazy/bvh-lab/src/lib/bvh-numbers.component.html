@@ -8,13 +8,13 @@
         <th scope="col">Leaf</th>
         <th scope="col" class="wide">Steps per ray</th>
         <th scope="col">Highest</th>
-        <th scope="col">Box tests</th>
+        <th scope="col">Box tests, up to</th>
         <th scope="col">Triangle tests</th>
         <th scope="col">SAH cost</th>
         <th scope="col">Build</th>
         <th scope="col">Nodes</th>
         <th scope="col">Depth</th>
-        <th scope="col">Memory</th>
+        <th scope="col">Node memory</th>
         <th scope="col">Rays per second</th>
       </tr>
     </thead>
@@ -60,6 +60,8 @@
   </table>
 </div>
 <p class="note">
-  Try another variant to add its row. Box tests are steps times boxes per node.
-  Steps depend on the view, so moving the camera starts the table over.
+  Try another variant to add its row. Box tests are steps times the places in a
+  node, some of which are empty. Node memory leaves out the triangles, which
+  every variant needs. Steps depend on the view, so moving the camera starts the
+  table over.
 </p>

@@ -59,7 +59,7 @@ A control "Boxes per node: 2, 4, 8" beside the builder list, so every builder co
 
 ### D3: What counts
 
-A step stays one node read from memory. A new number, **box tests per ray**, is steps times boxes per node, since each walk tests all places of a node at once. The table gets this column and a "Boxes" column; the explanation of the steps layer names it.
+A step stays one node read from memory. A new number, **box tests per ray**, is steps times places per node. Some places are empty, so it is an upper bound, and the page says "up to". The table gets this column and a "Boxes" column; the explanation of the steps layer names it.
 
 ### D4: The walks
 
@@ -77,7 +77,16 @@ A step stays one node read from memory. A new number, **box tests per ray**, is 
 
 ### D6: Two trees at once
 
-The worker holds two trees over one copy of the scene, and each renderer keeps nodes and hits per side. Only the side that changed is built and traced again. If a second tree does not fit in memory, the page says so and leaves Compare off instead of stopping.
+The worker holds two trees over one copy of the scene, and each renderer keeps nodes and hits per side. Only the side that changed is built and traced again. If two trees do not fit in memory, whichever step runs out, the page says so and turns Compare off instead of stopping. The table's node memory leaves the triangles out, since `BVH4_GPU` stores them between its nodes and the others do not.
+
+### D7: Two faults of step 1, reported by the user
+
+- **The view "Colonnade" was grey**: its camera stood inside a column. It now looks along the columns from the aisle, and "From above" stands a little closer. A test traces every view at all three sizes in narrow, normal and very wide pictures: hardly anything may be closer than 1.5 units, no single material may fill the picture, and nothing may be within 1 unit of the camera.
+- **No controls in fullscreen**: only the picture went fullscreen. Now the controls come along as a drawer over the picture, opened and closed by a button. It is open at once where the picture is at least 1,000 pixels wide, and closed at first on a phone, where it leaves the upper half free.
+
+![The three views](3556-step-2-views.jpg)
+
+![Fullscreen on a desktop, drawer open and closed](3556-step-2-fullscreen-desktop.jpg)
 
 ## Acceptance
 
@@ -90,6 +99,7 @@ The worker holds two trees over one copy of the scene, and each renderer keeps n
 7. The page stays usable on a phone-sized screen, and settings stored by step 1 still load.
 8. Budgets pass; the WASM is rebuilt from source with the comparison in the PR.
 9. The real-GPU check stays with the user and is named in the PR.
+10. Every view shows the temple, and the controls work in fullscreen on a desktop and on a phone.
 
 ## Open questions
 

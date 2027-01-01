@@ -29,6 +29,9 @@ export interface TracedFrame {
   readonly traceMs: number | null;
 }
 
+/** The device has no memory left for what it was asked to hold. */
+export class NoRoomError extends Error {}
+
 /**
  * Traces and draws on one canvas. Side A covers the canvas; side B, when
  * there is one, covers it from the divider on.
@@ -38,13 +41,13 @@ export interface SceneRenderer {
   /** the most pixels worth tracing for a full frame */
   readonly pixelBudget: number;
   setMesh(mesh: Mesh): void;
-  /** rejects when the device has no room for the tree */
+  /** this and the next two reject with `NoRoomError` when memory runs out */
   setTree(side: SideId, tree: BvhTree): Promise<void>;
-  /** frees what the side holds */
-  clearSide(side: SideId): void;
-  setLabels(side: SideId, labels: Uint32Array<ArrayBuffer>): void;
+  setLabels(side: SideId, labels: Uint32Array<ArrayBuffer>): Promise<void>;
   /** null when it was cancelled */
   trace(side: SideId, request: FrameRequest): Promise<TracedFrame | null>;
+  /** frees what the side holds */
+  clearSide(side: SideId): void;
   /** `divider` is B's left edge, 0–1, or null without side B */
   draw(look: Look, divider: number | null): void;
   destroy(): void;

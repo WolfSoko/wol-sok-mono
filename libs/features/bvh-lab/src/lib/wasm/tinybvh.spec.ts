@@ -99,6 +99,20 @@ describe('TinyBvh', () => {
     expect(four.averageTests).toBeLessThan(two.averageTests * 1.3);
   });
 
+  it('finds the same shadows through every width', () => {
+    const shadows = NODE_WIDTHS.map((width) => {
+      bvh.build('a', variant('sbvh', width));
+      const image = traced('a');
+      return Array.from(
+        { length: SIZE.width * SIZE.height },
+        (_, pixel) => image.at(pixel).lit
+      );
+    });
+    expect(new Set(shadows[0]).size).toBe(2);
+    expect(shadows[1]).toEqual(shadows[0]);
+    expect(shadows[2]).toEqual(shadows[0]);
+  });
+
   it('keeps one side while the other is built, cleared and built again', () => {
     bvh.build('a', variant('sbvh', 8));
     const before = traced('a').words;

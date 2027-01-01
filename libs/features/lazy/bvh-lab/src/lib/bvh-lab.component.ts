@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -46,6 +46,9 @@ const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
   failed: '',
 };
 
+/** From this width on the drawer leaves most of the picture free, in pixels. */
+const ROOM_FOR_BOTH = 1000;
+
 /** The BVH playground: the ray-traced stage, its layers, builders and numbers. */
 @Component({
   selector: 'feat-lazy-bvh-lab-page',
@@ -66,15 +69,20 @@ const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
 })
 export class BvhLabComponent {
   protected readonly store = inject(BvhSettingsStore);
+  private readonly document = inject(DOCUMENT);
   private readonly createLab = inject(BVH_LAB_FACTORY);
+  private readonly bench = viewChild.required<ElementRef<HTMLElement>>('bench');
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly screen =
     viewChild.required<ElementRef<HTMLElement>>('screen');
 
   protected readonly views = CAMERA_VIEWS;
   protected readonly licensesUrl = LICENSES_URL;
-  protected readonly canFullscreen =
-    globalThis.document?.fullscreenEnabled ?? false;
+  protected readonly canFullscreen = this.document.fullscreenEnabled ?? false;
+
+  protected readonly isFullscreen = signal(false);
+  /** the drawer with the controls in fullscreen */
+  protected readonly controlsOpen = signal(false);
 
   private readonly lab = signal<BvhLabHandle | null>(null);
   private readonly camera = signal<OrbitCamera>(CAMERA_VIEWS[0].camera);
@@ -105,7 +113,12 @@ export class BvhLabComponent {
   /** what stands on each side of the divider */
   protected readonly sideLabels = computed(() => {
     const { variants } = this.store.settings();
+    const sides = this.state()?.sides;
     return SIDE_IDS.map((side) => {
+      const shown = sides?.[side];
+      // the steps of the variant chosen before would stand under the new name
+      const current =
+        shown && variantKey(shown.variant) === variantKey(variants[side]);
       const { builder, width } = variants[side];
       const { label } = BUILDERS.find(({ id }) => id === builder) ?? {
         label: builder,
@@ -113,7 +126,7 @@ export class BvhLabComponent {
       return {
         side,
         label: `${label} · ${width} boxes`,
-        steps: this.state()?.sides[side]?.frame?.averageSteps ?? null,
+        steps: current ? (shown.frame?.averageSteps ?? null) : null,
       };
     });
   });
@@ -133,7 +146,10 @@ export class BvhLabComponent {
 
   public constructor() {
     const destroyRef = inject(DestroyRef);
-    afterNextRender(() => this.start(destroyRef));
+    afterNextRender(() => {
+      this.start(destroyRef);
+      this.followFullscreen(destroyRef);
+    });
     effect(() => this.lab()?.updateSettings(this.store.settings()));
     effect(() => {
       this.lab()?.moveCamera(this.camera());
@@ -150,8 +166,29 @@ export class BvhLabComponent {
     this.lab()?.restart();
   }
 
-  protected fullscreen(): void {
-    void this.stage().nativeElement.requestFullscreen?.();
+  protected toggleFullscreen(): void {
+    if (this.isFullscreen()) {
+      void this.document.exitFullscreen?.();
+      return;
+    }
+    // not the stage alone: only what is inside the element stays visible
+    void this.bench().nativeElement.requestFullscreen?.();
+  }
+
+  private followFullscreen(destroyRef: DestroyRef): void {
+    const follow = () => {
+      const fullscreen =
+        this.document.fullscreenElement === this.bench().nativeElement;
+      this.isFullscreen.set(fullscreen);
+      // where there is room for both, the controls are there at once
+      this.controlsOpen.set(
+        fullscreen && this.bench().nativeElement.clientWidth >= ROOM_FOR_BOTH
+      );
+    };
+    this.document.addEventListener('fullscreenchange', follow);
+    destroyRef.onDestroy(() =>
+      this.document.removeEventListener('fullscreenchange', follow)
+    );
   }
 
   private start(destroyRef: DestroyRef): void {

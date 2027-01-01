@@ -227,6 +227,17 @@ describe('BvhLabComponent', () => {
       expect(byId(fixture, 'numbers-binned-2-4')).not.toBeNull();
     });
 
+    it('shows no steps of the variant chosen before', async () => {
+      const { fixture, lab } = await compared();
+      await report(fixture, lab, {
+        sides: { a: traced(SBVH), b: traced(BINNED, 359) },
+      });
+      await press(fixture, 'builder-hploc');
+      expect(byId(fixture, 'label-a')?.textContent).toContain('H-PLOC');
+      expect(byId(fixture, 'label-a')?.textContent).not.toContain('steps');
+      expect(byId(fixture, 'label-b')?.textContent).toContain('359 steps');
+    });
+
     it('changes only the chosen side', async () => {
       const { fixture, lab } = await compared();
       await press(fixture, 'side-b');
@@ -248,6 +259,20 @@ describe('BvhLabComponent', () => {
       expect(lab.last.divider).toBeCloseTo(0.52);
       expect(divider?.getAttribute('aria-valuenow')).toBe('52');
       expect(lab.cameras).toHaveLength(moves);
+    });
+
+    it.each([
+      ['ArrowUp', 0.52],
+      ['ArrowDown', 0.48],
+      ['Home', 0],
+      ['End', 1],
+    ])('moves the divider with %s', async (key, place) => {
+      const { fixture, lab } = await compared();
+      byId(fixture, 'divider')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key })
+      );
+      await fixture.whenStable();
+      expect(lab.last.divider).toBeCloseTo(place);
     });
 
     it('drags the divider without turning the camera', async () => {
@@ -281,6 +306,45 @@ describe('BvhLabComponent', () => {
         'No memory left.'
       );
     });
+  });
+
+  it('takes the controls into fullscreen, in a drawer to open and close', async () => {
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      value: true,
+    });
+    const { fixture } = await setUp();
+    const bench = byId(fixture, 'bench') as HTMLElement;
+    const request = jest.fn();
+    bench.requestFullscreen = request;
+    const enter = async (element: Element | null) => {
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        value: element,
+      });
+      document.dispatchEvent(new Event('fullscreenchange'));
+      await fixture.whenStable();
+    };
+    expect(byId(fixture, 'toggle-controls')).toBeNull();
+
+    bench
+      .querySelector<HTMLElement>('button[aria-label="Fullscreen"]')
+      ?.click();
+    // what goes fullscreen holds the controls, or they would be gone
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(bench.contains(byId(fixture, 'builder-sbvh'))).toBe(true);
+    expect(bench.contains(byId(fixture, 'width-4'))).toBe(true);
+    expect(bench.contains(byId(fixture, 'layer-steps'))).toBe(true);
+
+    await enter(bench);
+    // jsdom has no layout, so this is the narrow case: closed at first
+    expect(bench.classList).not.toContain('open');
+    await press(fixture, 'toggle-controls');
+    expect(bench.classList).toContain('open');
+    await press(fixture, 'toggle-controls');
+    expect(bench.classList).not.toContain('open');
+    await enter(null);
+    expect(byId(fixture, 'toggle-controls')).toBeNull();
   });
 
   it('says why the rays run on the CPU', async () => {

@@ -4,6 +4,7 @@ import { layerCode } from '../layers';
 import {
   FrameRequest,
   FrameSize,
+  NoRoomError,
   PartSize,
   SceneRenderer,
   TracedFrame,
@@ -137,8 +138,7 @@ export class WebGpuRenderer implements SceneRenderer {
   public async setTree(side: SideId, tree: BvhTree): Promise<void> {
     this.clearSide(side);
     const pipeline = await this.pipelineFor(tree.width);
-    this.device.pushErrorScope('out-of-memory');
-    const built: GpuSide = {
+    this.sides[side] = await this.withRoom(() => ({
       pipeline,
       nodes: this.upload(tree.nodes),
       slots: this.upload(tree.slots),
@@ -147,12 +147,7 @@ export class WebGpuRenderer implements SceneRenderer {
       labels: this.upload(new Uint32Array(1)),
       target: null,
       camera: null,
-    };
-    this.sides[side] = built;
-    if (await this.device.popErrorScope()) {
-      this.clearSide(side);
-      throw new Error('The GPU has no memory left for this tree.');
-    }
+    }));
   }
 
   public clearSide(side: SideId): void {
@@ -165,11 +160,15 @@ export class WebGpuRenderer implements SceneRenderer {
     }
   }
 
-  public setLabels(side: SideId, labels: Uint32Array<ArrayBuffer>): void {
+  public async setLabels(
+    side: SideId,
+    labels: Uint32Array<ArrayBuffer>
+  ): Promise<void> {
     const shown = this.sides[side];
     if (shown) {
+      const buffer = await this.withRoom(() => this.upload(labels));
       shown.labels.destroy();
-      shown.labels = this.upload(labels);
+      shown.labels = buffer;
     }
   }
 
@@ -182,7 +181,7 @@ export class WebGpuRenderer implements SceneRenderer {
     if (!shown || !vertices) {
       throw new Error('There is no tree to trace.');
     }
-    const target = this.targetFor(shown, request);
+    const target = await this.targetFor(shown, request);
     shown.camera = request.camera;
     const bindings = this.bind(shown.pipeline, [
       this.traceFrame,
@@ -282,6 +281,33 @@ export class WebGpuRenderer implements SceneRenderer {
     pass.draw(3);
   }
 
+  /**
+   * Creates buffers, or rejects with `NoRoomError`. Filling a buffer that
+   * found no memory is a validation error of its own, so both are caught here,
+   * before they reach the device's listener as a lost GPU.
+   */
+  private async withRoom<T>(create: () => T): Promise<T> {
+    const { device } = this;
+    device.pushErrorScope('validation');
+    device.pushErrorScope('out-of-memory');
+    let problems: Promise<(GPUError | null)[]>;
+    let created: T;
+    try {
+      created = create();
+    } finally {
+      // the inner scope first
+      problems = Promise.all([device.popErrorScope(), device.popErrorScope()]);
+    }
+    const [memory, validation] = await problems;
+    if (memory) {
+      throw new NoRoomError('The GPU has no memory left.');
+    }
+    if (validation) {
+      throw new Error(validation.message);
+    }
+    return created;
+  }
+
   /** The walk of that layout; compiled when a tree first needs it. */
   private async pipelineFor(width: NodeWidth): Promise<GPUComputePipeline> {
     const known = this.tracePipelines.get(width);
@@ -361,17 +387,23 @@ export class WebGpuRenderer implements SceneRenderer {
     this.device.queue.writeBuffer(buffer, 0, floats);
   }
 
-  private targetFor(side: GpuSide, { width, height }: FrameSize): Target {
+  private async targetFor(
+    side: GpuSide,
+    { width, height }: FrameSize
+  ): Promise<Target> {
     const { target } = side;
     if (target?.width === width && target.height === height) {
       return target;
     }
     target?.hits.destroy();
-    const hits = this.device.createBuffer({
-      size: width * height * HIT_BYTES,
-      usage:
-        BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_SRC | BUFFER_USAGE.COPY_DST,
-    });
+    side.target = null;
+    const hits = await this.withRoom(() =>
+      this.device.createBuffer({
+        size: width * height * HIT_BYTES,
+        usage:
+          BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_SRC | BUFFER_USAGE.COPY_DST,
+      })
+    );
     side.target = { width, height, hits };
     return side.target;
   }
@@ -405,7 +437,7 @@ export class WebGpuRenderer implements SceneRenderer {
   ): GPUBuffer {
     const limit = this.device.limits.maxStorageBufferBindingSize;
     if (data.byteLength > limit) {
-      throw new Error('This scene is too large for the GPU.');
+      throw new NoRoomError('This tree is too large for the GPU.');
     }
     const buffer = this.device.createBuffer({
       size: data.byteLength,

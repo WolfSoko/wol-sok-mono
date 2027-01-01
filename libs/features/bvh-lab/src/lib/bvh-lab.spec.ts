@@ -1,8 +1,13 @@
 import { BvhLab, LabState } from './bvh-lab';
 import { BuilderId, SideId, Variant, variantKey } from './builders';
 import { CAMERA_VIEWS, orbit } from './camera';
-import { HitImage } from './hits';
-import { FrameRequest, RendererKind, SceneRenderer } from './renderer';
+import { HIT_WORDS, HitImage } from './hits';
+import {
+  FrameRequest,
+  NoRoomError,
+  RendererKind,
+  SceneRenderer,
+} from './renderer';
 import { defaultSettings, LabSettings } from './settings';
 import { WorkerClient, WorkerError } from './worker/worker-client';
 
@@ -13,26 +18,37 @@ class FakeRenderer implements SceneRenderer {
   /** holds a trace back until it is called */
   public release: (() => void) | null = null;
   public slow = false;
+  /** what every pixel of a side counts */
+  public steps: Record<SideId, number> = { a: 0, b: 0 };
   /** what the next trace fails with, as a lost GPU does */
   public failure: Error | null = null;
 
   public constructor(public readonly kind: RendererKind) {}
 
   public setMesh = () => this.calls.push('mesh');
-  /** what the next tree of side B fails with */
-  public noRoom: Error | null = null;
+  /** the side whose next tree finds no room */
+  public noRoomFor: SideId | null = null;
 
   public async setTree(side: SideId): Promise<void> {
     this.calls.push(`tree ${side}`);
-    if (side === 'b' && this.noRoom) {
-      throw this.noRoom;
+    if (side === this.noRoomFor) {
+      throw new NoRoomError('no memory left');
     }
   }
   public clearSide = (side: SideId) => this.calls.push(`clear ${side}`);
-  public setLabels = (side: SideId) => this.calls.push(`labels ${side}`);
+  public setLabels = async (side: SideId) =>
+    void this.calls.push(`labels ${side}`);
   public draw = (_look: unknown, divider: number | null) =>
     this.calls.push(divider === null ? 'draw' : `draw ${divider}`);
   public destroy = () => this.calls.push('destroy');
+
+  private imageOf(side: SideId, { width, height }: FrameRequest): HitImage {
+    const image = new HitImage(width, height);
+    for (let word = 2; word < image.words.length; word += HIT_WORDS) {
+      image.words[word] = this.steps[side];
+    }
+    return image;
+  }
 
   public async trace(side: SideId, request: FrameRequest) {
     this.calls.push(`${request.readBack ? 'full' : 'preview'} ${side}`);
@@ -45,7 +61,7 @@ class FakeRenderer implements SceneRenderer {
     }
     return request.cancelled()
       ? null
-      : { image: new HitImage(request.width, request.height), traceMs: 10 };
+      : { image: this.imageOf(side, request), traceMs: 10 };
   }
 }
 
@@ -221,6 +237,39 @@ describe('BvhLab', () => {
     lab.moveCamera(orbit(CAMERA_VIEWS[0].camera, 1, 0));
     expect(full.cancelled()).toBe(true);
   });
+
+  it.each([
+    ['scene', { harp: false }],
+    ['renderer', { renderer: 'cpu' }],
+  ] as const)(
+    'drops a full frame when the %s changes, and never shows its numbers',
+    async (_what, change) => {
+      const { lab, renderers, states, state, settings } = setUp();
+      lab.resize({ width: 40, height: 20 });
+      await settle();
+      const [renderer] = renderers;
+      renderer.slow = true;
+      lab.resize({ width: 60, height: 20 });
+      await settle();
+      renderer.release?.(); // the preview
+      await settle();
+      const full = renderer.requests[renderer.requests.length - 1];
+      expect(full.cancelled()).toBe(false);
+
+      lab.updateSettings({ ...settings, ...change });
+      expect(full.cancelled()).toBe(true);
+      states.length = 0;
+      renderer.slow = false;
+      renderer.release?.();
+      await settle();
+
+      expect(state().status).toBe('ready');
+      const loading = states.findIndex(({ status }) => status === 'loading');
+      expect(states.slice(0, loading).some(({ sides }) => sides.a?.frame)).toBe(
+        false
+      );
+    }
+  );
 
   it('falls back to the CPU and says why', async () => {
     const { lab, renderers, state } = setUp({}, 'missing');
@@ -422,11 +471,50 @@ describe('BvhLab', () => {
       expect(state().status).toBe('ready');
     });
 
+    it('gives up the second side when the first one needs its room', async () => {
+      const { lab, renderers, state, settings } = await compared();
+      renderers[0].noRoomFor = 'a';
+      lab.updateSettings(withBuilder(settings, 'a', 'hploc'));
+      await settle();
+      expect(state()).toMatchObject({
+        status: 'ready',
+        renderer: 'webgpu',
+        compareProblem: 'no memory left',
+        sides: { a: { variant: { builder: 'hploc' } }, b: null },
+      });
+    });
+
+    it('goes on with one side when the worker fails', async () => {
+      const { lab, worker, state, settings } = await compared();
+      jest.spyOn(worker, 'run').mockReturnValueOnce({
+        cancel: () => undefined,
+        result: Promise.reject(new WorkerError('TinyBVH stopped')) as never,
+      });
+      lab.updateSettings(withBuilder(settings, 'b', 'hploc'));
+      await settle();
+      expect(state()).toMatchObject({
+        status: 'ready',
+        compareProblem: 'TinyBVH stopped',
+      });
+    });
+
+    it('reads the pixel of the side it points at', async () => {
+      const { lab, renderers, settings } = await compared();
+      renderers[0].steps = { a: 11, b: 22 };
+      lab.resize({ width: 42, height: 20 });
+      await settle();
+      expect(lab.inspect(0.39, 0.5)?.steps).toBe(11);
+      expect(lab.inspect(0.41, 0.5)?.steps).toBe(22);
+      lab.updateSettings({ ...settings, compare: false });
+      await settle();
+      expect(lab.inspect(0.41, 0.5)?.steps).toBe(11);
+    });
+
     it('goes on with one side when the second tree finds no room', async () => {
       const { lab, renderers, state, startWorker, settings } = setUp();
       lab.resize({ width: 40, height: 20 });
       await settle();
-      renderers[0].noRoom = new Error('no memory left');
+      renderers[0].noRoomFor = 'b';
       lab.updateSettings({ ...settings, compare: true });
       await settle();
       expect(state()).toMatchObject({
