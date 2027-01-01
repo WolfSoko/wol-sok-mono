@@ -178,6 +178,26 @@ test('follows a ray with WebGPU, and keeps it on the CPU', async ({
   await expect(bvh.rayText('a')).toHaveText(onGpu);
 });
 
+test('hides the same lines of the bounding boxes as the CPU', async ({
+  page,
+  bvh,
+}) => {
+  await drawOffscreen(page);
+  await bvh.open({ renderer: 'webgpu', boxes: true, level: 6 });
+  await expect(bvh.rendererBadge).toHaveText('WebGPU');
+  await bvh.numbersOf('sbvh-2-4');
+  await expect(bvh.boxCount).toContainText('64 boxes');
+  const onGpu = await bvh.strongOverlayPixels('box-overlay');
+  expect(onGpu).toBeGreaterThan(100);
+  // some of what is drawn is only a hint
+  expect(onGpu).toBeLessThan(await bvh.overlayPixels('box-overlay'));
+
+  await bvh.chooseRenderer('cpu');
+  await expect(bvh.rendererBadge).toHaveText('CPU (WebAssembly)');
+  await bvh.numbersOf('sbvh-2-4');
+  await expect.poll(() => bvh.strongOverlayPixels('box-overlay')).toBe(onGpu);
+});
+
 function expectSamePictures(cpu: number[][], gpu: number[][]): void {
   COMPARED_LAYERS.forEach((layer, index) => {
     expect(cpu[index], layer).toHaveLength(gpu[index].length);

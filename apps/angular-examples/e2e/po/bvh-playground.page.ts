@@ -222,16 +222,25 @@ export class BvhPlaygroundPage {
   public overlayPixels(
     overlay: 'ray-overlay' | 'box-overlay' = 'ray-overlay'
   ): Promise<number> {
+    return this.pixelsAbove(overlay, 0);
+  }
+
+  /** The same without the faint lines of what is hidden. */
+  public strongOverlayPixels(overlay: 'box-overlay'): Promise<number> {
+    return this.pixelsAbove(overlay, 200);
+  }
+
+  private pixelsAbove(overlay: string, alpha: number): Promise<number> {
     return this.page
       .getByTestId(overlay)
-      .evaluate((canvas: HTMLCanvasElement) => {
+      .evaluate((canvas: HTMLCanvasElement, least) => {
         const { width, height } = canvas;
         const data = canvas
           .getContext('2d')
           ?.getImageData(0, 0, width, height).data;
         return Array.from(data ?? []).filter(
-          (value, index) => index % 4 === 3 && value > 0
+          (value, index) => index % 4 === 3 && value > least
         ).length;
-      });
+      }, alpha);
   }
 }
