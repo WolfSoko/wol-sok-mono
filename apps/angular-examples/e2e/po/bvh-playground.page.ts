@@ -8,7 +8,9 @@ const REMOTE_ENTRY = '/remoteEntry.json';
 /** the shell's animated title, where the browser has no GPU; this page uses no WebGL */
 const TITLE_WITHOUT_WEBGL = 'Could not create WebGL2 context';
 /** building and tracing on a busy machine without a GPU */
-const TRACED_TIMEOUT_MS = 45_000;
+export const TRACED_TIMEOUT_MS = 45_000;
+/** 8 passes of two variants: one can take 14 seconds on a busy CI agent */
+export const PASSES_TIMEOUT_MS = 180_000;
 
 /** a layer without new rays is drawn well within this */
 const DRAW_MS = 300;
@@ -132,7 +134,9 @@ export class BvhPlaygroundPage {
       const before = JSON.stringify(await read());
       await this.chooseLayer(layer);
       await expect
-        .poll(async () => JSON.stringify(await read()) !== before)
+        .poll(async () => JSON.stringify(await read()) !== before, {
+          timeout: TRACED_TIMEOUT_MS,
+        })
         .toBe(true);
       pictures.push(await read());
     }
@@ -223,7 +227,7 @@ export class BvhPlaygroundPage {
   public async allPasses(count: number): Promise<void> {
     await expect(this.page.getByTestId('pass-count')).toHaveText(
       `Pass ${count} of ${count}`,
-      { timeout: TRACED_TIMEOUT_MS }
+      { timeout: PASSES_TIMEOUT_MS }
     );
   }
 

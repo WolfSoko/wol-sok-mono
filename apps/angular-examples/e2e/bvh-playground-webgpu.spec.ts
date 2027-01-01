@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { expect, test as base } from './fixtures/page-diagnostics';
-import { BvhPlaygroundPage } from './po/bvh-playground.page';
+import { BvhPlaygroundPage, TRACED_TIMEOUT_MS } from './po/bvh-playground.page';
 
 /** layers whose pictures cover the hit, the shadow, the counters and the boxes */
 const COMPARED_LAYERS = ['final', 'steps', 'level', 'normals'];
@@ -169,13 +169,15 @@ test('follows a ray with WebGPU, and keeps it on the CPU', async ({
   await bvh.numbersOf('sbvh-2-4');
   await bvh.followRayAt(0.5, 0.5);
   await page.getByTestId('ray-next').click();
+  await expect(bvh.rayText('a')).toContainText('Step 2 of');
   const onGpu = await bvh.rayText('a').innerText();
-  expect(onGpu).toContain('Step 2 of');
   expect(await bvh.overlayPixels()).toBeGreaterThan(100);
 
   await bvh.chooseRenderer('cpu');
   await expect(bvh.rendererBadge).toHaveText('CPU (WebAssembly)');
-  await expect(bvh.rayText('a')).toHaveText(onGpu);
+  await expect(bvh.rayText('a')).toHaveText(onGpu, {
+    timeout: TRACED_TIMEOUT_MS,
+  });
 });
 
 test('hides the same lines of the bounding boxes as the CPU', async ({

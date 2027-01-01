@@ -1,5 +1,5 @@
 import { expect, test as base } from './fixtures/page-diagnostics';
-import { BvhPlaygroundPage } from './po/bvh-playground.page';
+import { BvhPlaygroundPage, TRACED_TIMEOUT_MS } from './po/bvh-playground.page';
 
 /** a place on the golden knot in the view the page opens with */
 const KNOT = [0.525, 0.485] as const;
@@ -162,6 +162,8 @@ test.describe('following one ray', () => {
     await bvh.followRayAt(0.3, 0.6);
     await page.getByTestId('ray-close').click();
     await expect(page.getByTestId('ray-bar')).toHaveCount(0);
-    await expect.poll(() => bvh.picture(), { timeout: 15_000 }).toBe(before);
+    await expect
+      .poll(() => bvh.picture(), { timeout: TRACED_TIMEOUT_MS })
+      .toBe(before);
   });
 });
