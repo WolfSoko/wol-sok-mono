@@ -8,7 +8,7 @@ const REMOTE_ENTRY = '/remoteEntry.json';
 /** the shell's animated title, where the browser has no GPU; this page uses no WebGL */
 const TITLE_WITHOUT_WEBGL = 'Could not create WebGL2 context';
 /** building and tracing on a busy machine without a GPU */
-const TRACED_TIMEOUT_MS = 45_000;
+export const TRACED_TIMEOUT_MS = 45_000;
 /** 8 passes of two variants: one can take 14 seconds on a busy CI agent */
 export const PASSES_TIMEOUT_MS = 180_000;
 
