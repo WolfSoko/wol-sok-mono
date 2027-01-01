@@ -28,21 +28,20 @@
   >
     Show bounding boxes
   </mat-slide-toggle>
-  @if (settings.boxes) {
-    <span role="status" data-testid="box-count">
-      @for (side of boxes(); track side.name) {
-        <span>
-          @if (side.name) {
-            <strong>{{ side.name }}</strong>
-          }
-          {{ side.count | number }} {{ side.count === 1 ? "box" : "boxes" }}
-        </span>
-      }
-      @if (tooMany()) {
-        <span>That is too many to draw: choose a lower level.</span>
-      }
-    </span>
-  }
+  <!-- always there: a status that comes with its text is not read out -->
+  <span role="status" data-testid="box-count">
+    @for (shown of boxes(); track shown.side) {
+      <span>
+        @if (shown.name) {
+          <strong>{{ shown.name }}</strong>
+        }
+        {{ shown.count | number }} {{ shown.count === 1 ? "box" : "boxes" }}
+      </span>
+    }
+    @if (tooMany()) {
+      <span>That is too many to draw: choose a lower level.</span>
+    }
+  </span>
 </div>
 
 <div class="tuning">

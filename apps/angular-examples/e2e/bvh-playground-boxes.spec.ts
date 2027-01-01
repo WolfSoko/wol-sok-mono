@@ -30,6 +30,14 @@ test.describe('showing the bounding boxes', () => {
       .poll(() => bvh.overlayPixels('box-overlay'))
       .toBeGreaterThan(few * 2);
 
+    // what the scene hides is only a hint
+    await expect
+      .poll(async () => {
+        const strong = await bvh.strongOverlayPixels('box-overlay');
+        return strong / (await bvh.overlayPixels('box-overlay'));
+      })
+      .toBeLessThan(0.9);
+
     await bvh.chooseLayer('steps');
     expect(await bvh.overlayPixels('box-overlay')).toBeGreaterThan(few * 2);
     await page.getByTestId('level').fill('16');

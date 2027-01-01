@@ -483,6 +483,36 @@ describe('BvhLab', () => {
       expect(state().boxes.a).not.toBeNull();
     });
 
+    it('forgets them when they are switched off', async () => {
+      const { lab, state, settings } = await showing();
+      lab.updateSettings({ ...settings, boxes: false });
+      expect(state().boxes.a).toBeNull();
+      lab.updateSettings({ ...settings, level: 3 });
+      await settle();
+      expect(state().boxes.a?.level).toBe(3);
+    });
+
+    it('does not wait for a slow frame', async () => {
+      const { lab, renderers, tasks, state, settings } = await showing();
+      renderers[0].slow = true;
+      lab.moveCamera(CAMERA_VIEWS[1].camera);
+      jest.advanceTimersByTime(1000);
+      await settle();
+      renderers[0].release?.();
+      await settle();
+      tasks.length = 0;
+      renderers[0].calls.length = 0;
+      lab.updateSettings({ ...settings, level: 3 });
+      renderers[0].slow = false;
+      renderers[0].release?.();
+      await settle();
+      expect(tasks).toEqual(['boxes']);
+      // the frame that was given up is traced again
+      expect(renderers[0].calls).toContain('full a');
+      expect(state().boxes.a?.level).toBe(3);
+      expect(state().status).toBe('ready');
+    });
+
     it('knows the depth only from where the camera stands', async () => {
       const { lab } = await showing();
       expect(lab.depthOf('a')?.(0.5, 1)).toBe(0);

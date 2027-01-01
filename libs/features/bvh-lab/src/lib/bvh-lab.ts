@@ -189,6 +189,13 @@ export class BvhLab {
       this.compareProblem = null;
       this.show({ compareProblem: null });
     }
+    if (!settings.boxes && this.settings.boxes) {
+      // they would flash up once the switch is back on
+      for (const side of SIDE_IDS) {
+        this.sides[side].boxes = null;
+        this.showBoxes(side, null);
+      }
+    }
     const { size, harp } = this.settings;
     if (settings.size !== size || settings.harp !== harp) {
       // another scene: the ray would start in the middle of nowhere
@@ -741,7 +748,9 @@ export class BvhLab {
       this.done.renderer !== renderer ||
       this.done.scene !== scene ||
       !this.shown.includes(side) ||
-      // a click should not wait for a slow frame
+      // neither the boxes nor a click should wait for a slow frame
+      (this.settings.boxes &&
+        this.sides[side].boxes !== this.wantedOf(side).level) ||
       (this.pick !== null &&
         this.shown.some((id) => this.sides[id].walked !== this.pick)) ||
       (quality === 'full' ? key !== frame : this.sides[side].tree !== tree)

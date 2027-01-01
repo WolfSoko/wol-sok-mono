@@ -102,6 +102,10 @@ export class BvhLabComponent {
     viewChild.required<ElementRef<HTMLCanvasElement>>('overlay');
   private readonly boxOverlay =
     viewChild.required<ElementRef<HTMLCanvasElement>>('boxOverlay');
+  // other settings must not draw thousands of boxes again
+  private readonly boxesOn = computed(() => this.store.settings().boxes);
+  private readonly comparing = computed(() => this.store.settings().compare);
+  private readonly divider = computed(() => this.store.settings().divider);
   /** the boxes of each side, which a new state does not always change */
   private readonly boxes = computed(() => this.state()?.boxes ?? null);
   /** counts the full pictures: only from one the depth can be read */
@@ -336,7 +340,9 @@ export class BvhLabComponent {
   /** The boxes of a level over the picture, each tree on its side. */
   private drawLevel(): void {
     const boxes = this.boxes();
-    const { boxes: on, compare, divider } = this.store.settings();
+    const on = this.boxesOn();
+    const compare = this.comparing();
+    const divider = this.divider();
     const camera = this.camera();
     // once a full picture is there, it hides what is behind it
     this.pictures();

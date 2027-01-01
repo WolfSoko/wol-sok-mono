@@ -226,6 +226,44 @@ describe('BvhLabComponent', () => {
     expect(byId(fixture, 'level')?.getAttribute('max')).toBe('4');
   });
 
+  it('keeps level and slider together while a tree is built', async () => {
+    const { fixture, lab } = await setUp();
+    await press(fixture, 'show-boxes');
+    const side = (depth: number): SideState => {
+      const state = traced(SBVH);
+      return { ...state, tree: state.tree && { ...state.tree, depth } };
+    };
+    const thumb = () => byId(fixture, 'level') as HTMLInputElement;
+    const shown = () =>
+      byId(fixture, 'level')?.closest('feat-lazy-bvh-lab-slider')?.textContent;
+
+    await report(fixture, lab, { sides: { a: side(5), b: null } });
+    expect([thumb().max, thumb().value]).toEqual(['5', '5']);
+    expect(shown()).toContain('5');
+    // no tree: the slider stays as it is
+    await report(fixture, lab, { sides: { a: null, b: null } });
+    expect(thumb().max).toBe('5');
+    // the level of the settings is back where the tree is deep enough
+    await report(fixture, lab, { sides: { a: side(23), b: null } });
+    expect([thumb().max, thumb().value]).toEqual(['23', '8']);
+    expect(shown()).toContain('8');
+  });
+
+  it('counts only the boxes of the sides and the level on show', async () => {
+    const { fixture, lab } = await setUp();
+    await press(fixture, 'show-boxes');
+    const boxes = (level: number) => ({
+      level,
+      count: 32,
+      words: new Uint32Array(7),
+    });
+    const count = () => byId(fixture, 'box-count')?.textContent?.trim();
+    await report(fixture, lab, { boxes: { a: boxes(8), b: boxes(8) } });
+    expect(count()).toMatch(/^32\s+boxes$/);
+    await report(fixture, lab, { boxes: { a: boxes(3), b: null } });
+    expect(count()).toBe('');
+  });
+
   it('says when there are too many boxes to draw', async () => {
     const { fixture, lab } = await setUp();
     await press(fixture, 'show-boxes');

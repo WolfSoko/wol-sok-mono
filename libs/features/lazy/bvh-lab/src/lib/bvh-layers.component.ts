@@ -5,6 +5,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
 } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -14,6 +15,7 @@ import {
   LabState,
   LAYERS,
   SIDE_IDS,
+  SideId,
 } from '@wolsok/feat-shared-bvh-lab';
 import { BvhSettingsStore } from './bvh-settings.store';
 import { BvhSliderComponent } from './bvh-slider.component';
@@ -38,21 +40,38 @@ export class BvhLayersComponent {
 
   public readonly state = input.required<LabState | null>();
 
-  /** the deepest tree on show ends the slider */
-  protected readonly deepest = computed(() => {
-    const sides = this.state()?.sides;
-    const depths = SIDE_IDS.map((side) => sides?.[side]?.tree?.depth ?? 0);
-    return Math.max(...depths) || Infinity;
+  private readonly shownSides = computed<readonly SideId[]>(() =>
+    this.store.settings().compare ? SIDE_IDS : ['a']
+  );
+  /** how deep each tree is; one being built counts as deep as the last */
+  private readonly depths = linkedSignal<
+    LabState | null,
+    Readonly<Record<SideId, number>>
+  >({
+    source: this.state,
+    computation: (state, previous) => {
+      const depthOf = (side: SideId) =>
+        state?.sides[side]?.tree?.depth ?? previous?.value[side] ?? 0;
+      return { a: depthOf('a'), b: depthOf('b') };
+    },
   });
+  /** the deepest tree on show ends the slider */
+  protected readonly deepest = computed(
+    () =>
+      Math.max(...this.shownSides().map((side) => this.depths()[side])) ||
+      Infinity
+  );
   /** the boxes of each side in words, and whether they could be drawn */
   protected readonly boxes = computed(() => {
-    const { compare } = this.store.settings();
+    const { compare, boxes: on, level } = this.store.settings();
     const boxes = this.state()?.boxes;
-    return SIDE_IDS.flatMap((side) => {
+    return this.shownSides().flatMap((side) => {
       const shown = boxes?.[side];
-      return shown
+      // those of the last level stay in the picture until the new ones are there
+      return on && shown?.level === level
         ? [
             {
+              side,
               name: compare ? side.toUpperCase() : null,
               count: shown.count,
               tooMany: shown.words.length === 0,
