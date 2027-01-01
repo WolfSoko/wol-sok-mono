@@ -46,6 +46,7 @@ class FakeLab implements BvhLabHandle {
     steps: 31,
     tests: 7,
     lit: true,
+    shadowSteps: 12,
   });
   public depthOf = () => null;
   public readonly picked: [number, number][] = [];
@@ -90,8 +91,12 @@ const traced = (variant: Variant, averageSteps = 36): SideState => ({
     averageTests: 14,
     highestTests: 90,
     rays: 1000,
+    averageAllSteps: averageSteps + 20,
+    raysPerPixel: 1.9,
   },
   raysPerSecond: 5e6,
+  passes: 0,
+  light: null,
 });
 
 const ready = (a: SideState, b: SideState | null = null): LabState => ({
@@ -99,6 +104,8 @@ const ready = (a: SideState, b: SideState | null = null): LabState => ({
   renderer: 'webgpu',
   fallback: null,
   problem: null,
+  light: 'simple',
+  lightProblem: null,
   compareProblem: null,
   sides: { a, b },
   boxes: { a: null, b: null },
@@ -205,8 +212,88 @@ describe('BvhLabComponent', () => {
     expect(byId(fixture, 'legend')).toBeNull();
     await press(fixture, 'layer-steps');
     expect(byId(fixture, 'legend')?.textContent).toContain('160 or more');
+    await press(fixture, 'layer-allSteps');
+    expect(byId(fixture, 'legend')?.textContent).toContain('400 or more');
     await press(fixture, 'layer-depth');
     expect(byId(fixture, 'legend')).toBeNull();
+  });
+
+  describe('the light', () => {
+    const lit = (passes: number, stepsPerPixel: number): SideState => ({
+      ...traced(SBVH),
+      passes,
+      light: { raysPerPixel: 2.4, stepsPerPixel, raysPerSecond: 7e6 },
+    });
+    const numbers = (fixture: ComponentFixture<unknown>) =>
+      byId(fixture, 'numbers-sbvh-2-4')?.textContent;
+
+    it('has its controls with the full light only', async () => {
+      const { fixture, lab } = await setUp();
+      await report(fixture, lab);
+      expect(byId(fixture, 'bounces')).toBeNull();
+      await press(fixture, 'light-full');
+      expect(lab.last.light).toBe('full');
+      await report(fixture, lab, { light: 'full' });
+      await press(fixture, 'sun');
+      await press(fixture, 'lamps');
+      const bounces = byId(fixture, 'bounces') as HTMLInputElement;
+      bounces.value = '7';
+      bounces.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(lab.last).toMatchObject({ sun: false, lamps: false, bounces: 7 });
+    });
+
+    it('counts the passes of the side that is behind', async () => {
+      const { fixture, lab } = await setUp();
+      const sides = { a: lit(5, 90), b: lit(4, 90) };
+      await report(fixture, lab, { light: 'full', sides });
+      expect(byId(fixture, 'pass-count')?.textContent).toBe('Pass 5 of 64');
+      await press(fixture, 'compare');
+      await report(fixture, lab, { light: 'full', sides });
+      expect(byId(fixture, 'pass-count')?.textContent).toBe('Pass 4 of 64');
+      await report(fixture, lab, { light: 'simple', sides });
+      expect(byId(fixture, 'pass-count')).toBeNull();
+    });
+
+    it('puts the cost of all rays into the table, for each light anew', async () => {
+      const { fixture, lab } = await setUp();
+      const side = lit(1, 91);
+      // the numbers of the simple light do not stand under the full one
+      const unlit = { ...side, light: null, passes: 0 };
+      await report(fixture, lab, {
+        light: 'full',
+        sides: { a: unlit, b: null },
+      });
+      expect(numbers(fixture)).toBeUndefined();
+      await report(fixture, lab, {
+        light: 'full',
+        sides: { a: side, b: null },
+      });
+      expect(numbers(fixture)).toContain('91');
+      expect(numbers(fixture)).toContain('7.0 M');
+      // the same picture in the other light is another row
+      await report(fixture, lab, { sides: { a: side, b: null } });
+      expect(numbers(fixture)).toContain('56');
+      expect(numbers(fixture)).toContain('5.0 M');
+    });
+
+    it('can be asked for again after it found no memory', async () => {
+      const { fixture, lab } = await setUp();
+      await press(fixture, 'light-full');
+      await report(fixture, lab, { light: 'full' });
+      await report(fixture, lab, { lightProblem: 'there is no memory' });
+      expect(lab.last.light).toBe('simple');
+      await press(fixture, 'light-full');
+      expect(lab.last.light).toBe('full');
+    });
+
+    it('says why the simple light is on', async () => {
+      const { fixture, lab } = await setUp();
+      await report(fixture, lab, { lightProblem: 'it is too slow here' });
+      expect(byId(fixture, 'light-problem')?.textContent).toContain(
+        'because it is too slow here'
+      );
+    });
   });
 
   it('shows the bounding boxes on demand, with their number and level', async () => {

@@ -24,6 +24,7 @@ import {
   drawRays,
   LabState,
   LICENSES_URL,
+  LightKind,
   OrbitCamera,
   OrbitTarget,
   PixelHit,
@@ -36,6 +37,7 @@ import { BvhControlsComponent } from './bvh-controls.component';
 import { BvhDividerComponent } from './bvh-divider.component';
 import { BVH_LAB_FACTORY, BvhLabHandle } from './bvh-lab-factory';
 import { BvhLayersComponent } from './bvh-layers.component';
+import { BvhLightComponent } from './bvh-light.component';
 import { BvhNumbersComponent } from './bvh-numbers.component';
 import { BvhRayBarComponent } from './bvh-ray-bar.component';
 import { BvhSettingsStore } from './bvh-settings.store';
@@ -51,6 +53,13 @@ const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
   failed: '',
 };
 
+/** What a row of the table was made from. */
+interface Measurement {
+  readonly frame: SideState['frame'];
+  /** null with the simple light */
+  readonly light: SideState['light'];
+}
+
 /** From this size on the drawer leaves enough of the picture free, in pixels. */
 const ROOM_FOR_BOTH = { width: 1000, height: 500 };
 
@@ -61,6 +70,7 @@ const ROOM_FOR_BOTH = { width: 1000, height: 500 };
     BvhControlsComponent,
     BvhDividerComponent,
     BvhLayersComponent,
+    BvhLightComponent,
     BvhNumbersComponent,
     BvhRayBarComponent,
     DecimalPipe,
@@ -123,7 +133,7 @@ export class BvhLabComponent {
   /** where the pointer rests on the stage, 0–1 */
   private pointer: Parameters<OrbitTarget['point']>[0] = null;
   /** the last state of each side that went into the history */
-  private readonly recorded: Record<SideId, SideState | null> = {
+  private readonly recorded: Record<SideId, Measurement | null> = {
     a: null,
     b: null,
   };
@@ -131,10 +141,13 @@ export class BvhLabComponent {
 
   /** Names what the numbers depend on besides the builder. */
   private readonly view = computed(() => {
-    const { size, harp } = this.store.settings();
+    const { size, harp, bounces, sun, sunHeight, lamps } =
+      this.store.settings();
     // the one in use, since "Auto" can change over from the GPU to the CPU
     const renderer = this.state()?.renderer;
-    return JSON.stringify([this.camera(), size, harp, renderer]);
+    const light =
+      this.state()?.light === 'full' ? [bounces, sun, sunHeight, lamps] : null;
+    return JSON.stringify([this.camera(), size, harp, renderer, light]);
   });
   protected readonly rows = computed(() => rowsOf(this.history(), this.view()));
   /** the variants on show, as the table names them */
@@ -163,6 +176,20 @@ export class BvhLabComponent {
         steps: current ? (shown.frame?.averageSteps ?? null) : null,
       };
     });
+  });
+  /** how far the picture has come, for the side that is behind */
+  protected readonly passes = computed(() => {
+    const { compare, passes } = this.store.settings();
+    const state = this.state();
+    if (state?.light !== 'full') {
+      return null;
+    }
+    const sides = (compare ? SIDE_IDS : (['a'] as const)).map(
+      (side) => state.sides[side]?.passes ?? 0
+    );
+    const done = Math.min(...sides);
+    // fewer may be wanted now than there are
+    return done === 0 ? null : `Pass ${done} of ${Math.max(done, passes)}`;
   });
   protected readonly statusText = computed(
     () => STATUS_TEXT[this.state()?.status ?? 'loading']
@@ -304,12 +331,19 @@ export class BvhLabComponent {
       // the message stays, the switch goes back
       this.store.update({ compare: false });
     }
+    if (
+      state.lightProblem !== null &&
+      untracked(this.store.settings).light === 'full'
+    ) {
+      // the message stays; choosing "Full" again is then a change
+      this.store.update({ light: 'simple' });
+    }
     if (state.status === 'ready') {
       // the pointer may have rested while the picture changed under it
       this.readPixel();
     }
     for (const side of SIDE_IDS) {
-      this.record(side, state.sides[side], followed !== null);
+      this.record(side, state.sides[side], state.light, followed !== null);
     }
   }
 
@@ -323,18 +357,26 @@ export class BvhLabComponent {
   private record(
     side: SideId,
     state: SideState | null,
+    kind: LightKind,
     besideRay: boolean
   ): void {
-    if (!state?.frame || state.frame === this.recorded[side]?.frame) {
+    const light = kind === 'full' ? (state?.light ?? null) : null;
+    if (!state?.frame || (kind === 'full' && !light)) {
       return;
     }
-    this.recorded[side] = state;
+    const last = this.recorded[side];
+    if (last?.frame === state.frame && last.light === light) {
+      return;
+    }
+    this.recorded[side] = { frame: state.frame, light };
     // beside a ray the numbers are those of a view nobody chose
     if (besideRay || untracked(this.player.ray)) {
       return;
     }
     const view = untracked(this.view);
-    this.history.update((history) => remember(history, view, state));
+    this.history.update((history) =>
+      remember(history, view, { ...state, light })
+    );
   }
 
   /** The boxes of a level over the picture, each tree on its side. */

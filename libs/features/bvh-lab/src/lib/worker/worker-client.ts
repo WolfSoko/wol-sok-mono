@@ -19,7 +19,7 @@ export interface WorkerPort {
 /** A task failed in the worker, or the worker itself did. */
 export class WorkerError extends Error {}
 
-type RowsListener = (firstRow: number, rows: Uint32Array) => void;
+type RowsListener = (firstRow: number, rows: ArrayBuffer) => void;
 
 interface Pending {
   readonly resolve: (result: never) => void;

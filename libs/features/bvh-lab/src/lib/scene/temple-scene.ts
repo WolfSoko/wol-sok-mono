@@ -240,7 +240,7 @@ function addSponge(
 }
 
 function addSpheres({ mesh, random, detail }: Parts): void {
-  const colors = [MATERIALS.ruby, MATERIALS.jade, MATERIALS.pearl];
+  const colors = [MATERIALS.ruby, MATERIALS.glass, MATERIALS.mirror];
   for (let index = 0; index < SPHERES; index++) {
     const radius = 0.12 + random() * 0.3;
     const x = (random() * 2 - 1) * 3.9;

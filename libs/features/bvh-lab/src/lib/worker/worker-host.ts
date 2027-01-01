@@ -94,28 +94,40 @@ export class WorkerHost {
       case 'free':
         return outOfTheWall(task.ray, task.camera, pictureOf(bvh));
       case 'trace':
-        return this.trace(bvh, id, task);
+        return this.inParts(
+          id,
+          task,
+          (row, end) => bvh.trace(task.side, task.camera, task, row, end).buffer
+        );
+      case 'light':
+        return this.inParts(
+          id,
+          task,
+          (row, end) =>
+            bvh.light(task.side, task.camera, task.light, task, row, end).buffer
+        );
     }
   }
 
-  private async trace(
-    bvh: TinyBvh,
+  /** Posts the rows of a picture bit by bit; gives the time they took. */
+  private async inParts(
     id: number,
-    task: Extract<WorkerTask, { kind: 'trace' }>
+    { height }: FrameSize,
+    rowsOf: (row: number, end: number) => ArrayBuffer
   ): Promise<number> {
     const part = new PartSize(FIRST_PART_ROWS);
     let spent = 0;
-    for (let row = 0; row < task.height;) {
+    for (let row = 0; row < height;) {
       await breathe();
       if (this.cancelled.has(id)) {
         break;
       }
-      const end = Math.min(task.height, row + part.amount);
+      const end = Math.min(height, row + part.amount);
       const start = performance.now();
-      const rows = bvh.trace(task.side, task.camera, task, row, end);
+      const rows = rowsOf(row, end);
       const ms = performance.now() - start;
       spent += ms;
-      this.post({ kind: 'rows', id, firstRow: row, rows }, [rows.buffer]);
+      this.post({ kind: 'rows', id, firstRow: row, rows }, [rows]);
       part.adjust(end - row, ms);
       row = end;
     }

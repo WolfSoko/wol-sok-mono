@@ -1,0 +1,72 @@
+@let settings = store.settings();
+<div class="row">
+  <h2 id="bvh-light" class="mat-title-medium">Light</h2>
+  <mat-button-toggle-group
+    aria-labelledby="bvh-light"
+    hideSingleSelectionIndicator
+    [value]="light()"
+    (change)="store.update({ light: $event.value })"
+  >
+    <mat-button-toggle value="simple" data-testid="light-simple">
+      Simple
+    </mat-button-toggle>
+    <mat-button-toggle value="full" data-testid="light-full">
+      Full
+    </mat-button-toggle>
+  </mat-button-toggle-group>
+  @if (light() === "full") {
+    <mat-slide-toggle
+      data-testid="sun"
+      [checked]="settings.sun"
+      (change)="store.update({ sun: $event.checked })"
+    >
+      Sun
+    </mat-slide-toggle>
+    <mat-slide-toggle
+      data-testid="lamps"
+      [checked]="settings.lamps"
+      (change)="store.update({ lamps: $event.checked })"
+    >
+      Coloured lamps
+    </mat-slide-toggle>
+  }
+</div>
+
+<!-- always there: a status that comes with its text is not read out -->
+<p class="explanation" role="status" data-testid="light-problem">
+  @if (state()?.lightProblem; as reason) {
+    The simple light is on, because {{ reason }}.
+  }
+</p>
+
+@if (light() === "full") {
+  <div class="tuning">
+    <feat-lazy-bvh-lab-slider
+      key="bounces"
+      label="Bounces"
+      [value]="settings.bounces"
+      (valueChange)="set('bounces', $event)"
+    />
+    <feat-lazy-bvh-lab-slider
+      key="sunHeight"
+      label="Evening to noon"
+      [value]="settings.sunHeight"
+      (valueChange)="set('sunHeight', $event)"
+    />
+    <feat-lazy-bvh-lab-slider
+      key="passes"
+      label="Passes"
+      [value]="settings.passes"
+      (valueChange)="set('passes', $event)"
+    />
+  </div>
+  <p class="explanation" data-testid="light-explanation">
+    Mirrors, glass and polished stone send a ray on; each bounce lets it go one
+    surface further. Every pass adds a sample to each pixel, so the picture gets
+    cleaner while you look.
+    @if (cost(); as cost) {
+      A pixel takes {{ cost.raysPerPixel | number: "1.1-1" }} rays and
+      {{ cost.stepsPerPixel | number: "1.0-0" }} steps per pass.
+    }
+  </p>
+}

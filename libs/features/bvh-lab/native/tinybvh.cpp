@@ -52,7 +52,7 @@ struct Hit {
   float distance;
   uint32_t slot;      // position in the leaves' triangle list, or NO_HIT
   uint32_t counters;  // steps in the low 16 bits, triangle tests in the high
-  uint32_t lit;
+  uint32_t lit;  // whether the sun reaches it, and above that bit the steps to find out
 };
 static_assert(sizeof(Hit) == 16, "HIT_BYTES");
 
@@ -344,8 +344,8 @@ void walk8(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit
 }
 
 template <typename Events>
-Hit follow(const Side& side, const bvhvec3& o, const bvhvec3& d, bool anyHit, Events& events) {
-  Walk<Events> walk{o, d, side.slots, events};
+Hit follow(const Side& side, const bvhvec3& o, const bvhvec3& d, bool anyHit, Events& events, float far = FAR) {
+  Walk<Events> walk{o, d, side.slots, events, far};
   const bvhvec3 inv(inverse(d.x), inverse(d.y), inverse(d.z));
   if (side.width == 2) walk2(side, walk, inv, anyHit);
   else if (side.width == 4) walk4(side, walk, inv, anyHit);
@@ -354,9 +354,10 @@ Hit follow(const Side& side, const bvhvec3& o, const bvhvec3& d, bool anyHit, Ev
           tinybvh_min(walk.steps, COUNTER_MAX) | (tinybvh_min(walk.tests, COUNTER_MAX) << 16), 0};
 }
 
-Hit traverse(const Side& side, const bvhvec3& o, const bvhvec3& d, bool anyHit) {
+// Nothing further away than `far` is hit.
+Hit traverse(const Side& side, const bvhvec3& o, const bvhvec3& d, bool anyHit, float far = FAR) {
   NoRecorder nothing;
-  return follow(side, o, d, anyHit, nothing);
+  return follow(side, o, d, anyHit, nothing, far);
 }
 
 // Through the middle of a pixel, the same for a picture and for one ray.
@@ -365,6 +366,196 @@ bvhvec3 pixelDirection(const Camera& camera, uint32_t width, uint32_t height, ui
   const float sy = 1.0f - (float(y) + 0.5f) / float(height) * 2.0f;
   return tinybvh_normalize(vec(camera.forward) + sx * vec(camera.right) + sy * vec(camera.up));
 }
+
+// The full light: one random path per pixel and pass. The WGSL in
+// src/lib/webgpu/light-shader.ts repeats all of it: change both together.
+struct Light {
+  bvhvec3 sunDirection; float sun;
+  bvhvec3 sunColor; float lamps;
+  bvhvec3 zenith; float bounces;
+  bvhvec3 horizon; float pass;
+  bvhvec3 below; float unused;
+};
+static_assert(sizeof(Light) == 80, "LIGHT_FLOATS");
+enum SurfaceKind { MATT, METAL, GLASS };
+struct Surface {
+  bvhvec3 color; float kind;
+  float rough, coat, unused[2];
+};
+struct Lamp {
+  bvhvec3 center; float radius;
+  bvhvec3 color; float unused;
+};
+static_assert(sizeof(Surface) == 32 && sizeof(Lamp) == 32, "SURFACE_FLOATS");
+
+constexpr uint32_t SUM_FLOATS = 6;
+constexpr float SURFACE_OFFSET = 2e-3f;
+constexpr float GLASS_INDEX = 1.5f;
+constexpr float HEAD_ON = 0.04f;  // what glass and coats mirror looked at straight
+constexpr float SUN_BLUR = 0.018f;
+constexpr float SUN_DISC = 6, SUN_DISC_EXPONENT = 500;
+constexpr float LAMP_STRENGTH = 0.32f;
+constexpr float LAMP_SEEN = 0.12f, LAMP_MIRRORED = 0.35f;
+constexpr float FEWEST_MIRRORED = 0.25f;
+// One sample brighter than that would stay a white dot for many passes.
+constexpr float BRIGHTEST_SAMPLE = 6;
+
+uint32_t scramble(uint32_t state) {
+  const uint32_t word = ((state >> ((state >> 28) + 4)) ^ state) * 277803737u;
+  return (word >> 22) ^ word;
+}
+uint32_t advance(uint32_t state) { return state * 747796405u + 2891336453u; }
+
+// PCG, the same sequence as on the GPU.
+struct Random {
+  uint32_t state;
+  float next() {
+    const uint32_t before = state;
+    state = advance(state);
+    return float(scramble(before) >> 8) / 16777216.0f;
+  }
+  // a point in the unit ball
+  bvhvec3 ball() {
+    const float z = next() * 2 - 1, turn = next() * 6.2831853f, r = powf(next(), 1.0f / 3.0f);
+    const float flat = sqrtf(tinybvh_max(0.0f, 1 - z * z));
+    return r * bvhvec3(flat * cosf(turn), flat * sinf(turn), z);
+  }
+};
+
+bvhvec3 unpackNormal(uint32_t bits) {
+  const float x = tinybvh_max(-1.0f, float(int16_t(bits & 0xffff)) / 32767.0f);
+  const float y = tinybvh_max(-1.0f, float(int16_t(bits >> 16)) / 32767.0f);
+  const float z = 1 - fabsf(x) - fabsf(y);
+  if (z >= 0) return tinybvh_normalize(bvhvec3(x, y, z));
+  return tinybvh_normalize(bvhvec3((1 - fabsf(y)) * (x < 0 ? -1.0f : 1.0f), (1 - fabsf(x)) * (y < 0 ? -1.0f : 1.0f), z));
+}
+bvhvec3 towards(const bvhvec3& n, const bvhvec3& side) { return tinybvh_dot(n, side) < 0 ? -1.0f * n : n; }
+bvhvec3 mirror(const bvhvec3& d, const bvhvec3& n) { return d - 2 * tinybvh_dot(d, n) * n; }
+float fresnel(float cosine) { return HEAD_ON + (1 - HEAD_ON) * powf(1 - cosine, 5); }
+
+struct Path {
+  bvhvec3 origin, direction;
+  bvhvec3 carried = bvhvec3(1), gathered = bvhvec3(0);
+  Random random;
+  uint32_t steps = 0, rays = 0;
+  bool alive = true;
+};
+
+struct PathTracer {
+  const Side& side;
+  const Light& light;
+  const Surface* surfaces;
+  const Lamp* lamps;
+  const uint32_t* attributes;
+
+  Path follow(const Camera& camera, uint32_t width, uint32_t height, uint32_t x, uint32_t y) const {
+    Path path;
+    const uint32_t pass = scramble(advance(uint32_t(light.pass)));
+    path.random.state = scramble(advance(y * width + x + pass));
+    const float right = (float(x) + path.random.next()) / float(width) * 2 - 1;
+    const float down = (float(y) + path.random.next()) / float(height) * 2 - 1;
+    path.origin = vec(camera.eye);
+    path.direction = tinybvh_normalize(vec(camera.forward) + right * vec(camera.right) - down * vec(camera.up));
+    for (uint32_t bounce = 0; path.alive && bounce <= uint32_t(light.bounces); bounce++) advancePath(path, bounce);
+    return path;
+  }
+
+  Hit shoot(Path& path, const bvhvec3& o, const bvhvec3& d, bool anyHit, float far = FAR) const {
+    const Hit hit = traverse(side, o, d, anyHit, far);
+    path.steps += hit.counters & COUNTER_MAX, path.rays++;
+    return hit;
+  }
+
+  bvhvec3 sky(const bvhvec3& d) const {
+    const bvhvec3 base = d.y < 0 ? light.below : light.horizon + sqrtf(d.y) * (light.zenith - light.horizon);
+    return base + SUN_DISC * powf(tinybvh_max(0.0f, tinybvh_dot(d, light.sunDirection)), SUN_DISC_EXPONENT) * light.sunColor;
+  }
+
+  // One ray ahead, and from a matt surface two to the lights.
+  void advancePath(Path& path, uint32_t bounce) const {
+    const bvhvec3 o = path.origin, d = path.direction;
+    const Hit hit = shoot(path, o, d, false);
+    path.alive = false;
+    float nearest = hit.slot == NO_HIT ? FAR : hit.distance;
+    int seen = -1;
+    for (int i = 0; i < int(light.lamps); i++) {
+      const bvhvec3 to = lamps[i].center - o;
+      const float along = tinybvh_dot(to, d), beside = tinybvh_dot(to, to) - along * along, r2 = lamps[i].radius * lamps[i].radius;
+      if (along <= 0 || beside >= r2) continue;
+      const float distance = along - sqrtf(r2 - beside);
+      if (distance > 0 && distance < nearest) nearest = distance, seen = i;
+    }
+    if (seen >= 0) {
+      path.gathered += (bounce ? LAMP_MIRRORED : LAMP_SEEN) * path.carried * lamps[seen].color;
+      return;
+    }
+    if (hit.slot == NO_HIT) {
+      path.gathered += path.carried * sky(d);
+      return;
+    }
+    const uint32_t triangle = side.slots[hit.slot];
+    const uint32_t* attribute = attributes + triangle * 4;
+    const Surface& surface = surfaces[attribute[3]];
+    const bvhvec3 point = o + nearest * d, a = vertices[triangle * 3];
+    const bvhvec3 e1 = bvhvec3(vertices[triangle * 3 + 1]) - a, e2 = bvhvec3(vertices[triangle * 3 + 2]) - a;
+    const bvhvec3 across = tinybvh_cross(e1, e2);
+    const float area = tinybvh_dot(across, across);
+    const float u = tinybvh_dot(tinybvh_cross(point - a, e2), across) / area;
+    const float v = tinybvh_dot(tinybvh_cross(e1, point - a), across) / area;
+    const bvhvec3 first = unpackNormal(attribute[0]);
+    const bool inside = tinybvh_dot(first, d) > 0;
+    const bvhvec3 face = tinybvh_normalize(tinybvh_dot(across, d) > 0 ? -1.0f * across : across);
+    bvhvec3 n = tinybvh_normalize((1 - u - v) * towards(first, face) + u * towards(unpackNormal(attribute[1]), face) +
+                                  v * towards(unpackNormal(attribute[2]), face));
+    if (tinybvh_dot(n, d) > 0) n = face;
+    const float cosine = tinybvh_min(1.0f, -tinybvh_dot(d, n));
+    const bvhvec3 before = point + SURFACE_OFFSET * face;
+    if (surface.kind == GLASS) {
+      const float eta = inside ? GLASS_INDEX : 1 / GLASS_INDEX;
+      const float k = 1 - eta * eta * (1 - cosine * cosine);
+      const float mirrored = fresnel(inside ? sqrtf(tinybvh_max(k, 0.0f)) : cosine);
+      path.alive = true;
+      if (k < 0 || path.random.next() < mirrored) {
+        path.origin = before, path.direction = mirror(d, n);
+        return;
+      }
+      path.origin = point - SURFACE_OFFSET * face;
+      path.direction = tinybvh_normalize(eta * d + (eta * cosine - sqrtf(k)) * n);
+      if (!inside) path.carried = path.carried * surface.color;
+      return;
+    }
+    const bool metal = surface.kind == METAL;
+    if (!metal) path.gathered += path.carried * surface.color * lightAt(path, before, n);
+    const float strength = metal ? 1 : surface.coat * fresnel(cosine);
+    if (strength <= 0) return;
+    const float chance = metal ? 1 : tinybvh_max(FEWEST_MIRRORED, strength);
+    if (path.random.next() >= chance) return;
+    path.carried = path.carried * (metal ? surface.color : bvhvec3(strength / chance));
+    bvhvec3 away = mirror(d, n) + surface.rough * path.random.ball();
+    const float under = tinybvh_dot(away, face);
+    if (under < 0) away = away - 2 * under * face;
+    path.origin = before, path.direction = tinybvh_normalize(away), path.alive = true;
+  }
+
+  // What reaches a matt surface straight from sky, sun and one lamp.
+  bvhvec3 lightAt(Path& path, const bvhvec3& point, const bvhvec3& n) const {
+    bvhvec3 sum = (0.5f + 0.25f * n.y) * (light.horizon + light.zenith) * 0.5f;
+    if (light.sun > 0) {
+      const bvhvec3 to = tinybvh_normalize(light.sunDirection + SUN_BLUR * path.random.ball());
+      const float facing = tinybvh_dot(n, to);
+      if (facing > 0 && shoot(path, point, to, true).slot == NO_HIT) sum += facing * light.sunColor;
+    }
+    if (light.lamps > 0) {
+      const Lamp& lamp = lamps[tinybvh_min(int(path.random.next() * light.lamps), int(light.lamps) - 1)];
+      const bvhvec3 way = lamp.center + lamp.radius * path.random.ball() - point;
+      const float distance = tinybvh_length(way), facing = tinybvh_dot(n, way) / distance;
+      if (facing > 0 && shoot(path, point, (1 / distance) * way, true, distance).slot == NO_HIT) {
+        sum += (facing / (distance * distance) * LAMP_STRENGTH * light.lamps) * lamp.color;
+      }
+    }
+    return sum;
+  }
+};
 
 void configure(BVHBuildSettings& settings, uint32_t builder) {
   settings.binnedBVH = builder == BINNED_SAH || builder == SBVH;
@@ -609,9 +800,24 @@ API void lab_trace(uint32_t index, const Camera* camera, uint32_t width, uint32_
       Hit hit = traverse(sides[index], eye, d, false);
       if (hit.slot != NO_HIT) {
         const bvhvec3 start = eye + hit.distance * d + SHADOW_OFFSET * (light - d);
-        hit.lit = traverse(sides[index], start, light, true).slot == NO_HIT ? 1 : 0;
+        const Hit shadow = traverse(sides[index], start, light, true);
+        hit.lit = (shadow.counters & COUNTER_MAX) << 1 | (shadow.slot == NO_HIT ? 1 : 0);
       }
       *out++ = hit;
+    }
+}
+
+// Adds one pass of the full light to `sum`, SUM_FLOATS per pixel, which starts
+// at firstRow. `attributes` holds 4 words per triangle: three packed normals
+// and the material.
+API void lab_light(uint32_t index, const Camera* camera, const Light* light, const Surface* surfaces, const Lamp* lamps,
+                   const uint32_t* attributes, uint32_t width, uint32_t height, uint32_t firstRow, uint32_t endRow, float* sum) {
+  const PathTracer tracer{sides[index], *light, surfaces, lamps, attributes};
+  for (uint32_t y = firstRow; y < endRow; y++)
+    for (uint32_t x = 0; x < width; x++, sum += SUM_FLOATS) {
+      const Path path = tracer.follow(*camera, width, height, x, y);
+      for (uint32_t i = 0; i < 3; i++) sum[i] += tinybvh_min(path.gathered[i], BRIGHTEST_SAMPLE);
+      sum[3] += float(path.steps), sum[4] += float(path.rays), sum[5] += 1;
     }
 }
 

@@ -1,6 +1,7 @@
 import { heatmapColor } from './heatmap';
 import { PixelHit } from './hits';
 import { LayerId } from './layers';
+import { LightSample } from './light/lit-image';
 import { MATERIAL_LIST } from './scene/materials';
 import {
   ATTRIBUTES_PER_TRIANGLE,
@@ -16,6 +17,9 @@ export interface Look {
   readonly blend: number;
   readonly maxSteps: number;
   readonly maxTests: number;
+  readonly maxAllSteps: number;
+  /** whether to show the full light, where there is some */
+  readonly full: boolean;
 }
 
 export interface ShadedScene {
@@ -40,6 +44,7 @@ export const LIGHTING = {
   haze: 0.012,
   depthScale: 14,
   gamma: 2.2,
+  exposure: 0.95,
   untraced: [0.03, 0.03, 0.05],
 } as const satisfies Record<string, number | Vec3>;
 
@@ -150,21 +155,40 @@ const toScreen = (color: Vec3): Vec3 =>
     (part) => Math.min(1, Math.max(0, part)) ** (1 / LIGHTING.gamma)
   ) as [number, number, number];
 
-/** The colour of a pixel, 0–1 per channel, ready for the screen. */
+/** Fits the full light to the screen as film would: bright parts fade softly. */
+const develop = (color: Vec3): Vec3 =>
+  toScreen(
+    color.map((part) => {
+      const x = part * LIGHTING.exposure;
+      return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+    }) as [number, number, number]
+  );
+
+/**
+ * The colour of a pixel, 0–1 per channel, ready for the screen. With a
+ * `sample` of the full light it is the final image instead of the simple one.
+ */
 export function shadePixel(
   hit: PixelHit,
   camera: Float32Array,
   view: Vec3,
   scene: ShadedScene,
-  look: Look
+  look: Look,
+  sample: LightSample | null = null
 ): Vec3 {
-  if (hit.distance === 0) {
-    return LIGHTING.untraced;
+  const developed = sample && develop(sample.color);
+  if (developed && blendOf(look) === 0) {
+    return developed;
   }
+  if (hit.distance === 0) {
+    return developed ?? LIGHTING.untraced;
+  }
+  const allSteps = sample?.steps ?? hit.steps + hit.shadowSteps;
   const light: Vec3 = [camera[12], camera[13], camera[14]];
   if (hit.distance === null) {
-    const background = toScreen(sky(view, light));
-    return mix(background, countersOr(hit, look, [0, 0, 0]), blendOf(look));
+    const background = developed ?? toScreen(sky(view, light));
+    const counters = countersOr(hit, allSteps, look, [0, 0, 0]);
+    return mix(background, counters, blendOf(look));
   }
   const point = add(
     [camera[0], camera[1], camera[2]],
@@ -172,7 +196,7 @@ export function shadePixel(
   );
   const triangle = scene.slots[hit.slot];
   const surface = surfaceAt(scene.mesh, triangle, point, view);
-  const final = toScreen(sunlit(surface, view, light, hit));
+  const final = developed ?? toScreen(sunlit(surface, view, light, hit));
   const flat = 0.45 + 0.55 * Math.max(0, -dot(surface.normal, view));
   const layer = (): Vec3 => {
     switch (look.layer) {
@@ -185,7 +209,7 @@ export function shadePixel(
       case 'triangles':
         return scale(hashColor(triangle), flat);
       default:
-        return countersOr(hit, look, final);
+        return countersOr(hit, allSteps, look, final);
     }
   };
   return mix(final, layer(), blendOf(look));
@@ -194,9 +218,16 @@ export function shadePixel(
 const blendOf = (look: Look): number =>
   look.layer === 'final' ? 0 : look.blend;
 
-/** The two heatmaps also cover the sky: a ray that hits nothing walks too. */
-function countersOr(hit: PixelHit, look: Look, other: Vec3): Vec3 {
+/** The heatmaps also cover the sky: a ray that hits nothing walks too. */
+function countersOr(
+  hit: PixelHit,
+  allSteps: number,
+  look: Look,
+  other: Vec3
+): Vec3 {
   switch (look.layer) {
+    case 'allSteps':
+      return heatmapColor(allSteps / look.maxAllSteps);
     case 'steps':
       return heatmapColor(hit.steps / look.maxSteps);
     case 'tests':

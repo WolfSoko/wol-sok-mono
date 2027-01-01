@@ -4,6 +4,7 @@ import { CAMERA_VIEWS, orbit } from './camera';
 import { HIT_WORDS, HitImage } from './hits';
 import {
   FrameRequest,
+  LightRequest,
   NoRoomError,
   RendererKind,
   SceneRenderer,
@@ -48,6 +49,43 @@ class FakeRenderer implements SceneRenderer {
     this.calls.push(divider === null ? 'draw' : `draw ${divider}`);
   };
   public destroy = () => this.calls.push('destroy');
+
+  /** a pass of the full light takes so long */
+  public lightMs = 0;
+  public lightFailure: Error | null = null;
+  public readonly lights: LightRequest[] = [];
+
+  public async light(side: SideId, request: LightRequest) {
+    const { first, readBack, width } = request;
+    this.calls.push(
+      `${width < 28 ? 'glimpse' : first ? 'first' : 'pass'} ${side}`
+    );
+    this.lights.push(request);
+    jest.advanceTimersByTime(this.compileMs);
+    if (request.cancelled()) {
+      return null;
+    }
+    if (this.slowLight) {
+      await new Promise<void>((resolve) => (this.release = resolve));
+    }
+    jest.advanceTimersByTime(this.lightMs);
+    if (this.lightFailure) {
+      throw this.lightFailure;
+    }
+    const stats = { raysPerPixel: 2, stepsPerPixel: 90, raysPerSecond: 5 };
+    if (request.cancelled()) {
+      return null;
+    }
+    if (readBack) {
+      // the GPU's numbers come after the last question whether to stop
+      this.readingBack?.();
+    }
+    return { stats: readBack ? stats : null };
+  }
+  public slowLight = false;
+  public readingBack: (() => void) | null = null;
+  /** before the first part of a pass */
+  public compileMs = 0;
 
   private imageOf(side: SideId, { width, height }: FrameRequest): HitImage {
     const image = new HitImage(width, height);
@@ -129,7 +167,11 @@ function setUp(
     renderers.push(new FakeRenderer(kind));
     return renderers[renderers.length - 1];
   };
-  const first = { ...defaultSettings(), ...settings };
+  const first: LabSettings = {
+    ...defaultSettings(),
+    light: 'simple',
+    ...settings,
+  };
   const lab = new BvhLab({
     startWorker,
     renderers: { webgpu: start('webgpu'), cpu: start('cpu') },
@@ -168,7 +210,7 @@ describe('BvhLab', () => {
 
   it('waits for a stage, then loads, builds and traces', async () => {
     const { lab, tasks, renderers, state } = setUp();
-    lab.updateSettings(defaultSettings());
+    lab.updateSettings({ ...defaultSettings(), light: 'simple' });
     await settle();
     expect(tasks).toEqual([]);
 
@@ -793,6 +835,290 @@ describe('BvhLab', () => {
     it('finds a camera beside the ray', async () => {
       const { lab } = await following();
       expect(await lab.lookAtRay(null, null)).toBe(CAMERA_VIEWS[2].camera);
+    });
+  });
+
+  describe('with the full light', () => {
+    const many = async () => {
+      for (let turn = 0; turn < 8; turn++) {
+        await settle();
+      }
+    };
+    /** a page at rest with all its passes */
+    async function lit(settings: Partial<LabSettings> = {}) {
+      const page = setUp({ light: 'full', passes: 8, ...settings });
+      page.lab.resize({ width: 40, height: 20 });
+      await many();
+      return { ...page, renderer: page.renderers[0] };
+    }
+    const count = (calls: string[], call: string) =>
+      calls.filter((given) => given === call).length;
+
+    it('shows a small picture first, then adds passes up to the limit', async () => {
+      const { renderer, state } = await lit();
+      expect(renderer.calls.slice(2, 9)).toEqual([
+        'preview a',
+        // not drawn before: it would flash up in the simple light
+        'glimpse a',
+        'draw',
+        'full a',
+        'draw',
+        'first a',
+        'draw',
+      ]);
+      expect(count(renderer.calls, 'pass a')).toBe(7);
+      expect(state()).toMatchObject({
+        status: 'ready',
+        light: 'full',
+        sides: { a: { passes: 8, light: { raysPerPixel: 2 } } },
+      });
+      // each pass is another sample
+      const seeds = renderer.lights.slice(1).map(({ light }) => light[15]);
+      expect(seeds).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    it('leaves the GPU alone after the last pass, until something changes', async () => {
+      const { lab, renderer, settings } = await lit();
+      renderer.calls.length = 0;
+      jest.advanceTimersByTime(60_000);
+      await many();
+      expect(renderer.calls).toEqual([]);
+
+      const begins = async (change: () => void) => {
+        renderer.calls.length = 0;
+        change();
+        jest.advanceTimersByTime(1000);
+        await many();
+        expect(count(renderer.calls, 'first a')).toBe(1);
+        expect(count(renderer.calls, 'pass a')).toBe(7);
+      };
+      await begins(() => lab.moveCamera(orbit(CAMERA_VIEWS[0].camera, 1, 0)));
+      await begins(() => lab.resize({ width: 44, height: 20 }));
+      await begins(() => lab.updateSettings({ ...settings, bounces: 2 }));
+      await begins(() =>
+        lab.updateSettings(
+          withBuilder({ ...settings, bounces: 2 }, 'a', 'hploc')
+        )
+      );
+    });
+
+    it('needs no new passes for another layer, and goes on for more', async () => {
+      const { lab, renderer, settings } = await lit();
+      renderer.calls.length = 0;
+      lab.updateSettings({ ...settings, layer: 'allSteps' });
+      await many();
+      expect(renderer.calls).toEqual(['draw']);
+      lab.updateSettings({ ...settings, passes: 16 });
+      await many();
+      expect(count(renderer.calls, 'pass a')).toBe(8);
+      expect(renderer.calls).not.toContain('first a');
+    });
+
+    it('is ready with the first pass, and counts the others', async () => {
+      const { states } = await lit();
+      const ready = states.findIndex(({ status }) => status === 'ready');
+      expect(states[ready].sides.a?.passes).toBe(1);
+      expect(states.slice(ready).every((s) => s.status === 'ready')).toBe(true);
+    });
+
+    it('lets both sides take turns', async () => {
+      const { renderer } = await lit({ compare: true });
+      const passes = renderer.calls.filter((call) => /first|pass/.test(call));
+      expect(passes.slice(0, 4)).toEqual([
+        'first a',
+        'first b',
+        'pass a',
+        'pass b',
+      ]);
+      expect(passes).toHaveLength(16);
+    });
+
+    it('shows one small pass per picture while the camera moves', async () => {
+      const { lab, renderer } = await lit();
+      renderer.calls.length = 0;
+      lab.moveCamera(orbit(CAMERA_VIEWS[0].camera, 1, 0));
+      await many();
+      expect(renderer.calls).toEqual(['preview a', 'glimpse a', 'draw']);
+    });
+
+    it('lets a click interrupt a pass, and takes another sample after it', async () => {
+      const { lab, renderer, settings, tasks } = await lit();
+      renderer.slowLight = true;
+      lab.updateSettings({ ...settings, passes: 16 });
+      await settle();
+      const interrupted = renderer.lights[renderer.lights.length - 1];
+      expect(interrupted.cancelled()).toBe(false);
+      lab.followRay(0.5, 0.5);
+      expect(interrupted.cancelled()).toBe(true);
+      renderer.slowLight = false;
+      renderer.release?.();
+      await many();
+      expect(tasks).toContain('record');
+      const next = renderer.lights[renderer.lights.indexOf(interrupted) + 1];
+      expect(next.first).toBe(false);
+      expect(next.light[15]).toBe(interrupted.light[15] + 1);
+    });
+
+    it('counts the passes again after a short look elsewhere', async () => {
+      const { lab, renderer, state } = await lit();
+      const home = CAMERA_VIEWS[0].camera;
+      renderer.slow = true;
+      lab.moveCamera(orbit(home, 1, 0));
+      await settle();
+      // back before the other view has any light
+      lab.moveCamera(home);
+      renderer.slow = false;
+      renderer.release?.();
+      await many();
+      jest.advanceTimersByTime(1000);
+      await many();
+      expect(state().status).toBe('ready');
+      expect(state().sides.a).toMatchObject({
+        passes: 8,
+        light: { raysPerPixel: 2 },
+      });
+    });
+
+    it('keeps the passes while the simple light is on', async () => {
+      const { lab, renderer, settings, state } = await lit();
+      renderer.calls.length = 0;
+      lab.updateSettings({ ...settings, light: 'simple' });
+      await many();
+      expect(state().light).toBe('simple');
+      lab.updateSettings(settings);
+      await many();
+      expect(renderer.calls).toEqual(['draw', 'draw']);
+    });
+
+    it('goes back to the simple light where nobody chose the slow one', async () => {
+      const slow = setUp({ light: 'auto', passes: 8 });
+      slow.lab.resize({ width: 40, height: 20 });
+      await Promise.resolve();
+      await Promise.resolve();
+      slow.renderers[0].lightMs = 5000;
+      await many();
+      expect(slow.state()).toMatchObject({ status: 'ready', light: 'simple' });
+      expect(slow.state().lightProblem).toContain('too slow');
+      const { calls } = slow.renderers[0];
+      expect(count(calls, 'glimpse a')).toBe(1);
+      expect(calls).not.toContain('first a');
+
+      // whoever asks for it gets it, however slow
+      slow.lab.updateSettings({ ...slow.settings, light: 'full' });
+      await many();
+      expect(slow.state()).toMatchObject({ light: 'full', lightProblem: null });
+      expect(count(calls, 'pass a')).toBe(7);
+    });
+
+    it('is simple on the CPU unless the visitor chose the full light', async () => {
+      const auto = await lit({ light: 'auto' });
+      expect(auto.state().light).toBe('full');
+      auto.lost[0](new Error('gone'));
+      await many();
+      expect(auto.state()).toMatchObject({
+        renderer: 'cpu',
+        light: 'simple',
+        lightProblem: null,
+      });
+      const chosen = await lit({ light: 'full' });
+      chosen.lost[0](new Error('gone'));
+      await many();
+      expect(chosen.state()).toMatchObject({
+        renderer: 'cpu',
+        light: 'full',
+        sides: { a: { passes: 8 } },
+      });
+    });
+
+    it('goes on in the simple light when there is no memory for the full one', async () => {
+      const { lab, renderer, settings, state } = await lit();
+      renderer.lightFailure = new NoRoomError('no memory left');
+      lab.updateSettings({ ...settings, bounces: 1 });
+      await many();
+      expect(state()).toMatchObject({
+        status: 'ready',
+        renderer: 'webgpu',
+        light: 'simple',
+      });
+      expect(state().lightProblem).toContain('no memory');
+    });
+
+    it('shows pictures while the camera moves faster than they are made', async () => {
+      const { lab, renderer } = await lit({ compare: true });
+      renderer.calls.length = 0;
+      renderer.slow = true;
+      let camera = CAMERA_VIEWS[0].camera;
+      for (let move = 0; move < 20; move++) {
+        // arrives while a picture is being made
+        lab.moveCamera((camera = orbit(camera, 0.1, 0)));
+        renderer.release?.();
+        await settle();
+      }
+      const draws = count(renderer.calls, 'draw 0.5');
+      expect(draws).toBeGreaterThan(5);
+      // drawn once both sides have their light
+      expect(count(renderer.calls, 'glimpse b')).toBe(draws);
+    });
+
+    it('draws another layer at once, in the middle of a slow pass', async () => {
+      const { lab, renderer, settings } = await lit();
+      renderer.slowLight = true;
+      lab.updateSettings({ ...settings, passes: 16 });
+      await settle();
+      const running = renderer.lights[renderer.lights.length - 1];
+      renderer.calls.length = 0;
+      lab.updateSettings({ ...settings, passes: 16, layer: 'depth' });
+      expect(running.cancelled()).toBe(false);
+      expect(renderer.calls).toEqual(['draw']);
+      expect(running.cancelled()).toBe(false);
+      expect(renderer.calls).toEqual(['draw']);
+      // the boxes of the level layer have to be labelled first
+      lab.updateSettings({ ...settings, passes: 16, layer: 'level' });
+      expect(running.cancelled()).toBe(true);
+      renderer.slowLight = false;
+      renderer.release?.();
+      await many();
+    });
+
+    it('does not take the compiling of the shader for a slow GPU', async () => {
+      const page = setUp({ light: 'auto', passes: 8 });
+      page.lab.resize({ width: 40, height: 20 });
+      await Promise.resolve();
+      await Promise.resolve();
+      page.renderers[0].compileMs = 9000;
+      await many();
+      expect(page.state()).toMatchObject({ light: 'full', lightProblem: null });
+    });
+
+    it('does not show numbers of a light that changed while they were read', async () => {
+      const { lab, renderer, settings, states, state } = await lit();
+      states.length = 0;
+      renderer.readingBack = () => {
+        renderer.readingBack = null;
+        states.length = 0;
+        lab.updateSettings({ ...settings, bounces: 8 });
+      };
+      lab.updateSettings({ ...settings, bounces: 2 });
+      await many();
+      // passes 1 to 8 with 8 bounces; the one with 2 would be counted before
+      const counted = states
+        .map(({ sides }) => sides.a?.passes ?? 0)
+        .filter((passes, at, all) => passes !== all[at - 1]);
+      expect(counted).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(state().sides.a?.light).not.toBeNull();
+    });
+
+    it('says that it traces until the first pass is there', async () => {
+      const { lab, renderer, settings, state } = await lit({ light: 'simple' });
+      expect(state().status).toBe('ready');
+      renderer.slowLight = true;
+      lab.updateSettings({ ...settings, light: 'full' });
+      await settle();
+      expect(state().status).toBe('tracing');
+      renderer.slowLight = false;
+      renderer.release?.();
+      await many();
+      expect(state().status).toBe('ready');
     });
   });
 });

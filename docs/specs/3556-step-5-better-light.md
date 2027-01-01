@@ -47,11 +47,24 @@ Both draw the same picture with the same random numbers. Rounding differs along 
 
 ### D8: A fixed limit for the GPU
 
-No submission may take longer than a fixed limit, whatever the bounces: with 8 bounces, 1 million triangles and Compare on, too. Parts get smaller, or a path is split by bounce. The limit and the way are settled in a WGSL trial on SwiftShader before the page is built, and named here. With Compare both sides take turns, one pass each.
+No submission may take longer than 0.3 s on SwiftShader, the emulated graphics card of the tests, whatever the bounces: with 8 bounces, 1 million triangles and Compare on, too. That is no more than the simple light needs today.
+
+A submission therefore traces one bounce of one part of the picture. Between them the path of each pixel waits in a buffer: where it goes, how much light it still carries, what it has gathered and its random state. So a submission never holds more than one ray ahead and two shadow rays per pixel, one to the sun and one to a lamp picked at random. With Compare both sides take turns, one pass each.
+
+The trial in WGSL on SwiftShader, 640×360, parts of 2,048 pixels, 8 bounces, 1 million triangles:
+
+| Tree                                | Longest submission | One pass |
+| ----------------------------------- | ------------------ | -------- |
+| Midpoint, 2 boxes, leaves up to 127 | 93 ms              | 7.5 s    |
+| Binned SAH, 8 boxes                 | 186 ms             | 22.9 s   |
+
+In the finished page, with 1 million triangles, 8 bounces and Compare of these two trees, the longest of 3,300 submissions took 277 ms (window of 1000×900, SwiftShader).
+
+![The trial: 16 passes, 5 bounces, traced with WebGPU](3556-step-5-trial-webgpu.jpg)
 
 ### D9: Weak graphics cards and lost ones
 
-When a pass takes too long although its parts are as small as they get, the page goes back to Simple and says so, unless the visitor chose Full. When the GPU is lost and the CPU takes over, a choice made by the visitor stays; otherwise the CPU starts with Simple.
+When a pass takes longer than 4 s, or the small one of a moving camera longer than 1 s, the page goes back to Simple and says so, unless the visitor chose Full. Compiling the shader does not count. When the GPU is lost and the CPU takes over, a choice made by the visitor stays; otherwise the CPU starts with Simple.
 
 ### D10: The middle of the pixel stays exact
 
@@ -63,7 +76,17 @@ Heatmaps, depth, the followed ray and the hidden lines of the boxes keep to the 
 
 ### D12: How GPU and CPU are compared
 
-Random generator, seed, block size, number of passes, tolerance and scenes are named here after the trial and before the page is built. The exact comparisons of today stay and set Simple.
+Both use the random generator PCG with the same start: the hash of the pixel's number and the hash of the pass. So they follow the same paths until rounding sends one another way. Compared are 8 passes of the small scene at 320×176, for three trees and the three views:
+
+| Tree, view, bounces                | Average colour      | Pixels within 0.01 | Largest difference, blocks of 16×16 |
+| ---------------------------------- | ------------------- | ------------------ | ----------------------------------- |
+| SBVH, 2 boxes, Knot, 5             | equal to 4 decimals | 99.48 %            | 0.006                               |
+| H-PLOC, 4 boxes, Colonnade, 8      | equal to 4 decimals | 99.62 %            | 0.003                               |
+| Binned SAH, 8 boxes, From above, 3 | equal to 4 decimals | 99.90 %            | 0.001                               |
+
+The tests ask for a difference of at most 0.02 in every block of 16×16 pixels and of 0.002 in the average. The exact comparisons of today stay and set Simple.
+
+![The page with the full light, 64 passes on the CPU](3556-step-5-page.jpg)
 
 ## Acceptance
 

@@ -197,6 +197,120 @@ test('hides the same lines of the bounding boxes as the CPU', async ({
   await expect.poll(() => bvh.strongOverlayPixels('box-overlay')).toBe(onGpu);
 });
 
+/** after this a chosen view has replaced the one before */
+const DRAG_REST_MS = 1000;
+const BLOCK = 16;
+/**
+ * Rounding sends a few paths another way, so single pixels may differ: the
+ * average of a block may not, by more than 0.02, and the whole picture not by
+ * more than 0.002, of 255.
+ */
+const BLOCK_TOLERANCE = 0.02 * 255;
+const PICTURE_TOLERANCE = 0.002 * 255;
+
+/** the average of each channel over blocks of pixels */
+function blocksOf(colors: number[], width: number): number[] {
+  const height = colors.length / 3 / width;
+  const sums: number[] = [];
+  for (let y = 0; y + BLOCK <= height; y += BLOCK) {
+    for (let x = 0; x + BLOCK <= width; x += BLOCK) {
+      for (let channel = 0; channel < 3; channel++) {
+        let sum = 0;
+        for (let index = 0; index < BLOCK * BLOCK; index++) {
+          const pixel =
+            (y + Math.floor(index / BLOCK)) * width + x + (index % BLOCK);
+          sum += colors[pixel * 3 + channel];
+        }
+        sums.push(sum / BLOCK / BLOCK);
+      }
+    }
+  }
+  return sums;
+}
+
+for (const { width, builder, view, bounces } of [
+  { width: 2, builder: 'sbvh', view: 'knot', bounces: 5 },
+  { width: 4, builder: 'hploc', view: 'aisle', bounces: 8 },
+  { width: 8, builder: 'binned', view: 'above', bounces: 3 },
+]) {
+  test(`gives the same full light as the CPU with ${width} boxes per node`, async ({
+    page,
+    bvh,
+  }) => {
+    await drawOffscreen(page);
+    const passes = 8;
+    await bvh.open({
+      renderer: 'webgpu',
+      light: 'full',
+      passes,
+      bounces,
+      variants: { a: { builder, width } },
+    });
+    await expect(bvh.rendererBadge).toHaveText('WebGPU');
+    await page.getByTestId(`view-${view}`).click();
+    await page.waitForTimeout(DRAG_REST_MS);
+    await bvh.allPasses(passes);
+    const variant = `${builder}-${width}-${width === 8 ? 3 : 4}`;
+    const gpuCost = await bvh.costOf(variant);
+    const read = () =>
+      page.evaluate(() =>
+        (
+          window as unknown as { gpuPicture: () => Promise<number[]> }
+        ).gpuPicture()
+      );
+    const gpu = await read();
+
+    await bvh.chooseRenderer('cpu');
+    await expect(bvh.rendererBadge).toHaveText('CPU (WebAssembly)');
+    await bvh.allPasses(passes);
+    const cpu = await bvh.canvasColors();
+    const cost = await bvh.costOf(variant);
+    expect(Math.abs(cost.rays - gpuCost.rays)).toBeLessThan(0.11);
+    expect(Math.abs(cost.steps / gpuCost.steps - 1)).toBeLessThan(0.02);
+
+    const size = await bvh.canvas.evaluate((c: HTMLCanvasElement) => c.width);
+    expect(cpu).toHaveLength(gpu.length);
+    const ofCpu = blocksOf(cpu, size);
+    const off = blocksOf(gpu, size).map((color, at) =>
+      Math.abs(color - ofCpu[at])
+    );
+    expect(off.length).toBeGreaterThan(200);
+    expect(Math.max(...off)).toBeLessThan(BLOCK_TOLERANCE);
+    const mean = (colors: number[]) =>
+      colors.reduce((sum, color) => sum + color, 0) / colors.length;
+    expect(Math.abs(mean(gpu) - mean(cpu))).toBeLessThan(PICTURE_TOLERANCE);
+  });
+}
+
+test('leaves the GPU alone after the last pass', async ({ page, bvh }) => {
+  await drawOffscreen(page);
+  await page.addInitScript(() => {
+    const counted = window as unknown as { submissions: number };
+    counted.submissions = 0;
+    const { submit } = GPUQueue.prototype;
+    GPUQueue.prototype.submit = function (...buffers) {
+      counted.submissions++;
+      return submit.apply(this, buffers);
+    };
+  });
+  const submissions = () =>
+    page.evaluate(
+      () => (window as unknown as { submissions: number }).submissions
+    );
+  await bvh.open({ renderer: 'webgpu', light: 'full', passes: 8 });
+  await bvh.allPasses(8);
+  await bvh.numbersOf('sbvh-2-4');
+  await page.waitForTimeout(500);
+  const before = await submissions();
+  expect(before).toBeGreaterThan(8 * 5);
+  await page.waitForTimeout(1500);
+  expect(await submissions()).toBe(before);
+
+  await page.getByTestId('view-above').click();
+  await expect.poll(submissions).toBeGreaterThan(before);
+  await bvh.allPasses(8);
+});
+
 function expectSamePictures(cpu: number[][], gpu: number[][]): void {
   COMPARED_LAYERS.forEach((layer, index) => {
     expect(cpu[index], layer).toHaveLength(gpu[index].length);

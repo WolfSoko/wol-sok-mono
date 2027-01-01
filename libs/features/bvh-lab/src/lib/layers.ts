@@ -2,6 +2,7 @@
 export const LAYER_IDS = [
   'final',
   'steps',
+  'allSteps',
   'tests',
   'level',
   'depth',
@@ -20,13 +21,20 @@ export const LAYERS: readonly ImageLayer[] = [
   {
     id: 'final',
     label: 'Final image',
-    explanation: 'Sunlight, sky light and hard shadows.',
+    explanation:
+      'What the light makes of the scene. “Simple” is sunlight, sky light and hard shadows; “Full” follows the light through mirrors and glass.',
   },
   {
     id: 'steps',
     label: 'Steps',
     explanation:
       'How many nodes of the tree each pixel’s ray had to visit. One step reads one node and tests the boxes in it, up to 2, 4 or 8.',
+  },
+  {
+    id: 'allSteps',
+    label: 'All steps',
+    explanation:
+      'The steps of all rays of a pixel together: the one ahead, those that are mirrored or bent, and those to the lights. Averaged over the passes.',
   },
   {
     id: 'tests',

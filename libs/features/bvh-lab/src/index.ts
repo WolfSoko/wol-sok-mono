@@ -21,6 +21,7 @@ export type { BoxScene } from './lib/boxes/box-overlay';
 export type {
   BvhLab,
   LabState,
+  LightKind,
   RayState,
   LabStatus,
   ShownBoxes,
@@ -35,6 +36,7 @@ export { heatmapGradient } from './lib/heatmap';
 export type { FrameStats, PixelHit } from './lib/hits';
 export { LAYER_IDS, LAYERS } from './lib/layers';
 export type { ImageLayer, LayerId } from './lib/layers';
+export type { LightStats } from './lib/light/lit-image';
 export { attachOrbitInput } from './lib/orbit-input';
 export type { OrbitTarget } from './lib/orbit-input';
 export { describeEnd, describeStep } from './lib/ray/describe-step';
@@ -49,11 +51,13 @@ export {
   defaultSettings,
   isLowPowerDevice,
   LAB_RANGES,
+  LIGHT_PREFERENCES,
   normalizeSettings,
   RENDERER_PREFERENCES,
 } from './lib/settings';
 export type {
   LabNumberKey,
   LabSettings,
+  LightPreference,
   RendererPreference,
 } from './lib/settings';

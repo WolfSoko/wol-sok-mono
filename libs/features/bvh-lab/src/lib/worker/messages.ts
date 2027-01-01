@@ -51,6 +51,13 @@ export type WorkerTask =
       readonly kind: 'trace';
       readonly side: SideId;
       readonly camera: Float32Array<ArrayBuffer>;
+    } & FrameSize)
+  | ({
+      /** one pass of the full light */
+      readonly kind: 'light';
+      readonly side: SideId;
+      readonly camera: Float32Array<ArrayBuffer>;
+      readonly light: Float32Array<ArrayBuffer>;
     } & FrameSize);
 
 export interface TaskResults {
@@ -64,6 +71,7 @@ export interface TaskResults {
   readonly free: OrbitCamera | null;
   /** milliseconds of tracing */
   readonly trace: number;
+  readonly light: number;
 }
 
 export type WorkerRequest =
@@ -76,7 +84,8 @@ export type WorkerAnswer =
       readonly kind: 'rows';
       readonly id: number;
       readonly firstRow: number;
-      readonly rows: Uint32Array<ArrayBuffer>;
+      /** words of a `HitImage`, or the floats of a `LitImage` */
+      readonly rows: ArrayBuffer;
     }
   | {
       readonly kind: 'done';

@@ -1,6 +1,7 @@
 import { NodeWidth } from '../builders';
 import { HEATMAP_STOPS } from '../heatmap';
 import { LAYER_IDS } from '../layers';
+import { SUM_FLOATS } from '../light/light';
 import { MATERIAL_LIST } from '../scene/materials';
 import { Vec3 } from '../scene/vec3';
 import { LIGHTING } from '../shade';
@@ -29,7 +30,8 @@ struct Frame {
   up: vec3f, layer: u32,
   light: vec3f, blend: f32,
   maxSteps: f32, maxTests: f32, scaleX: f32, scaleY: f32,
-  firstColumn: u32,
+  firstColumn: u32, litWidth: u32, litHeight: u32, maxAllSteps: f32,
+  litScaleX: f32, litScaleY: f32,
 }
 struct Hit { distance: f32, slot: u32, counters: u32, lit: u32 }
 
@@ -40,6 +42,15 @@ fn pixelDirection(frame: Frame, pixel: vec2u) -> vec3f {
   let sx = (f32(pixel.x) + 0.5) / f32(frame.width) * 2.0 - 1.0;
   let sy = 1.0 - (f32(pixel.y) + 0.5) / f32(frame.height) * 2.0;
   return normalize(frame.forward + sx * frame.right + sy * frame.up);
+}
+`;
+
+export const UNPACK_NORMAL = /* wgsl */ `
+fn unpackNormal(bits: u32) -> vec3f {
+  let p = unpack2x16snorm(bits);
+  let z = 1.0 - abs(p.x) - abs(p.y);
+  let signs = select(vec2f(1.0), vec2f(-1.0), p < vec2f(0.0));
+  return normalize(vec3f(select(p, (1.0 - abs(p.yx)) * signs, z < 0.0), z));
 }
 `;
 
@@ -72,7 +83,8 @@ fn trace(@builtin(global_invocation_id) id: vec3u) {
   if (hit.slot != NO_HIT) {
     let start = frame.eye + hit.distance * direction
       + SHADOW_OFFSET * (frame.light - direction);
-    hit.lit = select(0u, 1u, traverse(start, frame.light, true).slot == NO_HIT);
+    let shadow = traverse(start, frame.light, true);
+    hit.lit = ((shadow.counters & COUNTER_MAX) << 1u) | select(0u, 1u, shadow.slot == NO_HIT);
   }
   hits[pixel.y * frame.width + pixel.x] = hit;
 }
@@ -103,6 +115,13 @@ ${FRAME}
 @group(0) @binding(3) var<storage, read> attributes: array<vec4u>;
 @group(0) @binding(4) var<storage, read> labels: array<u32>;
 @group(0) @binding(5) var<storage, read> hits: array<Hit>;
+// the full light; something else while litWidth is 0
+@group(0) @binding(6) var<storage, read> sums: array<f32>;
+
+const SUM_FLOATS = ${SUM_FLOATS}u;
+
+// the average of a pixel's samples, if there are any
+struct Sample { color: vec3f, steps: f32, there: bool }
 
 ${constants(LIGHTING)}
 ${LAYER_CONSTANTS}
@@ -130,12 +149,7 @@ fn heat(value: f32) -> vec3f {
   return mix(stops[index], stops[index + 1u], position - f32(index));
 }
 
-fn unpackNormal(bits: u32) -> vec3f {
-  let p = unpack2x16snorm(bits);
-  let z = 1.0 - abs(p.x) - abs(p.y);
-  let signs = select(vec2f(1.0), vec2f(-1.0), p < vec2f(0.0));
-  return normalize(vec3f(select(p, (1.0 - abs(p.yx)) * signs, z < 0.0), z));
-}
+${UNPACK_NORMAL}
 
 fn towards(normal: vec3f, side: vec3f) -> vec3f {
   return select(normal, -normal, dot(normal, side) < 0.0);
@@ -158,7 +172,7 @@ fn normalAt(triangle: u32, packed: vec4u, point: vec3f, view: vec3f) -> vec3f {
 }
 
 fn sunlit(material: Material, normal: vec3f, view: vec3f, hit: Hit) -> vec3f {
-  let lit = f32(hit.lit);
+  let lit = f32(hit.lit & 1u);
   let diffuse = material.color * (mix(groundLight, skyLight, normal.y * 0.5 + 0.5)
     + sun * max(0.0, dot(normal, frame.light)) * lit);
   let reflection = material.color * sky(reflect(view, normal));
@@ -173,27 +187,55 @@ fn toScreen(color: vec3f) -> vec3f {
   return pow(clamp(color, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / gamma));
 }
 
-fn countersOr(hit: Hit, other: vec3f) -> vec3f {
+fn develop(color: vec3f) -> vec3f {
+  let x = color * exposure;
+  return toScreen(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14));
+}
+
+fn sampleAt(position: vec2f) -> Sample {
+  if (frame.litWidth == 0u) { return Sample(); }
+  let size = vec2u(frame.litWidth, frame.litHeight);
+  let pixel = min(vec2u(position * vec2f(frame.litScaleX, frame.litScaleY)), size - 1u);
+  let at = (pixel.y * size.x + pixel.x) * SUM_FLOATS;
+  let samples = sums[at + 5u];
+  if (samples == 0.0) { return Sample(); }
+  return Sample(
+    vec3f(sums[at], sums[at + 1u], sums[at + 2u]) / samples,
+    sums[at + 3u] / samples,
+    true
+  );
+}
+
+fn countersOr(hit: Hit, allSteps: f32, other: vec3f) -> vec3f {
   switch (frame.layer) {
+    case LAYER_ALLSTEPS: { return heat(allSteps / frame.maxAllSteps); }
     case LAYER_STEPS: { return heat(f32(hit.counters & COUNTER_MAX) / frame.maxSteps); }
     case LAYER_TESTS: { return heat(f32(hit.counters >> 16u) / frame.maxTests); }
     default: { return other; }
   }
 }
 
-fn shade(hit: Hit, view: vec3f) -> vec3f {
-  if (hit.slot != NO_HIT && hit.distance == 0.0) { return untraced; }
+fn shade(hit: Hit, view: vec3f, full: Sample) -> vec3f {
   let blend = select(frame.blend, 0.0, frame.layer == LAYER_FINAL);
+  let developed = develop(full.color);
+  if (full.there && blend == 0.0) { return developed; }
+  if (hit.slot != NO_HIT && hit.distance == 0.0) {
+    return select(untraced, developed, full.there);
+  }
+  let allSteps = select(
+    f32((hit.counters & COUNTER_MAX) + (hit.lit >> 1u)), full.steps, full.there);
   if (hit.slot == NO_HIT) {
-    return mix(toScreen(sky(view)), countersOr(hit, vec3f(0.0)), blend);
+    let background = select(toScreen(sky(view)), developed, full.there);
+    return mix(background, countersOr(hit, allSteps, vec3f(0.0)), blend);
   }
   let triangle = slots[hit.slot];
   let packed = attributes[triangle];
   let normal = normalAt(triangle, packed, frame.eye + hit.distance * view, view);
   var list = materials;
-  let final_ = toScreen(sunlit(list[packed.w], normal, view, hit));
+  let simple = toScreen(sunlit(list[packed.w], normal, view, hit));
+  let final_ = select(simple, developed, full.there);
   let flat_ = 0.45 + 0.55 * max(0.0, -dot(normal, view));
-  var layer = countersOr(hit, final_);
+  var layer = countersOr(hit, allSteps, final_);
   switch (frame.layer) {
     case LAYER_LEVEL: {
       layer = hashColor(labels[min(hit.slot, arrayLength(&labels) - 1u)]) * flat_;
@@ -217,6 +259,7 @@ fn draw(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let size = vec2u(frame.width, frame.height);
   let pixel = min(vec2u(position.xy * vec2f(frame.scaleX, frame.scaleY)), size - 1u);
   let hit = hits[pixel.y * frame.width + pixel.x];
-  return vec4f(shade(hit, pixelDirection(frame, pixel)), 1.0);
+  let full = sampleAt(position.xy);
+  return vec4f(shade(hit, pixelDirection(frame, pixel), full), 1.0);
 }
 `;

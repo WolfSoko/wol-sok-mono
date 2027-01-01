@@ -1,5 +1,6 @@
 import { SideId } from './builders';
 import { HitImage } from './hits';
+import { LightStats } from './light/lit-image';
 import { Mesh } from './scene/mesh-builder';
 import { Look } from './shade';
 import { BvhTree } from './wasm/tinybvh';
@@ -29,6 +30,31 @@ export interface TracedFrame {
   readonly traceMs: number | null;
 }
 
+/** One pass of the full light: a sample for every pixel. */
+export interface LightRequest extends FrameSize {
+  /** `cameraFloats` for the frame's aspect ratio */
+  readonly camera: Float32Array<ArrayBuffer>;
+  /** `lightFloats` of this pass */
+  readonly light: Float32Array<ArrayBuffer>;
+  /**
+   * Starts a new picture, which replaces the last one once it is complete.
+   * Otherwise the pass is added to what is there.
+   */
+  readonly first: boolean;
+  /** whether the caller needs the numbers of all passes so far */
+  readonly readBack: boolean;
+  /**
+   * asked before the first part and between parts, with everything ready;
+   * true drops the rest of the pass
+   */
+  readonly cancelled: () => boolean;
+}
+
+export interface LitPass {
+  /** null where the request did not ask for them */
+  readonly stats: LightStats | null;
+}
+
 /** The device has no memory left for what it was asked to hold. */
 export class NoRoomError extends Error {}
 
@@ -46,6 +72,8 @@ export interface SceneRenderer {
   setLabels(side: SideId, labels: Uint32Array<ArrayBuffer>): Promise<void>;
   /** null when it was cancelled */
   trace(side: SideId, request: FrameRequest): Promise<TracedFrame | null>;
+  /** null when it was cancelled; rejects with `NoRoomError` as well */
+  light(side: SideId, request: LightRequest): Promise<LitPass | null>;
   /** frees what the side holds */
   clearSide(side: SideId): void;
   /** `divider` is B's left edge, 0–1, or null without side B */

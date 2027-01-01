@@ -10,6 +10,8 @@
         <th scope="col">Highest</th>
         <th scope="col">Box tests, up to</th>
         <th scope="col">Triangle tests</th>
+        <th scope="col">Rays per pixel</th>
+        <th scope="col">All steps per pixel</th>
         <th scope="col">SAH cost</th>
         <th scope="col">Build</th>
         <th scope="col">Nodes</th>
@@ -36,6 +38,8 @@
           <td>{{ row.frame.highestSteps | number }}</td>
           <td>{{ row.boxTests | number: "1.0-0" }}</td>
           <td>{{ row.frame.averageTests | number: "1.1-1" }}</td>
+          <td>{{ row.raysPerPixel | number: "1.1-1" }}</td>
+          <td>{{ row.allSteps | number: "1.0-0" }}</td>
           <td>{{ row.tree.sahCost | number: "1.0-0" }}</td>
           <td>{{ row.tree.buildMs | number: "1.0-0" }} ms</td>
           <td>{{ row.tree.nodes | number }}</td>
@@ -51,7 +55,7 @@
         </tr>
       } @empty {
         <tr>
-          <td colspan="13">
+          <td colspan="15">
             The first numbers come with the first full image.
           </td>
         </tr>
@@ -62,6 +66,7 @@
 <p class="note">
   Try another variant to add its row. Box tests are steps times the places in a
   node, some of which are empty. Node memory leaves out the triangles, which
-  every variant needs. Steps depend on the view, so moving the camera starts the
-  table over.
+  every variant needs. Steps per ray are those of the ray through the middle of
+  each pixel; all steps add the mirrored, bent and shadow rays. Steps depend on
+  the view and the light, so a change of either starts the table over.
 </p>

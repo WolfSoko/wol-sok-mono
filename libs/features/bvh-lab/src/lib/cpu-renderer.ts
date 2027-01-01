@@ -1,9 +1,12 @@
 import { SideId } from './builders';
 import { pixelDirection } from './camera';
 import { HitImage } from './hits';
+import { LitImage } from './light/lit-image';
 import {
   FrameRequest,
   FrameSize,
+  LightRequest,
+  LitPass,
   SceneRenderer,
   TracedFrame,
 } from './renderer';
@@ -18,6 +21,7 @@ interface CpuSide {
   readonly slots: Uint32Array;
   labels: Uint32Array;
   image: HitImage | null;
+  lit: LitImage | null;
   camera: Float32Array;
 }
 
@@ -54,6 +58,7 @@ export class CpuRenderer implements SceneRenderer {
       slots: tree.slots,
       labels: new Uint32Array(),
       image: null,
+      lit: null,
       camera: new Float32Array(),
     };
   }
@@ -91,12 +96,41 @@ export class CpuRenderer implements SceneRenderer {
           task.cancel();
           return;
         }
-        image.setRows(firstRow, rows);
+        image.setRows(firstRow, new Uint32Array(rows));
         request.progress();
       }
     );
     const traceMs = await task.result;
     return request.cancelled() ? null : { image, traceMs };
+  }
+
+  public async light(
+    side: SideId,
+    request: LightRequest
+  ): Promise<LitPass | null> {
+    const shown = this.sides[side];
+    if (!shown) {
+      throw new Error('There is no tree to light.');
+    }
+    const { width, height, camera, light } = request;
+    const image =
+      (request.first ? null : shown.lit) ?? new LitImage(width, height);
+    const task = this.worker.run(
+      { kind: 'light', side, camera, light, width, height },
+      (firstRow, rows) => {
+        if (request.cancelled()) {
+          task.cancel();
+          return;
+        }
+        image.addRows(firstRow, new Float32Array(rows));
+      }
+    );
+    image.traceMs = (image.traceMs ?? 0) + (await task.result);
+    if (request.cancelled()) {
+      return null;
+    }
+    shown.lit = image;
+    return { stats: request.readBack ? image.stats() : null };
   }
 
   public draw(look: Look, divider: number | null): void {
@@ -123,7 +157,7 @@ export class CpuRenderer implements SceneRenderer {
   }
 
   private paintColumns(
-    { image, camera, slots, labels }: CpuSide,
+    { image, lit, camera, slots, labels }: CpuSide,
     look: Look,
     from: number,
     to: number
@@ -138,6 +172,7 @@ export class CpuRenderer implements SceneRenderer {
       to,
       width: this.canvas.width,
       height: this.canvas.height,
+      lit: look.full ? lit : null,
     });
     this.context.putImageData(pixels, from, 0);
   }
@@ -154,6 +189,8 @@ export class CpuRenderer implements SceneRenderer {
 export interface PaintedColumns extends FrameSize {
   readonly from: number;
   readonly to: number;
+  /** the full light, where it is to be shown */
+  readonly lit?: LitImage | null;
 }
 
 /** Shades columns of the canvas from `image` into `out`, four bytes each. */
@@ -165,15 +202,19 @@ export function paint(
   look: Look,
   columns: PaintedColumns
 ): void {
-  const { from, to, width, height } = columns;
+  const { from, to, width, height, lit } = columns;
   let byte = 0;
   for (let row = 0; row < height; row++) {
     const y = Math.floor((row * image.height) / height);
+    const litRow = lit ? Math.floor((row * lit.height) / height) : 0;
     for (let column = from; column < to; column++) {
       const x = Math.floor((column * image.width) / width);
       const view = pixelDirection(camera, x, y, image.width, image.height);
       const hit = image.at(y * image.width + x);
-      const color = shadePixel(hit, camera, view, scene, look);
+      const sample = lit
+        ? lit.at(litRow * lit.width + Math.floor((column * lit.width) / width))
+        : null;
+      const color = shadePixel(hit, camera, view, scene, look, sample);
       out[byte++] = color[0] * OPAQUE;
       out[byte++] = color[1] * OPAQUE;
       out[byte++] = color[2] * OPAQUE;

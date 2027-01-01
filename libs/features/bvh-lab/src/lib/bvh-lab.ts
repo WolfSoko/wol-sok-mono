@@ -3,11 +3,14 @@ import { NodeWidth, SIDE_IDS, SideId, Variant, variantKey } from './builders';
 import { DepthAt } from './boxes/box-lines';
 import { cameraFloats, OrbitCamera } from './camera';
 import { FrameStats, HitImage, PixelHit } from './hits';
+import { lightFloats } from './light/light';
+import { LightStats } from './light/lit-image';
 import { aimAtBox, aimAtRay, Ray, rayOf } from './ray/ray-view';
 import { Box, RayPick, readWalk, WalkStep } from './ray/ray-walk';
 import {
   fitSize,
   FrameSize,
+  LitPass,
   NoRoomError,
   RendererKind,
   SceneRenderer,
@@ -37,7 +40,13 @@ export interface SideState {
   readonly frame: FrameStats | null;
   /** primary and shadow rays; null where the GPU has no clock to ask */
   readonly raysPerSecond: number | null;
+  /** how many passes of the full light the picture has */
+  readonly passes: number;
+  /** null until the first of them is complete */
+  readonly light: LightStats | null;
 }
+
+export type LightKind = 'simple' | 'full';
 
 /** The boxes of a tree's level, and which level that is. */
 export interface ShownBoxes extends LevelBoxes {
@@ -61,6 +70,10 @@ export interface LabState {
   /** why the CPU took over from WebGPU */
   readonly fallback: string | null;
   readonly problem: string | null;
+  /** the light the picture is to have */
+  readonly light: LightKind;
+  /** why it is the simple one although the full one was to be expected */
+  readonly lightProblem: string | null;
   /** why the second side could not be shown */
   readonly compareProblem: string | null;
   /** null for a side that has no tree yet or is not shown */
@@ -99,6 +112,12 @@ const PROGRESS_MS = 100;
  */
 const PROGRESS_REST = 5;
 
+/**
+ * A full pass that takes longer makes for no pleasant picture: unless the
+ * visitor chose the full light, the page goes back to the simple one.
+ */
+const SLOW_PASS_MS = 4000;
+
 /** A preview has this share of the full frame's pixels. */
 const PREVIEW_SHARE = 1 / 4;
 
@@ -107,11 +126,21 @@ const START: LabState = {
   renderer: null,
   fallback: null,
   problem: null,
+  light: 'simple',
+  lightProblem: null,
   compareProblem: null,
   sides: { a: null, b: null },
   boxes: { a: null, b: null },
   ray: null,
 };
+
+/** The passes of the full light a side has at full size. */
+interface LightDone {
+  readonly key: string;
+  /** each starts from other random numbers, interrupted ones too */
+  readonly tried: number;
+  readonly passes: number;
+}
 
 /** What one side shows, each part named by the settings it came from. */
 interface SideDone {
@@ -121,6 +150,8 @@ interface SideDone {
   preview: string | null;
   frame: string | null;
   image: HitImage | null;
+  lightPreview: string | null;
+  light: LightDone | null;
   /** the pick whose walk through this tree is recorded */
   walked: RayPick | null;
 }
@@ -132,6 +163,8 @@ const newSide = (tree: string | null = null): SideDone => ({
   preview: null,
   frame: null,
   image: null,
+  lightPreview: null,
+  light: null,
   walked: null,
 });
 
@@ -141,7 +174,17 @@ interface SideWanted {
   /** names the labels and the boxes: both belong to a level */
   readonly level: string;
   readonly frame: string;
+  readonly light: string;
 }
+
+/** What a picture is made from; what changes meanwhile is for the next one. */
+interface View {
+  readonly size: FrameSize;
+  readonly camera: OrbitCamera;
+  readonly settings: LabSettings;
+}
+
+type Quality = 'preview' | 'full';
 
 type Job = () => Promise<void> | void;
 
@@ -170,6 +213,7 @@ export class BvhLab {
   private triangles = 0;
   private gpuProblem: string | null = null;
   private compareProblem: string | null = null;
+  private lightProblem: string | null = null;
   private pick: RayPick | null = null;
   private destroyed = false;
 
@@ -184,6 +228,14 @@ export class BvhLab {
       // choosing again is how the visitor retries a GPU that gave up
       this.gpuProblem = null;
       this.show({ fallback: null });
+    }
+    if (
+      (settings.light !== this.settings.light && settings.light !== 'simple') ||
+      settings.renderer !== this.settings.renderer ||
+      settings.size !== this.settings.size
+    ) {
+      // what was too slow before may be fast enough now
+      this.lightProblem = null;
     }
     if (settings.compare && !this.settings.compare) {
       this.compareProblem = null;
@@ -201,7 +253,19 @@ export class BvhLab {
       // another scene: the ray would start in the middle of nowhere
       this.stopRay();
     }
+    const other = (['bounces', 'sun', 'sunHeight', 'lamps'] as const).some(
+      (key) => settings[key] !== this.settings[key]
+    );
+    if (other) {
+      // the numbers belong to the light before
+      for (const side of SIDE_IDS) {
+        this.sides[side].light = null;
+        this.sides[side].lightPreview = null;
+        this.showLight(side, 0, null);
+      }
+    }
     this.settings = settings;
+    this.show({});
     this.wake();
   }
 
@@ -320,6 +384,7 @@ export class BvhLab {
     this.replaceWorker();
     this.gpuProblem = null;
     this.compareProblem = null;
+    this.lightProblem = null;
     this.pick = null;
     this.show({ ...START });
     this.wake();
@@ -334,6 +399,15 @@ export class BvhLab {
 
   private get comparing(): boolean {
     return this.settings.compare && this.compareProblem === null;
+  }
+
+  private get fullLight(): boolean {
+    const { light } = this.settings;
+    return (
+      this.lightProblem === null &&
+      (light === 'full' ||
+        (light === 'auto' && this.wanted.renderer === 'webgpu'))
+    );
   }
 
   private get shown(): readonly SideId[] {
@@ -374,9 +448,16 @@ export class BvhLab {
 
   /** Nothing is missing: said once, whichever job was the last. */
   private settle(): void {
-    const complete = this.shown.every(
-      (side) => this.sides[side].frame === this.wantedOf(side).frame
-    );
+    const complete = this.shown.every((side) => {
+      const { frame, light } = this.wantedOf(side);
+      const done = this.sides[side];
+      // further passes only make the picture cleaner
+      return (
+        done.frame === frame &&
+        (!this.fullLight ||
+          (done.light?.key === light && done.light.passes > 0))
+      );
+    });
     if (complete && !this.destroyed && this.state.status !== 'ready') {
       this.show({ status: 'ready' });
     }
@@ -426,9 +507,11 @@ export class BvhLab {
     return (
       this.nextSideJob((side, wanted) => this.nextTreeJob(side, wanted)) ??
       this.nextSideJob((side) => this.nextWalkJob(side)) ??
-      this.nextSideJob((side, wanted) => this.nextPreviewJob(side, wanted)) ??
+      this.nextPreviewJob() ??
       this.nextSideJob((side, wanted) => this.nextFrameJob(side, wanted)) ??
-      (done.look === look ? null : () => this.draw())
+      // before the passes: a change of the layer should not wait for them
+      (done.look === look ? null : () => this.draw()) ??
+      this.nextLightJob()
     );
   }
 
@@ -464,17 +547,52 @@ export class BvhLab {
       : null;
   }
 
-  private nextPreviewJob(side: SideId, { frame }: SideWanted): Job | null {
+  private nextPreviewJob(): Job | null {
+    const sides = this.shown.filter(
+      (side) => this.needsPreview(side) || this.needsGlimpse(side)
+    );
+    return sides.length === 0 ? null : () => this.preview(sides);
+  }
+
+  private needsPreview(side: SideId): boolean {
+    const { frame } = this.wantedOf(side);
     const done = this.sides[side];
-    return done.frame === frame || done.preview === frame
-      ? null
-      : () => this.trace(side, frame, 'preview');
+    return done.frame !== frame && done.preview !== frame;
+  }
+
+  /** Whether the full light has no small picture of this view yet. */
+  private needsGlimpse(side: SideId): boolean {
+    const { light } = this.wantedOf(side);
+    const done = this.sides[side];
+    return (
+      this.fullLight && done.lightPreview !== light && done.light?.key !== light
+    );
   }
 
   private nextFrameJob(side: SideId, { frame }: SideWanted): Job | null {
     return this.moving || this.sides[side].frame === frame
       ? null
-      : () => this.trace(side, frame, 'full');
+      : async () => void (await this.trace(side, 'full', this.view));
+  }
+
+  /** The next pass, for the side that has fewer of them. */
+  private nextLightJob(): Job | null {
+    if (!this.fullLight || this.moving) {
+      return null;
+    }
+    const waiting = this.shown
+      .map((side) => {
+        const { light } = this.wantedOf(side);
+        const done = this.sides[side].light;
+        return { side, light, passes: done?.key === light ? done.passes : 0 };
+      })
+      .filter(({ passes }) => passes < this.settings.passes)
+      .sort((one, other) => one.passes - other.passes);
+    if (waiting.length === 0) {
+      return null;
+    }
+    const [{ side }] = waiting;
+    return async () => void (await this.addLight(side, 'full', this.view));
   }
 
   private get moving(): boolean {
@@ -489,7 +607,7 @@ export class BvhLab {
     const { settings } = this;
     const renderer =
       settings.renderer === 'cpu' || this.gpuProblem ? 'cpu' : 'webgpu';
-    const { layer, blend, maxSteps, maxTests, divider } = settings;
+    const { layer, blend, maxSteps, maxTests, maxAllSteps, divider } = settings;
     return {
       renderer,
       scene: `${settings.size} ${settings.harp}`,
@@ -498,17 +616,28 @@ export class BvhLab {
         blend,
         maxSteps,
         maxTests,
+        maxAllSteps,
+        this.state.light,
         this.comparing ? divider : null,
       ].join(' '),
     };
   }
 
-  private wantedOf(side: SideId): SideWanted {
-    const tree = variantKey(this.settings.variants[side]);
+  private get view(): View {
+    const { size, camera, settings } = this;
+    return { size, camera, settings };
+  }
+
+  private wantedOf(side: SideId, view: View = this.view): SideWanted {
+    const { size, camera, settings } = view;
+    const tree = variantKey(settings.variants[side]);
+    const frame = `${tree} ${JSON.stringify([size, camera])}`;
+    const { bounces, sun, sunHeight, lamps } = settings;
     return {
       tree,
-      level: `${tree} ${this.settings.level}`,
-      frame: `${tree} ${JSON.stringify([this.size, this.camera])}`,
+      level: `${tree} ${settings.level}`,
+      frame,
+      light: `${frame} ${[bounces, sun, sunHeight, lamps].join(' ')}`,
     };
   }
 
@@ -600,6 +729,8 @@ export class BvhLab {
       },
       frame: null,
       raysPerSecond: null,
+      passes: 0,
+      light: null,
     });
   }
 
@@ -678,49 +809,89 @@ export class BvhLab {
     this.done.look = null;
   }
 
+  /**
+   * A small picture of every side, all from one view: were each a job of its
+   * own, a moving camera would outdate the first before the last had its turn.
+   */
+  private async preview(sides: readonly SideId[]): Promise<void> {
+    const { view } = this;
+    for (const side of sides) {
+      if (
+        this.needsPreview(side) &&
+        !(await this.trace(side, 'preview', view))
+      ) {
+        return;
+      }
+      if (this.fullLight && !(await this.addLight(side, 'preview', view))) {
+        return;
+      }
+    }
+    if (this.fullLight) {
+      this.draw();
+    }
+  }
+
+  /** False when it was cancelled. */
   private async trace(
     side: SideId,
-    key: string,
-    quality: 'preview' | 'full'
-  ): Promise<void> {
+    quality: Quality,
+    view: View
+  ): Promise<boolean> {
     const { renderer } = this;
     if (!renderer) {
-      return;
+      return false;
     }
-    const full = fitSize(this.size, renderer.pixelBudget);
-    const size =
-      quality === 'full'
-        ? full
-        : fitSize(full, full.width * full.height * PREVIEW_SHARE);
+    const key = this.wantedOf(side, view).frame;
+    const camera = cameraFloats(
+      view.camera,
+      view.size.width / view.size.height
+    );
     // from here on the canvas shows something else than the last full frame
     const done = this.sides[side];
     done.frame = null;
     done.image = null;
+    if (done.light?.key !== this.wantedOf(side).light) {
+      // passes and their numbers go together: back at the last view both are new
+      done.light = null;
+      this.showLight(side, 0, null);
+    }
     const shown = this.state.sides[side];
     if (shown?.frame) {
       // its numbers belong to the last view
-      this.showSide(side, { ...shown, frame: null, raysPerSecond: null });
+      this.showSide(side, {
+        ...shown,
+        frame: null,
+        raysPerSecond: null,
+      });
     }
     if (quality === 'full') {
       this.show({ status: 'tracing' });
     }
+    // it would flash up in the simple light
+    const beforeLight = quality === 'preview' && this.fullLight;
     const traced = await renderer.trace(side, {
-      ...size,
-      camera: cameraFloats(this.camera, this.size.width / this.size.height),
+      ...this.sizeOf(quality, renderer, view.size),
+      camera,
       readBack: quality === 'full',
       cancelled: () =>
         this.destroyed ||
         this.renderer !== renderer ||
-        this.outdated(side, key, quality),
-      progress: () => this.drawProgress(),
+        this.outdated(side, quality, this.wantedOf(side).frame !== key),
+      progress: () => {
+        if (!beforeLight) {
+          this.drawProgress();
+        }
+      },
     });
     if (!traced) {
-      return;
+      return false;
     }
     done.preview = key;
-    this.draw();
+    if (!beforeLight) {
+      this.draw();
+    }
     if (quality === 'preview') {
-      return;
+      return true;
     }
     done.frame = key;
     done.image = traced.image;
@@ -735,29 +906,149 @@ export class BvhLab {
           frame && traced.traceMs ? (frame.rays / traced.traceMs) * 1000 : null,
       }
     );
+    return true;
+  }
+
+  private sizeOf(
+    quality: Quality,
+    { pixelBudget }: SceneRenderer,
+    size: FrameSize
+  ): FrameSize {
+    const full = fitSize(size, pixelBudget);
+    return quality === 'full'
+      ? full
+      : fitSize(full, full.width * full.height * PREVIEW_SHARE);
+  }
+
+  /**
+   * A pass of the full light: a small one on its own, or one more at full
+   * size. False when it did not get done.
+   */
+  private async addLight(
+    side: SideId,
+    quality: Quality,
+    view: View
+  ): Promise<boolean> {
+    const { renderer } = this;
+    if (!renderer) {
+      return false;
+    }
+    const { settings, size } = view;
+    const key = this.wantedOf(side, view).light;
+    const done = this.sides[side];
+    const before =
+      quality === 'full' && done.light?.key === key
+        ? done.light
+        : { key, tried: 0, passes: 0 };
+    const passes = before.passes + 1;
+    if (passes === 1 && !this.moving) {
+      this.show({ status: 'tracing' });
+    }
+    const limit =
+      settings.light === 'auto'
+        ? SLOW_PASS_MS * (quality === 'full' ? 1 : PREVIEW_SHARE)
+        : Infinity;
+    let start: number | null = null;
+    let slow = false;
+    let lit: LitPass | null;
+    try {
+      lit = await renderer.light(side, {
+        ...this.sizeOf(quality, renderer, size),
+        camera: cameraFloats(view.camera, size.width / size.height),
+        light: lightFloats(settings, before.tried),
+        first: before.passes === 0,
+        readBack:
+          quality === 'full' && (passes === 1 || passes === settings.passes),
+        cancelled: () => {
+          // from the first part on: compiling the shader is no sign of a slow GPU
+          start ??= performance.now();
+          slow ||= performance.now() - start > limit;
+          const stop =
+            slow ||
+            this.destroyed ||
+            this.renderer !== renderer ||
+            !this.fullLight ||
+            this.outdated(side, quality, this.wantedOf(side).light !== key);
+          if (!stop && quality === 'full' && this.lookChanged) {
+            // neither a layer nor the divider waits for a slow pass
+            this.draw();
+          }
+          return stop;
+        },
+      });
+    } catch (error) {
+      if (!(error instanceof NoRoomError)) {
+        throw error;
+      }
+      this.giveUpFullLight('there is no memory left for it');
+      return false;
+    }
+    if (slow) {
+      this.giveUpFullLight('it is too slow on this device');
+      return false;
+    }
+    if (!lit) {
+      if (before.passes > 0) {
+        // some pixels have this sample already: the next one must differ
+        done.light = { ...before, tried: before.tried + 1 };
+      }
+      return false;
+    }
+    if (quality === 'preview') {
+      done.lightPreview = key;
+      done.light = null;
+      this.showLight(side, 0, null);
+      return true;
+    }
+    if (this.wantedOf(side).light !== key) {
+      // changed while the numbers were read
+      return false;
+    }
+    done.light = { key, tried: before.tried + 1, passes };
+    this.draw();
+    this.showLight(side, passes, lit.stats);
+    this.settle();
+    return true;
+  }
+
+  private get lookChanged(): boolean {
+    return this.done.look !== this.wanted.look;
+  }
+
+  private showLight(
+    side: SideId,
+    passes: number,
+    stats: LightStats | null
+  ): void {
+    const shown = this.state.sides[side];
+    if (shown) {
+      const light = stats ?? (passes === 0 ? null : shown.light);
+      this.showSide(side, { ...shown, passes, light });
+    }
+  }
+
+  private giveUpFullLight(reason: string): void {
+    this.lightProblem = reason;
+    this.show({});
   }
 
   /**
    * A preview is worth finishing while the camera moves on, or nothing would
    * ever show on a slow device; a full frame is not.
    */
-  private outdated(
-    side: SideId,
-    key: string,
-    quality: 'preview' | 'full'
-  ): boolean {
+  private outdated(side: SideId, quality: Quality, changed: boolean): boolean {
     const { renderer, scene } = this.wanted;
-    const { tree, frame } = this.wantedOf(side);
+    const { tree, level } = this.wantedOf(side);
     return (
       this.done.renderer !== renderer ||
       this.done.scene !== scene ||
       !this.shown.includes(side) ||
       // neither the boxes nor a click should wait for a slow frame
-      (this.settings.boxes &&
-        this.sides[side].boxes !== this.wantedOf(side).level) ||
+      (this.settings.boxes && this.sides[side].boxes !== level) ||
+      (this.settings.layer === 'level' && this.sides[side].labels !== level) ||
       (this.pick !== null &&
         this.shown.some((id) => this.sides[id].walked !== this.pick)) ||
-      (quality === 'full' ? key !== frame : this.sides[side].tree !== tree)
+      (quality === 'full' ? changed : this.sides[side].tree !== tree)
     );
   }
 
@@ -775,7 +1066,7 @@ export class BvhLab {
 
   private draw(): void {
     this.renderer?.draw(
-      this.settings,
+      { ...this.settings, full: this.fullLight },
       this.comparing ? this.settings.divider : null
     );
     this.done.look = this.wanted.look;
@@ -797,7 +1088,12 @@ export class BvhLab {
 
   private show(change: Partial<LabState>): void {
     this.state = { ...this.state, ...change };
-    this.state = { ...this.state, ray: this.withCompleteness(this.state.ray) };
+    this.state = {
+      ...this.state,
+      ray: this.withCompleteness(this.state.ray),
+      light: this.fullLight ? 'full' : 'simple',
+      lightProblem: this.lightProblem,
+    };
     if (!this.destroyed) {
       this.options.onState(this.state);
     }
