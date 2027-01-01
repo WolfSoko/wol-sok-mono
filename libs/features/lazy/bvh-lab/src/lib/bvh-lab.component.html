@@ -48,7 +48,7 @@
       </div>
 
       @if (statusText(); as text) {
-        <div class="status" role="status">
+        <div class="status" role="status" data-testid="progress">
           <span class="badge">{{ text }}</span>
           <mat-progress-bar mode="indeterminate" />
         </div>

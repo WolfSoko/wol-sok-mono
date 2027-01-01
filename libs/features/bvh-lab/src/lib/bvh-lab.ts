@@ -296,7 +296,9 @@ export class BvhLab {
 
   /** The CPU takes over; the reason shows on the page. */
   private giveUpGpu(error: unknown): void {
-    this.gpuProblem = error instanceof Error ? error.message : String(error);
+    const reason = error instanceof Error ? error.message : String(error);
+    // browsers may give no reason; without one the GPU would be tried again
+    this.gpuProblem = reason || 'The GPU stopped working.';
     this.wake();
   }
 

@@ -74,6 +74,10 @@ export class BvhPlaygroundPage {
   public async numbersOf(builder: string): Promise<string[]> {
     const row = this.page.getByTestId(`numbers-${builder}`);
     await expect(row).toBeVisible({ timeout: TRACED_TIMEOUT_MS });
+    // the row of a builder tried before is there while its tree is built anew
+    await expect(this.page.getByTestId('progress')).toHaveCount(0, {
+      timeout: TRACED_TIMEOUT_MS,
+    });
     return row.getByRole('cell').allInnerTexts();
   }
 

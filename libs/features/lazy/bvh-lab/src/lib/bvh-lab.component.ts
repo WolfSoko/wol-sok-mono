@@ -73,6 +73,7 @@ export class BvhLabComponent {
   private readonly camera = signal<OrbitCamera>(CAMERA_VIEWS[0].camera);
   private readonly history = signal(EMPTY_HISTORY);
   protected readonly state = signal<LabState | null>(null);
+  private recorded: LabState['frame'] = null;
   protected readonly pixel = signal<PixelHit | null>(null);
 
   /** Names what the numbers depend on besides the builder. */
@@ -148,7 +149,9 @@ export class BvhLabComponent {
       // the numbers under the pointer belong to the last tree
       this.pixel.set(null);
     }
-    if (state.status === 'ready') {
+    // a state can come twice, and by then another builder may be chosen
+    if (state.status === 'ready' && state.frame !== this.recorded) {
+      this.recorded = state.frame;
       const { builder } = untracked(this.store.settings);
       const view = untracked(this.view);
       this.history.update((history) => remember(history, view, builder, state));

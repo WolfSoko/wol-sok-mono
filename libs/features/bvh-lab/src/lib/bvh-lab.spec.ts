@@ -289,6 +289,21 @@ describe('BvhLab', () => {
     });
   });
 
+  it('tries a GPU that fails without a reason only once', async () => {
+    const { lab, renderers, state } = setUp();
+    lab.resize({ width: 40, height: 20 });
+    await settle();
+    renderers[0].failure = new Error('');
+    renderers[0].requests.length = 0;
+    lab.resize({ width: 60, height: 20 });
+    await settle();
+    expect(renderers[0].requests).toHaveLength(1);
+    expect(state()).toMatchObject({
+      renderer: 'cpu',
+      fallback: 'The GPU stopped working.',
+    });
+  });
+
   it('takes the CPU when the GPU is lost while it starts', async () => {
     const { lab, lost, state } = setUp();
     lab.resize({ width: 40, height: 20 });

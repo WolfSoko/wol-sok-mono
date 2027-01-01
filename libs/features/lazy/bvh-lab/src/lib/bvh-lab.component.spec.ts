@@ -112,7 +112,9 @@ const report = async (
   lab: FakeLab,
   change: Partial<LabState> = {}
 ) => {
-  lab.options.onState({ ...READY, ...change });
+  // every traced image brings numbers of its own
+  const frame = READY.frame && { ...READY.frame };
+  lab.options.onState({ ...READY, frame, ...change });
   await fixture.whenStable();
 };
 
@@ -173,6 +175,16 @@ describe('BvhLabComponent', () => {
     await report(fixture, lab);
     expect(byId(fixture, 'numbers-sbvh')).toBeNull();
     expect(byId(fixture, 'numbers-binned')).not.toBeNull();
+  });
+
+  it('does not book old numbers under a builder just chosen', async () => {
+    const { fixture, lab } = await setUp();
+    lab.options.onState(READY);
+    await press(fixture, 'builder-binned');
+    lab.options.onState({ ...READY, fallback: null });
+    await fixture.whenStable();
+    expect(byId(fixture, 'numbers-sbvh')).not.toBeNull();
+    expect(byId(fixture, 'numbers-binned')).toBeNull();
   });
 
   it('says why the rays run on the CPU', async () => {
