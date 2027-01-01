@@ -272,6 +272,20 @@ export const EXPERIMENTS: Project[] = [
     links: [{ label: 'Try it', url: `${EXAMPLES}/fluidSim` }],
   },
   {
+    name: 'BVH Playground',
+    tagline: {
+      en: 'See how a ray tracer skips almost everything.',
+      de: 'Sieh, wie ein Raytracer fast alles überspringt.',
+    },
+    description: {
+      en: 'A ray-traced temple of half a million triangles on WebGPU or the CPU: switch between seven TinyBVH builders, see as a heatmap how many steps each pixel takes, and look at triangle tests, tree levels, depth and normals.',
+      de: 'Ein Tempel aus einer halben Million Dreiecken, per Raytracing auf WebGPU oder der CPU: Wechsle zwischen sieben TinyBVH-Verfahren, sieh als Heatmap, wie viele Schritte jeder Pixel braucht, und betrachte Dreieckstests, Baumebenen, Tiefe und Normalen.',
+    },
+    accent: '#f97316',
+    tech: ['WebGPU', 'WGSL', 'WebAssembly', 'TinyBVH', 'Angular'],
+    links: [{ label: 'Try it', url: `${EXAMPLES}/bvhPlayground` }],
+  },
+  {
     name: 'Thanos Snap Playground',
     tagline: {
       en: 'Snap a card into dust.',

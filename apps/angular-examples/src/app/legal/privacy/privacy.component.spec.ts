@@ -68,6 +68,7 @@ describe('PrivacyComponent', () => {
     );
     expect(storage).toContain('dabei erhält jsDelivr deine IP-Adresse');
     expect(storage).toContain('Die Einstellungen der Fluidsimulation');
+    expect(storage).toContain('Die Einstellungen der BVH-Spielwiese');
     expect(storage).toContain('Nach einer Anmeldung deinen Anmeldestatus');
     expect(storage).toContain('Bis auf den Anmeldestatus');
     // Firebase's own IndexedDB databases, written whenever a service starts.
