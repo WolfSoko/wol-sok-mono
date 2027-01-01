@@ -1000,6 +1000,10 @@ export class BvhLab {
       this.showLight(side, 0, null);
       return true;
     }
+    if (this.wantedOf(side).light !== key) {
+      // changed while the numbers were read
+      return false;
+    }
     done.light = { key, tried: before.tried + 1, passes };
     this.draw();
     this.showLight(side, passes, lit.stats);

@@ -73,9 +73,17 @@ class FakeRenderer implements SceneRenderer {
       throw this.lightFailure;
     }
     const stats = { raysPerPixel: 2, stepsPerPixel: 90, raysPerSecond: 5 };
-    return request.cancelled() ? null : { stats: readBack ? stats : null };
+    if (request.cancelled()) {
+      return null;
+    }
+    if (readBack) {
+      // the GPU's numbers come after the last question whether to stop
+      this.readingBack?.();
+    }
+    return { stats: readBack ? stats : null };
   }
   public slowLight = false;
+  public readingBack: (() => void) | null = null;
   /** before the first part of a pass */
   public compileMs = 0;
 
@@ -1080,6 +1088,24 @@ describe('BvhLab', () => {
       page.renderers[0].compileMs = 9000;
       await many();
       expect(page.state()).toMatchObject({ light: 'full', lightProblem: null });
+    });
+
+    it('does not show numbers of a light that changed while they were read', async () => {
+      const { lab, renderer, settings, states, state } = await lit();
+      states.length = 0;
+      renderer.readingBack = () => {
+        renderer.readingBack = null;
+        states.length = 0;
+        lab.updateSettings({ ...settings, bounces: 8 });
+      };
+      lab.updateSettings({ ...settings, bounces: 2 });
+      await many();
+      // passes 1 to 8 with 8 bounces; the one with 2 would be counted before
+      const counted = states
+        .map(({ sides }) => sides.a?.passes ?? 0)
+        .filter((passes, at, all) => passes !== all[at - 1]);
+      expect(counted).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(state().sides.a?.light).not.toBeNull();
     });
 
     it('says that it traces until the first pass is there', async () => {
