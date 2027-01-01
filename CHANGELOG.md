@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.237.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.236.0...v74.237.0) (2027-01-01)
+
+### Features
+
+* **angular-examples:** BVH playground, step 2 of 3 ([#3558](https://github.com/WolfSoko/wol-sok-mono/issues/3558)) ([c788c8a](https://github.com/WolfSoko/wol-sok-mono/commit/c788c8a0008a890279ef7ca98d58144b49c77d4b)), references [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556) [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556)
+
 ## [74.236.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.235.7...v74.236.0) (2027-01-01)
 
 ### Features
