@@ -31,10 +31,10 @@
     ]
   },
   "source": {
-    "sha256": "cf8cb9c73302410775662f1414d7308501015f4800945739c7ef8a9d63a0d406"
+    "sha256": "98706d6e076c845a2a0eaa8173c72a886244d3ad587cccd51ea351ef21ea12e3"
   },
   "wasm": {
-    "sha256": "b866cc1d45e7c3cea5e31d0c704e4c1180053b37ac4e363cb2042420f075e264",
-    "bytes": 259812
+    "sha256": "d9855cdf684c42b2f1f51c6d2ccda328196ff8ee7878a0a927efe7c64161e15f",
+    "bytes": 261606
   }
 }

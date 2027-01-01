@@ -50,9 +50,14 @@ export class BvhSliderComponent {
   public readonly key = input.required<LabNumberKey>();
   public readonly label = input.required<string>();
   public readonly value = input.required<number>();
+  /** ends the slider earlier than the setting itself does */
+  public readonly last = input(Infinity);
   public readonly valueChange = output<number>();
 
-  protected readonly range = computed(() => LAB_RANGES[this.key()]);
+  protected readonly range = computed(() => {
+    const range = LAB_RANGES[this.key()];
+    return { ...range, max: Math.min(range.max, this.last()) };
+  });
   protected readonly shown = computed(() =>
     this.range().max === 1
       ? `${Math.round(this.value() * 100)} %`

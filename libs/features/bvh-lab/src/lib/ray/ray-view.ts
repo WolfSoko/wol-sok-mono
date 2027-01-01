@@ -299,12 +299,12 @@ export function projectPoint(camera: Float32Array, point: Vec3): Place | null {
   };
 }
 
-/** A line of the scene, cut off at the camera; null when all is behind it. */
-export function projectLine(
+/** The part of a line before the camera; null when all of it is behind. */
+export function cutAtCamera(
   camera: Float32Array,
   from: Vec3,
   to: Vec3
-): readonly [Place, Place] | null {
+): readonly [Vec3, Vec3] | null {
   const eye = vectorAt(camera, 0);
   const forward = vectorAt(camera, 3);
   const depthOf = (point: Vec3) => dot(sub(point, eye), forward);
@@ -315,8 +315,20 @@ export function projectLine(
   // a hair further than NEAR, so that rounding does not put it behind
   const cut = (inside: Vec3, outside: Vec3, a: number, b: number): Vec3 =>
     add(outside, scale(sub(inside, outside), (NEAR * 1.01 - b) / (a - b)));
-  const start = near < NEAR ? cut(to, from, far, near) : from;
-  const end = far < NEAR ? cut(from, to, near, far) : to;
-  const [a, b] = [projectPoint(camera, start), projectPoint(camera, end)];
+  return [
+    near < NEAR ? cut(to, from, far, near) : from,
+    far < NEAR ? cut(from, to, near, far) : to,
+  ];
+}
+
+/** A line of the scene, cut off at the camera; null when all is behind it. */
+export function projectLine(
+  camera: Float32Array,
+  from: Vec3,
+  to: Vec3
+): readonly [Place, Place] | null {
+  const line = cutAtCamera(camera, from, to);
+  const a = line && projectPoint(camera, line[0]);
+  const b = line && projectPoint(camera, line[1]);
   return a && b ? [a, b] : null;
 }

@@ -10,9 +10,10 @@ import {
   Variant,
 } from '../builders';
 import { CAMERA_VIEWS, cameraFloats, eyeOf, pixelDirection } from '../camera';
+import { readBoxes } from '../boxes/level-boxes';
 import { HitImage } from '../hits';
 import { readWalk } from '../ray/ray-walk';
-import { MeshBuilder } from '../scene/mesh-builder';
+import { FLOATS_PER_TRIANGLE, MeshBuilder } from '../scene/mesh-builder';
 import { buildTempleScene } from '../scene/temple-scene';
 import { loadTinyBvh } from '../testing/load-tinybvh';
 import { TinyBvh } from './tinybvh';
@@ -21,6 +22,8 @@ const SIZE = { width: 64, height: 36 };
 /** TinyBVH's distance for a miss */
 const FAR = 1e30;
 const WHOLE_TREE = 100;
+/** what rounding may cost a box, in scene units */
+const TINY = 1e-4;
 
 const variant = (
   builder: BuilderId,
@@ -194,6 +197,64 @@ describe('TinyBvh', () => {
       expect(boxes(4)).toBeGreaterThan(boxes(2));
     }
   );
+
+  describe.each(NODE_WIDTHS)('the boxes of a level, %i per node', (width) => {
+    it.each(BUILDER_IDS)('hold the triangles of their label: %s', (builder) => {
+      const { slots, depth } = bvh.build('a', variant(builder, width));
+      // spatial splits cut triangles: only a part of one lies in each box
+      const cut = new Set(slots).size < slots.length;
+      for (const level of [0, 1, 4, depth]) {
+        const labels = bvh.labels('a', level);
+        const { count, words } = bvh.boxes('a', level, Infinity);
+        const boxes = readBoxes(words);
+        expect(boxes).toHaveLength(count);
+        expect(new Set(boxes.map(({ label }) => label))).toEqual(
+          new Set(labels)
+        );
+        const byLabel = new Map(boxes.map((box) => [box.label, box]));
+        const outside = Array.from(slots).filter((triangle, slot) => {
+          const box = byLabel.get(labels[slot]);
+          const corners = [0, 4, 8].map((corner) => {
+            const at = triangle * FLOATS_PER_TRIANGLE + corner;
+            return Array.from(mesh.vertices.subarray(at, at + 3));
+          });
+          return ![0, 1, 2].every((axis) => {
+            const places = corners.map((corner) => corner[axis]);
+            const low = box?.low[axis] ?? Infinity;
+            const high = box?.high[axis] ?? -Infinity;
+            return cut
+              ? Math.min(...places) <= high + TINY &&
+                  Math.max(...places) >= low - TINY
+              : Math.min(...places) >= low - TINY &&
+                  Math.max(...places) <= high + TINY;
+          });
+        });
+        expect(outside).toEqual([]);
+      }
+    });
+
+    it('are the ones a ray is tested against', () => {
+      bvh.build('a', variant('sbvh', width));
+      const [first] = readWalk(
+        bvh.record('a', { camera, ...SIZE, x: 32, y: 18 })
+      );
+      const tested = [...first.hit, ...first.missed];
+      const drawn = readBoxes(bvh.boxes('a', 1, Infinity).words);
+      expect(drawn.map(({ low, high }) => ({ low, high }))).toEqual(
+        expect.arrayContaining(tested)
+      );
+      expect(drawn).toHaveLength(tested.length);
+    });
+
+    it('are only counted when there are too many', () => {
+      bvh.build('a', variant('sbvh', width));
+      const all = bvh.boxes('a', 4, Infinity);
+      const { count, words } = bvh.boxes('a', 4, all.count - 1);
+      expect(count).toBe(all.count);
+      expect(words).toHaveLength(0);
+      expect(bvh.boxes('a', 4, all.count).words).toEqual(all.words);
+    });
+  });
 
   it.each(NODE_WIDTHS)(
     'counts one step and one test for a lone triangle, %i per node',

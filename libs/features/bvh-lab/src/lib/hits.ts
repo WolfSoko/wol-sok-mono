@@ -60,6 +60,12 @@ export class HitImage {
     };
   }
 
+  /** How far away the hit is, Infinity where the ray left the scene. */
+  public distanceAt(pixel: number): number {
+    const word = pixel * HIT_WORDS;
+    return this.words[word + 1] === NO_HIT ? Infinity : this.floats[word];
+  }
+
   public setRows(firstRow: number, rows: Uint32Array): void {
     this.words.set(rows, firstRow * this.width * HIT_WORDS);
   }

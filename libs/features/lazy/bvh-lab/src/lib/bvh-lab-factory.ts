@@ -12,6 +12,7 @@ export type BvhLabHandle = Pick<
   | 'moveCamera'
   | 'resize'
   | 'inspect'
+  | 'depthOf'
   | 'followRay'
   | 'stopRay'
   | 'lookAtRay'

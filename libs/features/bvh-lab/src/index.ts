@@ -16,11 +16,14 @@ export type {
   SideId,
   Variant,
 } from './lib/builders';
+export { drawBoxes } from './lib/boxes/box-overlay';
+export type { BoxScene } from './lib/boxes/box-overlay';
 export type {
   BvhLab,
   LabState,
   RayState,
   LabStatus,
+  ShownBoxes,
   SideState,
   TreeStats,
 } from './lib/bvh-lab';

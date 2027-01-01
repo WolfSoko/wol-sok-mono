@@ -20,6 +20,7 @@ import {
   BUILDERS,
   cameraFloats,
   CAMERA_VIEWS,
+  drawBoxes,
   drawRays,
   LabState,
   LICENSES_URL,
@@ -99,6 +100,18 @@ export class BvhLabComponent {
   protected readonly player = inject(RayPlayer);
   private readonly overlay =
     viewChild.required<ElementRef<HTMLCanvasElement>>('overlay');
+  private readonly boxOverlay =
+    viewChild.required<ElementRef<HTMLCanvasElement>>('boxOverlay');
+  /** the boxes of each side, which a new state does not always change */
+  private readonly boxes = computed(() => this.state()?.boxes ?? null);
+  /** counts the full pictures: only from one the depth can be read */
+  private readonly pictures = computed(
+    () => {
+      const sides = this.state()?.sides;
+      return [sides?.a?.frame, sides?.b?.frame];
+    },
+    { equal: (one, other) => one.every((frame, side) => frame === other[side]) }
+  );
   /** the stage in device pixels, and how many of them make a CSS pixel */
   private readonly stageSize = signal({ width: 0, height: 0, density: 1 });
   private readonly history = signal(EMPTY_HISTORY);
@@ -174,6 +187,7 @@ export class BvhLabComponent {
       this.pixel.set(null);
     });
     effect(() => this.drawRay());
+    effect(() => this.drawLevel());
   }
 
   protected show(camera: OrbitCamera): void {
@@ -319,6 +333,61 @@ export class BvhLabComponent {
     this.history.update((history) => remember(history, view, state));
   }
 
+  /** The boxes of a level over the picture, each tree on its side. */
+  private drawLevel(): void {
+    const boxes = this.boxes();
+    const { boxes: on, compare, divider } = this.store.settings();
+    const camera = this.camera();
+    // once a full picture is there, it hides what is behind it
+    this.pictures();
+    const lab = this.lab();
+    const context = on ? this.penOn(this.boxOverlay().nativeElement) : null;
+    if (!context) {
+      return;
+    }
+    const { width, height, density } = this.stageSize();
+    drawBoxes(
+      context,
+      { width, height },
+      density,
+      cameraFloats(camera, width / Math.max(1, height)),
+      (compare ? SIDE_IDS : (['a'] as const)).flatMap((side) => {
+        const words = boxes?.[side]?.words;
+        return words
+          ? [
+              {
+                words,
+                depthAt: lab?.depthOf(side) ?? null,
+                ...this.columnsOf(side, compare, divider),
+              },
+            ]
+          : [];
+      })
+    );
+  }
+
+  /** The part of the picture a side has, 0–1 across it. */
+  private columnsOf(
+    side: SideId,
+    compare: boolean,
+    divider: number
+  ): { readonly from: number; readonly to: number } {
+    return {
+      from: side === 'b' ? divider : 0,
+      to: side === 'a' && compare ? divider : 1,
+    };
+  }
+
+  /** A canvas as large as the stage, ready to draw on. */
+  private penOn(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+    const { width, height } = this.stageSize();
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    return canvas.getContext('2d');
+  }
+
   /** The boxes of the step over the picture, each variant on its side. */
   private drawRay(): void {
     const ray = this.player.ray()?.ray;
@@ -326,14 +395,9 @@ export class BvhLabComponent {
     const { width, height, density } = this.stageSize();
     const { compare, divider } = this.store.settings();
     const camera = cameraFloats(this.camera(), width / Math.max(1, height));
-    const canvas = this.overlay().nativeElement;
-    const context = ray ? canvas.getContext('2d') : null;
+    const context = ray ? this.penOn(this.overlay().nativeElement) : null;
     if (!ray || !context) {
       return;
-    }
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
     }
     drawRays(
       context,
@@ -346,8 +410,7 @@ export class BvhLabComponent {
           ray,
           step: steps[index],
           finished,
-          from: side === 'b' ? divider : 0,
-          to: side === 'a' && compare ? divider : 1,
+          ...this.columnsOf(side, compare, divider),
         }))
     );
   }

@@ -215,6 +215,35 @@ void walk2(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit
 
 uint32_t byteOf(uint32_t word, uint32_t index) { return (word >> (index * 8)) & 255u; }
 
+struct Box {
+  bvhvec3 low, high;
+};
+
+// Where a wide node's children are: their corners are bytes on this grid.
+struct Grid {
+  bvhvec3 low, extent;
+  Box box(const bvhvec3& from, const bvhvec3& to) const { return {low + from * extent, low + to * extent}; }
+};
+
+Grid grid4(const bvhvec4* node) { return {bvhvec3(node[0]), bvhvec3(node[1])}; }
+// In BVH8_CWBVH the scale of each axis is a power of two.
+Grid grid8(const bvhvec4* node) {
+  const uint32_t scales = tinybvh_as_uint(node[0].w);
+  return {bvhvec3(node[0]), bvhvec3(tinybvh_as_float(byteOf(scales, 0) << 23), tinybvh_as_float(byteOf(scales, 1) << 23),
+                                    tinybvh_as_float(byteOf(scales, 2) << 23))};
+}
+
+Box childBox4(const uint32_t* node, const Grid& grid, uint32_t i) {
+  return grid.box(bvhvec3(float(byteOf(node[3], i)), float(byteOf(node[8], i)), float(byteOf(node[10], i))),
+                  bvhvec3(float(byteOf(node[7], i)), float(byteOf(node[9], i)), float(byteOf(node[11], i))));
+}
+Box childBox8(const uint32_t* node, const Grid& grid, uint32_t i) {
+  const uint32_t word = i >> 2, lane = i & 3;
+  return grid.box(
+      bvhvec3(float(byteOf(node[8 + word], lane)), float(byteOf(node[10 + word], lane)), float(byteOf(node[12 + word], lane))),
+      bvhvec3(float(byteOf(node[14 + word], lane)), float(byteOf(node[16 + word], lane)), float(byteOf(node[18 + word], lane))));
+}
+
 // BVH4_GPU: a node is 4 blocks; its leaves' triangles follow it, 3 blocks
 // each, and hold their slot where TinyBVH wrote the triangle's number.
 // Nearest child first; the triangles of a leaf are tested right away.
@@ -227,18 +256,16 @@ void walk4(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit
     walk.steps++;
     walk.events.node(current);
     const uint32_t* node = words + current * 4;
-    const bvhvec3 low(data[current]), extent(data[current + 1]);
+    const Grid grid = grid4(data + current);
     float enter[4];
     uint32_t info[4], count = 0;
     for (uint32_t i = 0; i < 4; i++) {
       const uint32_t child = node[12 + i];
       if (child == 0) continue;
-      const bvhvec3 from(float(byteOf(node[3], i)), float(byteOf(node[8], i)), float(byteOf(node[10], i)));
-      const bvhvec3 to(float(byteOf(node[7], i)), float(byteOf(node[9], i)), float(byteOf(node[11], i)));
-      const bvhvec3 boxLow = low + from * extent, boxHigh = low + to * extent;
-      const float distance = enterBox(boxLow, boxHigh, walk.o, inv, walk.closest);
+      const Box box = childBox4(node, grid, i);
+      const float distance = enterBox(box.low, box.high, walk.o, inv, walk.closest);
       // a leaf has no address of its own: it goes by its first triangle's
-      walk.events.box(child & LEAF_BIT ? LEAF_BIT | (current + (child & 0xffff)) : child, boxLow, boxHigh, distance < FAR);
+      walk.events.box(child & LEAF_BIT ? LEAF_BIT | (current + (child & 0xffff)) : child, box.low, box.high, distance < FAR);
       if (distance == FAR) continue;
       uint32_t place = count++;
       for (; place > 0 && enter[place - 1] > distance; place--) enter[place] = enter[place - 1], info[place] = info[place - 1];
@@ -269,7 +296,6 @@ void walk4(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit
 template <typename Events>
 void walk8(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit) {
   const uint32_t* words = (const uint32_t*)side.wide8->bvh8Data;
-  const float* floats = (const float*)side.wide8->bvh8Data;
   const uint32_t octant = 7 - ((walk.d.x < 0 ? 4 : 0) | (walk.d.y < 0 ? 2 : 0) | (walk.d.z < 0 ? 1 : 0));
   uint32_t stackBase[STACK_SIZE], stackMask[STACK_SIZE], stackSize = 0;
   uint32_t base = 0, mask = LEAF_BIT;
@@ -283,26 +309,20 @@ void walk8(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit
     const uint32_t before = __builtin_popcount(inner & ~(0xffffffffu << place));
     walk.steps++;
     walk.events.node(base + before);
-    const uint32_t at = (base + before) * WIDE8_NODE_BLOCKS * 4;
-    const uint32_t* node = words + at;
-    const bvhvec3 low(floats[at], floats[at + 1], floats[at + 2]);
-    const bvhvec3 extent(tinybvh_as_float(byteOf(node[3], 0) << 23), tinybvh_as_float(byteOf(node[3], 1) << 23),
-                         tinybvh_as_float(byteOf(node[3], 2) << 23));
+    const uint32_t* node = words + (base + before) * WIDE8_NODE_BLOCKS * 4;
+    const Grid grid = grid8(side.wide8->bvh8Data + (base + before) * WIDE8_NODE_BLOCKS);
     uint32_t hits = 0;
     for (uint32_t i = 0; i < 8; i++) {
-      const uint32_t word = i >> 2, lane = i & 3;
-      const uint32_t meta = byteOf(node[6 + word], lane);
+      const uint32_t meta = byteOf(node[6 + (i >> 2)], i & 3);
       if (meta == 0) continue;
-      const bvhvec3 from(float(byteOf(node[8 + word], lane)), float(byteOf(node[10 + word], lane)), float(byteOf(node[12 + word], lane)));
-      const bvhvec3 to(float(byteOf(node[14 + word], lane)), float(byteOf(node[16 + word], lane)), float(byteOf(node[18 + word], lane)));
-      const bvhvec3 boxLow = low + from * extent, boxHigh = low + to * extent;
-      const bool entered = enterBox(boxLow, boxHigh, walk.o, inv, walk.closest) < FAR;
+      const Box box = childBox8(node, grid, i);
+      const bool entered = enterBox(box.low, box.high, walk.o, inv, walk.closest) < FAR;
       const uint32_t index = meta & 31u;
       // inner children stand in a row from the node's base, by their place
       const bool isInner = index >= 24;
       const uint32_t id = isInner ? node[4] + __builtin_popcount((node[3] >> 24) & ((1u << i) - 1))
                                   : LEAF_BIT | (node[5] / BLOCKS_PER_TRIANGLE + index);
-      walk.events.box(id, boxLow, boxHigh, entered);
+      walk.events.box(id, box.low, box.high, entered);
       if (!entered) continue;
       // its triangles are tested within this step
       if (!isInner) walk.events.leaf(id);
@@ -415,6 +435,40 @@ uint32_t visitLeaves(const Side& side, uint32_t level, const Leaf& leaf) {
   return side.width == 4 ? visit4(side, 0, 0, level, 0, leaf) : visit8(side, 0, 0, level, 0, leaf);
 }
 
+// Calls `emit(label, box)` for every box `level` levels below this node, and
+// for the leaves further up, with the labels of the visits above.
+template <typename Emit>
+void boxes2(const Side& side, uint32_t index, uint32_t level, const Emit& emit) {
+  const auto& node = side.tree->bvhNode[index];
+  if (level == 0 || node.isLeaf()) return emit(index, Box{node.aabbMin, node.aabbMax});
+  boxes2(side, node.leftFirst, level - 1, emit);
+  boxes2(side, node.leftFirst + 1, level - 1, emit);
+}
+
+template <typename Emit>
+void boxes4(const Side& side, uint32_t block, uint32_t level, const Emit& emit) {
+  const uint32_t* node = (const uint32_t*)side.wide4->bvh4Data + block * 4;
+  const Grid grid = grid4(side.wide4->bvh4Data + block);
+  for (uint32_t i = 0; i < 4; i++) {
+    const uint32_t child = node[12 + i];
+    if (child == 0) continue;
+    if (level == 1 || child & LEAF_BIT) emit(block * 4 + i + 1, childBox4(node, grid, i));
+    else boxes4(side, child, level - 1, emit);
+  }
+}
+
+template <typename Emit>
+void boxes8(const Side& side, uint32_t index, uint32_t level, const Emit& emit) {
+  const uint32_t* node = (const uint32_t*)side.wide8->bvh8Data + index * WIDE8_NODE_BLOCKS * 4;
+  const Grid grid = grid8(side.wide8->bvh8Data + index * WIDE8_NODE_BLOCKS);
+  const uint32_t inner = node[3] >> 24;
+  for (uint32_t i = 0; i < 8; i++) {
+    if (byteOf(node[6 + (i >> 2)], i & 3) == 0) continue;
+    if (level == 1 || !(inner & (1u << i))) emit(index * 8 + i + 1, childBox8(node, grid, i));
+    else boxes8(side, node[4] + __builtin_popcount(inner & ((1u << i) - 1)), level - 1, emit);
+  }
+}
+
 // BVH4_GPU keeps its triangles between the nodes. Numbers them in the order
 // they lie there and lists the triangle of each number.
 void numberTriangles4(Side& side, uint32_t block) {
@@ -520,6 +574,29 @@ API void lab_labels(uint32_t index, uint32_t level, uint32_t* out) {
   visitLeaves(sides[index], level, [out](uint32_t first, uint32_t count, uint32_t label) {
     for (uint32_t i = 0; i < count; i++) out[first + i] = label;
   });
+}
+
+// A box of a level, mirrored by BOX_WORDS in src/lib/boxes/level-boxes.ts.
+struct LevelBox {
+  uint32_t label;  // as lab_labels names it
+  float low[3], high[3];
+};
+static_assert(sizeof(LevelBox) == 28, "BOX_WORDS");
+
+// Writes the boxes at `level` to `out` and returns how many there are;
+// without `out` it only counts them.
+API uint32_t lab_boxes(uint32_t index, uint32_t level, LevelBox* out) {
+  const Side& side = sides[index];
+  uint32_t count = 0;
+  const auto emit = [&](uint32_t label, const Box& box) {
+    if (out) out[count] = {label, {box.low.x, box.low.y, box.low.z}, {box.high.x, box.high.y, box.high.z}};
+    count++;
+  };
+  // the root is in no node of the wide layouts: its box is the binary tree's
+  if (side.width == 2 || level == 0) boxes2(side, 0, level, emit);
+  else if (side.width == 4) boxes4(side, 0, level, emit);
+  else boxes8(side, 0, level, emit);
+  return count;
 }
 
 // Traces the rows [firstRow, endRow) of a width × height image into `out`,

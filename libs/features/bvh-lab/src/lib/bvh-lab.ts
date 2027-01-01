@@ -1,4 +1,6 @@
+import { LevelBoxes, MOST_BOXES } from './boxes/level-boxes';
 import { NodeWidth, SIDE_IDS, SideId, Variant, variantKey } from './builders';
+import { DepthAt } from './boxes/box-lines';
 import { cameraFloats, OrbitCamera } from './camera';
 import { FrameStats, HitImage, PixelHit } from './hits';
 import { aimAtBox, aimAtRay, Ray, rayOf } from './ray/ray-view';
@@ -37,6 +39,11 @@ export interface SideState {
   readonly raysPerSecond: number | null;
 }
 
+/** The boxes of a tree's level, and which level that is. */
+export interface ShownBoxes extends LevelBoxes {
+  readonly level: number;
+}
+
 /** The ray that is followed, and its way through the tree of each side. */
 export interface RayState {
   /** a new object for every pick */
@@ -58,6 +65,8 @@ export interface LabState {
   readonly compareProblem: string | null;
   /** null for a side that has no tree yet or is not shown */
   readonly sides: Readonly<Record<SideId, SideState | null>>;
+  /** null for a side whose boxes were not asked for or are on their way */
+  readonly boxes: Readonly<Record<SideId, ShownBoxes | null>>;
   /** null while no ray is followed */
   readonly ray: RayState | null;
 }
@@ -100,6 +109,7 @@ const START: LabState = {
   problem: null,
   compareProblem: null,
   sides: { a: null, b: null },
+  boxes: { a: null, b: null },
   ray: null,
 };
 
@@ -107,6 +117,7 @@ const START: LabState = {
 interface SideDone {
   tree: string | null;
   labels: string | null;
+  boxes: string | null;
   preview: string | null;
   frame: string | null;
   image: HitImage | null;
@@ -117,6 +128,7 @@ interface SideDone {
 const newSide = (tree: string | null = null): SideDone => ({
   tree,
   labels: null,
+  boxes: null,
   preview: null,
   frame: null,
   image: null,
@@ -126,7 +138,8 @@ const newSide = (tree: string | null = null): SideDone => ({
 /** What a side should show. */
 interface SideWanted {
   readonly tree: string;
-  readonly labels: string;
+  /** names the labels and the boxes: both belong to a level */
+  readonly level: string;
   readonly frame: string;
 }
 
@@ -208,6 +221,23 @@ export class BvhLab {
     }
     const row = Math.floor(y * image.height);
     return image.at(row * image.width + Math.floor(x * image.width));
+  }
+
+  /**
+   * How far away the surfaces of the side's picture are. Null while there is
+   * no full picture from where the camera stands now.
+   */
+  public depthOf(side: SideId): DepthAt | null {
+    const { image, frame } = this.sides[side];
+    if (!image || frame !== this.wantedOf(side).frame) {
+      return null;
+    }
+    const { width, height } = image;
+    return (x, y) =>
+      image.distanceAt(
+        Math.min(height - 1, Math.floor(y * height)) * width +
+          Math.min(width - 1, Math.floor(x * width))
+      );
   }
 
   /** Follows the ray of the pixel at that place, 0–1 from the top left. */
@@ -412,8 +442,11 @@ export class BvhLab {
     if (done.tree !== wanted.tree) {
       return () => this.buildTree(side, wanted.tree);
     }
-    return this.settings.layer === 'level' && done.labels !== wanted.labels
-      ? () => this.labelBoxes(side, wanted.labels)
+    if (this.settings.boxes && done.boxes !== wanted.level) {
+      return () => this.fetchBoxes(side, wanted.level);
+    }
+    return this.settings.layer === 'level' && done.labels !== wanted.level
+      ? () => this.labelBoxes(side, wanted.level)
       : null;
   }
 
@@ -467,7 +500,7 @@ export class BvhLab {
     const tree = variantKey(this.settings.variants[side]);
     return {
       tree,
-      labels: `${tree} ${this.settings.level}`,
+      level: `${tree} ${this.settings.level}`,
       frame: `${tree} ${JSON.stringify([this.size, this.camera])}`,
     };
   }
@@ -522,7 +555,7 @@ export class BvhLab {
     this.done.scene = null;
     this.done.look = null;
     this.sides = { a: newSide(), b: newSide() };
-    this.show({ sides: { a: null, b: null } });
+    this.show({ sides: { a: null, b: null }, boxes: { a: null, b: null } });
     SIDE_IDS.forEach((side) => this.forgetWalk(side));
   }
 
@@ -541,6 +574,7 @@ export class BvhLab {
     const variant = this.settings.variants[side];
     this.sides[side] = newSide();
     this.forgetWalk(side);
+    this.showBoxes(side, null);
     this.showSide(side, null);
     this.show({ status: 'building' });
     const tree = await this.worker.run({ kind: 'build', side, variant }).result;
@@ -606,9 +640,22 @@ export class BvhLab {
     this.renderer?.clearSide('b');
     this.sides.b = newSide();
     this.forgetWalk('b');
+    this.showBoxes('b', null);
     this.done.look = null;
     this.showSide('b', null);
     await this.worker.run({ kind: 'clear', side: 'b' }).result;
+  }
+
+  private async fetchBoxes(side: SideId, key: string): Promise<void> {
+    const { level } = this.settings;
+    const boxes = await this.worker.run({
+      kind: 'boxes',
+      side,
+      level,
+      most: MOST_BOXES,
+    }).result;
+    this.sides[side].boxes = key;
+    this.showBoxes(side, { ...boxes, level });
   }
 
   private async labelBoxes(side: SideId, key: string): Promise<void> {
@@ -723,6 +770,10 @@ export class BvhLab {
 
   private showSide(side: SideId, state: SideState | null): void {
     this.show({ sides: { ...this.state.sides, [side]: state } });
+  }
+
+  private showBoxes(side: SideId, boxes: ShownBoxes | null): void {
+    this.show({ boxes: { ...this.state.boxes, [side]: boxes } });
   }
 
   /** Which walks are missing depends on the sides on show, so always anew. */

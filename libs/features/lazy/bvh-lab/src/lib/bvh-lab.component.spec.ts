@@ -47,6 +47,7 @@ class FakeLab implements BvhLabHandle {
     tests: 7,
     lit: true,
   });
+  public depthOf = () => null;
   public readonly picked: [number, number][] = [];
   public readonly looks: (Box | null)[] = [];
   public readonly followRay = (x: number, y: number) =>
@@ -100,6 +101,7 @@ const ready = (a: SideState, b: SideState | null = null): LabState => ({
   problem: null,
   compareProblem: null,
   sides: { a, b },
+  boxes: { a: null, b: null },
   ray: null,
 });
 
