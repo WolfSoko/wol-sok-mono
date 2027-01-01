@@ -58,11 +58,13 @@ The trial in WGSL on SwiftShader, 640×360, parts of 2,048 pixels, 8 bounces, 1 
 | Midpoint, 2 boxes, leaves up to 127 | 93 ms              | 7.5 s    |
 | Binned SAH, 8 boxes                 | 186 ms             | 22.9 s   |
 
+In the finished page, with 1 million triangles, 8 bounces and Compare of these two trees, the longest of 3,300 submissions took 277 ms (window of 1000×900, SwiftShader).
+
 ![The trial: 16 passes, 5 bounces, traced with WebGPU](3556-step-5-trial-webgpu.jpg)
 
 ### D9: Weak graphics cards and lost ones
 
-When a pass takes too long although its parts are as small as they get, the page goes back to Simple and says so, unless the visitor chose Full. When the GPU is lost and the CPU takes over, a choice made by the visitor stays; otherwise the CPU starts with Simple.
+When a pass takes longer than 4 s, or the small one of a moving camera longer than 1 s, the page goes back to Simple and says so, unless the visitor chose Full. When the GPU is lost and the CPU takes over, a choice made by the visitor stays; otherwise the CPU starts with Simple.
 
 ### D10: The middle of the pixel stays exact
 
