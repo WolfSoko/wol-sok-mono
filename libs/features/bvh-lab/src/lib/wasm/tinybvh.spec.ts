@@ -11,6 +11,7 @@ import {
 } from '../builders';
 import { CAMERA_VIEWS, cameraFloats, eyeOf, pixelDirection } from '../camera';
 import { HitImage } from '../hits';
+import { readWalk } from '../ray/ray-walk';
 import { MeshBuilder } from '../scene/mesh-builder';
 import { buildTempleScene } from '../scene/temple-scene';
 import { loadTinyBvh } from '../testing/load-tinybvh';
@@ -86,6 +87,48 @@ describe('TinyBvh', () => {
         bvh.build('a', variant(builder, width, leafLimit));
         expect(wrongPixels('a')).toEqual([]);
       }
+    });
+  });
+
+  describe.each(NODE_WIDTHS)('following one ray, %i per node', (width) => {
+    it.each(BUILDER_IDS)('tells what the picture counts: %s', (builder) => {
+      for (const leafLimit of [4, 127] as const) {
+        bvh.build('a', variant(builder, width, leafLimit));
+        const image = traced('a');
+        const different: number[] = [];
+        for (let pixel = 0; pixel < SIZE.width * SIZE.height; pixel += 7) {
+          const x = pixel % SIZE.width;
+          const y = Math.floor(pixel / SIZE.width);
+          const steps = readWalk(bvh.record('a', { camera, ...SIZE, x, y }));
+          const hit = image.at(pixel);
+          const tests = steps.reduce((sum, s) => sum + s.triangles.length, 0);
+          const last = steps[steps.length - 1];
+          if (
+            steps.length !== hit.steps ||
+            tests !== hit.tests ||
+            last.nearest !== hit.distance
+          ) {
+            different.push(pixel);
+          }
+        }
+        expect(different).toEqual([]);
+      }
+    });
+
+    it('reads only boxes that waited, and leaves none behind', () => {
+      bvh.build('a', variant('hploc', width));
+      const steps = readWalk(
+        bvh.record('a', { camera, ...SIZE, x: 32, y: 18 })
+      );
+      expect(steps.length).toBeGreaterThan(5);
+      steps.slice(1).forEach((step, index) => {
+        const before = steps[index];
+        // it was waiting or just hit
+        expect([...before.waiting, ...before.hit]).toContain(step.node);
+        expect(step.waiting).not.toContain(step.node);
+      });
+      const last = steps[steps.length - 1];
+      expect(last.waiting).toEqual([]);
     });
   });
 

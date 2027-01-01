@@ -10,7 +10,12 @@ describe('attachOrbitInput', () => {
     const stage = document.createElement('div');
     stage.getBoundingClientRect = () =>
       ({ left: 10, top: 20, width: 200, height: 100 }) as DOMRect;
-    const target = { turn: jest.fn(), zoom: jest.fn(), point: jest.fn() };
+    const target = {
+      turn: jest.fn(),
+      zoom: jest.fn(),
+      point: jest.fn(),
+      pick: jest.fn(),
+    };
     return { stage, target, detach: attachOrbitInput(stage, target) };
   };
 
@@ -58,6 +63,75 @@ describe('attachOrbitInput', () => {
     stage.dispatchEvent(pointer('pointermove', 1, 90, 40));
     expect(capture).not.toHaveBeenCalled();
     expect(target.turn).not.toHaveBeenCalled();
+  });
+
+  describe('telling a click from a drag', () => {
+    const press = (
+      pointerType: 'mouse' | 'touch',
+      moves: readonly (readonly [number, number])[],
+      end = 'pointerup'
+    ) => {
+      const page = setUp();
+      const fire = (type: string, x: number, y: number) =>
+        page.stage.dispatchEvent(
+          Object.assign(pointer(type, 1, x, y), { pointerType })
+        );
+      fire('pointerdown', 110, 70);
+      moves.forEach(([x, y]) => fire('pointermove', x, y));
+      const [x, y] = moves[moves.length - 1] ?? [110, 70];
+      fire(end, x, y);
+      return page.target;
+    };
+
+    it('picks the pixel that was pressed, and does not turn', () => {
+      const target = press('mouse', [[113, 72]]);
+      expect(target.pick).toHaveBeenCalledWith({ x: 0.5, y: 0.5 });
+      expect(target.turn).not.toHaveBeenCalled();
+    });
+
+    it('allows a finger more than a mouse', () => {
+      expect(press('touch', [[118, 74]]).pick).toHaveBeenCalledTimes(1);
+      expect(press('mouse', [[118, 74]]).pick).not.toHaveBeenCalled();
+    });
+
+    it('is a drag for good once it went too far, even back at the start', () => {
+      const target = press('mouse', [
+        [150, 70],
+        [110, 70],
+      ]);
+      expect(target.pick).not.toHaveBeenCalled();
+      expect(target.turn).toHaveBeenCalled();
+    });
+
+    it.each([1, 2])('leaves mouse button %i to the browser', (button) => {
+      const { stage, target } = setUp();
+      const fire = (type: string, x: number) =>
+        stage.dispatchEvent(
+          Object.assign(
+            new MouseEvent(type, { button, clientX: x, clientY: 50 }),
+            { pointerId: 1 }
+          )
+        );
+      fire('pointerdown', 50);
+      fire('pointerup', 50);
+      expect(target.pick).not.toHaveBeenCalled();
+      fire('pointerdown', 50);
+      fire('pointermove', 90);
+      expect(target.turn).not.toHaveBeenCalled();
+    });
+
+    it('is nothing when the system takes the pointer away', () => {
+      expect(press('touch', [], 'pointercancel').pick).not.toHaveBeenCalled();
+    });
+
+    it('is no click when a second finger was there', () => {
+      const { stage, target } = setUp();
+      stage.dispatchEvent(pointer('pointerdown', 1, 50, 50));
+      stage.dispatchEvent(pointer('pointerdown', 2, 90, 50));
+      stage.dispatchEvent(pointer('pointerup', 2, 90, 50));
+      stage.dispatchEvent(pointer('pointerup', 1, 50, 50));
+      expect(target.pick).not.toHaveBeenCalled();
+    });
   });
 
   it('zooms in when two fingers part, without turning', () => {

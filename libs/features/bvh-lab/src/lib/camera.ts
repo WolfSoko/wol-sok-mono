@@ -64,9 +64,11 @@ export function orbit(
 
 /** `factor` below 1 comes closer. */
 export function zoom(camera: OrbitCamera, factor: number): OrbitCamera {
+  // beside a ray it may stand closer already: coming closer must not jump back
+  const min = Math.min(DISTANCE_LIMIT.min, camera.distance);
   return {
     ...camera,
-    distance: clamp(camera.distance * factor, DISTANCE_LIMIT),
+    distance: clamp(camera.distance * factor, { ...DISTANCE_LIMIT, min }),
   };
 }
 

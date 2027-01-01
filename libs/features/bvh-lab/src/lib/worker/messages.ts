@@ -1,4 +1,7 @@
 import { SideId, Variant } from '../builders';
+import { OrbitCamera } from '../camera';
+import { Aim, Ray } from '../ray/ray-view';
+import { RayPick, RecordedWalk } from '../ray/ray-walk';
 import { FrameSize } from '../renderer';
 import { Mesh } from '../scene/mesh-builder';
 import { SceneRequest } from '../scene/temple-scene';
@@ -18,6 +21,24 @@ export type WorkerTask =
       readonly side: SideId;
       readonly level: number;
     }
+  | {
+      readonly kind: 'record';
+      readonly side: SideId;
+      readonly pick: RayPick;
+    }
+  | {
+      /** the best camera beside a ray, see `lookFromTheSide` */
+      readonly kind: 'look';
+      readonly aim: Aim;
+      readonly current: OrbitCamera | null;
+      readonly aspect: number;
+    }
+  | {
+      /** out of whatever the camera was turned into, see `outOfTheWall` */
+      readonly kind: 'free';
+      readonly ray: Ray;
+      readonly camera: OrbitCamera;
+    }
   | ({
       readonly kind: 'trace';
       readonly side: SideId;
@@ -29,6 +50,9 @@ export interface TaskResults {
   readonly build: BvhTree;
   readonly clear: null;
   readonly labels: Uint32Array<ArrayBuffer>;
+  readonly record: RecordedWalk;
+  readonly look: OrbitCamera;
+  readonly free: OrbitCamera | null;
   /** milliseconds of tracing */
   readonly trace: number;
 }

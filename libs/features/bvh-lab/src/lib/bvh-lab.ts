@@ -1,6 +1,8 @@
 import { NodeWidth, SIDE_IDS, SideId, Variant, variantKey } from './builders';
 import { cameraFloats, OrbitCamera } from './camera';
 import { FrameStats, HitImage, PixelHit } from './hits';
+import { aimAtBox, aimAtRay, Ray, rayOf } from './ray/ray-view';
+import { Box, RayPick, readWalk, WalkStep } from './ray/ray-walk';
 import {
   fitSize,
   FrameSize,
@@ -35,6 +37,17 @@ export interface SideState {
   readonly raysPerSecond: number | null;
 }
 
+/** The ray that is followed, and its way through the tree of each side. */
+export interface RayState {
+  /** a new object for every pick */
+  readonly pick: RayPick;
+  readonly ray: Ray;
+  /** whether every side on show is recorded */
+  readonly complete: boolean;
+  /** null while it is recorded, and for a side that is not shown */
+  readonly walks: Readonly<Record<SideId, readonly WalkStep[] | null>>;
+}
+
 export interface LabState {
   readonly status: LabStatus;
   readonly renderer: RendererKind | null;
@@ -45,6 +58,8 @@ export interface LabState {
   readonly compareProblem: string | null;
   /** null for a side that has no tree yet or is not shown */
   readonly sides: Readonly<Record<SideId, SideState | null>>;
+  /** null while no ray is followed */
+  readonly ray: RayState | null;
 }
 
 export type RendererFactory = (
@@ -85,6 +100,7 @@ const START: LabState = {
   problem: null,
   compareProblem: null,
   sides: { a: null, b: null },
+  ray: null,
 };
 
 /** What one side shows, each part named by the settings it came from. */
@@ -94,6 +110,8 @@ interface SideDone {
   preview: string | null;
   frame: string | null;
   image: HitImage | null;
+  /** the pick whose walk through this tree is recorded */
+  walked: RayPick | null;
 }
 
 const newSide = (tree: string | null = null): SideDone => ({
@@ -102,6 +120,7 @@ const newSide = (tree: string | null = null): SideDone => ({
   preview: null,
   frame: null,
   image: null,
+  walked: null,
 });
 
 /** What a side should show. */
@@ -138,6 +157,7 @@ export class BvhLab {
   private triangles = 0;
   private gpuProblem: string | null = null;
   private compareProblem: string | null = null;
+  private pick: RayPick | null = null;
   private destroyed = false;
 
   public constructor(private readonly options: BvhLabOptions) {
@@ -155,6 +175,11 @@ export class BvhLab {
     if (settings.compare && !this.settings.compare) {
       this.compareProblem = null;
       this.show({ compareProblem: null });
+    }
+    const { size, harp } = this.settings;
+    if (settings.size !== size || settings.harp !== harp) {
+      // another scene: the ray would start in the middle of nowhere
+      this.stopRay();
     }
     this.settings = settings;
     this.wake();
@@ -185,11 +210,80 @@ export class BvhLab {
     return image.at(row * image.width + Math.floor(x * image.width));
   }
 
+  /** Follows the ray of the pixel at that place, 0–1 from the top left. */
+  public followRay(x: number, y: number): void {
+    const { width, height } = this.size;
+    if (width === 0 || height === 0) {
+      return;
+    }
+    // the pixels of a full frame, so that the walk is the one it counted
+    const size = this.renderer
+      ? fitSize(this.size, this.renderer.pixelBudget)
+      : this.size;
+    const pixel = (place: number, count: number): number =>
+      Math.min(count - 1, Math.max(0, Math.floor(place * count)));
+    this.pick = {
+      ...size,
+      camera: cameraFloats(this.camera, width / height),
+      x: pixel(x, size.width),
+      y: pixel(y, size.height),
+    };
+    // the last ray stays on show until this one is recorded
+    this.wake();
+  }
+
+  public stopRay(): void {
+    this.pick = null;
+    if (this.state.ray) {
+      this.show({ ray: null });
+    }
+  }
+
+  /**
+   * The camera beside the followed ray, on all of it or close to `box`. It
+   * keeps the angles of `current` unless something is in the way. Null when
+   * no ray is followed or the worker has been replaced meanwhile.
+   */
+  public async lookAtRay(
+    box: Box | null,
+    current: OrbitCamera | null
+  ): Promise<OrbitCamera | null> {
+    const ray = this.state.ray?.ray;
+    if (!ray) {
+      return null;
+    }
+    const aspect = this.size.width / this.size.height;
+    const aim = box ? aimAtBox(ray, box, aspect) : aimAtRay(ray, aspect);
+    try {
+      return await this.worker.run({ kind: 'look', aim, current, aspect })
+        .result;
+    } catch {
+      // whatever went wrong with the worker, the next job reports it
+      return null;
+    }
+  }
+
+  /**
+   * Where the camera should go when it was turned into something beside the
+   * ray; null when it can stay.
+   */
+  public async leaveTheWall(camera: OrbitCamera): Promise<OrbitCamera | null> {
+    const ray = this.state.ray?.ray;
+    try {
+      return ray
+        ? await this.worker.run({ kind: 'free', ray, camera }).result
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Starts over after a failure, with a worker that has not seen it. */
   public restart(): void {
     this.replaceWorker();
     this.gpuProblem = null;
     this.compareProblem = null;
+    this.pick = null;
     this.show({ ...START });
     this.wake();
   }
@@ -294,6 +388,7 @@ export class BvhLab {
     }
     return (
       this.nextSideJob((side, wanted) => this.nextTreeJob(side, wanted)) ??
+      this.nextSideJob((side) => this.nextWalkJob(side)) ??
       this.nextSideJob((side, wanted) => this.nextPreviewJob(side, wanted)) ??
       this.nextSideJob((side, wanted) => this.nextFrameJob(side, wanted)) ??
       (done.look === look ? null : () => this.draw())
@@ -319,6 +414,13 @@ export class BvhLab {
     }
     return this.settings.layer === 'level' && done.labels !== wanted.labels
       ? () => this.labelBoxes(side, wanted.labels)
+      : null;
+  }
+
+  private nextWalkJob(side: SideId): Job | null {
+    const { pick } = this;
+    return pick && this.sides[side].walked !== pick
+      ? () => this.recordWalk(side, pick)
       : null;
   }
 
@@ -421,6 +523,7 @@ export class BvhLab {
     this.done.look = null;
     this.sides = { a: newSide(), b: newSide() };
     this.show({ sides: { a: null, b: null } });
+    SIDE_IDS.forEach((side) => this.forgetWalk(side));
   }
 
   private async loadScene(key: string): Promise<void> {
@@ -437,6 +540,7 @@ export class BvhLab {
   private async buildTree(side: SideId, key: string): Promise<void> {
     const variant = this.settings.variants[side];
     this.sides[side] = newSide();
+    this.forgetWalk(side);
     this.showSide(side, null);
     this.show({ status: 'building' });
     const tree = await this.worker.run({ kind: 'build', side, variant }).result;
@@ -469,9 +573,39 @@ export class BvhLab {
     this.replaceWorker();
   }
 
+  private async recordWalk(side: SideId, pick: RayPick): Promise<void> {
+    const done = this.sides[side];
+    const steps = readWalk(
+      await this.worker.run({ kind: 'record', side, pick }).result
+    );
+    done.walked = pick;
+    if (this.pick !== pick) {
+      return;
+    }
+    const known = this.state.ray?.pick === pick ? this.state.ray : null;
+    this.show({
+      ray: {
+        pick,
+        // every tree finds the same hit
+        ray: known?.ray ?? rayOf(pick, steps[steps.length - 1].nearest),
+        walks: { ...(known?.walks ?? { a: null, b: null }), [side]: steps },
+        complete: false,
+      },
+    });
+  }
+
+  /** The tree is another one now, and so is the way through it. */
+  private forgetWalk(side: SideId): void {
+    const { ray } = this.state;
+    if (ray?.walks[side]) {
+      this.show({ ray: { ...ray, walks: { ...ray.walks, [side]: null } } });
+    }
+  }
+
   private async clearSideB(): Promise<void> {
     this.renderer?.clearSide('b');
     this.sides.b = newSide();
+    this.forgetWalk('b');
     this.done.look = null;
     this.showSide('b', null);
     await this.worker.run({ kind: 'clear', side: 'b' }).result;
@@ -560,6 +694,9 @@ export class BvhLab {
       this.done.renderer !== renderer ||
       this.done.scene !== scene ||
       !this.shown.includes(side) ||
+      // a click should not wait for a slow frame
+      (this.pick !== null &&
+        this.shown.some((id) => this.sides[id].walked !== this.pick)) ||
       (quality === 'full' ? key !== frame : this.sides[side].tree !== tree)
     );
   }
@@ -588,8 +725,15 @@ export class BvhLab {
     this.show({ sides: { ...this.state.sides, [side]: state } });
   }
 
+  /** Which walks are missing depends on the sides on show, so always anew. */
+  private withCompleteness(ray: RayState | null): RayState | null {
+    const complete = this.shown.every((side) => ray?.walks[side]);
+    return !ray || ray.complete === complete ? ray : { ...ray, complete };
+  }
+
   private show(change: Partial<LabState>): void {
     this.state = { ...this.state, ...change };
+    this.state = { ...this.state, ray: this.withCompleteness(this.state.ray) };
     if (!this.destroyed) {
       this.options.onState(this.state);
     }

@@ -76,6 +76,14 @@ class FakeRenderer implements SceneRenderer {
   }
 }
 
+/** the events of a walk that reads the root and misses both boxes */
+const ONE_STEP = {
+  events: new Uint32Array([
+    0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0,
+  ]),
+  corners: new Float32Array(),
+};
+
 const settle = async () => {
   for (let turn = 0; turn < 50; turn++) {
     await Promise.resolve();
@@ -100,6 +108,9 @@ function setUp(
           build: { nodes: words, slots: words, nodeCount: 1, buildMs: 3 },
           labels: words,
           clear: null,
+          record: ONE_STEP,
+          look: CAMERA_VIEWS[2].camera,
+          free: null,
         }[task.kind]
       ),
     };
@@ -556,6 +567,137 @@ describe('BvhLab', () => {
       });
       expect(state().sides.a?.frame).not.toBeNull();
       expect(startWorker).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('following a ray', () => {
+    const following = async (settings: Partial<LabSettings> = {}) => {
+      const page = setUp(settings);
+      page.lab.resize({ width: 40, height: 20 });
+      await settle();
+      page.tasks.length = 0;
+      page.lab.followRay(0.5, 0.25);
+      await settle();
+      return page;
+    };
+
+    it('records the walk of the pixel the full frame counted', async () => {
+      const { tasks, state } = await following();
+      expect(tasks).toEqual(['record']);
+      // 40 × 20 fits the budget as 28 × 14
+      expect(state().ray?.pick).toMatchObject({
+        width: 28,
+        height: 14,
+        x: 14,
+        y: 3,
+      });
+      expect(state().ray?.walks.a).toHaveLength(1);
+      expect(state().ray?.walks.b).toBeNull();
+      expect(state().ray?.ray.hits).toBe(false);
+    });
+
+    it('records both sides while comparing', async () => {
+      const { tasks, state } = await following({ compare: true });
+      expect(tasks).toEqual(['record', 'record']);
+      expect(state().ray?.walks.a).not.toBeNull();
+      expect(state().ray?.walks.b).not.toBeNull();
+    });
+
+    it('keeps the ray and records again through a new tree', async () => {
+      const { lab, tasks, state, settings } = await following();
+      const before = state().ray?.pick;
+      lab.updateSettings(withBuilder(settings, 'a', 'hploc'));
+      await settle();
+      expect(tasks).toEqual(['record', 'a hploc-2-4', 'record']);
+      expect(state().ray?.pick).toBe(before);
+      expect(state().ray?.walks.a).not.toBeNull();
+    });
+
+    it('says when a side is recorded again, and when none is missing', async () => {
+      const { lab, states, state, settings } = await following({
+        compare: true,
+      });
+      expect(state().ray?.complete).toBe(true);
+      states.length = 0;
+      lab.updateSettings(withBuilder(settings, 'a', 'hploc'));
+      await settle();
+      const incomplete = states.filter(({ ray }) => ray && !ray.complete);
+      expect(incomplete.length).toBeGreaterThan(0);
+      expect(incomplete[0].ray?.walks.a).toBeNull();
+      expect(incomplete[0].ray?.walks.b).not.toBeNull();
+      expect(state().ray?.complete).toBe(true);
+
+      lab.updateSettings({ ...settings, compare: false });
+      await settle();
+      expect(state().ray).toMatchObject({ complete: true, walks: { b: null } });
+    });
+
+    it('misses nothing once comparing ends while side B is built', async () => {
+      const { lab, worker, state, settings } = await following({
+        compare: true,
+      });
+      let built: (tree: unknown) => void = () => undefined;
+      const words = new Uint32Array(16);
+      jest.spyOn(worker, 'run').mockReturnValueOnce({
+        cancel: () => undefined,
+        result: new Promise((resolve) => (built = resolve)) as never,
+      });
+      lab.updateSettings(withBuilder(settings, 'b', 'hploc'));
+      await settle();
+      expect(state().ray?.complete).toBe(false);
+      lab.updateSettings({ ...settings, compare: false });
+      built({ nodes: words, slots: words, nodeCount: 1, buildMs: 3, width: 2 });
+      await settle();
+      expect(state().ray).toMatchObject({ complete: true, walks: { b: null } });
+    });
+
+    it('stays with the ray while the camera moves', async () => {
+      const { lab, tasks, state } = await following();
+      lab.moveCamera(orbit(CAMERA_VIEWS[0].camera, 1, 0));
+      await settle();
+      expect(tasks).toEqual(['record']);
+      expect(state().ray).not.toBeNull();
+    });
+
+    it('ends with another scene, and when asked', async () => {
+      const { lab, state, settings } = await following();
+      lab.updateSettings({ ...settings, harp: false });
+      await settle();
+      expect(state().ray).toBeNull();
+      lab.followRay(0.5, 0.5);
+      await settle();
+      expect(state().ray).not.toBeNull();
+      lab.stopRay();
+      expect(state().ray).toBeNull();
+      expect(await lab.lookAtRay(null, null)).toBeNull();
+    });
+
+    it('lets a click through while a slow frame is traced', async () => {
+      const { lab, renderers } = setUp();
+      lab.resize({ width: 40, height: 20 });
+      await settle();
+      renderers[0].slow = true;
+      lab.resize({ width: 60, height: 20 });
+      await settle();
+      const { requests } = renderers[0];
+      expect(requests[requests.length - 1].cancelled()).toBe(false);
+      lab.followRay(0.5, 0.5);
+      expect(requests[requests.length - 1].cancelled()).toBe(true);
+    });
+
+    it('keeps the last ray on show until the next one is recorded', async () => {
+      const { lab, states, state } = await following();
+      const before = state().ray?.pick;
+      states.length = 0;
+      lab.followRay(0.1, 0.1);
+      await settle();
+      expect(states.every(({ ray }) => ray !== null)).toBe(true);
+      expect(state().ray?.pick).not.toBe(before);
+    });
+
+    it('finds a camera beside the ray', async () => {
+      const { lab } = await following();
+      expect(await lab.lookAtRay(null, null)).toBe(CAMERA_VIEWS[2].camera);
     });
   });
 });

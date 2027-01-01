@@ -19,11 +19,12 @@ export type {
 export type {
   BvhLab,
   LabState,
+  RayState,
   LabStatus,
   SideState,
   TreeStats,
 } from './lib/bvh-lab';
-export { CAMERA_VIEWS, orbit, zoom } from './lib/camera';
+export { CAMERA_VIEWS, cameraFloats, orbit, zoom } from './lib/camera';
 export type { CameraView, OrbitCamera } from './lib/camera';
 export { createBvhLab, LICENSES_URL } from './lib/create-bvh-lab';
 export type { CreateBvhLabOptions } from './lib/create-bvh-lab';
@@ -33,6 +34,11 @@ export { LAYER_IDS, LAYERS } from './lib/layers';
 export type { ImageLayer, LayerId } from './lib/layers';
 export { attachOrbitInput } from './lib/orbit-input';
 export type { OrbitTarget } from './lib/orbit-input';
+export { describeEnd, describeStep } from './lib/ray/describe-step';
+export { drawRays, RAY_MARKS } from './lib/ray/ray-overlay';
+export type { RayMark, RayScene } from './lib/ray/ray-overlay';
+export type { Ray } from './lib/ray/ray-view';
+export type { Box, RayPick, WalkStep } from './lib/ray/ray-walk';
 export type { RendererKind } from './lib/renderer';
 export { SCENE_SIZES } from './lib/scene/temple-scene';
 export type { SceneSize } from './lib/scene/temple-scene';

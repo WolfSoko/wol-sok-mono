@@ -104,6 +104,9 @@ test.describe('BVH playground on the CPU', () => {
       }
 
       // one below the other, not on top of each other
+      // (a box is null until the drawer is laid out)
+      await expect(tools.getByTestId('layer-final')).toBeVisible();
+      await expect(tools.getByTestId('compare')).toBeVisible();
       const layers = await tools.getByTestId('layer-final').boundingBox();
       const compare = await tools.getByTestId('compare').boundingBox();
       expect(compare?.y).toBeGreaterThan(layers?.y ?? Infinity);

@@ -45,7 +45,7 @@ The draft of step 1 gave 36, 153 and 359 steps for SBVH, H-PLOC and binned SAH w
 - Both wide walks run in WGSL on SwiftShader and equal the CPU's in every hit, counter and shadow: 7 builders × 3 widths × 2 views, 57,600 pixels each.
 - SBVH's final steps on the page: 36.4 with 2 boxes, 14.0 with 8 (the trial's 13 visited the nearest box first).
 - **Load with 1 million triangles and Compare on** (640×360): WebAssembly memory 459 to 639 MB of the 2 GB allowed; GPU buffers 150 to 174 MB, and about 60 MB more at 1920×1080.
-- **Length of one GPU submission**: a frame is traced in parts aimed at 16 ms each that at most double in size. The worst part measured took 1.9 s, with the optimised tree at 1 million triangles on SwiftShader, which runs on the processor. A real graphics card is far faster, but nobody has measured it there. A smallest part is 8 rows.
+- **Length of one GPU submission**: the release of step 2 traces a frame in parts aimed at 16 ms that at most double in size and are at least 8 rows high. With these parts the longest one measured took 1.9 s (optimised tree, 8 boxes, 1 million triangles, 640×360, on SwiftShader, which runs on the processor), and wider pictures had larger smallest parts. Step 3 cuts parts across as well, down to 2,048 pixels at any width: the longest then took 0.3 to 0.4 s, and the whole frame 16 s instead of 13. Nobody has measured it on a real graphics card.
 
 ## Decisions
 

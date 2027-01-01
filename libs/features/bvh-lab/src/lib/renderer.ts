@@ -91,3 +91,41 @@ export class PartSize {
     );
   }
 }
+
+/** A rectangle of a frame, in pixels. */
+export interface Tile extends FrameSize {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The part of `frame` to trace after `last`, about `pixels` large and made of
+ * `block` × `block` squares: whole bands where that many fit, else a piece of
+ * one band, so that the smallest part is one square whatever the width. Null
+ * once the frame is complete.
+ */
+export function nextTile(
+  frame: FrameSize,
+  last: Tile | null,
+  pixels: number,
+  block: number
+): Tile | null {
+  const inBand = last !== null && last.x + last.width < frame.width;
+  const x = inBand ? last.x + last.width : 0;
+  const y = last === null ? 0 : inBand ? last.y : last.y + last.height;
+  if (y >= frame.height) {
+    return null;
+  }
+  const bands = Math.floor(pixels / (frame.width * block));
+  if (!inBand && bands > 0) {
+    const height = Math.min(frame.height - y, bands * block);
+    return { x, y, width: frame.width, height };
+  }
+  const squares = Math.max(1, Math.floor(pixels / (block * block)));
+  return {
+    x,
+    y,
+    width: Math.min(frame.width - x, squares * block),
+    height: Math.min(frame.height - y, block),
+  };
+}

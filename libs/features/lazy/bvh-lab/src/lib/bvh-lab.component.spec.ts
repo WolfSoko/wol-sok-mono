@@ -1,11 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
+  Box,
   CreateBvhLabOptions,
   LabSettings,
   LabState,
   OrbitCamera,
+  RayState,
   SideState,
   Variant,
+  WalkStep,
 } from '@wolsok/feat-shared-bvh-lab';
 import { KeyValueStorage } from '@wolsok/utils-browser-storage';
 import { BVH_LAB_FACTORY, BvhLabHandle } from './bvh-lab-factory';
@@ -15,6 +18,15 @@ import {
   BVH_SETTINGS_STORAGE,
   LOW_POWER_DEVICE,
 } from './bvh-settings.store';
+import { REDUCED_MOTION } from './ray-player';
+
+/** where the camera stands beside every ray here */
+const BESIDE: OrbitCamera = {
+  target: [1, 2, 3],
+  yaw: 1,
+  pitch: 0.3,
+  distance: 4,
+};
 
 class FakeLab implements BvhLabHandle {
   public readonly settings: LabSettings[] = [];
@@ -35,6 +47,19 @@ class FakeLab implements BvhLabHandle {
     tests: 7,
     lit: true,
   });
+  public readonly picked: [number, number][] = [];
+  public readonly looks: (Box | null)[] = [];
+  public readonly followRay = (x: number, y: number) =>
+    void this.picked.push([x, y]);
+  public readonly stopRay = () =>
+    this.options.onState({ ...ready(traced(SBVH)), ray: null });
+  public async lookAtRay(box: Box | null): Promise<OrbitCamera | null> {
+    this.looks.push(box);
+    return BESIDE;
+  }
+  /** where the camera has to go after a turn by hand */
+  public wayOut: OrbitCamera | null = null;
+  public readonly leaveTheWall = async () => this.wayOut;
   public restart = () => void this.restarts++;
   public destroy = () => void (this.destroyed = true);
 
@@ -75,6 +100,30 @@ const ready = (a: SideState, b: SideState | null = null): LabState => ({
   problem: null,
   compareProblem: null,
   sides: { a, b },
+  ray: null,
+});
+
+const box = (size: number): Box => ({
+  low: [0, 0, 0],
+  high: [size, size, size],
+});
+
+/** a walk of so many steps, whose boxes get smaller */
+const walkOf = (count: number): WalkStep[] =>
+  Array.from({ length: count }, (_, index) => ({
+    node: box(count - index),
+    hit: [],
+    missed: [],
+    waiting: [],
+    triangles: [],
+    nearest: index === count - 1 ? 5 : null,
+  }));
+
+const rayOf = (a: number, b: number | null = null): RayState => ({
+  pick: { camera: new Float32Array(15), width: 9, height: 9, x: 1, y: 1 },
+  ray: { origin: [0, 0, 0], direction: [0, 0, -1], length: 5, hits: true },
+  walks: { a: walkOf(a), b: b === null ? null : walkOf(b) },
+  complete: true,
 });
 
 function memoryStorage(stored?: object): KeyValueStorage {
@@ -96,6 +145,8 @@ async function setUp(storage = memoryStorage()) {
     providers: [
       { provide: BVH_SETTINGS_STORAGE, useValue: storage },
       { provide: LOW_POWER_DEVICE, useValue: false },
+      // the camera is at its goal at once; flying has a spec of its own
+      { provide: REDUCED_MOTION, useValue: true },
       {
         provide: BVH_LAB_FACTORY,
         useValue: (options: CreateBvhLabOptions) => {
@@ -398,5 +449,227 @@ describe('BvhLabComponent', () => {
     );
     fixture.destroy();
     expect(lab.destroyed).toBe(true);
+  });
+
+  describe('following a ray', () => {
+    const following = async (ray: RayState = rayOf(3)) => {
+      const page = await setUp();
+      await press(page.fixture, 'follow-middle');
+      await report(page.fixture, page.lab, { ray });
+      await page.fixture.whenStable();
+      return page;
+    };
+    const text = (fixture: ComponentFixture<unknown>, side: 'a' | 'b') =>
+      byId(fixture, `ray-text-${side}`)?.textContent ?? '';
+    const camera = (lab: FakeLab) => lab.cameras[lab.cameras.length - 1];
+
+    it('starts with a click on a pixel, and for the keyboard in the middle', async () => {
+      const { fixture, lab } = await setUp();
+      const stage = byId(fixture, 'stage') as HTMLElement;
+      stage.getBoundingClientRect = () =>
+        ({ left: 0, top: 0, width: 200, height: 100 }) as DOMRect;
+      for (const type of ['pointerdown', 'pointerup']) {
+        stage.dispatchEvent(
+          Object.assign(new MouseEvent(type, { clientX: 50, clientY: 75 }), {
+            pointerId: 1,
+          })
+        );
+      }
+      await press(fixture, 'follow-middle');
+      expect(lab.picked).toEqual([
+        [0.25, 0.75],
+        [0.5, 0.5],
+      ]);
+      expect(byId(fixture, 'ray-bar')).toBeNull();
+    });
+
+    it('goes through the steps with the buttons, and to the end', async () => {
+      const { fixture } = await following();
+      expect(text(fixture, 'a')).toContain('Step 1 of 3');
+      await press(fixture, 'ray-next');
+      expect(text(fixture, 'a')).toContain('Step 2 of 3');
+      await press(fixture, 'ray-back');
+      await press(fixture, 'ray-back');
+      expect(text(fixture, 'a')).toContain('Step 1 of 3');
+      await press(fixture, 'ray-end');
+      expect(text(fixture, 'a')).toContain('Done after 3 steps');
+      await press(fixture, 'ray-start');
+      expect(text(fixture, 'a')).toContain('Step 1 of 3');
+    });
+
+    it('is a race with two variants: the shorter walk is done first', async () => {
+      const { fixture } = await following(rayOf(2, 4));
+      await press(fixture, 'ray-next');
+      await press(fixture, 'ray-next');
+      expect(text(fixture, 'a')).toContain('Done after 2 steps');
+      expect(text(fixture, 'b')).toContain('Step 3 of 4');
+    });
+
+    it('looks at the ray from the side, and comes back when it closes', async () => {
+      const { fixture, lab } = await setUp();
+      await press(fixture, 'view-above');
+      const before = camera(lab);
+      await press(fixture, 'follow-middle');
+      await report(fixture, lab, { ray: rayOf(3) });
+      expect(camera(lab)).toEqual(BESIDE);
+
+      await press(fixture, 'ray-close');
+      expect(camera(lab)).toEqual(before);
+      expect(byId(fixture, 'ray-bar')).toBeNull();
+      expect(document.activeElement === byId(fixture, 'stage')).toBe(
+        fixture.nativeElement.isConnected
+      );
+    });
+
+    it('comes back to the first view after several rays', async () => {
+      const { fixture, lab } = await setUp();
+      await press(fixture, 'view-above');
+      const before = camera(lab);
+      for (let pick = 0; pick < 3; pick++) {
+        await press(fixture, 'follow-middle');
+        await report(fixture, lab, { ray: rayOf(3) });
+      }
+      expect(camera(lab)).toEqual(BESIDE);
+      await press(fixture, 'ray-close');
+      expect(camera(lab)).toEqual(before);
+    });
+
+    it('leaves the wall a turn by hand ended in', async () => {
+      const { fixture, lab } = await following();
+      lab.wayOut = { ...BESIDE, distance: 1.5 };
+      byId(fixture, 'stage')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft' })
+      );
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await fixture.whenStable();
+      expect(camera(lab)).toEqual(lab.wayOut);
+    });
+
+    it('stays at a view that was chosen while a ray is followed', async () => {
+      const { fixture, lab } = await following();
+      lab.wayOut = BESIDE;
+      await press(fixture, 'view-above');
+      const chosen = camera(lab);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await fixture.whenStable();
+      expect(camera(lab)).toBe(chosen);
+      expect(chosen).not.toEqual(BESIDE);
+    });
+
+    it('lets a move by hand win over a look that waits', async () => {
+      const { fixture, lab } = await following();
+      await press(fixture, 'ray-close-up');
+      const answers: (() => void)[] = [];
+      jest
+        .spyOn(lab, 'lookAtRay')
+        .mockImplementation(
+          () => new Promise((resolve) => answers.push(() => resolve(BESIDE)))
+        );
+      await press(fixture, 'ray-next');
+      // asked for while the last answer is still out
+      await press(fixture, 'ray-next');
+      byId(fixture, 'stage')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft' })
+      );
+      await fixture.whenStable();
+      const turned = camera(lab);
+      answers.forEach((answer) => answer());
+      await fixture.whenStable();
+      expect(answers).toHaveLength(1);
+      expect(camera(lab)).toBe(turned);
+    });
+
+    it('keeps its step and the slider when another tree is recorded', async () => {
+      const first = rayOf(27);
+      const { fixture, lab } = await following(first);
+      for (let step = 0; step < 15; step++) {
+        await press(fixture, 'ray-next');
+      }
+      await report(fixture, lab, {
+        ray: { ...first, walks: { a: null, b: null }, complete: false },
+      });
+      await report(fixture, lab, {
+        ray: { ...first, walks: rayOf(260).walks },
+      });
+      expect(text(fixture, 'a')).toContain('Step 16 of 260');
+      const slider = byId(fixture, 'ray-slider') as HTMLInputElement;
+      expect(slider.value).toBe('16');
+      expect(slider.max).toBe('261');
+      expect(slider.getAttribute('aria-valuetext')).toBe('Step 16');
+      await press(fixture, 'ray-end');
+      expect(slider.getAttribute('aria-valuetext')).toBe('End');
+    });
+
+    it('closes a drawer that would hide the steps', async () => {
+      const { fixture, lab } = await setUp();
+      const bench = byId(fixture, 'bench') as HTMLElement;
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        value: bench,
+      });
+      document.dispatchEvent(new Event('fullscreenchange'));
+      await fixture.whenStable();
+      await press(fixture, 'toggle-controls');
+      expect(bench.classList).toContain('open');
+      await report(fixture, lab, { ray: rayOf(3) });
+      expect(bench.classList).not.toContain('open');
+    });
+
+    it('stays still when less motion is wanted, until asked to come close', async () => {
+      const { fixture, lab } = await following();
+      expect(lab.looks).toEqual([null]);
+      await press(fixture, 'ray-next');
+      expect(lab.looks).toEqual([null]);
+
+      await press(fixture, 'ray-close-up');
+      await press(fixture, 'ray-next');
+      // the third box of the walk is the smallest
+      expect(lab.looks[lab.looks.length - 1]).toEqual(box(1));
+    });
+
+    it('leaves the camera alone once it is moved by hand', async () => {
+      const { fixture, lab } = await following();
+      await press(fixture, 'ray-close-up');
+      byId(fixture, 'stage')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft' })
+      );
+      await fixture.whenStable();
+      const looks = lab.looks.length;
+      await press(fixture, 'ray-next');
+      expect(lab.looks).toHaveLength(looks);
+    });
+
+    it('keeps the numbers of the view it came from', async () => {
+      const { fixture, lab } = await setUp();
+      await report(fixture, lab);
+      await press(fixture, 'follow-middle');
+      await report(fixture, lab, {
+        ray: rayOf(3),
+        sides: { a: traced(SBVH, 999), b: null },
+      });
+      await press(fixture, 'ray-close');
+      const row = byId(fixture, 'numbers-sbvh-2-4')?.textContent;
+      expect(row).toContain('36.0');
+      expect(row).not.toContain('999');
+    });
+
+    it('stands inside what goes fullscreen', async () => {
+      const { fixture } = await following();
+      expect(byId(fixture, 'bench')?.contains(byId(fixture, 'ray-bar'))).toBe(
+        true
+      );
+    });
+
+    it('tells the kinds of lines apart without colour', async () => {
+      const { fixture } = await following();
+      const lines = [
+        ...(byId(fixture, 'ray-bar')?.querySelectorAll('svg line') ?? []),
+      ].map(
+        (line) =>
+          `${line.getAttribute('stroke-width')} ${line.getAttribute('stroke-dasharray')}`
+      );
+      const [, node, hit, missed, waiting] = lines;
+      expect(new Set([node, hit, missed, waiting]).size).toBe(4);
+    });
   });
 });

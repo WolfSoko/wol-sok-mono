@@ -18,10 +18,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import {
   attachOrbitInput,
   BUILDERS,
+  cameraFloats,
   CAMERA_VIEWS,
+  drawRays,
   LabState,
   LICENSES_URL,
-  orbit,
   OrbitCamera,
   OrbitTarget,
   PixelHit,
@@ -29,14 +30,16 @@ import {
   SideId,
   SideState,
   variantKey,
-  zoom,
 } from '@wolsok/feat-shared-bvh-lab';
 import { BvhControlsComponent } from './bvh-controls.component';
 import { BvhDividerComponent } from './bvh-divider.component';
 import { BVH_LAB_FACTORY, BvhLabHandle } from './bvh-lab-factory';
 import { BvhLayersComponent } from './bvh-layers.component';
 import { BvhNumbersComponent } from './bvh-numbers.component';
+import { BvhRayBarComponent } from './bvh-ray-bar.component';
 import { BvhSettingsStore } from './bvh-settings.store';
+import { RayPlayer } from './ray-player';
+import { StageCamera } from './stage-camera';
 import { EMPTY_HISTORY, remember, rowsOf } from './variant-history';
 
 const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
@@ -47,8 +50,8 @@ const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
   failed: '',
 };
 
-/** From this width on the drawer leaves most of the picture free, in pixels. */
-const ROOM_FOR_BOTH = 1000;
+/** From this size on the drawer leaves enough of the picture free, in pixels. */
+const ROOM_FOR_BOTH = { width: 1000, height: 500 };
 
 /** The BVH playground: the ray-traced stage, its layers, builders and numbers. */
 @Component({
@@ -58,12 +61,13 @@ const ROOM_FOR_BOTH = 1000;
     BvhDividerComponent,
     BvhLayersComponent,
     BvhNumbersComponent,
+    BvhRayBarComponent,
     DecimalPipe,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
   ],
-  providers: [BvhSettingsStore],
+  providers: [BvhSettingsStore, RayPlayer, StageCamera],
   templateUrl: './bvh-lab.component.html',
   styleUrl: './bvh-lab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,7 +94,13 @@ export class BvhLabComponent {
   protected readonly controlsOpen = signal(false);
 
   private readonly lab = signal<BvhLabHandle | null>(null);
-  private readonly camera = signal<OrbitCamera>(CAMERA_VIEWS[0].camera);
+  private readonly stageCamera = inject(StageCamera);
+  private readonly camera = this.stageCamera.camera;
+  protected readonly player = inject(RayPlayer);
+  private readonly overlay =
+    viewChild.required<ElementRef<HTMLCanvasElement>>('overlay');
+  /** the stage in device pixels, and how many of them make a CSS pixel */
+  private readonly stageSize = signal({ width: 0, height: 0, density: 1 });
   private readonly history = signal(EMPTY_HISTORY);
   protected readonly state = signal<LabState | null>(null);
   /** where the pointer rests on the stage, 0–1 */
@@ -163,10 +173,22 @@ export class BvhLabComponent {
       // the numbers under the pointer belong to the last view
       this.pixel.set(null);
     });
+    effect(() => this.drawRay());
   }
 
   protected show(camera: OrbitCamera): void {
-    this.camera.set(camera);
+    this.stageCamera.show(camera);
+  }
+
+  /** The ray of a pixel; for the keyboard the one in the middle. */
+  protected followRay(place = { x: 0.5, y: 0.5 }): void {
+    this.lab()?.followRay(place.x, place.y);
+  }
+
+  protected closeRay(): void {
+    this.lab()?.stopRay();
+    // the button that had the focus goes away
+    this.stage().nativeElement.focus();
   }
 
   protected restart(): void {
@@ -195,14 +217,28 @@ export class BvhLabComponent {
       }
       this.isFullscreen.set(fullscreen);
       // where there is room for both, the controls are there at once
-      this.controlsOpen.set(
-        fullscreen && this.bench().nativeElement.clientWidth >= ROOM_FOR_BOTH
-      );
+      this.controlsOpen.set(fullscreen && this.hasRoomForBoth());
     };
     this.document.addEventListener('fullscreenchange', follow);
     destroyRef.onDestroy(() =>
       this.document.removeEventListener('fullscreenchange', follow)
     );
+  }
+
+  private hasRoomForBoth(): boolean {
+    const { clientWidth, clientHeight } = this.bench().nativeElement;
+    return (
+      clientWidth >= ROOM_FOR_BOTH.width && clientHeight >= ROOM_FOR_BOTH.height
+    );
+  }
+
+  /** The open drawer would hide the steps of the ray where space is short. */
+  private makeWayForTheSteps(): void {
+    if (this.controlsOpen() && !this.hasRoomForBoth()) {
+      this.controlsOpen.set(false);
+      // the button that was pressed may have gone with the drawer
+      this.stage().nativeElement.focus();
+    }
   }
 
   private start(destroyRef: DestroyRef): void {
@@ -216,14 +252,18 @@ export class BvhLabComponent {
     destroyRef.onDestroy(() => lab.destroy());
     destroyRef.onDestroy(
       attachOrbitInput(stage, {
-        turn: (yaw, pitch) =>
-          this.camera.update((camera) => orbit(camera, yaw, pitch)),
-        zoom: (factor) => this.camera.update((camera) => zoom(camera, factor)),
+        turn: (yaw, pitch) => this.stageCamera.turn(yaw, pitch),
+        zoom: (factor) => this.stageCamera.zoom(factor),
+        pick: (place) => this.followRay(place),
         point: (place) => {
           this.pointer = place;
           this.readPixel();
         },
       })
+    );
+    this.stageCamera.connect(
+      (box, current) => lab.lookAtRay(box, current),
+      (camera) => lab.leaveTheWall(camera)
     );
     this.watchSize(stage, lab, destroyRef);
     this.lab.set(lab);
@@ -231,6 +271,13 @@ export class BvhLabComponent {
 
   private receive(state: LabState): void {
     this.state.set(state);
+    const followed = untracked(this.player.ray);
+    if (state.ray !== followed) {
+      if (state.ray && state.ray.pick !== followed?.pick) {
+        this.makeWayForTheSteps();
+      }
+      this.player.receive(state.ray);
+    }
     if (state.status === 'loading' || state.status === 'building') {
       // the numbers under the pointer belong to the last tree
       this.pixel.set(null);
@@ -244,7 +291,7 @@ export class BvhLabComponent {
       this.readPixel();
     }
     for (const side of SIDE_IDS) {
-      this.record(side, state.sides[side]);
+      this.record(side, state.sides[side], followed !== null);
     }
   }
 
@@ -255,13 +302,54 @@ export class BvhLabComponent {
   }
 
   /** Each traced image goes into the table once. */
-  private record(side: SideId, state: SideState | null): void {
+  private record(
+    side: SideId,
+    state: SideState | null,
+    besideRay: boolean
+  ): void {
     if (!state?.frame || state.frame === this.recorded[side]?.frame) {
       return;
     }
     this.recorded[side] = state;
+    // beside a ray the numbers are those of a view nobody chose
+    if (besideRay || untracked(this.player.ray)) {
+      return;
+    }
     const view = untracked(this.view);
     this.history.update((history) => remember(history, view, state));
+  }
+
+  /** The boxes of the step over the picture, each variant on its side. */
+  private drawRay(): void {
+    const ray = this.player.ray()?.ray;
+    const walks = this.player.progress();
+    const { width, height, density } = this.stageSize();
+    const { compare, divider } = this.store.settings();
+    const camera = cameraFloats(this.camera(), width / Math.max(1, height));
+    const canvas = this.overlay().nativeElement;
+    const context = ray ? canvas.getContext('2d') : null;
+    if (!ray || !context) {
+      return;
+    }
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    drawRays(
+      context,
+      { width, height },
+      density,
+      camera,
+      walks
+        .filter(({ side }) => compare || side === 'a')
+        .map(({ side, steps, index, finished }) => ({
+          ray,
+          step: steps[index],
+          finished,
+          from: side === 'b' ? divider : 0,
+          to: side === 'a' && compare ? divider : 1,
+        }))
+    );
   }
 
   /** A canvas keeps its first kind of context, so each renderer gets its own. */
@@ -279,11 +367,13 @@ export class BvhLabComponent {
     destroyRef: DestroyRef
   ): void {
     const report = () => {
-      const ratio = globalThis.devicePixelRatio || 1;
-      lab.resize({
-        width: Math.round(stage.clientWidth * ratio),
-        height: Math.round(stage.clientHeight * ratio),
-      });
+      const density = globalThis.devicePixelRatio || 1;
+      const size = {
+        width: Math.round(stage.clientWidth * density),
+        height: Math.round(stage.clientHeight * density),
+      };
+      this.stageSize.set({ ...size, density });
+      lab.resize(size);
     };
     report();
     if (typeof ResizeObserver === 'undefined') {
