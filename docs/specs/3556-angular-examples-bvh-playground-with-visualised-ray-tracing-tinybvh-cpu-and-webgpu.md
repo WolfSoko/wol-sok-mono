@@ -40,7 +40,28 @@ TinyBVH 1.9.2 (commit `58439efd`), a small C++ wrapper and Emscripten 6.0.13, ru
 
 _Same view, same colour scale (0–160 steps)._ The long diagonal strings of the harp are the hard case: their boxes are large and mostly empty. That makes the differences much larger than in an everyday scene, and the page says so.
 
-Not tried yet: the build on a CI runner, the WGSL traversal, and a module worker inside the Native Federation build. The plan starts with the last one.
+### Why binned SAH loses to the midpoint split here
+
+Checked before building on the numbers (steps per ray, same view, 640×360):
+
+| Builder                     | No harp | Harp, leaves as built | Harp, at most 4 per leaf |
+| --------------------------- | ------- | --------------------- | ------------------------ |
+| Midpoint split              | 81      | 109                   | 181                      |
+| Binned SAH                  | 28      | 73                    | 359                      |
+| Binned SAH, scalar, 8 bins  | 28      | 68                    | 318                      |
+| Binned SAH, scalar, 32 bins | 32      | 53                    | 97                       |
+| Full-sweep SAH              | 31      | 43                    | 63                       |
+| Bonsai                      | 27      | 48                    | 83                       |
+| SBVH (spatial splits)       | 28      | -                     | 36                       |
+
+(The column without the harp also has at most 4 triangles per leaf; "-" was not measured.)
+
+The wrapper's configuration is right: TinyBVH's scalar reference builder behaves the same with 8 bins. The strings all pass the middle of the temple, so their centres share the same few bins. With only 8 bins per axis no cut looks worth its cost, and the builder leaves hundreds of strings in one huge leaf. With 32 bins the effect nearly disappears; TinyBVH's fast SIMD builder, which the page uses, always has 8. Cutting those leaves down to 4 then turns triangle tests into extra steps. Without the harp, binned SAH is among the best. The page says this at the builder and lets the visitor switch the harp off and choose the leaf limit (4, 16 or as built).
+
+### Confirmed while building
+
+- The WGSL tracer on SwiftShader equals the CPU tracer in every hit, counter and shadow for all seven builders (57,600 pixels each), and the drawn layers differ by at most 1 of 255.
+- A module worker in the lib works in the shell's Native Federation production build, so no fallback was needed.
 
 ## Decisions
 
@@ -65,7 +86,7 @@ A seeded "temple of knots": fluted colonnades with arches, a twisted golden toru
 
 Step 1 offers the seven builders of the table, all in TinyBVH's 64-byte `BVH_GPU` layout (two child boxes per node), so the only difference is the tree. Step 2 adds the wide layouts `BVH4_GPU` and `BVH8_CWBVH`. Each variant carries one sentence on how it works. Every variant runs on GPU and CPU.
 
-Every tree is split to at most 4 triangles per leaf (see the trap above). The page names that limit, since it changes the numbers of builders that prefer larger leaves.
+Every tree is split to at most 4 triangles per leaf by default, or 16, or 127 ("as built", the most the layout can count; see the trap above). The limit is a choice on the page, since it changes the numbers of builders that prefer larger leaves.
 
 ### D5: What counts as a step
 

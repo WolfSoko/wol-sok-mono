@@ -7,7 +7,7 @@ One PR ("Part of #3556"), branch `3556-bvh-playground`, one commit per task, eac
 ## 1. Core scaffold and the worker question
 
 - Files: `libs/features/bvh-lab/` (like `fluid-sim`), alias in `tsconfig.base.json`.
-- First check that a module worker in a lib survives the shell's Native Federation production build. If not, the worker becomes its own small esbuild entry served as an asset.
+- First check that a module worker in a lib survives the shell's Native Federation production build. If not, the worker becomes its own small esbuild entry served as an asset. (It does; the fallback was not needed.)
 - Commit: `feat(feat-shared-bvh-lab): core library scaffold`
 
 ## 2. TinyBVH as WASM
@@ -37,7 +37,7 @@ One PR ("Part of #3556"), branch `3556-bvh-playground`, one commit per task, eac
 ## 6. WebGPU renderer
 
 - Files: `src/lib/webgpu/` (`traverse.wgsl.ts`, `layers.wgsl.ts`, `webgpu-renderer.ts`), `src/lib/create-renderer.ts` (GPU first, then CPU).
-- Tests: buffer layouts match the C++ struct sizes; fallback order and device loss with fakes. The shader itself runs in task 9.
+- Tests: fallback and device loss with fakes; before the page is built on it, a run on SwiftShader that compares every builder's hits and counters with the CPU's.
 - Commit: `feat(feat-shared-bvh-lab): WebGPU renderer`
 
 ## 7. Page
@@ -48,7 +48,7 @@ One PR ("Part of #3556"), branch `3556-bvh-playground`, one commit per task, eac
 
 ## 8. Route, assets and portfolio
 
-- Files: `app-routing.ts`, `sitemap.xml`, `seo.service.spec.ts`, the `.wasm` asset in `apps/angular-examples/project.json`, its content type in `apps/angular-examples-cdk/src/main.ts`, `apps/portfolio/src/app/projects.ts`.
+- Files: `app-routing.ts`, `sitemap.xml`, `seo.service.spec.ts`, the `.wasm` asset in `apps/angular-examples/project.json`, its content type in `apps/angular-examples-cdk/src/main.ts`, the privacy policy (the page stores its settings), `apps/portfolio/src/app/projects.ts`.
 - Tests: SEO, portfolio and CDK specs; the production build with its budgets.
 - Commits: `feat(angular-examples): BVH playground example`; a budget raise, if needed, as `perf(angular-examples): …`
 
