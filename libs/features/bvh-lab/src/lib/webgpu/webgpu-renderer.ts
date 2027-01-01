@@ -4,9 +4,11 @@ import { layerCode } from '../layers';
 import {
   FrameRequest,
   FrameSize,
+  nextTile,
   NoRoomError,
   PartSize,
   SceneRenderer,
+  Tile,
   TracedFrame,
 } from '../renderer';
 import { Mesh } from '../scene/mesh-builder';
@@ -25,7 +27,13 @@ import { BUFFER_USAGE, MAP_READ_MODE } from './usage-flags';
  * on a weak GPU: a submission that runs for seconds would freeze the screen.
  * Later parts and frames go on from what this one took.
  */
-const FIRST_PART_PIXELS = 32_768;
+const FIRST_PART_PIXELS = 8_192;
+/**
+ * Smaller parts gain nothing: a few slow rays take as long as many, and the
+ * GPU's width lies idle. Measured with the slowest tree at 1 million
+ * triangles on SwiftShader: with 64 pixels a frame took 89 s instead of 16.
+ */
+const SMALLEST_PART_PIXELS = 2_048;
 const TIMESTAMP_BYTES = 16;
 const NANOSECONDS_PER_MS = 1e6;
 
@@ -192,27 +200,27 @@ export class WebGpuRenderer implements SceneRenderer {
     ]);
     const { part } = shown;
     let traceMs = 0;
-    for (let row = 0; row < target.height;) {
-      const rows = Math.min(
-        target.height - row,
-        Math.max(1, Math.floor(part.amount / target.width / WORKGROUP_SIZE)) *
-          WORKGROUP_SIZE
+    const next = (last: Tile | null) =>
+      nextTile(
+        target,
+        last,
+        Math.max(SMALLEST_PART_PIXELS, part.amount),
+        WORKGROUP_SIZE
       );
+    for (let tile = next(null); tile; tile = next(tile)) {
       const start = performance.now();
-      const gpuMs = await this.tracePart(
+      const gpuMs = await this.traceTile(
         shown.pipeline,
         bindings,
         request.camera,
         target,
-        row,
-        rows
+        tile
       );
       if (this.destroyed || request.cancelled()) {
         return null;
       }
-      part.adjust(rows * target.width, performance.now() - start);
+      part.adjust(tile.width * tile.height, performance.now() - start);
       traceMs += gpuMs ?? 0;
-      row += rows;
       request.progress();
     }
     const image = request.readBack ? await this.readHits(target) : null;
@@ -266,7 +274,7 @@ export class WebGpuRenderer implements SceneRenderer {
     if (!target || !camera || !vertices || !attributes) {
       return;
     }
-    this.writeFrame(drawFrame, camera, target, 0, look);
+    this.writeFrame(drawFrame, camera, target, { x: 0, y: 0 }, look);
     pass.setBindGroup(
       0,
       this.bind(this.drawPipeline, [
@@ -333,16 +341,15 @@ export class WebGpuRenderer implements SceneRenderer {
     });
   }
 
-  private async tracePart(
+  private async traceTile(
     pipeline: GPUComputePipeline,
     bindings: GPUBindGroup,
     camera: Float32Array,
     target: Target,
-    firstRow: number,
-    rows: number
+    tile: Tile
   ): Promise<number | null> {
     const { device, timer } = this;
-    this.writeFrame(this.traceFrame, camera, target, firstRow);
+    this.writeFrame(this.traceFrame, camera, target, tile);
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginComputePass(
       timer ? { timestampWrites: timer.writes } : {}
@@ -350,8 +357,8 @@ export class WebGpuRenderer implements SceneRenderer {
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, bindings);
     pass.dispatchWorkgroups(
-      Math.ceil(target.width / WORKGROUP_SIZE),
-      Math.ceil(rows / WORKGROUP_SIZE)
+      Math.ceil(tile.width / WORKGROUP_SIZE),
+      Math.ceil(tile.height / WORKGROUP_SIZE)
     );
     pass.end();
     timer?.resolve(encoder);
@@ -367,7 +374,7 @@ export class WebGpuRenderer implements SceneRenderer {
     buffer: GPUBuffer,
     camera: Float32Array,
     size: FrameSize,
-    firstRow: number,
+    first: { readonly x: number; readonly y: number },
     look?: Look
   ): void {
     const floats = new Float32Array(FRAME_BYTES / 4);
@@ -377,7 +384,8 @@ export class WebGpuRenderer implements SceneRenderer {
     }
     words[3] = size.width;
     words[7] = size.height;
-    words[11] = firstRow;
+    words[11] = first.y;
+    words[24] = first.x;
     words[15] = layerCode(look?.layer ?? 'final');
     floats[19] = look?.blend ?? 0;
     floats[20] = look?.maxSteps ?? 1;

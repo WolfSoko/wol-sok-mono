@@ -29,6 +29,7 @@ struct Frame {
   up: vec3f, layer: u32,
   light: vec3f, blend: f32,
   maxSteps: f32, maxTests: f32, scaleX: f32, scaleY: f32,
+  firstColumn: u32,
 }
 struct Hit { distance: f32, slot: u32, counters: u32, lit: u32 }
 
@@ -64,7 +65,7 @@ fn traverse(origin: vec3f, direction: vec3f, anyHit: bool) -> Hit {
 
 @compute @workgroup_size(${WORKGROUP_SIZE}, ${WORKGROUP_SIZE})
 fn trace(@builtin(global_invocation_id) id: vec3u) {
-  let pixel = vec2u(id.x, id.y + frame.firstRow);
+  let pixel = id.xy + vec2u(frame.firstColumn, frame.firstRow);
   if (pixel.x >= frame.width || pixel.y >= frame.height) { return; }
   let direction = pixelDirection(frame, pixel);
   var hit = traverse(frame.eye, direction, false);
