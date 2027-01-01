@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.240.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.239.0...v74.240.0) (2027-01-01)
+
+### Features
+
+* **angular-examples:** BVH playground, step 5: full light with glass, mirrors and lamps ([#3561](https://github.com/WolfSoko/wol-sok-mono/issues/3561)) ([5d32161](https://github.com/WolfSoko/wol-sok-mono/commit/5d32161b79dc7c9b8e4b4f48195828eb6353defc)), references [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556)
+
 ## [74.239.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.238.0...v74.239.0) (2027-01-01)
 
 ### Features
