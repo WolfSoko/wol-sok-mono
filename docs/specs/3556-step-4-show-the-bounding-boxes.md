@@ -1,0 +1,42 @@
+# Spec #3556, step 4: show the bounding boxes
+
+Issue: [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556). Builds on [step 3](3556-step-3-follow-one-ray.md). Asked for by the user: "also add a visaulisation option to show the bounding boxes", and confirmed with "go on with the bounding boxes and better raytracing".
+
+## Goal
+
+See the boxes themselves, not only their effect: a switch draws the boxes of one level of the tree over the picture, and a slider goes from the root down to the leaves.
+
+![Trial: boxes at four levels](3556-step-4-boxes.jpg)
+
+_Trial over the real tree. It draws hidden lines as bright as visible ones, which becomes a tangle from about 100 boxes on; see D3._
+
+## Non-goals
+
+- Several levels at once.
+- Picking or naming single boxes: following a ray does that.
+
+## Decisions
+
+### D1: An option over every layer
+
+"Show bounding boxes" is a switch beside the image layers, not a layer of its own, so the boxes can stand over the final image, the steps or any other layer. It shares the level with the layer "BVH level", and every box has the colour its triangles have there. With Compare each side draws the boxes of its own tree. It works while a ray is followed, too.
+
+### D2: The boxes the rays test
+
+They come from the layout that is walked, so with 4 and 8 boxes per node they are the slightly larger, rounded boxes the rays really meet. A leaf that ends further up is drawn with its own box, as in the level layer.
+
+### D3: What is hidden is faint
+
+Where the scene stands before a line, the line is drawn much fainter. The depth comes from the picture that was traced anyway. While the camera moves there is no full picture, and all lines are drawn alike until it rests.
+
+### D4: Not more than can be seen
+
+At most 4,096 boxes are drawn. With more on a level, the page says how many there are and asks for a higher level. The slider ends at the tree's depth.
+
+## Acceptance
+
+1. The switch shows boxes over every layer, and the slider changes the level; the page says how many boxes there are.
+2. For every builder and width the boxes of a level contain all triangles that lie in them, and their colours are those of the level layer.
+3. Lines behind the scene are fainter than those before it.
+4. Compare, fullscreen, phone size, keyboard, WebGPU and CPU work.
+5. Budgets pass; WASM and production build are checked as before.
