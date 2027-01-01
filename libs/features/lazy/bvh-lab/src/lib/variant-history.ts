@@ -17,6 +17,9 @@ export interface VariantRow {
   readonly leafLimit: number;
   readonly tree: TreeStats;
   readonly frame: FrameStats;
+  /** of all rays of a pixel: a pass of the full light, or the simple one */
+  readonly raysPerPixel: number;
+  readonly allSteps: number;
   /** at most: steps times places per node, of which some are empty */
   readonly boxTests: number;
   readonly raysPerSecond: number | null;
@@ -28,6 +31,8 @@ interface Measured {
   readonly variant: Variant;
   readonly tree: TreeStats;
   readonly frame: FrameStats;
+  readonly raysPerPixel: number;
+  readonly allSteps: number;
   readonly raysPerSecond: number | null;
 }
 
@@ -46,7 +51,7 @@ export const EMPTY_HISTORY: VariantHistory = { view: '', measured: [] };
 export function remember(
   history: VariantHistory,
   view: string,
-  { variant, tree, frame, raysPerSecond }: SideState
+  { variant, tree, frame, raysPerSecond, light }: SideState
 ): VariantHistory {
   if (!tree || !frame) {
     return history;
@@ -57,7 +62,14 @@ export function remember(
     view,
     measured: [
       ...others.filter((row) => variantKey(row.variant) !== key),
-      { variant, tree, frame, raysPerSecond },
+      {
+        variant,
+        tree,
+        frame,
+        raysPerPixel: light?.raysPerPixel ?? frame.raysPerPixel,
+        allSteps: light?.stepsPerPixel ?? frame.averageAllSteps,
+        raysPerSecond: light ? light.raysPerSecond : raysPerSecond,
+      },
     ],
   };
 }

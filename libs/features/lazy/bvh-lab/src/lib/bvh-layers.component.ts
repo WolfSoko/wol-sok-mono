@@ -13,12 +13,28 @@ import {
   heatmapGradient,
   LabNumberKey,
   LabState,
+  LayerId,
   LAYERS,
   SIDE_IDS,
   SideId,
 } from '@wolsok/feat-shared-bvh-lab';
 import { BvhSettingsStore } from './bvh-settings.store';
 import { BvhSliderComponent } from './bvh-slider.component';
+
+/** The heatmaps: the setting their brightest colour stands for. */
+const HEATMAPS: Partial<
+  Record<
+    LayerId,
+    {
+      readonly key: 'maxSteps' | 'maxTests' | 'maxAllSteps';
+      readonly unit: string;
+    }
+  >
+> = {
+  steps: { key: 'maxSteps', unit: 'steps' },
+  tests: { key: 'maxTests', unit: 'tests' },
+  allSteps: { key: 'maxAllSteps', unit: 'steps' },
+};
 
 /** The image layers right below the picture, with the legend of the chosen one. */
 @Component({
@@ -37,6 +53,9 @@ export class BvhLayersComponent {
   protected readonly store = inject(BvhSettingsStore);
   protected readonly layers = LAYERS;
   protected readonly gradient = heatmapGradient();
+  protected readonly heat = computed(
+    () => HEATMAPS[this.store.settings().layer]
+  );
 
   public readonly state = input.required<LabState | null>();
 

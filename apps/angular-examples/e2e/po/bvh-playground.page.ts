@@ -56,11 +56,17 @@ export class BvhPlaygroundPage {
     this.pixel = page.getByTestId('pixel');
   }
 
-  /** Opens the page with these settings stored by an earlier visit. */
+  /**
+   * Opens the page with these settings stored by an earlier visit. The light is
+   * the simple one unless a test asks for the full one.
+   */
   public async open(settings: object = {}): Promise<void> {
     await this.page.addInitScript(
       ([key, value]) => localStorage.setItem(key, value),
-      [SETTINGS_KEY, JSON.stringify({ size: 'small', ...settings })] as const
+      [
+        SETTINGS_KEY,
+        JSON.stringify({ size: 'small', light: 'simple', ...settings }),
+      ] as const
     );
     await AngularExamplesPage.open(this.page, {
       path: '/bvhPlayground',
@@ -211,6 +217,25 @@ export class BvhPlaygroundPage {
     await this.page
       .getByRole('switch', { name: 'Show bounding boxes' })
       .click();
+  }
+
+  /** Waits until every pixel has that many samples of the full light. */
+  public async allPasses(count: number): Promise<void> {
+    await expect(this.page.getByTestId('pass-count')).toHaveText(
+      `Pass ${count} of ${count}`,
+      { timeout: TRACED_TIMEOUT_MS }
+    );
+  }
+
+  /** The rays and the steps of all rays per pixel, as the table says. */
+  public async costOf(
+    variant: string
+  ): Promise<{ readonly rays: number; readonly steps: number }> {
+    const numbers = await this.numbersOf(variant);
+    const [rays, steps] = numbers
+      .slice(COUNTED_COLUMNS, COUNTED_COLUMNS + 2)
+      .map((text) => Number(text.replace(/,/g, '')));
+    return { rays, steps };
   }
 
   /** What the page says about the boxes on show. */

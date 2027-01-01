@@ -36,6 +36,8 @@ import { PLAY_SPEEDS, RayPlayer } from './ray-player';
 export class BvhRayBarComponent {
   /** whether the sides need their names */
   public readonly comparing = input.required<boolean>();
+  /** whether pixels have more rays than the one that is followed */
+  public readonly fullLight = input(false);
   public readonly closed = output<void>();
 
   protected readonly player = inject(RayPlayer);

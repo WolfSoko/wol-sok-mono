@@ -30,10 +30,12 @@ export const LAMPS: readonly Lamp[] = [
 
 /** Floats of `Light`: five times a vector and a number. */
 export const LIGHT_FLOATS = 20;
+/** Where the bounces stand in them. */
+export const BOUNCES_FLOAT = 11;
 /** Floats per material and per lamp. */
 export const SURFACE_FLOATS = 8;
-/** What is added up per pixel: red, green, blue, steps and rays. */
-export const SUM_FLOATS = 5;
+/** What is added up per pixel: red, green, blue, steps, rays and samples. */
+export const SUM_FLOATS = 6;
 
 const EVENING = {
   height: 0.5,

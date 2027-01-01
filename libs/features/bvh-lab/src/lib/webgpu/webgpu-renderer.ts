@@ -2,8 +2,17 @@ import { NodeWidth, SIDE_IDS, SideId } from '../builders';
 import { HIT_BYTES, HitImage } from '../hits';
 import { layerCode } from '../layers';
 import {
+  BOUNCES_FLOAT,
+  LIGHT_FLOATS,
+  SUM_FLOATS,
+  surfaceFloats,
+} from '../light/light';
+import { LitImage } from '../light/lit-image';
+import {
   FrameRequest,
   FrameSize,
+  LightRequest,
+  LitPass,
   nextTile,
   NoRoomError,
   PartSize,
@@ -14,6 +23,7 @@ import {
 import { Mesh } from '../scene/mesh-builder';
 import { Look } from '../shade';
 import { BvhTree } from '../wasm/tinybvh';
+import { LIGHT_FRAME_BYTES, lightShader, PATH_BYTES } from './light-shader';
 import {
   DRAW_SHADER,
   FRAME_BYTES,
@@ -34,11 +44,18 @@ const FIRST_PART_PIXELS = 8_192;
  * triangles on SwiftShader: with 64 pixels a frame took 89 s instead of 16.
  */
 const SMALLEST_PART_PIXELS = 2_048;
+/** The paths of a part wait in a buffer between two bounces: 16 MB. */
+const LARGEST_LIGHT_PART_PIXELS = 262_144;
 const TIMESTAMP_BYTES = 16;
 const NANOSECONDS_PER_MS = 1e6;
 
 interface Target extends FrameSize {
   readonly hits: GPUBuffer;
+}
+
+/** Passes of the full light, added up: a `LitImage` on the GPU. */
+interface LitTarget extends FrameSize {
+  readonly sums: GPUBuffer;
 }
 
 /** One tree on the GPU and what was traced through it. */
@@ -47,9 +64,12 @@ interface GpuSide {
   readonly nodes: GPUBuffer;
   readonly slots: GPUBuffer;
   readonly drawFrame: GPUBuffer;
+  readonly width: NodeWidth;
   readonly part: PartSize;
+  readonly lightPart: PartSize;
   labels: GPUBuffer;
   target: Target | null;
+  lit: LitTarget | null;
   camera: Float32Array<ArrayBuffer> | null;
 }
 
@@ -63,6 +83,10 @@ export class WebGpuRenderer implements SceneRenderer {
   private readonly tracePipelines = new Map<NodeWidth, GPUComputePipeline>();
   private readonly drawPipeline: GPURenderPipeline;
   private readonly timer: GpuTimer | null;
+  private readonly lightFrame: GPUBuffer;
+  private readonly lightPipelines = new Map<NodeWidth, GPUComputePipeline>();
+  private paths: GPUBuffer | null = null;
+  private surfaces: GPUBuffer | null = null;
   private vertices: GPUBuffer | null = null;
   private attributes: GPUBuffer | null = null;
   private readonly sides: Record<SideId, GpuSide | null> = { a: null, b: null };
@@ -75,6 +99,7 @@ export class WebGpuRenderer implements SceneRenderer {
     format: GPUTextureFormat
   ) {
     this.traceFrame = this.uniform();
+    this.lightFrame = this.uniform(LIGHT_FRAME_BYTES);
     const module = device.createShaderModule({ code: DRAW_SHADER });
     this.drawPipeline = device.createRenderPipeline({
       layout: 'auto',
@@ -148,12 +173,15 @@ export class WebGpuRenderer implements SceneRenderer {
     const pipeline = await this.pipelineFor(tree.width);
     this.sides[side] = await this.withRoom(() => ({
       pipeline,
+      width: tree.width,
       nodes: this.upload(tree.nodes),
       slots: this.upload(tree.slots),
       drawFrame: this.uniform(),
       part: new PartSize(FIRST_PART_PIXELS),
+      lightPart: new PartSize(FIRST_PART_PIXELS),
       labels: this.upload(new Uint32Array(1)),
       target: null,
+      lit: null,
       camera: null,
     }));
   }
@@ -162,9 +190,10 @@ export class WebGpuRenderer implements SceneRenderer {
     const shown = this.sides[side];
     this.sides[side] = null;
     if (shown) {
-      const { nodes, slots, labels, drawFrame, target } = shown;
+      const { nodes, slots, labels, drawFrame, target, lit } = shown;
       [nodes, slots, labels, drawFrame].forEach((buffer) => buffer.destroy());
       target?.hits.destroy();
+      lit?.sums.destroy();
     }
   }
 
@@ -229,6 +258,37 @@ export class WebGpuRenderer implements SceneRenderer {
       : { image, traceMs: this.timer ? traceMs : null };
   }
 
+  public async light(
+    side: SideId,
+    request: LightRequest
+  ): Promise<LitPass | null> {
+    const shown = this.sides[side];
+    if (!shown) {
+      throw new Error('There is no tree to light.');
+    }
+    const lit =
+      (request.first ? null : shown.lit) ?? (await this.newLitTarget(request));
+    const traceMs = await this.lightPass(shown, lit, request);
+    if (traceMs === null) {
+      if (lit !== shown.lit) {
+        lit.sums.destroy();
+      }
+      return null;
+    }
+    if (lit !== shown.lit) {
+      shown.lit?.sums.destroy();
+      shown.lit = lit;
+    }
+    if (!request.readBack) {
+      return { stats: null };
+    }
+    const sums = new Float32Array(await this.readBuffer(lit.sums));
+    const image = new LitImage(lit.width, lit.height, sums);
+    return this.destroyed || request.cancelled()
+      ? null
+      : { stats: image.stats(this.timer ? traceMs : null) };
+  }
+
   public draw(look: Look, divider: number | null): void {
     if (!this.sides.a?.target) {
       return;
@@ -267,14 +327,16 @@ export class WebGpuRenderer implements SceneRenderer {
 
   private drawSide(
     pass: GPURenderPassEncoder,
-    { slots, labels, drawFrame, target, camera }: GpuSide,
+    { slots, labels, drawFrame, target, lit, camera }: GpuSide,
     look: Look
   ): void {
     const { vertices, attributes } = this;
     if (!target || !camera || !vertices || !attributes) {
       return;
     }
-    this.writeFrame(drawFrame, camera, target, { x: 0, y: 0 }, look);
+    const shownLit = look.full ? lit : null;
+    const first = { x: 0, y: 0 };
+    this.writeFrame(drawFrame, camera, target, first, look, shownLit);
     pass.setBindGroup(
       0,
       this.bind(this.drawPipeline, [
@@ -284,9 +346,115 @@ export class WebGpuRenderer implements SceneRenderer {
         attributes,
         labels,
         target.hits,
+        // without full light the shader does not look at it
+        shownLit?.sums ?? labels,
       ])
     );
     pass.draw(3);
+  }
+
+  /**
+   * One sample for every pixel, one bounce of one part per submission: so none
+   * takes longer however many bounces there are. Null when it was cancelled,
+   * otherwise the GPU's time, 0 without a clock.
+   */
+  private async lightPass(
+    shown: GpuSide,
+    lit: LitTarget,
+    { camera, light, cancelled }: LightRequest
+  ): Promise<number | null> {
+    const pipeline = await this.lightPipelineFor(shown.width);
+    const { vertices, attributes } = this;
+    if (!vertices || !attributes) {
+      throw new Error('There is no scene to light.');
+    }
+    const [paths, surfaces] = await this.lightBuffers();
+    const bindings = this.bind(pipeline, [
+      this.lightFrame,
+      shown.nodes,
+      shown.slots,
+      vertices,
+      attributes,
+      surfaces,
+      paths,
+      lit.sums,
+    ]);
+    const { lightPart } = shown;
+    const bounces = light[BOUNCES_FLOAT];
+    let traceMs = 0;
+    const next = (last: Tile | null) =>
+      nextTile(
+        lit,
+        last,
+        Math.min(
+          LARGEST_LIGHT_PART_PIXELS,
+          Math.max(SMALLEST_PART_PIXELS, lightPart.amount)
+        ),
+        WORKGROUP_SIZE
+      );
+    for (let tile = next(null); tile; tile = next(tile)) {
+      let slowest = 0;
+      for (let bounce = 0; bounce <= bounces; bounce++) {
+        if (this.destroyed || cancelled()) {
+          return null;
+        }
+        const start = performance.now();
+        this.writeLightFrame(camera, light, lit, tile, bounce);
+        traceMs += (await this.dispatch(pipeline, bindings, tile)) ?? 0;
+        slowest = Math.max(slowest, performance.now() - start);
+      }
+      lightPart.adjust(tile.width * tile.height, slowest);
+    }
+    return this.destroyed || cancelled() ? null : traceMs;
+  }
+
+  private writeLightFrame(
+    camera: Float32Array,
+    light: Float32Array,
+    size: FrameSize,
+    tile: Tile,
+    bounce: number
+  ): void {
+    const floats = new Float32Array(LIGHT_FRAME_BYTES / 4);
+    const words = new Uint32Array(floats.buffer);
+    // without the camera's own light: the full one brings its sun
+    for (let vector = 0; vector < 4; vector++) {
+      floats.set(camera.subarray(vector * 3, vector * 3 + 3), vector * 4);
+    }
+    words[3] = size.width;
+    words[7] = size.height;
+    words[11] = tile.y;
+    words[15] = tile.x;
+    floats.set(light, 16);
+    words[16 + LIGHT_FLOATS] = bounce;
+    words[17 + LIGHT_FLOATS] = tile.width;
+    this.device.queue.writeBuffer(this.lightFrame, 0, floats);
+  }
+
+  /** What only the full light needs, made when it is first asked for. */
+  private async lightBuffers(): Promise<readonly [GPUBuffer, GPUBuffer]> {
+    this.paths ??= await this.withRoom(() =>
+      this.device.createBuffer({
+        size: LARGEST_LIGHT_PART_PIXELS * PATH_BYTES,
+        usage: BUFFER_USAGE.STORAGE,
+      })
+    );
+    if (!this.surfaces) {
+      const floats = surfaceFloats();
+      this.surfaces = this.uniform(floats.byteLength);
+      this.device.queue.writeBuffer(this.surfaces, 0, floats);
+    }
+    return [this.paths, this.surfaces];
+  }
+
+  private async newLitTarget({ width, height }: FrameSize): Promise<LitTarget> {
+    const sums = await this.withRoom(() =>
+      this.device.createBuffer({
+        size: width * height * SUM_FLOATS * 4,
+        usage: BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_SRC,
+      })
+    );
+    return { width, height, sums };
   }
 
   /**
@@ -317,8 +485,21 @@ export class WebGpuRenderer implements SceneRenderer {
   }
 
   /** The walk of that layout; compiled when a tree first needs it. */
-  private async pipelineFor(width: NodeWidth): Promise<GPUComputePipeline> {
-    const known = this.tracePipelines.get(width);
+  private pipelineFor(width: NodeWidth): Promise<GPUComputePipeline> {
+    return this.compiled(this.tracePipelines, width, traceShader, 'trace');
+  }
+
+  private lightPipelineFor(width: NodeWidth): Promise<GPUComputePipeline> {
+    return this.compiled(this.lightPipelines, width, lightShader, 'bounce');
+  }
+
+  private async compiled(
+    pipelines: Map<NodeWidth, GPUComputePipeline>,
+    width: NodeWidth,
+    shader: (width: NodeWidth) => string,
+    entryPoint: string
+  ): Promise<GPUComputePipeline> {
+    const known = pipelines.get(width);
     if (known) {
       return known;
     }
@@ -326,17 +507,17 @@ export class WebGpuRenderer implements SceneRenderer {
     const pipeline = await device.createComputePipelineAsync({
       layout: 'auto',
       compute: {
-        module: device.createShaderModule({ code: traceShader(width) }),
-        entryPoint: 'trace',
+        module: device.createShaderModule({ code: shader(width) }),
+        entryPoint,
       },
     });
-    this.tracePipelines.set(width, pipeline);
+    pipelines.set(width, pipeline);
     return pipeline;
   }
 
-  private uniform(): GPUBuffer {
+  private uniform(size = FRAME_BYTES): GPUBuffer {
     return this.device.createBuffer({
-      size: FRAME_BYTES,
+      size,
       usage: BUFFER_USAGE.UNIFORM | BUFFER_USAGE.COPY_DST,
     });
   }
@@ -348,8 +529,17 @@ export class WebGpuRenderer implements SceneRenderer {
     target: Target,
     tile: Tile
   ): Promise<number | null> {
-    const { device, timer } = this;
     this.writeFrame(this.traceFrame, camera, target, tile);
+    return this.dispatch(pipeline, bindings, tile);
+  }
+
+  /** Runs a shader over a part and waits; gives the GPU's time if it can. */
+  private async dispatch(
+    pipeline: GPUComputePipeline,
+    bindings: GPUBindGroup,
+    tile: Tile
+  ): Promise<number | null> {
+    const { device, timer } = this;
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginComputePass(
       timer ? { timestampWrites: timer.writes } : {}
@@ -375,7 +565,8 @@ export class WebGpuRenderer implements SceneRenderer {
     camera: Float32Array,
     size: FrameSize,
     first: { readonly x: number; readonly y: number },
-    look?: Look
+    look?: Look,
+    lit?: LitTarget | null
   ): void {
     const floats = new Float32Array(FRAME_BYTES / 4);
     const words = new Uint32Array(floats.buffer);
@@ -392,6 +583,11 @@ export class WebGpuRenderer implements SceneRenderer {
     floats[21] = look?.maxTests ?? 1;
     floats[22] = size.width / this.canvas.width;
     floats[23] = size.height / this.canvas.height;
+    words[25] = lit?.width ?? 0;
+    words[26] = lit?.height ?? 0;
+    floats[27] = look?.maxAllSteps ?? 1;
+    floats[28] = (lit?.width ?? 0) / this.canvas.width;
+    floats[29] = (lit?.height ?? 0) / this.canvas.height;
     this.device.queue.writeBuffer(buffer, 0, floats);
   }
 
@@ -417,17 +613,22 @@ export class WebGpuRenderer implements SceneRenderer {
   }
 
   private async readHits({ hits, width, height }: Target): Promise<HitImage> {
+    const words = new Uint32Array(await this.readBuffer(hits));
+    return new HitImage(width, height, words);
+  }
+
+  private async readBuffer(buffer: GPUBuffer): Promise<ArrayBuffer> {
     const copy = this.device.createBuffer({
-      size: hits.size,
+      size: buffer.size,
       usage: BUFFER_USAGE.MAP_READ | BUFFER_USAGE.COPY_DST,
     });
     const encoder = this.device.createCommandEncoder();
-    encoder.copyBufferToBuffer(hits, 0, copy, 0, hits.size);
+    encoder.copyBufferToBuffer(buffer, 0, copy, 0, buffer.size);
     this.device.queue.submit([encoder.finish()]);
     await copy.mapAsync(MAP_READ_MODE);
-    const words = new Uint32Array(copy.getMappedRange().slice(0));
+    const bytes = copy.getMappedRange().slice(0);
     copy.destroy();
-    return new HitImage(width, height, words);
+    return bytes;
   }
 
   private fitCanvas(): void {

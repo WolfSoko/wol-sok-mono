@@ -7,13 +7,18 @@ import {
   Variant,
 } from './builders';
 import { LAYER_IDS, LayerId } from './layers';
+import { LightSettings } from './light/light';
 import { SCENE_SIZES, SceneSize } from './scene/temple-scene';
 
 export const RENDERER_PREFERENCES = ['auto', 'webgpu', 'cpu'] as const;
 export type RendererPreference = (typeof RENDERER_PREFERENCES)[number];
 
+/** "auto" is the full light where the GPU is fast enough for it. */
+export const LIGHT_PREFERENCES = ['auto', 'simple', 'full'] as const;
+export type LightPreference = (typeof LIGHT_PREFERENCES)[number];
+
 /** Everything the visitor can set. */
-export interface LabSettings {
+export interface LabSettings extends LightSettings {
   readonly size: SceneSize;
   readonly harp: boolean;
   /** side A, and side B while comparing */
@@ -24,6 +29,9 @@ export interface LabSettings {
   /** the side the controls change */
   readonly side: SideId;
   readonly renderer: RendererPreference;
+  readonly light: LightPreference;
+  /** how many samples of the full light each pixel gets */
+  readonly passes: number;
   readonly layer: LayerId;
   /** 0 shows the final image, 1 only the layer */
   readonly blend: number;
@@ -34,6 +42,7 @@ export interface LabSettings {
   /** the count the heatmap's brightest colour stands for */
   readonly maxSteps: number;
   readonly maxTests: number;
+  readonly maxAllSteps: number;
 }
 
 export type LabNumberKey =
@@ -41,7 +50,11 @@ export type LabNumberKey =
   | 'blend'
   | 'level'
   | 'maxSteps'
-  | 'maxTests';
+  | 'maxTests'
+  | 'maxAllSteps'
+  | 'bounces'
+  | 'sunHeight'
+  | 'passes';
 
 export const LAB_RANGES: Readonly<
   Record<LabNumberKey, { min: number; max: number; step: number }>
@@ -51,6 +64,10 @@ export const LAB_RANGES: Readonly<
   level: { min: 0, max: 60, step: 1 },
   maxSteps: { min: 20, max: 1000, step: 20 },
   maxTests: { min: 10, max: 1000, step: 10 },
+  maxAllSteps: { min: 50, max: 3000, step: 50 },
+  bounces: { min: 0, max: 8, step: 1 },
+  sunHeight: { min: 0, max: 1, step: 0.05 },
+  passes: { min: 8, max: 256, step: 8 },
 };
 
 const SMALL_SCREEN = 768;
@@ -78,12 +95,19 @@ export function defaultSettings(lowPower = false): LabSettings {
     divider: 0.5,
     side: 'a',
     renderer: 'auto',
+    light: 'auto',
+    bounces: 4,
+    sun: true,
+    sunHeight: 0.3,
+    lamps: true,
+    passes: 64,
     layer: 'final',
     blend: 1,
     boxes: false,
     level: 8,
     maxSteps: 160,
     maxTests: 50,
+    maxAllSteps: 400,
   };
 }
 
@@ -131,11 +155,18 @@ export function normalizeSettings(
     divider: number('divider'),
     side: compare ? oneOf(SIDE_IDS, given['side'], defaults.side) : 'a',
     renderer: oneOf(RENDERER_PREFERENCES, given['renderer'], defaults.renderer),
+    light: oneOf(LIGHT_PREFERENCES, given['light'], defaults.light),
+    bounces: Math.round(number('bounces')),
+    sun: oneOf([true, false], given['sun'], defaults.sun),
+    sunHeight: number('sunHeight'),
+    lamps: oneOf([true, false], given['lamps'], defaults.lamps),
+    passes: Math.round(number('passes')),
     layer: oneOf(LAYER_IDS, given['layer'], defaults.layer),
     blend: number('blend'),
     boxes: oneOf([true, false], given['boxes'], defaults.boxes),
     level: Math.round(number('level')),
     maxSteps: number('maxSteps'),
     maxTests: number('maxTests'),
+    maxAllSteps: number('maxAllSteps'),
   };
 }

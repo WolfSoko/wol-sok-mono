@@ -1,6 +1,9 @@
+import { lightFloats } from '../light/light';
+import { LitImage } from '../light/lit-image';
+import { defaultSettings } from '../settings';
 import { Variant } from '../builders';
 import { CAMERA_VIEWS, cameraFloats } from '../camera';
-import { HIT_WORDS } from '../hits';
+import { HIT_BYTES } from '../hits';
 import { loadTinyBvh } from '../testing/load-tinybvh';
 import { WorkerAnswer, WorkerRequest } from './messages';
 import { WorkerClient, WorkerPort } from './worker-client';
@@ -49,10 +52,31 @@ describe('the worker', () => {
       { kind: 'trace', side: 'a', camera, ...size },
       (firstRow, rows) => {
         expect(firstRow).toBe(next);
-        next += rows.length / HIT_WORDS / size.width;
+        next += rows.byteLength / HIT_BYTES / size.width;
       }
     ).result;
     expect(next).toBe(size.height);
+  });
+
+  it('sends a pass of the full light the same way', async () => {
+    const client = connect();
+    await client.run({ kind: 'load', scene: { size: 'small', harp: false } })
+      .result;
+    await client.run({ kind: 'build', side: 'a', variant: SBVH }).result;
+    const light = lightFloats(defaultSettings(), 0);
+    const image = new LitImage(size.width, size.height);
+    await client.run(
+      { kind: 'light', side: 'a', camera, light, ...size },
+      (firstRow, rows) => image.addRows(firstRow, new Float32Array(rows))
+    ).result;
+    const pixels = Array.from(
+      { length: size.width * size.height },
+      (_, pixel) => image.at(pixel)
+    );
+    expect(pixels.every((sample) => sample !== null)).toBe(true);
+    const { raysPerPixel, raysPerSecond } = image.stats(500);
+    expect(raysPerPixel).toBeGreaterThan(1);
+    expect(raysPerSecond).toBeCloseTo(raysPerPixel * pixels.length * 2, 0);
   });
 
   it('stops a trace that is cancelled and goes on with the next task', async () => {

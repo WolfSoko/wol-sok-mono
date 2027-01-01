@@ -25,7 +25,7 @@ struct LightFrame {
   zenith: vec3f, bounces: f32,
   horizon: vec3f, pass_: f32,
   below: vec3f, unused: f32,
-  bounce: u32,
+  bounce: u32, tileWidth: u32,
 }
 struct Path {
   origin: vec3f, random: u32,
@@ -230,18 +230,20 @@ fn start(pixel: vec2u) {
 fn bounce(@builtin(global_invocation_id) id: vec3u) {
   let pixel = id.xy + vec2u(frame.firstColumn, frame.firstRow);
   if (pixel.x >= frame.width || pixel.y >= frame.height) { return; }
-  let index = pixel.y * frame.width + pixel.x;
+  // the paths of one part only: all of them would need 130 MB in full HD
+  let index = id.y * frame.tileWidth + id.x;
   if (frame.bounce == 0u) { start(pixel); } else { path = paths[index]; }
   if (path.alive == 1u) { advancePath(); }
   paths[index] = path;
   if (frame.bounce == u32(frame.bounces)) {
-    let at = index * SUM_FLOATS;
+    let at = (pixel.y * frame.width + pixel.x) * SUM_FLOATS;
     let sample = min(path.gathered, vec3f(BRIGHTEST_SAMPLE));
     sums[at] += sample.x;
     sums[at + 1u] += sample.y;
     sums[at + 2u] += sample.z;
     sums[at + 3u] += f32(path.steps);
     sums[at + 4u] += f32(path.rays);
+    sums[at + 5u] += 1.0;
   }
 }
 `;

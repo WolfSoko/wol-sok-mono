@@ -22,12 +22,21 @@ const scene = {
 const camera = cameraFloats(CAMERA_VIEWS[0].camera, 1);
 camera.set([0, 2, 0]);
 const down: Vec3 = [0, -1, 0];
-const hit: PixelHit = { distance: 2, slot: 0, steps: 40, tests: 10, lit: true };
+const hit: PixelHit = {
+  distance: 2,
+  slot: 0,
+  steps: 40,
+  tests: 10,
+  lit: true,
+  shadowSteps: 24,
+};
 const look = (layer: Look['layer'], blend = 1): Look => ({
   layer,
   blend,
   maxSteps: 160,
   maxTests: 20,
+  maxAllSteps: 400,
+  full: false,
 });
 const shade = (pixel: PixelHit, how: Look) =>
   shadePixel(pixel, camera, down, scene, how);
@@ -49,6 +58,10 @@ describe('shadePixel', () => {
       );
       expect(rounded(shade(pixel, look('tests')))).toEqual(
         rounded(heatmapColor(10 / 20))
+      );
+      // with the steps of the shadow ray
+      expect(rounded(shade(pixel, look('allSteps')))).toEqual(
+        rounded(heatmapColor(64 / 400))
       );
     }
   });

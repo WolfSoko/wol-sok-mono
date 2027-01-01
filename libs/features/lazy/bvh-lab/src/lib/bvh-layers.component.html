@@ -45,27 +45,20 @@
 </div>
 
 <div class="tuning">
-  @if (settings.layer === "steps" || settings.layer === "tests") {
-    @let max =
-      settings.layer === "steps" ? settings.maxSteps : settings.maxTests;
+  @if (heat(); as heat) {
     <div class="legend" data-testid="legend">
       <div class="scale" [style.background]="gradient"></div>
       <div class="ticks">
         <span>0</span>
-        <span>{{ max / 2 }}</span>
-        <span>
-          {{ max }} or more
-          {{ settings.layer === "steps" ? "steps" : "tests" }}
-        </span>
+        <span>{{ settings[heat.key] / 2 }}</span>
+        <span>{{ settings[heat.key] }} or more {{ heat.unit }}</span>
       </div>
     </div>
     <feat-lazy-bvh-lab-slider
       label="Brightest at"
-      [key]="settings.layer === 'steps' ? 'maxSteps' : 'maxTests'"
-      [value]="max"
-      (valueChange)="
-        set(settings.layer === 'steps' ? 'maxSteps' : 'maxTests', $event)
-      "
+      [key]="heat.key"
+      [value]="settings[heat.key]"
+      (valueChange)="set(heat.key, $event)"
     />
   }
   @if (settings.layer === "level" || settings.boxes) {

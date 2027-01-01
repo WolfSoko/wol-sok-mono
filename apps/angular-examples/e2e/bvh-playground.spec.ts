@@ -4,6 +4,7 @@ import { BvhPlaygroundPage } from './po/bvh-playground.page';
 const LAYERS = [
   'final',
   'steps',
+  'allSteps',
   'tests',
   'level',
   'depth',

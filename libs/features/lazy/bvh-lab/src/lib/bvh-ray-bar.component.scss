@@ -42,6 +42,11 @@
   gap: 8px 24px;
 }
 
+.note {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

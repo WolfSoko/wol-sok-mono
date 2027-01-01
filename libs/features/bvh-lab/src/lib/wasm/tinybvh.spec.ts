@@ -12,7 +12,7 @@ import {
 import { CAMERA_VIEWS, cameraFloats, eyeOf, pixelDirection } from '../camera';
 import { readBoxes } from '../boxes/level-boxes';
 import { HitImage } from '../hits';
-import { readWalk } from '../ray/ray-walk';
+import { Box, readWalk } from '../ray/ray-walk';
 import { FLOATS_PER_TRIANGLE, MeshBuilder } from '../scene/mesh-builder';
 import { buildTempleScene } from '../scene/temple-scene';
 import { loadTinyBvh } from '../testing/load-tinybvh';
@@ -22,6 +22,8 @@ const SIZE = { width: 64, height: 36 };
 /** TinyBVH's distance for a miss */
 const FAR = 1e30;
 const WHOLE_TREE = 100;
+/** counting out the boxes of every level would take too long */
+const DEEPEST_COMPARED = 10;
 /** what rounding may cost a box, in scene units */
 const TINY = 1e-4;
 
@@ -232,6 +234,51 @@ describe('TinyBvh', () => {
         expect(outside).toEqual([]);
       }
     });
+
+    it.each(BUILDER_IDS)(
+      'are the ones a ray is tested against, many levels down: %s',
+      (builder) => {
+        const { depth } = bvh.build('a', variant(builder, width));
+        const keyOf = ({ low, high }: Box) => [...low, ...high].join(' ');
+        const levels = Array.from(
+          { length: Math.min(depth, DEEPEST_COMPARED) + 1 },
+          (_, level) =>
+            new Set(readBoxes(bvh.boxes('a', level, Infinity).words).map(keyOf))
+        );
+        let deepest = 0;
+        for (const [x, y] of [
+          [32, 18],
+          [20, 25],
+          [45, 10],
+        ]) {
+          // the levels below each waiting box; a child may be as large as its
+          // parent, so the same box can stand on several
+          const below = new Map([['root', new Set([1])]]);
+          readWalk(bvh.record('a', { camera, ...SIZE, x, y })).forEach(
+            ({ node, hit, missed }, step) => {
+              const tested = [...hit, ...missed].map(keyOf);
+              const known = [
+                ...(below.get(step === 0 ? 'root' : keyOf(node)) ?? []),
+              ];
+              const possible = known.filter(
+                (level) =>
+                  level > DEEPEST_COMPARED ||
+                  tested.every((key) => levels[level]?.has(key))
+              );
+              expect(possible).not.toEqual([]);
+              for (const key of hit.map(keyOf)) {
+                const next = possible.map((level) => level + 1);
+                below.set(key, new Set([...(below.get(key) ?? []), ...next]));
+              }
+              if (hit.length > 0) {
+                deepest = Math.max(deepest, Math.min(...possible));
+              }
+            }
+          );
+        }
+        expect(deepest).toBeGreaterThan(2);
+      }
+    );
 
     it('are the ones a ray is tested against', () => {
       bvh.build('a', variant('sbvh', width));

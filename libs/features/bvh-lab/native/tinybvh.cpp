@@ -52,7 +52,7 @@ struct Hit {
   float distance;
   uint32_t slot;      // position in the leaves' triangle list, or NO_HIT
   uint32_t counters;  // steps in the low 16 bits, triangle tests in the high
-  uint32_t lit;
+  uint32_t lit;  // whether the sun reaches it, and above that bit the steps to find out
 };
 static_assert(sizeof(Hit) == 16, "HIT_BYTES");
 
@@ -388,7 +388,7 @@ struct Lamp {
 };
 static_assert(sizeof(Surface) == 32 && sizeof(Lamp) == 32, "SURFACE_FLOATS");
 
-constexpr uint32_t SUM_FLOATS = 5;
+constexpr uint32_t SUM_FLOATS = 6;
 constexpr float SURFACE_OFFSET = 2e-3f;
 constexpr float GLASS_INDEX = 1.5f;
 constexpr float HEAD_ON = 0.04f;  // what glass and coats mirror looked at straight
@@ -800,7 +800,8 @@ API void lab_trace(uint32_t index, const Camera* camera, uint32_t width, uint32_
       Hit hit = traverse(sides[index], eye, d, false);
       if (hit.slot != NO_HIT) {
         const bvhvec3 start = eye + hit.distance * d + SHADOW_OFFSET * (light - d);
-        hit.lit = traverse(sides[index], start, light, true).slot == NO_HIT ? 1 : 0;
+        const Hit shadow = traverse(sides[index], start, light, true);
+        hit.lit = (shadow.counters & COUNTER_MAX) << 1 | (shadow.slot == NO_HIT ? 1 : 0);
       }
       *out++ = hit;
     }
@@ -816,7 +817,7 @@ API void lab_light(uint32_t index, const Camera* camera, const Light* light, con
     for (uint32_t x = 0; x < width; x++, sum += SUM_FLOATS) {
       const Path path = tracer.follow(*camera, width, height, x, y);
       for (uint32_t i = 0; i < 3; i++) sum[i] += tinybvh_min(path.gathered[i], BRIGHTEST_SAMPLE);
-      sum[3] += float(path.steps), sum[4] += float(path.rays);
+      sum[3] += float(path.steps), sum[4] += float(path.rays), sum[5] += 1;
     }
 }
 

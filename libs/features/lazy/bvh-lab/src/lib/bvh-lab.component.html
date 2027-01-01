@@ -44,6 +44,9 @@
       <span class="badge" data-testid="renderer-badge">{{
         rendererName()
       }}</span>
+      @if (passes(); as done) {
+        <span class="badge" data-testid="pass-count">{{ done }}</span>
+      }
       @if (pixel(); as hit) {
         <span class="badge pixel" data-testid="pixel">
           {{ hit.steps }} steps · {{ hit.tests }} triangle tests ·
@@ -130,6 +133,7 @@
       class="ray-bar"
       data-testid="ray-bar"
       [comparing]="store.settings().compare"
+      [fullLight]="state()?.light === 'full'"
       (closed)="closeRay()"
     />
   }
@@ -180,6 +184,7 @@
         >
       </div>
 
+      <feat-lazy-bvh-lab-light [state]="state()" />
       <feat-lazy-bvh-lab-layers [state]="state()" />
     </div>
 
