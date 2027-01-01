@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--mat-sys-body-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 8px 12px;
+  text-align: end;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+th:first-child,
+.wide {
+  text-align: start;
+}
+
+.wide {
+  min-width: 180px;
+}
+
+.bar {
+  display: inline-block;
+  height: 10px;
+  margin-inline-end: 8px;
+  border-radius: 5px;
+  background: #b5367a;
+}
+
+.current {
+  background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent);
+}
+
+.note {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

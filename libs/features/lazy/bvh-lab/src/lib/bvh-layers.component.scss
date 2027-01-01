@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.layers {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: 12px;
+}
+
+.explanation {
+  margin: 12px 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.tuning {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 8px 32px;
+  align-items: center;
+}
+
+.scale {
+  height: 14px;
+  border-radius: 7px;
+  outline: 1px solid var(--mat-sys-outline-variant);
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font: var(--mat-sys-label-medium);
+  font-variant-numeric: tabular-nums;
+}

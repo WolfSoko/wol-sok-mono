@@ -1,0 +1,98 @@
+@let settings = store.settings();
+<section>
+  <h2 id="bvh-builder" class="mat-title-medium">How TinyBVH builds the tree</h2>
+  <mat-radio-group
+    class="builders"
+    aria-labelledby="bvh-builder"
+    [value]="settings.builder"
+    (change)="store.update({ builder: $event.value })"
+  >
+    @for (builder of builders; track builder.id) {
+      <mat-radio-button
+        [value]="builder.id"
+        [attr.data-testid]="'builder-' + builder.id"
+      >
+        {{ builder.label }}
+      </mat-radio-button>
+    }
+  </mat-radio-group>
+  <p class="explanation" data-testid="builder-explanation">
+    {{ store.builder()?.explanation }}
+  </p>
+</section>
+
+<section class="options">
+  <div>
+    <h3 id="bvh-size" class="mat-label-large">Triangles</h3>
+    <mat-button-toggle-group
+      aria-labelledby="bvh-size"
+      hideSingleSelectionIndicator
+      [value]="settings.size"
+      (change)="store.update({ size: $event.value })"
+    >
+      @for (size of sizes; track size.id) {
+        <mat-button-toggle
+          [value]="size.id"
+          [attr.data-testid]="'size-' + size.id"
+        >
+          {{ size.label }}
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  </div>
+
+  <div>
+    <h3 id="bvh-renderer" class="mat-label-large">Rays run on</h3>
+    <mat-button-toggle-group
+      aria-labelledby="bvh-renderer"
+      hideSingleSelectionIndicator
+      [value]="settings.renderer"
+      (change)="store.update({ renderer: $event.value })"
+    >
+      @for (renderer of renderers; track renderer.id) {
+        <mat-button-toggle
+          [value]="renderer.id"
+          [attr.data-testid]="'renderer-' + renderer.id"
+        >
+          {{ renderer.label }}
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  </div>
+
+  <div>
+    <h3 id="bvh-leaf" class="mat-label-large">Most triangles per leaf</h3>
+    <mat-button-toggle-group
+      aria-labelledby="bvh-leaf"
+      hideSingleSelectionIndicator
+      [value]="settings.leafLimit"
+      (change)="store.update({ leafLimit: $event.value })"
+    >
+      @for (leaf of leafLimits; track leaf.limit) {
+        <mat-button-toggle
+          [value]="leaf.limit"
+          [attr.data-testid]="'leaf-' + leaf.limit"
+        >
+          {{ leaf.label }}
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+    <p class="explanation">
+      Small leaves cost steps, large ones triangle tests.
+    </p>
+  </div>
+
+  <div>
+    <mat-slide-toggle
+      data-testid="harp"
+      [checked]="settings.harp"
+      (change)="store.update({ harp: $event.checked })"
+    >
+      Harp of diagonal strings
+    </mat-slide-toggle>
+    <p class="explanation">
+      The hard case: long, thin and slanted, so their boxes are nearly empty.
+      Switch it off and the builders come much closer.
+    </p>
+  </div>
+</section>

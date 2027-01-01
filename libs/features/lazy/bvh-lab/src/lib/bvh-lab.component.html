@@ -1,0 +1,129 @@
+<header class="intro">
+  <h1 class="mat-headline-small">BVH playground</h1>
+  <p class="mat-body-medium">
+    A ray tracer would have to test every ray against every triangle. A bounding
+    volume hierarchy (BVH) packs the triangles into a tree of boxes, so a ray
+    skips everything in a box it misses. Switch how the tree is built and watch
+    in the <strong>Steps</strong> layer how much work each pixel takes.
+  </p>
+</header>
+
+<div class="bench">
+  <div class="view">
+    <section
+      #stage
+      class="stage"
+      data-testid="stage"
+      tabindex="0"
+      role="application"
+      aria-label="Ray-traced temple: drag or use the arrow keys to look around, plus and minus to zoom"
+    >
+      <div #screen class="screen"></div>
+
+      <div class="overlay">
+        <span class="badge" data-testid="renderer-badge">{{
+          rendererName()
+        }}</span>
+        @if (pixel(); as hit) {
+          <span class="badge" data-testid="pixel">
+            {{ hit.steps }} steps · {{ hit.tests }} triangle tests ·
+            @if (hit.distance !== null) {
+              {{ hit.distance | number: "1.1-1" }} away
+            } @else {
+              no hit
+            }
+          </span>
+        }
+        <span class="spacer"></span>
+        @if (canFullscreen) {
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Fullscreen"
+            (click)="fullscreen()"
+          >
+            <mat-icon>fullscreen</mat-icon>
+          </button>
+        }
+      </div>
+
+      @if (statusText(); as text) {
+        <div class="status" role="status">
+          <span class="badge">{{ text }}</span>
+          <mat-progress-bar mode="indeterminate" />
+        </div>
+      }
+      @if (state()?.status === "failed") {
+        <div class="problem" role="alert" data-testid="problem">
+          <p class="mat-title-medium">The playground stopped.</p>
+          <p class="mat-body-small">{{ state()?.problem }}</p>
+          <button mat-flat-button type="button" (click)="restart()">
+            Start again
+          </button>
+        </div>
+      }
+    </section>
+
+    @if (state()?.fallback; as reason) {
+      <p class="fallback" role="status" data-testid="fallback">
+        <mat-icon>info</mat-icon>
+        <span>
+          The rays run on the CPU with WebAssembly, in a smaller image, because
+          WebGPU is not available: {{ reason }}
+        </span>
+      </p>
+    }
+
+    <div class="views" role="group" aria-label="Camera">
+      @for (view of views; track view.id) {
+        <button
+          mat-stroked-button
+          type="button"
+          [attr.data-testid]="'view-' + view.id"
+          (click)="show(view.camera)"
+        >
+          {{ view.label }}
+        </button>
+      }
+      <span class="hint">Drag to look around, scroll or pinch to zoom.</span>
+    </div>
+
+    <feat-lazy-bvh-lab-layers />
+  </div>
+
+  <aside class="panel">
+    <feat-lazy-bvh-lab-controls />
+    <button
+      mat-stroked-button
+      type="button"
+      data-testid="reset"
+      (click)="store.reset()"
+    >
+      <mat-icon>restart_alt</mat-icon>
+      Reset settings
+    </button>
+  </aside>
+</div>
+
+<feat-lazy-bvh-lab-numbers
+  [rows]="rows()"
+  [current]="store.settings().builder"
+/>
+
+<footer class="credits mat-body-small">
+  Trees by
+  <a href="https://github.com/jbikker/tinybvh" target="_blank" rel="noopener"
+    >TinyBVH</a
+  >
+  1.9.2 by Jacco Bikker (MIT licence), compiled to WebAssembly with Emscripten
+  (<a [href]="licensesUrl" target="_blank" data-testid="licenses"
+    >licence texts</a
+  >). The scene is generated, without any outside models. Inspired by Bikker’s
+  talk
+  <a
+    href="https://www.youtube.com/watch?v=qBDzJDLGyJQ"
+    target="_blank"
+    rel="noopener"
+    >The State of the BVH</a
+  >.
+</footer>

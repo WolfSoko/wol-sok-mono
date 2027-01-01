@@ -1,0 +1,25 @@
+{
+  "name": "feat-lazy-bvh-lab",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/features/lazy/bvh-lab/src",
+  "prefix": "feat-lazy-bvh-lab",
+  "projectType": "library",
+  "tags": ["feature:lazy"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
+      "options": {
+        "project": "libs/features/lazy/bvh-lab/ng-package.json",
+        "tsConfig": "libs/features/lazy/bvh-lab/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/lazy/bvh-lab/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    }
+  }
+}
