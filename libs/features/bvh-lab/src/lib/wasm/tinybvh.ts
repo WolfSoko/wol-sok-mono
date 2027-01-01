@@ -1,0 +1,214 @@
+import { BuilderId } from '../builders';
+import { CAMERA_FLOATS } from '../camera';
+import { HIT_BYTES, HIT_WORDS } from '../hits';
+import { Mesh } from '../scene/mesh-builder';
+import { Vec3 } from '../scene/vec3';
+
+/** Mirrors `enum Builder` in native/tinybvh.cpp. */
+const BUILDER_CODES: Readonly<Record<BuilderId, number>> = {
+  midpoint: 0,
+  binned: 1,
+  sweep: 2,
+  hploc: 3,
+  bonsai: 4,
+  optimized: 5,
+  sbvh: 6,
+};
+
+/** Bytes of a `BVH_GPU` node: the boxes and links of its two children. */
+export const NODE_BYTES = 64;
+
+interface LabExports {
+  readonly memory: WebAssembly.Memory;
+  readonly _initialize?: () => void;
+  readonly lab_alloc: (bytes: number) => number;
+  readonly lab_free: (pointer: number) => void;
+  readonly lab_build: (
+    triangles: number,
+    count: number,
+    builder: number,
+    leafLimit: number
+  ) => void;
+  readonly lab_nodes: () => number;
+  readonly lab_node_count: () => number;
+  readonly lab_slots: () => number;
+  readonly lab_slot_count: () => number;
+  readonly lab_sah_cost: () => number;
+  readonly lab_depth: () => number;
+  readonly lab_labels: (level: number, out: number) => void;
+  readonly lab_trace: (
+    camera: number,
+    width: number,
+    height: number,
+    firstRow: number,
+    endRow: number,
+    out: number
+  ) => void;
+  readonly lab_reference_distance: (
+    origin: number,
+    direction: number
+  ) => number;
+}
+
+/** A built tree, copied out of the module's memory. */
+export interface BvhTree {
+  /** `NODE_BYTES` per node */
+  readonly nodes: Uint32Array<ArrayBuffer>;
+  /** the triangle of each slot; leaves name ranges of slots */
+  readonly slots: Uint32Array<ArrayBuffer>;
+  readonly nodeCount: number;
+  readonly sahCost: number;
+  /** levels below the root */
+  readonly depth: number;
+  readonly buildMs: number;
+}
+
+/** TinyBVH in WebAssembly, holding one scene and one tree at a time. */
+export class TinyBvh {
+  private triangles: { pointer: number; count: number } | null = null;
+
+  private constructor(private readonly lab: LabExports) {
+    lab._initialize?.();
+  }
+
+  public static async create(
+    source: BufferSource | Response | Promise<Response>
+  ): Promise<TinyBvh> {
+    const imports = systemCalls();
+    const { instance } =
+      source instanceof Promise ||
+      (typeof Response !== 'undefined' && source instanceof Response)
+        ? await WebAssembly.instantiate(
+            await (await checked(source)).arrayBuffer(),
+            imports
+          )
+        : await WebAssembly.instantiate(source as BufferSource, imports);
+    return new TinyBvh(instance.exports as unknown as LabExports);
+  }
+
+  public load(mesh: Mesh): void {
+    if (this.triangles) {
+      this.lab.lab_free(this.triangles.pointer);
+    }
+    const pointer = this.allocate(mesh.vertices.byteLength);
+    new Float32Array(this.lab.memory.buffer, pointer).set(mesh.vertices);
+    this.triangles = { pointer, count: mesh.triangleCount };
+  }
+
+  public build(
+    builder: BuilderId,
+    leafLimit: number,
+    now: () => number = () => performance.now()
+  ): BvhTree {
+    if (!this.triangles) {
+      throw new Error('There is no scene to build a tree for.');
+    }
+    const { lab, triangles } = this;
+    const start = now();
+    lab.lab_build(
+      triangles.pointer,
+      triangles.count,
+      BUILDER_CODES[builder],
+      leafLimit
+    );
+    const buildMs = now() - start;
+    const nodeCount = lab.lab_node_count();
+    return {
+      nodes: this.copyWords(lab.lab_nodes(), (nodeCount * NODE_BYTES) / 4),
+      slots: this.copyWords(lab.lab_slots(), lab.lab_slot_count()),
+      nodeCount,
+      sahCost: lab.lab_sah_cost(),
+      depth: lab.lab_depth(),
+      buildMs,
+    };
+  }
+
+  /** For every slot, the tree node at `level` that holds it. */
+  public labels(level: number): Uint32Array<ArrayBuffer> {
+    const count = this.lab.lab_slot_count();
+    return this.withMemory(count * 4, (out) => {
+      this.lab.lab_labels(level, out);
+      return this.copyWords(out, count);
+    });
+  }
+
+  /** The hits of the rows from `firstRow` up to `endRow`, `HIT_WORDS` each. */
+  public trace(
+    camera: Float32Array,
+    size: { readonly width: number; readonly height: number },
+    firstRow: number,
+    endRow: number
+  ): Uint32Array<ArrayBuffer> {
+    const pixels = size.width * (endRow - firstRow);
+    return this.withFloats(camera.subarray(0, CAMERA_FLOATS), (view) =>
+      this.withMemory(pixels * HIT_BYTES, (out) => {
+        const { width, height } = size;
+        this.lab.lab_trace(view, width, height, firstRow, endRow, out);
+        return this.copyWords(out, pixels * HIT_WORDS);
+      })
+    );
+  }
+
+  /** TinyBVH's own closest hit: what the tracers are checked against. */
+  public referenceDistance(origin: Vec3, direction: Vec3): number {
+    return this.withFloats(new Float32Array([...origin, ...direction]), (ray) =>
+      this.lab.lab_reference_distance(ray, ray + 3 * 4)
+    );
+  }
+
+  private allocate(bytes: number): number {
+    const pointer = this.lab.lab_alloc(bytes);
+    if (pointer === 0) {
+      throw new Error('This scene needs more memory than the browser gives.');
+    }
+    return pointer;
+  }
+
+  private withMemory<T>(bytes: number, use: (pointer: number) => T): T {
+    const pointer = this.allocate(bytes);
+    try {
+      return use(pointer);
+    } finally {
+      this.lab.lab_free(pointer);
+    }
+  }
+
+  private withFloats<T>(values: Float32Array, use: (pointer: number) => T): T {
+    return this.withMemory(values.byteLength, (pointer) => {
+      new Float32Array(this.lab.memory.buffer, pointer).set(values);
+      return use(pointer);
+    });
+  }
+
+  /** A copy, since the module's memory moves when it grows. */
+  private copyWords(pointer: number, count: number): Uint32Array<ArrayBuffer> {
+    const copy = new Uint32Array(count);
+    copy.set(new Uint32Array(this.lab.memory.buffer, pointer, count));
+    return copy;
+  }
+}
+
+async function checked(
+  source: Response | Promise<Response>
+): Promise<Response> {
+  const response = await source;
+  if (!response.ok) {
+    throw new Error(`TinyBVH did not load (HTTP ${response.status}).`);
+  }
+  return response;
+}
+
+/** The module calls out only to report a fatal error before it stops. */
+function systemCalls(): WebAssembly.Imports {
+  return {
+    env: { emscripten_notify_memory_growth: () => undefined },
+    wasi_snapshot_preview1: {
+      fd_close: () => 0,
+      fd_seek: () => 0,
+      fd_write: () => 0,
+      proc_exit: () => {
+        throw new Error('TinyBVH stopped with an error.');
+      },
+    },
+  };
+}

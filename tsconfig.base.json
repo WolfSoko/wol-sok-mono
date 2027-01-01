@@ -44,6 +44,9 @@
       "@wolsok/feat-lazy-bac-wars-admin": [
         "./libs/features/lazy/bacteria-wars-admin/src/index.ts"
       ],
+      "@wolsok/feat-lazy-bvh-lab": [
+        "./libs/features/lazy/bvh-lab/src/index.ts"
+      ],
       "@wolsok/feat-lazy-fluid-sim": [
         "./libs/features/lazy/fluid-sim/src/index.ts"
       ],
@@ -105,6 +108,7 @@
       "@wolsok/feat-bacteria-sound": [
         "./libs/features/bacteria-sound/src/index.ts"
       ],
+      "@wolsok/feat-shared-bvh-lab": ["./libs/features/bvh-lab/src/index.ts"],
       "@wolsok/feat-shared-fluid-sim": [
         "./libs/features/fluid-sim/src/index.ts"
       ],

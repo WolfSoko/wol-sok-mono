@@ -1,0 +1,398 @@
+import { HIT_BYTES, HitImage } from '../hits';
+import { layerCode } from '../layers';
+import {
+  FrameRequest,
+  FrameSize,
+  PartSize,
+  SceneRenderer,
+  TracedFrame,
+} from '../renderer';
+import { Mesh } from '../scene/mesh-builder';
+import { Look } from '../shade';
+import { BvhTree } from '../wasm/tinybvh';
+import {
+  DRAW_SHADER,
+  FRAME_BYTES,
+  TRACE_SHADER,
+  WORKGROUP_SIZE,
+} from './shaders';
+import { BUFFER_USAGE, MAP_READ_MODE } from './usage-flags';
+
+/** A first part small enough for the slowest tree on a weak GPU. */
+const FIRST_PART_ROWS = 64;
+const TIMESTAMP_BYTES = 16;
+const NANOSECONDS_PER_MS = 1e6;
+
+interface Target extends FrameSize {
+  readonly hits: GPUBuffer;
+}
+
+/** Traces in a compute shader and draws the hits in a render pass. */
+export class WebGpuRenderer implements SceneRenderer {
+  public readonly kind = 'webgpu';
+  /** 1920 × 1080 */
+  public readonly pixelBudget = 2_073_600;
+
+  private readonly traceFrame: GPUBuffer;
+  private readonly drawFrame: GPUBuffer;
+  private readonly tracePipeline: GPUComputePipeline;
+  private readonly drawPipeline: GPURenderPipeline;
+  private readonly timer: GpuTimer | null;
+  private vertices: GPUBuffer | null = null;
+  private attributes: GPUBuffer | null = null;
+  private nodes: GPUBuffer | null = null;
+  private slots: GPUBuffer | null = null;
+  private labels: GPUBuffer;
+  private target: Target | null = null;
+  private camera: Float32Array<ArrayBuffer> | null = null;
+  private destroyed = false;
+
+  private constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly context: GPUCanvasContext,
+    private readonly device: GPUDevice,
+    format: GPUTextureFormat
+  ) {
+    const uniform = {
+      size: FRAME_BYTES,
+      usage: BUFFER_USAGE.UNIFORM | BUFFER_USAGE.COPY_DST,
+    };
+    this.traceFrame = device.createBuffer(uniform);
+    this.drawFrame = device.createBuffer(uniform);
+    this.labels = this.upload(new Uint32Array(1));
+    this.tracePipeline = device.createComputePipeline({
+      layout: 'auto',
+      compute: {
+        module: device.createShaderModule({ code: TRACE_SHADER }),
+        entryPoint: 'trace',
+      },
+    });
+    const module = device.createShaderModule({ code: DRAW_SHADER });
+    this.drawPipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module, entryPoint: 'cover' },
+      fragment: { module, entryPoint: 'draw', targets: [{ format }] },
+    });
+    this.timer = device.features.has('timestamp-query')
+      ? new GpuTimer(device)
+      : null;
+    context.configure({ device, format, alphaMode: 'opaque' });
+  }
+
+  /** Rejects where the browser or the device has no WebGPU. */
+  public static async create(
+    canvas: HTMLCanvasElement,
+    onLost: (error: Error) => void
+  ): Promise<WebGpuRenderer> {
+    const { gpu } = navigator as { gpu?: GPU };
+    const adapter = await gpu?.requestAdapter({
+      powerPreference: 'high-performance',
+    });
+    if (!gpu || !adapter) {
+      throw new Error('This browser offers no WebGPU.');
+    }
+    const { maxBufferSize, maxStorageBufferBindingSize } = adapter.limits;
+    const device = await adapter.requestDevice({
+      requiredFeatures: adapter.features.has('timestamp-query')
+        ? ['timestamp-query']
+        : [],
+      requiredLimits: { maxBufferSize, maxStorageBufferBindingSize },
+    });
+    const context = canvas.getContext('webgpu') as GPUCanvasContext | null;
+    if (!context) {
+      device.destroy();
+      throw new Error('This browser draws no WebGPU canvas.');
+    }
+    // a shader that does not compile shows up here, not as a black canvas
+    device.pushErrorScope('validation');
+    const renderer = new WebGpuRenderer(
+      canvas,
+      context,
+      device,
+      gpu.getPreferredCanvasFormat()
+    );
+    const problem = await device.popErrorScope();
+    if (problem) {
+      renderer.destroy();
+      throw new Error(problem.message);
+    }
+    void device.lost.then(({ message }) => {
+      if (!renderer.destroyed) {
+        onLost(new Error(message || 'The GPU stopped working.'));
+      }
+    });
+    device.addEventListener('uncapturederror', (event) =>
+      onLost(new Error((event as GPUUncapturedErrorEvent).error.message))
+    );
+    return renderer;
+  }
+
+  public setMesh(mesh: Mesh): void {
+    this.vertices?.destroy();
+    this.attributes?.destroy();
+    this.vertices = this.upload(mesh.vertices);
+    this.attributes = this.upload(mesh.attributes);
+    this.forgetHits();
+  }
+
+  public setTree(tree: BvhTree): void {
+    this.nodes?.destroy();
+    this.slots?.destroy();
+    this.nodes = this.upload(tree.nodes);
+    this.slots = this.upload(tree.slots);
+    this.setLabels(new Uint32Array(1));
+    // hits name slots of the tree they were traced with
+    this.forgetHits();
+  }
+
+  public setLabels(labels: Uint32Array<ArrayBuffer>): void {
+    this.labels.destroy();
+    this.labels = this.upload(labels);
+  }
+
+  public async trace(request: FrameRequest): Promise<TracedFrame | null> {
+    const { nodes, slots, vertices } = this;
+    if (!nodes || !slots || !vertices) {
+      throw new Error('There is no tree to trace.');
+    }
+    const target = this.targetFor(request);
+    this.camera = request.camera;
+    const bindings = this.bind(this.tracePipeline, [
+      this.traceFrame,
+      nodes,
+      slots,
+      vertices,
+      target.hits,
+    ]);
+    const part = new PartSize(FIRST_PART_ROWS);
+    let traceMs = 0;
+    for (let row = 0; row < target.height;) {
+      const rows = Math.min(
+        target.height - row,
+        Math.ceil(part.rows / WORKGROUP_SIZE) * WORKGROUP_SIZE
+      );
+      const start = performance.now();
+      const gpuMs = await this.tracePart(bindings, target, row, rows);
+      if (this.destroyed || request.cancelled()) {
+        return null;
+      }
+      part.adjust(rows, performance.now() - start);
+      traceMs += gpuMs ?? 0;
+      row += rows;
+      request.progress();
+    }
+    const image = request.readBack ? await this.readHits(target) : null;
+    return this.destroyed || request.cancelled()
+      ? null
+      : { image, traceMs: this.timer ? traceMs : null };
+  }
+
+  public draw(look: Look): void {
+    const { target, camera, slots, vertices, attributes } = this;
+    if (!target || !camera || !slots || !vertices || !attributes) {
+      return;
+    }
+    this.fitCanvas();
+    this.writeFrame(this.drawFrame, camera, target, 0, look);
+    const encoder = this.device.createCommandEncoder();
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [
+        {
+          view: this.context.getCurrentTexture().createView(),
+          loadOp: 'clear',
+          storeOp: 'store',
+        },
+      ],
+    });
+    pass.setPipeline(this.drawPipeline);
+    pass.setBindGroup(
+      0,
+      this.bind(this.drawPipeline, [
+        this.drawFrame,
+        slots,
+        vertices,
+        attributes,
+        this.labels,
+        target.hits,
+      ])
+    );
+    pass.draw(3);
+    pass.end();
+    this.device.queue.submit([encoder.finish()]);
+  }
+
+  public destroy(): void {
+    this.destroyed = true;
+    // frees every buffer of the device
+    this.device.destroy();
+  }
+
+  private async tracePart(
+    bindings: GPUBindGroup,
+    target: Target,
+    firstRow: number,
+    rows: number
+  ): Promise<number | null> {
+    const { device, camera, timer } = this;
+    if (!camera) {
+      return null;
+    }
+    this.writeFrame(this.traceFrame, camera, target, firstRow);
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginComputePass(
+      timer ? { timestampWrites: timer.writes } : {}
+    );
+    pass.setPipeline(this.tracePipeline);
+    pass.setBindGroup(0, bindings);
+    pass.dispatchWorkgroups(
+      Math.ceil(target.width / WORKGROUP_SIZE),
+      Math.ceil(rows / WORKGROUP_SIZE)
+    );
+    pass.end();
+    timer?.resolve(encoder);
+    device.queue.submit([encoder.finish()]);
+    if (timer) {
+      return timer.read();
+    }
+    await device.queue.onSubmittedWorkDone();
+    return null;
+  }
+
+  private writeFrame(
+    buffer: GPUBuffer,
+    camera: Float32Array,
+    size: FrameSize,
+    firstRow: number,
+    look?: Look
+  ): void {
+    const floats = new Float32Array(FRAME_BYTES / 4);
+    const words = new Uint32Array(floats.buffer);
+    for (let vector = 0; vector < camera.length / 3; vector++) {
+      floats.set(camera.subarray(vector * 3, vector * 3 + 3), vector * 4);
+    }
+    words[3] = size.width;
+    words[7] = size.height;
+    words[11] = firstRow;
+    words[15] = layerCode(look?.layer ?? 'final');
+    floats[19] = look?.blend ?? 0;
+    floats[20] = look?.maxSteps ?? 1;
+    floats[21] = look?.maxTests ?? 1;
+    floats[22] = size.width / this.canvas.width;
+    floats[23] = size.height / this.canvas.height;
+    this.device.queue.writeBuffer(buffer, 0, floats);
+  }
+
+  private targetFor({ width, height }: FrameSize): Target {
+    const { target } = this;
+    if (target?.width === width && target.height === height) {
+      return target;
+    }
+    target?.hits.destroy();
+    const hits = this.device.createBuffer({
+      size: width * height * HIT_BYTES,
+      usage:
+        BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_SRC | BUFFER_USAGE.COPY_DST,
+    });
+    this.target = { width, height, hits };
+    return this.target;
+  }
+
+  private async readHits({ hits, width, height }: Target): Promise<HitImage> {
+    const copy = this.device.createBuffer({
+      size: hits.size,
+      usage: BUFFER_USAGE.MAP_READ | BUFFER_USAGE.COPY_DST,
+    });
+    const encoder = this.device.createCommandEncoder();
+    encoder.copyBufferToBuffer(hits, 0, copy, 0, hits.size);
+    this.device.queue.submit([encoder.finish()]);
+    await copy.mapAsync(MAP_READ_MODE);
+    const words = new Uint32Array(copy.getMappedRange().slice(0));
+    copy.destroy();
+    return new HitImage(width, height, words);
+  }
+
+  private forgetHits(): void {
+    this.target?.hits.destroy();
+    this.target = null;
+  }
+
+  private fitCanvas(): void {
+    const ratio = globalThis.devicePixelRatio || 1;
+    const width = Math.max(1, Math.round(this.canvas.clientWidth * ratio));
+    const height = Math.max(1, Math.round(this.canvas.clientHeight * ratio));
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
+  }
+
+  private upload(
+    data: Uint32Array<ArrayBuffer> | Float32Array<ArrayBuffer>
+  ): GPUBuffer {
+    const limit = this.device.limits.maxStorageBufferBindingSize;
+    if (data.byteLength > limit) {
+      throw new Error('This scene is too large for the GPU.');
+    }
+    const buffer = this.device.createBuffer({
+      size: data.byteLength,
+      usage: BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_DST,
+    });
+    this.device.queue.writeBuffer(buffer, 0, data);
+    return buffer;
+  }
+
+  private bind(
+    pipeline: GPUComputePipeline | GPURenderPipeline,
+    buffers: readonly GPUBuffer[]
+  ): GPUBindGroup {
+    return this.device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: buffers.map((buffer, binding) => ({
+        binding,
+        resource: { buffer },
+      })),
+    });
+  }
+}
+
+/** Measures one compute pass at a time with the GPU's own clock. */
+class GpuTimer {
+  public readonly writes: GPUComputePassTimestampWrites;
+  private readonly resolved: GPUBuffer;
+  private readonly result: GPUBuffer;
+
+  public constructor(device: GPUDevice) {
+    this.writes = {
+      querySet: device.createQuerySet({ type: 'timestamp', count: 2 }),
+      beginningOfPassWriteIndex: 0,
+      endOfPassWriteIndex: 1,
+    };
+    this.resolved = device.createBuffer({
+      size: TIMESTAMP_BYTES,
+      usage: BUFFER_USAGE.QUERY_RESOLVE | BUFFER_USAGE.COPY_SRC,
+    });
+    this.result = device.createBuffer({
+      size: TIMESTAMP_BYTES,
+      usage: BUFFER_USAGE.MAP_READ | BUFFER_USAGE.COPY_DST,
+    });
+  }
+
+  public resolve(encoder: GPUCommandEncoder): void {
+    encoder.resolveQuerySet(this.writes.querySet, 0, 2, this.resolved, 0);
+    encoder.copyBufferToBuffer(
+      this.resolved,
+      0,
+      this.result,
+      0,
+      TIMESTAMP_BYTES
+    );
+  }
+
+  /** Waits for the pass and returns its milliseconds. */
+  public async read(): Promise<number> {
+    await this.result.mapAsync(MAP_READ_MODE);
+    const [start, end] = new BigUint64Array(this.result.getMappedRange());
+    this.result.unmap();
+    return Number(end - start) / NANOSECONDS_PER_MS;
+  }
+}

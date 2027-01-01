@@ -1,0 +1,24 @@
+{
+  "name": "feat-shared-bvh-lab",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/features/bvh-lab/src",
+  "projectType": "library",
+  "tags": ["feat-shared"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:ng-packagr-lite",
+      "outputs": ["{workspaceRoot}/dist/libs/features/bvh-lab"],
+      "options": {
+        "project": "libs/features/bvh-lab/ng-package.json",
+        "tsConfig": "libs/features/bvh-lab/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/features/bvh-lab/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "defaultConfiguration": "production"
+    }
+  }
+}
