@@ -66,6 +66,15 @@ const NODE_BYTES: Readonly<Record<NodeWidth, number>> = { 2: 64, 4: 64, 8: 80 };
 
 /** How long the camera rests before a full frame replaces the previews. */
 const REST_MS = 160;
+/** Between two looks at a frame still being traced. */
+const PROGRESS_MS = 100;
+/**
+ * And at least this many times as long as the last drawing took: on the CPU
+ * renderer drawing shades every pixel on the page's own thread, which must
+ * stay free for the visitor.
+ */
+const PROGRESS_REST = 5;
+
 /** A preview has this share of the full frame's pixels. */
 const PREVIEW_SHARE = 1 / 4;
 
@@ -123,6 +132,7 @@ export class BvhLab {
   private sides: Record<SideId, SideDone> = { a: newSide(), b: newSide() };
   private renderer: SceneRenderer | null = null;
   private movedAt = -Infinity;
+  private nextProgressAt = -Infinity;
   private restTimer?: ReturnType<typeof setTimeout>;
   private working = false;
   private triangles = 0;
@@ -510,7 +520,7 @@ export class BvhLab {
         this.destroyed ||
         this.renderer !== renderer ||
         this.outdated(side, key, quality),
-      progress: () => this.draw(),
+      progress: () => this.drawProgress(),
     });
     if (!traced) {
       return;
@@ -552,6 +562,18 @@ export class BvhLab {
       !this.shown.includes(side) ||
       (quality === 'full' ? key !== frame : this.sides[side].tree !== tree)
     );
+  }
+
+  /** The frame so far; its last part is drawn by `trace` itself. */
+  private drawProgress(): void {
+    const start = performance.now();
+    if (start < this.nextProgressAt) {
+      return;
+    }
+    this.draw();
+    const end = performance.now();
+    this.nextProgressAt =
+      end + Math.max(PROGRESS_MS, (end - start) * PROGRESS_REST);
   }
 
   private draw(): void {

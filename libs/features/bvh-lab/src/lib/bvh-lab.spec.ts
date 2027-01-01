@@ -38,8 +38,15 @@ class FakeRenderer implements SceneRenderer {
   public clearSide = (side: SideId) => this.calls.push(`clear ${side}`);
   public setLabels = async (side: SideId) =>
     void this.calls.push(`labels ${side}`);
-  public draw = (_look: unknown, divider: number | null) =>
+  /** parts of a frame, what each takes, and what a drawing takes */
+  public parts = 0;
+  public partMs = 0;
+  public drawMs = 0;
+
+  public draw = (_look: unknown, divider: number | null) => {
+    jest.advanceTimersByTime(this.drawMs);
     this.calls.push(divider === null ? 'draw' : `draw ${divider}`);
+  };
   public destroy = () => this.calls.push('destroy');
 
   private imageOf(side: SideId, { width, height }: FrameRequest): HitImage {
@@ -55,6 +62,10 @@ class FakeRenderer implements SceneRenderer {
     this.requests.push(request);
     if (this.slow) {
       await new Promise<void>((resolve) => (this.release = resolve));
+    }
+    for (let part = 0; part < this.parts; part++) {
+      jest.advanceTimersByTime(this.partMs);
+      request.progress();
     }
     if (this.failure) {
       throw this.failure;
@@ -165,6 +176,26 @@ describe('BvhLab', () => {
     expect(state().sides.a?.raysPerSecond).toBeGreaterThan(0);
     expect(lab.inspect(0.5, 0.5)).not.toBeNull();
     expect(lab.inspect(1.2, 0.5)).toBeNull();
+  });
+
+  it('draws a frame in the making now and then, not after every part', async () => {
+    const { lab, renderers } = setUp();
+    lab.resize({ width: 40, height: 20 });
+    await settle();
+    const [renderer] = renderers;
+    renderer.calls.length = 0;
+    renderer.parts = 50;
+    renderer.partMs = 10;
+    renderer.drawMs = 30;
+
+    lab.resize({ width: 60, height: 20 });
+    await settle();
+
+    // a preview and a full frame: 2 × 500 ms of tracing. A drawing takes 30 ms
+    // and is followed by 150 ms of rest, so about 8 drawings, not 100
+    const draws = renderer.calls.filter((call) => call === 'draw').length;
+    expect(draws).toBeGreaterThanOrEqual(4);
+    expect(draws).toBeLessThanOrEqual(10);
   });
 
   it('only draws again when the layer changes', async () => {
