@@ -56,6 +56,8 @@ interface Target extends FrameSize {
 /** Passes of the full light, added up: a `LitImage` on the GPU. */
 interface LitTarget extends FrameSize {
   readonly sums: GPUBuffer;
+  /** the GPU's time for all samples so far, 0 without a clock */
+  traceMs: number;
 }
 
 /** One tree on the GPU and what was traced through it. */
@@ -268,11 +270,15 @@ export class WebGpuRenderer implements SceneRenderer {
     }
     const lit =
       (request.first ? null : shown.lit) ?? (await this.newLitTarget(request));
-    const traceMs = await this.lightPass(shown, lit, request);
-    if (traceMs === null) {
-      if (lit !== shown.lit) {
+    let complete = false;
+    try {
+      complete = await this.lightPass(shown, lit, request);
+    } finally {
+      if (!complete && lit !== shown.lit) {
         lit.sums.destroy();
       }
+    }
+    if (!complete) {
       return null;
     }
     if (lit !== shown.lit) {
@@ -284,9 +290,8 @@ export class WebGpuRenderer implements SceneRenderer {
     }
     const sums = new Float32Array(await this.readBuffer(lit.sums));
     const image = new LitImage(lit.width, lit.height, sums);
-    return this.destroyed || request.cancelled()
-      ? null
-      : { stats: image.stats(this.timer ? traceMs : null) };
+    image.traceMs = this.timer ? lit.traceMs : null;
+    return this.destroyed ? null : { stats: image.stats() };
   }
 
   public draw(look: Look, divider: number | null): void {
@@ -355,14 +360,13 @@ export class WebGpuRenderer implements SceneRenderer {
 
   /**
    * One sample for every pixel, one bounce of one part per submission: so none
-   * takes longer however many bounces there are. Null when it was cancelled,
-   * otherwise the GPU's time, 0 without a clock.
+   * takes longer however many bounces there are. False when it was cancelled.
    */
   private async lightPass(
     shown: GpuSide,
     lit: LitTarget,
     { camera, light, cancelled }: LightRequest
-  ): Promise<number | null> {
+  ): Promise<boolean> {
     const pipeline = await this.lightPipelineFor(shown.width);
     const { vertices, attributes } = this;
     if (!vertices || !attributes) {
@@ -381,7 +385,6 @@ export class WebGpuRenderer implements SceneRenderer {
     ]);
     const { lightPart } = shown;
     const bounces = light[BOUNCES_FLOAT];
-    let traceMs = 0;
     const next = (last: Tile | null) =>
       nextTile(
         lit,
@@ -396,16 +399,16 @@ export class WebGpuRenderer implements SceneRenderer {
       let slowest = 0;
       for (let bounce = 0; bounce <= bounces; bounce++) {
         if (this.destroyed || cancelled()) {
-          return null;
+          return false;
         }
         const start = performance.now();
         this.writeLightFrame(camera, light, lit, tile, bounce);
-        traceMs += (await this.dispatch(pipeline, bindings, tile)) ?? 0;
+        lit.traceMs += (await this.dispatch(pipeline, bindings, tile)) ?? 0;
         slowest = Math.max(slowest, performance.now() - start);
       }
       lightPart.adjust(tile.width * tile.height, slowest);
     }
-    return this.destroyed || cancelled() ? null : traceMs;
+    return !this.destroyed && !cancelled();
   }
 
   private writeLightFrame(
@@ -454,7 +457,7 @@ export class WebGpuRenderer implements SceneRenderer {
         usage: BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_SRC,
       })
     );
-    return { width, height, sums };
+    return { width, height, sums, traceMs: 0 };
   }
 
   /**

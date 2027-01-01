@@ -43,7 +43,10 @@ export interface LightRequest extends FrameSize {
   readonly first: boolean;
   /** whether the caller needs the numbers of all passes so far */
   readonly readBack: boolean;
-  /** asked between parts; true drops the rest of the pass */
+  /**
+   * asked before the first part and between parts, with everything ready;
+   * true drops the rest of the pass
+   */
   readonly cancelled: () => boolean;
 }
 

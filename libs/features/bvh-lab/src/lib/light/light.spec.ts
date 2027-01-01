@@ -81,16 +81,17 @@ describe('the full light', () => {
     const open = lit(floor(MATERIALS.marble), { sun: true });
     expect(open.color[0]).toBeGreaterThan(dark.color[0] * 2);
     const lamps = lit(floor(MATERIALS.marble), { lamps: true });
-    expect(lamps.color[0]).toBeGreaterThan(dark.color[0] * 1.1);
-    const covered = lit(
-      (mesh) => {
-        plate(mesh, 0, 50, MATERIALS.marble);
-        // between the floor and every lamp, above the camera's view
-        plate(mesh, 1, 1.9, MATERIALS.marble);
-      },
-      { lamps: true }
-    );
-    expect(covered.color[0]).not.toBeCloseTo(lamps.color[0]);
+    const without = lit(floor(MATERIALS.marble));
+    expect(lamps.color[0]).toBeGreaterThan(without.color[0] * 1.1);
+    const walled = (mesh: MeshBuilder) => {
+      plate(mesh, 0, 50, MATERIALS.marble);
+      // walls around what the camera sees, higher than any lamp
+      mesh.box([-2, 0, -2], [-1.9, 90, 2], MATERIALS.marble);
+      mesh.box([1.9, 0, -2], [2, 90, 2], MATERIALS.marble);
+      mesh.box([-2, 0, -2], [2, 90, -1.9], MATERIALS.marble);
+      mesh.box([-2, 0, 1.9], [2, 90, 2], MATERIALS.marble);
+    };
+    expect(lit(walled, { lamps: true }).color).toEqual(lit(walled).color);
   });
 
   it('gives a mirror nothing without a bounce, and the sky with one', () => {

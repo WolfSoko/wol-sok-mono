@@ -96,7 +96,7 @@ export const APP_ROUTES: MainNavRoutes = [
     data: {
       linkText: 'BVH ray tracing (TinyBVH, WebGPU)',
       description:
-        'Fly through a ray-traced temple and see how a bounding volume hierarchy works: seven TinyBVH builders, steps per pixel as a heatmap, triangle tests, tree levels, depth and normals, on WebGPU or the CPU.',
+        'Fly through a ray-traced temple with glass, mirrors and coloured lamps and see how a bounding volume hierarchy works: seven TinyBVH builders, steps per pixel as a heatmap, triangle tests, tree levels, depth and normals, on WebGPU or the CPU.',
     },
   },
   {

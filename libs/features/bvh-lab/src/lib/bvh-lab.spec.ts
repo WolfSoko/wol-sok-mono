@@ -61,6 +61,10 @@ class FakeRenderer implements SceneRenderer {
       `${width < 28 ? 'glimpse' : first ? 'first' : 'pass'} ${side}`
     );
     this.lights.push(request);
+    jest.advanceTimersByTime(this.compileMs);
+    if (request.cancelled()) {
+      return null;
+    }
     if (this.slowLight) {
       await new Promise<void>((resolve) => (this.release = resolve));
     }
@@ -72,6 +76,8 @@ class FakeRenderer implements SceneRenderer {
     return request.cancelled() ? null : { stats: readBack ? stats : null };
   }
   public slowLight = false;
+  /** before the first part of a pass */
+  public compileMs = 0;
 
   private imageOf(side: SideId, { width, height }: FrameRequest): HitImage {
     const image = new HitImage(width, height);
@@ -1027,6 +1033,66 @@ describe('BvhLab', () => {
         light: 'simple',
       });
       expect(state().lightProblem).toContain('no memory');
+    });
+
+    it('shows pictures while the camera moves faster than they are made', async () => {
+      const { lab, renderer } = await lit({ compare: true });
+      renderer.calls.length = 0;
+      renderer.slow = true;
+      let camera = CAMERA_VIEWS[0].camera;
+      for (let move = 0; move < 20; move++) {
+        // arrives while a picture is being made
+        lab.moveCamera((camera = orbit(camera, 0.1, 0)));
+        renderer.release?.();
+        await settle();
+      }
+      const draws = count(renderer.calls, 'draw 0.5');
+      expect(draws).toBeGreaterThan(5);
+      // drawn once both sides have their light
+      expect(count(renderer.calls, 'glimpse b')).toBe(draws);
+    });
+
+    it('draws another layer at once, in the middle of a slow pass', async () => {
+      const { lab, renderer, settings } = await lit();
+      renderer.slowLight = true;
+      lab.updateSettings({ ...settings, passes: 16 });
+      await settle();
+      const running = renderer.lights[renderer.lights.length - 1];
+      renderer.calls.length = 0;
+      lab.updateSettings({ ...settings, passes: 16, layer: 'depth' });
+      expect(running.cancelled()).toBe(false);
+      expect(renderer.calls).toEqual(['draw']);
+      expect(running.cancelled()).toBe(false);
+      expect(renderer.calls).toEqual(['draw']);
+      // the boxes of the level layer have to be labelled first
+      lab.updateSettings({ ...settings, passes: 16, layer: 'level' });
+      expect(running.cancelled()).toBe(true);
+      renderer.slowLight = false;
+      renderer.release?.();
+      await many();
+    });
+
+    it('does not take the compiling of the shader for a slow GPU', async () => {
+      const page = setUp({ light: 'auto', passes: 8 });
+      page.lab.resize({ width: 40, height: 20 });
+      await Promise.resolve();
+      await Promise.resolve();
+      page.renderers[0].compileMs = 9000;
+      await many();
+      expect(page.state()).toMatchObject({ light: 'full', lightProblem: null });
+    });
+
+    it('says that it traces until the first pass is there', async () => {
+      const { lab, renderer, settings, state } = await lit({ light: 'simple' });
+      expect(state().status).toBe('ready');
+      renderer.slowLight = true;
+      lab.updateSettings({ ...settings, light: 'full' });
+      await settle();
+      expect(state().status).toBe('tracing');
+      renderer.slowLight = false;
+      renderer.release?.();
+      await many();
+      expect(state().status).toBe('ready');
     });
   });
 });

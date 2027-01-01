@@ -64,7 +64,7 @@ In the finished page, with 1 million triangles, 8 bounces and Compare of these t
 
 ### D9: Weak graphics cards and lost ones
 
-When a pass takes longer than 4 s, or the small one of a moving camera longer than 1 s, the page goes back to Simple and says so, unless the visitor chose Full. When the GPU is lost and the CPU takes over, a choice made by the visitor stays; otherwise the CPU starts with Simple.
+When a pass takes longer than 4 s, or the small one of a moving camera longer than 1 s, the page goes back to Simple and says so, unless the visitor chose Full. Compiling the shader does not count. When the GPU is lost and the CPU takes over, a choice made by the visitor stays; otherwise the CPU starts with Simple.
 
 ### D10: The middle of the pixel stays exact
 
@@ -85,6 +85,8 @@ Both use the random generator PCG with the same start: the hash of the pixel's n
 | Binned SAH, 8 boxes, From above, 3 | equal to 4 decimals | 99.90 %            | 0.001                               |
 
 The tests ask for a difference of at most 0.02 in every block of 16×16 pixels and of 0.002 in the average. The exact comparisons of today stay and set Simple.
+
+![The page with the full light, 64 passes on the CPU](3556-step-5-page.jpg)
 
 ## Acceptance
 

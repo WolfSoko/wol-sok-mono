@@ -19,6 +19,9 @@ export interface LightSample {
 
 /** Passes of the full light, added up. */
 export class LitImage {
+  /** what all samples so far took, null where nobody knows */
+  public traceMs: number | null = 0;
+
   public constructor(
     public readonly width: number,
     public readonly height: number,
@@ -49,8 +52,8 @@ export class LitImage {
         };
   }
 
-  /** `traceMs` is what the samples so far took, null where nobody knows. */
-  public stats(traceMs: number | null): LightStats {
+  public stats(): LightStats {
+    const { traceMs } = this;
     let steps = 0;
     let rays = 0;
     let samples = 0;

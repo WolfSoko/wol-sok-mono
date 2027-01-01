@@ -331,6 +331,13 @@ export class BvhLabComponent {
       // the message stays, the switch goes back
       this.store.update({ compare: false });
     }
+    if (
+      state.lightProblem !== null &&
+      untracked(this.store.settings).light === 'full'
+    ) {
+      // the message stays; choosing "Full" again is then a change
+      this.store.update({ light: 'simple' });
+    }
     if (state.status === 'ready') {
       // the pointer may have rested while the picture changed under it
       this.readPixel();

@@ -1,9 +1,11 @@
 import { CAMERA_VIEWS, cameraFloats } from './camera';
-import { paint } from './cpu-renderer';
+import { CpuRenderer, paint } from './cpu-renderer';
 import { heatmapColor } from './heatmap';
 import { HIT_WORDS, HitImage, NO_HIT } from './hits';
 import { LitImage } from './light/lit-image';
 import { MeshBuilder } from './scene/mesh-builder';
+import { BvhTree } from './wasm/tinybvh';
+import { WorkerClient } from './worker/worker-client';
 
 const MAX_STEPS = 10;
 const look = {
@@ -77,5 +79,38 @@ describe('paint', () => {
       Math.round(heatmapColor(share)[0] * 255)
     );
     expect([out[0], out[4], out[8]]).toEqual([half, half, tiny]);
+  });
+});
+
+describe('CpuRenderer', () => {
+  it('counts the same rays per second however many passes there are', async () => {
+    const pass = new Float32Array([1, 1, 1, 20, 3, 1]);
+    const worker = {
+      run: (
+        _task: unknown,
+        rows: (first: number, rows: ArrayBuffer) => void
+      ) => {
+        rows(0, pass.slice().buffer);
+        return { result: Promise.resolve(10), cancel: () => undefined };
+      },
+    } as unknown as WorkerClient;
+    const canvas = { getContext: () => ({}) } as unknown as HTMLCanvasElement;
+    const renderer = new CpuRenderer(canvas, worker);
+    await renderer.setTree('a', { slots: new Uint32Array() } as BvhTree);
+    const light = (first: boolean) =>
+      renderer.light('a', {
+        width: 1,
+        height: 1,
+        camera,
+        light: new Float32Array(),
+        first,
+        readBack: true,
+        cancelled: () => false,
+      });
+    const one = await light(true);
+    await light(false);
+    const three = await light(false);
+    expect(one?.stats?.raysPerSecond).toBe(300);
+    expect(three?.stats).toEqual(one?.stats);
   });
 });

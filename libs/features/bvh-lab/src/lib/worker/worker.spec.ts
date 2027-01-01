@@ -74,7 +74,8 @@ describe('the worker', () => {
       (_, pixel) => image.at(pixel)
     );
     expect(pixels.every((sample) => sample !== null)).toBe(true);
-    const { raysPerPixel, raysPerSecond } = image.stats(500);
+    image.traceMs = 500;
+    const { raysPerPixel, raysPerSecond } = image.stats();
     expect(raysPerPixel).toBeGreaterThan(1);
     expect(raysPerSecond).toBeCloseTo(raysPerPixel * pixels.length * 2, 0);
   });

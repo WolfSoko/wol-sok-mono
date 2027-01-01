@@ -125,12 +125,12 @@ export class CpuRenderer implements SceneRenderer {
         image.addRows(firstRow, new Float32Array(rows));
       }
     );
-    const traceMs = await task.result;
+    image.traceMs = (image.traceMs ?? 0) + (await task.result);
     if (request.cancelled()) {
       return null;
     }
     shown.lit = image;
-    return { stats: request.readBack ? image.stats(traceMs) : null };
+    return { stats: request.readBack ? image.stats() : null };
   }
 
   public draw(look: Look, divider: number | null): void {

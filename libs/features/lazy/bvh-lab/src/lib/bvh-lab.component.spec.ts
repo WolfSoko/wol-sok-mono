@@ -277,6 +277,16 @@ describe('BvhLabComponent', () => {
       expect(numbers(fixture)).toContain('5.0 M');
     });
 
+    it('can be asked for again after it found no memory', async () => {
+      const { fixture, lab } = await setUp();
+      await press(fixture, 'light-full');
+      await report(fixture, lab, { light: 'full' });
+      await report(fixture, lab, { lightProblem: 'there is no memory' });
+      expect(lab.last.light).toBe('simple');
+      await press(fixture, 'light-full');
+      expect(lab.last.light).toBe('full');
+    });
+
     it('says why the simple light is on', async () => {
       const { fixture, lab } = await setUp();
       await report(fixture, lab, { lightProblem: 'it is too slow here' });
