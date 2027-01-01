@@ -589,7 +589,7 @@ export class BvhLab {
         // every tree finds the same hit
         ray: known?.ray ?? rayOf(pick, steps[steps.length - 1].nearest),
         walks: { ...(known?.walks ?? { a: null, b: null }), [side]: steps },
-        complete: this.shown.every((id) => this.sides[id].walked === pick),
+        complete: false,
       },
     });
   }
@@ -598,9 +598,7 @@ export class BvhLab {
   private forgetWalk(side: SideId): void {
     const { ray } = this.state;
     if (ray?.walks[side]) {
-      const walks = { ...ray.walks, [side]: null };
-      const complete = this.shown.every((id) => walks[id] !== null);
-      this.show({ ray: { ...ray, walks, complete } });
+      this.show({ ray: { ...ray, walks: { ...ray.walks, [side]: null } } });
     }
   }
 
@@ -727,8 +725,15 @@ export class BvhLab {
     this.show({ sides: { ...this.state.sides, [side]: state } });
   }
 
+  /** Which walks are missing depends on the sides on show, so always anew. */
+  private withCompleteness(ray: RayState | null): RayState | null {
+    const complete = this.shown.every((side) => ray?.walks[side]);
+    return !ray || ray.complete === complete ? ray : { ...ray, complete };
+  }
+
   private show(change: Partial<LabState>): void {
     this.state = { ...this.state, ...change };
+    this.state = { ...this.state, ray: this.withCompleteness(this.state.ray) };
     if (!this.destroyed) {
       this.options.onState(this.state);
     }

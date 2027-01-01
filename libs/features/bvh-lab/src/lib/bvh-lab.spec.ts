@@ -632,6 +632,25 @@ describe('BvhLab', () => {
       expect(state().ray).toMatchObject({ complete: true, walks: { b: null } });
     });
 
+    it('misses nothing once comparing ends while side B is built', async () => {
+      const { lab, worker, state, settings } = await following({
+        compare: true,
+      });
+      let built: (tree: unknown) => void = () => undefined;
+      const words = new Uint32Array(16);
+      jest.spyOn(worker, 'run').mockReturnValueOnce({
+        cancel: () => undefined,
+        result: new Promise((resolve) => (built = resolve)) as never,
+      });
+      lab.updateSettings(withBuilder(settings, 'b', 'hploc'));
+      await settle();
+      expect(state().ray?.complete).toBe(false);
+      lab.updateSettings({ ...settings, compare: false });
+      built({ nodes: words, slots: words, nodeCount: 1, buildMs: 3, width: 2 });
+      await settle();
+      expect(state().ray).toMatchObject({ complete: true, walks: { b: null } });
+    });
+
     it('stays with the ray while the camera moves', async () => {
       const { lab, tasks, state } = await following();
       lab.moveCamera(orbit(CAMERA_VIEWS[0].camera, 1, 0));
