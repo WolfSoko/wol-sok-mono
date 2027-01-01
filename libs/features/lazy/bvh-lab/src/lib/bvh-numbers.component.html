@@ -1,11 +1,14 @@
-<h2 class="mat-title-medium">Builders tried on this view</h2>
-<div class="scroll" tabindex="0" role="region" aria-label="Numbers per builder">
+<h2 class="mat-title-medium">Variants tried on this view</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Numbers per variant">
   <table data-testid="numbers">
     <thead>
       <tr>
         <th scope="col">Builder</th>
+        <th scope="col">Boxes</th>
+        <th scope="col">Leaf</th>
         <th scope="col" class="wide">Steps per ray</th>
         <th scope="col">Highest</th>
+        <th scope="col">Box tests</th>
         <th scope="col">Triangle tests</th>
         <th scope="col">SAH cost</th>
         <th scope="col">Build</th>
@@ -16,12 +19,14 @@
       </tr>
     </thead>
     <tbody>
-      @for (row of rows(); track row.builder) {
+      @for (row of rows(); track row.key) {
         <tr
-          [class.current]="row.builder === current()"
-          [attr.data-testid]="'numbers-' + row.builder"
+          [class.current]="current().includes(row.key)"
+          [attr.data-testid]="'numbers-' + row.key"
         >
           <th scope="row">{{ row.label }}</th>
+          <td>{{ row.variant.width }}</td>
+          <td>≤ {{ row.leafLimit }}</td>
           <td class="wide">
             <span class="bar" [style.inline-size.%]="row.share * 60"></span>
             <span data-testid="average-steps">{{
@@ -29,6 +34,7 @@
             }}</span>
           </td>
           <td>{{ row.frame.highestSteps | number }}</td>
+          <td>{{ row.boxTests | number: "1.0-0" }}</td>
           <td>{{ row.frame.averageTests | number: "1.1-1" }}</td>
           <td>{{ row.tree.sahCost | number: "1.0-0" }}</td>
           <td>{{ row.tree.buildMs | number: "1.0-0" }} ms</td>
@@ -45,7 +51,7 @@
         </tr>
       } @empty {
         <tr>
-          <td colspan="10">
+          <td colspan="13">
             The first numbers come with the first full image.
           </td>
         </tr>
@@ -54,6 +60,6 @@
   </table>
 </div>
 <p class="note">
-  Try another builder to add its row. Steps depend on the view, so moving the
-  camera starts the table over.
+  Try another variant to add its row. Box tests are steps times boxes per node.
+  Steps depend on the view, so moving the camera starts the table over.
 </p>

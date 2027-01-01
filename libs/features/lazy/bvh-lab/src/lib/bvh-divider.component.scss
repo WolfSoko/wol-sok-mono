@@ -1,0 +1,39 @@
+:host {
+  position: absolute;
+  inset-block: 0;
+  /* wide enough for a finger, the line in its middle */
+  inline-size: 40px;
+  margin-inline-start: -20px;
+  display: grid;
+  place-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  outline: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inline-size: 3px;
+    background: #fff;
+    box-shadow: 0 0 6px rgb(0 0 0 / 60%);
+  }
+
+  &:focus-visible .grip {
+    outline: 3px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.grip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  color: #111;
+  background: #fff;
+  font: var(--mat-sys-title-medium);
+  user-select: none;
+}

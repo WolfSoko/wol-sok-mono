@@ -17,15 +17,21 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import {
   attachOrbitInput,
+  BUILDERS,
   CAMERA_VIEWS,
   LabState,
   LICENSES_URL,
   orbit,
   OrbitCamera,
   PixelHit,
+  SIDE_IDS,
+  SideId,
+  SideState,
+  variantKey,
   zoom,
 } from '@wolsok/feat-shared-bvh-lab';
 import { BvhControlsComponent } from './bvh-controls.component';
+import { BvhDividerComponent } from './bvh-divider.component';
 import { BVH_LAB_FACTORY, BvhLabHandle } from './bvh-lab-factory';
 import { BvhLayersComponent } from './bvh-layers.component';
 import { BvhNumbersComponent } from './bvh-numbers.component';
@@ -45,6 +51,7 @@ const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
   selector: 'feat-lazy-bvh-lab-page',
   imports: [
     BvhControlsComponent,
+    BvhDividerComponent,
     BvhLayersComponent,
     BvhNumbersComponent,
     DecimalPipe,
@@ -73,17 +80,43 @@ export class BvhLabComponent {
   private readonly camera = signal<OrbitCamera>(CAMERA_VIEWS[0].camera);
   private readonly history = signal(EMPTY_HISTORY);
   protected readonly state = signal<LabState | null>(null);
-  private recorded: LabState['frame'] = null;
+  /** the last state of each side that went into the history */
+  private readonly recorded: Record<SideId, SideState | null> = {
+    a: null,
+    b: null,
+  };
   protected readonly pixel = signal<PixelHit | null>(null);
 
   /** Names what the numbers depend on besides the builder. */
   private readonly view = computed(() => {
-    const { size, harp, leafLimit } = this.store.settings();
+    const { size, harp } = this.store.settings();
     // the one in use, since "Auto" can change over from the GPU to the CPU
     const renderer = this.state()?.renderer;
-    return JSON.stringify([this.camera(), size, harp, leafLimit, renderer]);
+    return JSON.stringify([this.camera(), size, harp, renderer]);
   });
   protected readonly rows = computed(() => rowsOf(this.history(), this.view()));
+  /** the variants on show, as the table names them */
+  protected readonly current = computed(() => {
+    const { variants, compare } = this.store.settings();
+    return (compare ? SIDE_IDS : (['a'] as const)).map((side) =>
+      variantKey(variants[side])
+    );
+  });
+  /** what stands on each side of the divider */
+  protected readonly sideLabels = computed(() => {
+    const { variants } = this.store.settings();
+    return SIDE_IDS.map((side) => {
+      const { builder, width } = variants[side];
+      const { label } = BUILDERS.find(({ id }) => id === builder) ?? {
+        label: builder,
+      };
+      return {
+        side,
+        label: `${label} · ${width} boxes`,
+        steps: this.state()?.sides[side]?.frame?.averageSteps ?? null,
+      };
+    });
+  });
   protected readonly statusText = computed(
     () => STATUS_TEXT[this.state()?.status ?? 'loading']
   );
@@ -149,13 +182,23 @@ export class BvhLabComponent {
       // the numbers under the pointer belong to the last tree
       this.pixel.set(null);
     }
-    // a state can come twice, and by then another builder may be chosen
-    if (state.status === 'ready' && state.frame !== this.recorded) {
-      this.recorded = state.frame;
-      const { builder } = untracked(this.store.settings);
-      const view = untracked(this.view);
-      this.history.update((history) => remember(history, view, builder, state));
+    if (state.compareProblem !== null) {
+      // the message stays, the switch goes back
+      this.store.update({ compare: false });
     }
+    for (const side of SIDE_IDS) {
+      this.record(side, state.sides[side]);
+    }
+  }
+
+  /** Each traced image goes into the table once. */
+  private record(side: SideId, state: SideState | null): void {
+    if (!state?.frame || state.frame === this.recorded[side]?.frame) {
+      return;
+    }
+    this.recorded[side] = state;
+    const view = untracked(this.view);
+    this.history.update((history) => remember(history, view, state));
   }
 
   /** A canvas keeps its first kind of context, so each renderer gets its own. */

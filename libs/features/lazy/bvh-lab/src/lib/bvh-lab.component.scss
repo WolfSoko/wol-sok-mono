@@ -77,6 +77,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.side {
+  position: absolute;
+  inset-block-start: 56px;
+  max-inline-size: 44%;
+  pointer-events: none;
+
+  &.a {
+    inset-inline-start: 8px;
+  }
+
+  &.b {
+    inset-inline-end: 8px;
+  }
+}
+
 .status {
   position: absolute;
   inset: auto 0 0;

@@ -1,4 +1,4 @@
-import { BuilderId } from '../builders';
+import { SideId, Variant } from '../builders';
 import { FrameSize } from '../renderer';
 import { Mesh } from '../scene/mesh-builder';
 import { SceneRequest } from '../scene/temple-scene';
@@ -9,18 +9,25 @@ export type WorkerTask =
   | { readonly kind: 'load'; readonly scene: SceneRequest }
   | {
       readonly kind: 'build';
-      readonly builder: BuilderId;
-      readonly leafLimit: number;
+      readonly side: SideId;
+      readonly variant: Variant;
     }
-  | { readonly kind: 'labels'; readonly level: number }
+  | { readonly kind: 'clear'; readonly side: SideId }
+  | {
+      readonly kind: 'labels';
+      readonly side: SideId;
+      readonly level: number;
+    }
   | ({
       readonly kind: 'trace';
+      readonly side: SideId;
       readonly camera: Float32Array<ArrayBuffer>;
     } & FrameSize);
 
 export interface TaskResults {
   readonly load: Mesh;
   readonly build: BvhTree;
+  readonly clear: null;
   readonly labels: Uint32Array<ArrayBuffer>;
   /** milliseconds of tracing */
   readonly trace: number;

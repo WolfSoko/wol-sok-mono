@@ -1,3 +1,4 @@
+import { SideId } from './builders';
 import { pixelDirection } from './camera';
 import { HitImage } from './hits';
 import {
@@ -13,6 +14,13 @@ import { WorkerClient } from './worker/worker-client';
 
 const OPAQUE = 255;
 
+interface CpuSide {
+  readonly slots: Uint32Array;
+  labels: Uint32Array;
+  image: HitImage | null;
+  camera: Float32Array;
+}
+
 /** Traces in the worker with WebAssembly and draws on a 2D canvas. */
 export class CpuRenderer implements SceneRenderer {
   public readonly kind = 'cpu';
@@ -21,10 +29,7 @@ export class CpuRenderer implements SceneRenderer {
 
   private readonly context: CanvasRenderingContext2D;
   private mesh: Mesh | null = null;
-  private slots = new Uint32Array();
-  private labels = new Uint32Array();
-  private image: HitImage | null = null;
-  private camera = new Float32Array();
+  private readonly sides: Record<SideId, CpuSide | null> = { a: null, b: null };
 
   public constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -39,27 +44,45 @@ export class CpuRenderer implements SceneRenderer {
 
   public setMesh(mesh: Mesh): void {
     this.mesh = mesh;
-    this.image = null;
+    this.sides.a = null;
+    this.sides.b = null;
   }
 
-  public setTree(tree: BvhTree): void {
-    this.slots = tree.slots;
-    this.labels = new Uint32Array();
-    // hits name slots of the tree they were traced with
-    this.image = null;
+  public async setTree(side: SideId, tree: BvhTree): Promise<void> {
+    // without an image: hits name slots of the tree they were traced with
+    this.sides[side] = {
+      slots: tree.slots,
+      labels: new Uint32Array(),
+      image: null,
+      camera: new Float32Array(),
+    };
   }
 
-  public setLabels(labels: Uint32Array<ArrayBuffer>): void {
-    this.labels = labels;
+  public clearSide(side: SideId): void {
+    this.sides[side] = null;
   }
 
-  public async trace(request: FrameRequest): Promise<TracedFrame | null> {
+  public setLabels(side: SideId, labels: Uint32Array<ArrayBuffer>): void {
+    const shown = this.sides[side];
+    if (shown) {
+      shown.labels = labels;
+    }
+  }
+
+  public async trace(
+    side: SideId,
+    request: FrameRequest
+  ): Promise<TracedFrame | null> {
+    const shown = this.sides[side];
+    if (!shown) {
+      throw new Error('There is no tree to trace.');
+    }
     const { width, height, camera } = request;
     const image = new HitImage(width, height);
-    this.image = image;
-    this.camera = camera;
+    shown.image = image;
+    shown.camera = camera;
     const task = this.worker.run(
-      { kind: 'trace', camera, width, height },
+      { kind: 'trace', side, camera, width, height },
       (firstRow, rows) => {
         if (request.cancelled()) {
           task.cancel();
@@ -73,20 +96,47 @@ export class CpuRenderer implements SceneRenderer {
     return request.cancelled() ? null : { image, traceMs };
   }
 
-  public draw(look: Look): void {
-    const { image, mesh, slots, labels } = this;
-    if (!image || !mesh) {
+  public draw(look: Look, divider: number | null): void {
+    const { a, b } = this.sides;
+    if (!this.mesh || !a?.image) {
       return;
     }
-    this.fitCanvas(image);
-    const pixels = this.context.createImageData(image.width, image.height);
-    paint(pixels.data, image, this.camera, { mesh, slots, labels }, look);
-    this.context.putImageData(pixels, 0, 0);
+    const { width, height } = a.image;
+    this.fitCanvas(a.image);
+    const edge = divider === null ? width : Math.round(divider * width);
+    this.paintColumns(a, look, 0, edge);
+    if (b?.image && edge < width) {
+      // a preview of B beside a full A: B is scaled to A's pixels
+      this.paintColumns(b, look, edge, width);
+    } else {
+      this.context.clearRect(edge, 0, width - edge, height);
+    }
   }
 
   public destroy(): void {
     this.mesh = null;
-    this.image = null;
+    this.sides.a = null;
+    this.sides.b = null;
+  }
+
+  private paintColumns(
+    { image, camera, slots, labels }: CpuSide,
+    look: Look,
+    from: number,
+    to: number
+  ): void {
+    if (!image || !this.mesh || to <= from) {
+      return;
+    }
+    const pixels = this.context.createImageData(to - from, this.canvas.height);
+    const scene = { mesh: this.mesh, slots, labels };
+    paint(pixels.data, image, camera, scene, look, {
+      from,
+      to,
+      width: this.canvas.width,
+      height: this.canvas.height,
+    });
+    this.context.putImageData(pixels, from, 0);
   }
 
   private fitCanvas({ width, height }: FrameSize): void {
@@ -97,24 +147,34 @@ export class CpuRenderer implements SceneRenderer {
   }
 }
 
-/** Shades every pixel of `image` into `out`, four bytes each. */
+/** The columns of the canvas to paint, in canvas pixels. */
+export interface PaintedColumns extends FrameSize {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Shades columns of the canvas from `image` into `out`, four bytes each. */
 export function paint(
   out: Uint8ClampedArray,
   image: HitImage,
   camera: Float32Array,
   scene: ShadedScene,
-  look: Look
+  look: Look,
+  columns: PaintedColumns
 ): void {
-  const { width, height } = image;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const pixel = y * width + x;
-      const view = pixelDirection(camera, x, y, width, height);
-      const color = shadePixel(image.at(pixel), camera, view, scene, look);
-      out[pixel * 4] = color[0] * OPAQUE;
-      out[pixel * 4 + 1] = color[1] * OPAQUE;
-      out[pixel * 4 + 2] = color[2] * OPAQUE;
-      out[pixel * 4 + 3] = OPAQUE;
+  const { from, to, width, height } = columns;
+  let byte = 0;
+  for (let row = 0; row < height; row++) {
+    const y = Math.floor((row * image.height) / height);
+    for (let column = from; column < to; column++) {
+      const x = Math.floor((column * image.width) / width);
+      const view = pixelDirection(camera, x, y, image.width, image.height);
+      const hit = image.at(y * image.width + x);
+      const color = shadePixel(hit, camera, view, scene, look);
+      out[byte++] = color[0] * OPAQUE;
+      out[byte++] = color[1] * OPAQUE;
+      out[byte++] = color[2] * OPAQUE;
+      out[byte++] = OPAQUE;
     }
   }
 }

@@ -47,6 +47,26 @@
         }
       </div>
 
+      @if (store.settings().compare) {
+        <feat-lazy-bvh-lab-divider
+          data-testid="divider"
+          [position]="store.settings().divider"
+          (moved)="store.update({ divider: $event })"
+        />
+        @for (shown of sideLabels(); track shown.side) {
+          <span
+            class="badge side {{ shown.side }}"
+            [attr.data-testid]="'label-' + shown.side"
+          >
+            <strong>{{ shown.side.toUpperCase() }}</strong>
+            {{ shown.label }}
+            @if (shown.steps !== null) {
+              · {{ shown.steps | number: "1.0-0" }} steps
+            }
+          </span>
+        }
+      }
+
       @if (statusText(); as text) {
         <div class="status" role="status" data-testid="progress">
           <span class="badge">{{ text }}</span>
@@ -71,6 +91,13 @@
           The rays run on the CPU with WebAssembly, in a smaller image, because
           WebGPU is not available: {{ reason }}
         </span>
+      </p>
+    }
+
+    @if (state()?.compareProblem; as reason) {
+      <p class="fallback" role="status" data-testid="compare-problem">
+        <mat-icon>info</mat-icon>
+        <span>Only one variant fits here: {{ reason }}</span>
       </p>
     }
 
@@ -105,10 +132,7 @@
   </aside>
 </div>
 
-<feat-lazy-bvh-lab-numbers
-  [rows]="rows()"
-  [current]="store.settings().builder"
-/>
+<feat-lazy-bvh-lab-numbers [rows]="rows()" [current]="current()" />
 
 <footer class="credits mat-body-small">
   Trees by

@@ -1,4 +1,5 @@
 import { BvhLab, LabState } from './bvh-lab';
+import { BuilderId, SideId, Variant, variantKey } from './builders';
 import { CAMERA_VIEWS, orbit } from './camera';
 import { HitImage } from './hits';
 import { FrameRequest, RendererKind, SceneRenderer } from './renderer';
@@ -18,13 +19,23 @@ class FakeRenderer implements SceneRenderer {
   public constructor(public readonly kind: RendererKind) {}
 
   public setMesh = () => this.calls.push('mesh');
-  public setTree = () => this.calls.push('tree');
-  public setLabels = () => this.calls.push('labels');
-  public draw = () => this.calls.push('draw');
+  /** what the next tree of side B fails with */
+  public noRoom: Error | null = null;
+
+  public async setTree(side: SideId): Promise<void> {
+    this.calls.push(`tree ${side}`);
+    if (side === 'b' && this.noRoom) {
+      throw this.noRoom;
+    }
+  }
+  public clearSide = (side: SideId) => this.calls.push(`clear ${side}`);
+  public setLabels = (side: SideId) => this.calls.push(`labels ${side}`);
+  public draw = (_look: unknown, divider: number | null) =>
+    this.calls.push(divider === null ? 'draw' : `draw ${divider}`);
   public destroy = () => this.calls.push('destroy');
 
-  public async trace(request: FrameRequest) {
-    this.calls.push(request.readBack ? 'full' : 'preview');
+  public async trace(side: SideId, request: FrameRequest) {
+    this.calls.push(`${request.readBack ? 'full' : 'preview'} ${side}`);
     this.requests.push(request);
     if (this.slow) {
       await new Promise<void>((resolve) => (this.release = resolve));
@@ -49,8 +60,10 @@ function setUp(
   webgpu: 'works' | 'missing' = 'works'
 ) {
   const tasks: string[] = [];
-  const run = (task: { kind: string; builder?: string }) => {
-    tasks.push(task.builder ?? task.kind);
+  const run = (task: { kind: string; side?: SideId; variant?: Variant }) => {
+    tasks.push(
+      task.variant ? `${task.side} ${variantKey(task.variant)}` : task.kind
+    );
     const words = new Uint32Array(16);
     return {
       cancel: () => undefined,
@@ -59,6 +72,7 @@ function setUp(
           load: { triangleCount: 5, vertices: words, attributes: words },
           build: { nodes: words, slots: words, nodeCount: 1, buildMs: 3 },
           labels: words,
+          clear: null,
         }[task.kind]
       ),
     };
@@ -97,6 +111,18 @@ function setUp(
   };
 }
 
+const withBuilder = (
+  settings: LabSettings,
+  side: SideId,
+  builder: BuilderId
+): LabSettings => ({
+  ...settings,
+  variants: {
+    ...settings.variants,
+    [side]: { ...settings.variants[side], builder },
+  },
+});
+
 describe('BvhLab', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
@@ -110,17 +136,17 @@ describe('BvhLab', () => {
     lab.resize({ width: 40, height: 20 });
     await settle();
 
-    expect(tasks).toEqual(['load', 'sbvh']);
+    expect(tasks).toEqual(['load', 'a sbvh-2-4']);
     expect(renderers[0].calls).toEqual([
       'mesh',
-      'tree',
-      'preview',
+      'tree a',
+      'preview a',
       'draw',
-      'full',
+      'full a',
       'draw',
     ]);
     expect(state()).toMatchObject({ status: 'ready', renderer: 'webgpu' });
-    expect(state().raysPerSecond).toBeGreaterThan(0);
+    expect(state().sides.a?.raysPerSecond).toBeGreaterThan(0);
     expect(lab.inspect(0.5, 0.5)).not.toBeNull();
     expect(lab.inspect(1.2, 0.5)).toBeNull();
   });
@@ -150,16 +176,16 @@ describe('BvhLab', () => {
     await settle();
 
     expect(tasks).toEqual(['labels']);
-    expect(renderers[0].calls).toEqual(['labels', 'draw']);
+    expect(renderers[0].calls).toEqual(['labels a', 'draw']);
   });
 
   it('builds only the last of several builders picked meanwhile', async () => {
     const { lab, tasks, settings } = setUp();
     lab.resize({ width: 40, height: 20 });
-    lab.updateSettings({ ...settings, builder: 'hploc' });
-    lab.updateSettings({ ...settings, builder: 'binned' });
+    lab.updateSettings(withBuilder(settings, 'a', 'hploc'));
+    lab.updateSettings(withBuilder(settings, 'a', 'binned'));
     await settle();
-    expect(tasks).toEqual(['load', 'binned']);
+    expect(tasks).toEqual(['load', 'a binned-2-4']);
   });
 
   it('shows previews while the camera moves and a full frame at rest', async () => {
@@ -170,12 +196,12 @@ describe('BvhLab', () => {
 
     lab.moveCamera(orbit(CAMERA_VIEWS[0].camera, 1, 0));
     await settle();
-    expect(renderers[0].calls).not.toContain('full');
-    expect(renderers[0].calls).toContain('preview');
+    expect(renderers[0].calls).not.toContain('full a');
+    expect(renderers[0].calls).toContain('preview a');
 
     jest.advanceTimersByTime(1000);
     await settle();
-    expect(renderers[0].calls).toContain('full');
+    expect(renderers[0].calls).toContain('full a');
   });
 
   it('drops a full frame the camera has left', async () => {
@@ -248,7 +274,7 @@ describe('BvhLab', () => {
     expect(worker.destroy).toHaveBeenCalledTimes(1);
     expect(startWorker).toHaveBeenCalledTimes(2);
     expect(state()).toMatchObject({ status: 'ready', problem: null });
-    expect(tasks).toEqual(['load', 'sbvh']);
+    expect(tasks).toEqual(['load', 'a sbvh-2-4']);
   });
 
   it('traces again when the camera leaves and comes straight back', async () => {
@@ -319,5 +345,98 @@ describe('BvhLab', () => {
     lab.updateSettings({ ...settings, renderer: 'cpu' });
     await settle();
     expect(state()).toMatchObject({ renderer: 'cpu', fallback: null });
+  });
+
+  describe('comparing two variants', () => {
+    const compared = async () => {
+      const lab = setUp({ compare: true, divider: 0.4 });
+      lab.lab.resize({ width: 40, height: 20 });
+      await settle();
+      return lab;
+    };
+
+    it('builds and traces both, previews first', async () => {
+      const { tasks, renderers, state } = await compared();
+      expect(tasks).toEqual(['load', 'a sbvh-2-4', 'b binned-2-4']);
+      expect(
+        renderers[0].calls.filter((call) => !call.startsWith('draw'))
+      ).toEqual([
+        'mesh',
+        'tree a',
+        'tree b',
+        'preview a',
+        'preview b',
+        'full a',
+        'full b',
+      ]);
+      expect(state().status).toBe('ready');
+      expect(state().sides.b?.variant.builder).toBe('binned');
+      expect(state().sides.b?.frame).not.toBeNull();
+    });
+
+    it('only draws when the divider moves', async () => {
+      const { lab, tasks, renderers, settings } = await compared();
+      renderers[0].calls.length = 0;
+      tasks.length = 0;
+      lab.updateSettings({ ...settings, divider: 0.7 });
+      await settle();
+      expect(renderers[0].calls).toEqual(['draw 0.7']);
+      expect(tasks).toEqual([]);
+    });
+
+    it('leaves one side alone when the other changes', async () => {
+      const { lab, tasks, renderers, settings } = await compared();
+      renderers[0].calls.length = 0;
+      tasks.length = 0;
+      lab.updateSettings(withBuilder(settings, 'b', 'hploc'));
+      await settle();
+      expect(tasks).toEqual(['b hploc-2-4']);
+      expect(renderers[0].calls.filter((call) => call.endsWith(' a'))).toEqual(
+        []
+      );
+    });
+
+    it('frees the second tree when comparing ends', async () => {
+      const { lab, tasks, renderers, state, settings } = await compared();
+      renderers[0].calls.length = 0;
+      tasks.length = 0;
+      lab.updateSettings({ ...settings, compare: false });
+      await settle();
+      expect(tasks).toEqual(['clear']);
+      expect(renderers[0].calls).toEqual(['clear b', 'draw']);
+      expect(state().sides.b).toBeNull();
+      expect(state().status).toBe('ready');
+    });
+
+    it('is ready when comparing ends while the second side is traced', async () => {
+      const { lab, renderers, state, settings } = await compared();
+      renderers[0].slow = true;
+      lab.updateSettings(withBuilder(settings, 'b', 'hploc'));
+      await settle();
+      renderers[0].release?.(); // the preview
+      await settle();
+      expect(state().status).toBe('tracing');
+      lab.updateSettings({ ...settings, compare: false });
+      renderers[0].release?.();
+      await settle();
+      expect(state().status).toBe('ready');
+    });
+
+    it('goes on with one side when the second tree finds no room', async () => {
+      const { lab, renderers, state, startWorker, settings } = setUp();
+      lab.resize({ width: 40, height: 20 });
+      await settle();
+      renderers[0].noRoom = new Error('no memory left');
+      lab.updateSettings({ ...settings, compare: true });
+      await settle();
+      expect(state()).toMatchObject({
+        status: 'ready',
+        renderer: 'webgpu',
+        compareProblem: 'no memory left',
+        sides: { b: null },
+      });
+      expect(state().sides.a?.frame).not.toBeNull();
+      expect(startWorker).toHaveBeenCalledTimes(2);
+    });
   });
 });

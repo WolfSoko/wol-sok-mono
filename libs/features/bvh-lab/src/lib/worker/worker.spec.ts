@@ -1,3 +1,4 @@
+import { Variant } from '../builders';
 import { CAMERA_VIEWS, cameraFloats } from '../camera';
 import { HIT_WORDS } from '../hits';
 import { loadTinyBvh } from '../testing/load-tinybvh';
@@ -28,6 +29,7 @@ function connect(load: () => ReturnType<typeof loadTinyBvh> = loadTinyBvh) {
 }
 
 const camera = cameraFloats(CAMERA_VIEWS[0].camera, 2);
+const SBVH: Variant = { builder: 'sbvh', width: 2, leafLimit: 4 };
 const size = { width: 40, height: 20 };
 
 describe('the worker', () => {
@@ -37,16 +39,19 @@ describe('the worker', () => {
       .result;
     const tree = await client.run({
       kind: 'build',
-      builder: 'sbvh',
-      leafLimit: 4,
+      side: 'a',
+      variant: SBVH,
     }).result;
     expect(tree.nodeCount).toBeGreaterThan(1000);
 
     let next = 0;
-    await client.run({ kind: 'trace', camera, ...size }, (firstRow, rows) => {
-      expect(firstRow).toBe(next);
-      next += rows.length / HIT_WORDS / size.width;
-    }).result;
+    await client.run(
+      { kind: 'trace', side: 'a', camera, ...size },
+      (firstRow, rows) => {
+        expect(firstRow).toBe(next);
+        next += rows.length / HIT_WORDS / size.width;
+      }
+    ).result;
     expect(next).toBe(size.height);
   });
 
@@ -54,22 +59,26 @@ describe('the worker', () => {
     const client = connect();
     await client.run({ kind: 'load', scene: { size: 'small', harp: false } })
       .result;
-    await client.run({ kind: 'build', builder: 'sbvh', leafLimit: 4 }).result;
+    await client.run({ kind: 'build', side: 'a', variant: SBVH }).result;
     let rows = 0;
-    const trace = client.run({ kind: 'trace', camera, ...size }, () => {
-      rows++;
-      trace.cancel();
-    });
+    const trace = client.run(
+      { kind: 'trace', side: 'a', camera, ...size },
+      () => {
+        rows++;
+        trace.cancel();
+      }
+    );
     await trace.result;
     expect(rows).toBe(1);
-    const labels = await client.run({ kind: 'labels', level: 0 }).result;
+    const labels = await client.run({ kind: 'labels', side: 'a', level: 0 })
+      .result;
     expect(new Set(labels).size).toBe(1);
   });
 
   it('passes a failure on to the task, such as a missing module', async () => {
     const client = connect(() => Promise.reject(new Error('HTTP 404')));
     await expect(
-      client.run({ kind: 'labels', level: 0 }).result
+      client.run({ kind: 'labels', side: 'a', level: 0 }).result
     ).rejects.toThrow('HTTP 404');
   });
 

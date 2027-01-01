@@ -34,7 +34,18 @@ TinyBVH's `MBVH<4>` and `MBVH<8>` made from step 1's trees, medium scene, first 
 - TinyBVH's GPU layouts `BVH4_GPU` and `BVH8_CWBVH`, converted from these trees, gave no wrong distance on 4,431 compared rays per builder, with and without the harp.
 - The 8-box nodes take 4 to 5 MB, against 17 to 36 MB with 2 boxes, because their boxes are stored in 8 bits per side. Triangles come on top in every layout.
 
-The step counts come from walking the unpacked trees nearest box first. The real 8-box walk orders boxes by the ray's direction instead and has slightly larger, rounded boxes, so its final numbers will differ. Not tried yet: both walks in WGSL.
+The step counts come from walking the unpacked trees nearest box first. The real 8-box walk orders boxes by the ray's direction instead and has slightly larger, rounded boxes, so its final numbers will differ. See "Confirmed while building".
+
+### Why these numbers differ from step 1's draft
+
+The draft of step 1 gave 36, 153 and 359 steps for SBVH, H-PLOC and binned SAH with 2 boxes; here they are 36, 167 and 387. Leaf limit (4) and layout (`BVH_GPU`) are the same. What changed is the picture: the draft was measured with the trial's own camera, the released page opens with the view "Knot", which has other angles and a slightly narrower field of view, so the harp covers more of it. While building step 1 the scene also changed in details (a stepped pedestal, a more twisted knot). Builders that cope badly with the harp move most; SBVH stays. The page shows only numbers from its own walks.
+
+### Confirmed while building
+
+- Both wide walks run in WGSL on SwiftShader and equal the CPU's in every hit, counter and shadow: 7 builders × 3 widths × 2 views, 57,600 pixels each.
+- SBVH's final steps on the page: 36.4 with 2 boxes, 14.0 with 8 (the trial's 13 visited the nearest box first).
+- **Load with 1 million triangles and Compare on** (640×360): WebAssembly memory 459 to 639 MB of the 2 GB allowed; GPU buffers 150 to 174 MB, and about 60 MB more at 1920×1080.
+- **Length of one GPU submission**: a frame is traced in parts aimed at 16 ms each that at most double in size. The worst part measured took 1.9 s, with the optimised tree at 1 million triangles on SwiftShader, which runs on the processor. A real graphics card is far faster, but nobody has measured it there. A smallest part is 8 rows.
 
 ## Decisions
 

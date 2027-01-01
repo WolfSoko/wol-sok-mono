@@ -1,11 +1,36 @@
 @let settings = store.settings();
+@let variant = store.variant();
+<section class="compare">
+  <mat-slide-toggle
+    data-testid="compare"
+    [checked]="settings.compare"
+    (change)="store.update({ compare: $event.checked })"
+  >
+    Compare two variants
+  </mat-slide-toggle>
+  @if (settings.compare) {
+    <mat-button-toggle-group
+      aria-label="Side to change"
+      hideSingleSelectionIndicator
+      [value]="settings.side"
+      (change)="store.update({ side: $event.value })"
+    >
+      @for (side of sides; track side) {
+        <mat-button-toggle [value]="side" [attr.data-testid]="'side-' + side">
+          Change {{ side.toUpperCase() }}
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  }
+</section>
+
 <section>
   <h2 id="bvh-builder" class="mat-title-medium">How TinyBVH builds the tree</h2>
   <mat-radio-group
     class="builders"
     aria-labelledby="bvh-builder"
-    [value]="settings.builder"
-    (change)="store.update({ builder: $event.value })"
+    [value]="variant.builder"
+    (change)="store.updateVariant({ builder: $event.value })"
   >
     @for (builder of builders; track builder.id) {
       <mat-radio-button
@@ -22,6 +47,29 @@
 </section>
 
 <section class="options">
+  <div>
+    <h3 id="bvh-width" class="mat-label-large">Boxes per node</h3>
+    <mat-button-toggle-group
+      aria-labelledby="bvh-width"
+      hideSingleSelectionIndicator
+      [value]="variant.width"
+      (change)="store.updateVariant({ width: $event.value })"
+    >
+      @for (width of widths; track width) {
+        <mat-button-toggle
+          [value]="width"
+          [attr.data-testid]="'width-' + width"
+        >
+          {{ width }}
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+    <p class="explanation">
+      Wide nodes take fewer steps, and so fewer trips to memory, but test more
+      boxes in each.
+    </p>
+  </div>
+
   <div>
     <h3 id="bvh-size" class="mat-label-large">Triangles</h3>
     <mat-button-toggle-group
@@ -65,8 +113,9 @@
     <mat-button-toggle-group
       aria-labelledby="bvh-leaf"
       hideSingleSelectionIndicator
-      [value]="settings.leafLimit"
-      (change)="store.update({ leafLimit: $event.value })"
+      [value]="variant.leafLimit"
+      [disabled]="variant.width === 8"
+      (change)="store.updateVariant({ leafLimit: $event.value })"
     >
       @for (leaf of leafLimits; track leaf.limit) {
         <mat-button-toggle
@@ -77,9 +126,14 @@
         </mat-button-toggle>
       }
     </mat-button-toggle-group>
-    <p class="explanation">
-      Splitting leaves adds boxes to visit: in this scene mostly more steps, not
-      fewer triangle tests. “As built” keeps the builder’s own leaves.
+    <p class="explanation" data-testid="leaf-explanation">
+      @if (variant.width === 8) {
+        TinyBVH’s layout with 8 boxes holds at most {{ widestLeaf }} triangles
+        per leaf.
+      } @else {
+        Splitting leaves adds boxes to visit: in this scene mostly more steps,
+        not fewer triangle tests. “As built” keeps the builder’s own leaves.
+      }
     </p>
   </div>
 

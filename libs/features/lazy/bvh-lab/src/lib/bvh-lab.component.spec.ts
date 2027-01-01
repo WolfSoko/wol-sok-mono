@@ -4,6 +4,8 @@ import {
   LabSettings,
   LabState,
   OrbitCamera,
+  SideState,
+  Variant,
 } from '@wolsok/feat-shared-bvh-lab';
 import { KeyValueStorage } from '@wolsok/utils-browser-storage';
 import { BVH_LAB_FACTORY, BvhLabHandle } from './bvh-lab-factory';
@@ -41,11 +43,12 @@ class FakeLab implements BvhLabHandle {
   }
 }
 
-const READY: LabState = {
-  status: 'ready',
-  renderer: 'webgpu',
-  fallback: null,
-  problem: null,
+const SBVH: Variant = { builder: 'sbvh', width: 2, leafLimit: 4 };
+const BINNED: Variant = { builder: 'binned', width: 2, leafLimit: 4 };
+
+/** a side as it is once traced, with an image of its own */
+const traced = (variant: Variant, averageSteps = 36): SideState => ({
+  variant,
   tree: {
     triangles: 10,
     slots: 12,
@@ -56,14 +59,23 @@ const READY: LabState = {
     bytes: 2e6,
   },
   frame: {
-    averageSteps: 36,
+    averageSteps,
     highestSteps: 200,
     averageTests: 14,
     highestTests: 90,
     rays: 1000,
   },
   raysPerSecond: 5e6,
-};
+});
+
+const ready = (a: SideState, b: SideState | null = null): LabState => ({
+  status: 'ready',
+  renderer: 'webgpu',
+  fallback: null,
+  problem: null,
+  compareProblem: null,
+  sides: { a, b },
+});
 
 function memoryStorage(stored?: object): KeyValueStorage {
   const entries = new Map<string, string>();
@@ -112,9 +124,7 @@ const report = async (
   lab: FakeLab,
   change: Partial<LabState> = {}
 ) => {
-  // every traced image brings numbers of its own
-  const frame = READY.frame && { ...READY.frame };
-  lab.options.onState({ ...READY, frame, ...change });
+  lab.options.onState({ ...ready(traced(SBVH)), ...change });
   await fixture.whenStable();
 };
 
@@ -122,11 +132,12 @@ describe('BvhLabComponent', () => {
   it('passes the chosen builder, layer and renderer on', async () => {
     const { fixture, lab } = await setUp();
     await press(fixture, 'builder-hploc');
+    await press(fixture, 'width-4');
     await press(fixture, 'layer-steps');
     await press(fixture, 'renderer-cpu');
     await press(fixture, 'harp');
     expect(lab.last).toMatchObject({
-      builder: 'hploc',
+      variants: { a: { builder: 'hploc', width: 4, leafLimit: 4 } },
       layer: 'steps',
       renderer: 'cpu',
       harp: false,
@@ -149,42 +160,127 @@ describe('BvhLabComponent', () => {
     const storage = memoryStorage({ builder: 'binned', layer: 'nonsense' });
     const { fixture, lab } = await setUp(storage);
     expect(lab.options.settings).toMatchObject({
-      builder: 'binned',
+      variants: { a: { builder: 'binned' } },
       layer: 'final',
     });
     await press(fixture, 'reset');
     expect(JSON.parse(storage.getItem(BVH_SETTINGS_KEY) ?? '')).toMatchObject({
-      builder: 'sbvh',
+      variants: { a: { builder: 'sbvh' } },
     });
   });
 
-  it('collects the numbers of each builder until the view changes', async () => {
+  it('collects the numbers of each variant until the view changes', async () => {
     const { fixture, lab } = await setUp();
     await report(fixture, lab);
-    await press(fixture, 'builder-binned');
+    await report(fixture, lab, { sides: { a: traced(BINNED, 359), b: null } });
     await report(fixture, lab, {
-      frame: {
-        ...(READY.frame as never as object),
-        averageSteps: 359,
-      } as never,
+      sides: { a: traced({ ...BINNED, width: 8 }, 120), b: null },
     });
-    expect(byId(fixture, 'numbers-sbvh')?.textContent).toContain('36.0');
-    expect(byId(fixture, 'numbers-binned')?.textContent).toContain('359.0');
+    expect(byId(fixture, 'numbers-sbvh-2-4')?.textContent).toContain('36.0');
+    expect(byId(fixture, 'numbers-binned-2-4')?.textContent).toContain('359.0');
+    // 120 steps through 8 boxes each
+    expect(byId(fixture, 'numbers-binned-8-3')?.textContent).toContain('960');
 
     await press(fixture, 'view-above');
     await report(fixture, lab);
-    expect(byId(fixture, 'numbers-sbvh')).toBeNull();
-    expect(byId(fixture, 'numbers-binned')).not.toBeNull();
+    expect(byId(fixture, 'numbers-sbvh-2-4')).not.toBeNull();
+    expect(byId(fixture, 'numbers-binned-2-4')).toBeNull();
   });
 
-  it('does not book old numbers under a builder just chosen', async () => {
+  it('books numbers under the variant they belong to', async () => {
     const { fixture, lab } = await setUp();
-    lab.options.onState(READY);
     await press(fixture, 'builder-binned');
-    lab.options.onState({ ...READY, fallback: null });
-    await fixture.whenStable();
-    expect(byId(fixture, 'numbers-sbvh')).not.toBeNull();
-    expect(byId(fixture, 'numbers-binned')).toBeNull();
+    await report(fixture, lab);
+    expect(byId(fixture, 'numbers-sbvh-2-4')).not.toBeNull();
+    expect(byId(fixture, 'numbers-binned-2-4')).toBeNull();
+  });
+
+  it('turns the leaf limit off for 8 boxes and says why', async () => {
+    const { fixture } = await setUp();
+    await press(fixture, 'width-8');
+    expect(
+      byId(fixture, 'leaf-16')?.querySelector('button')?.disabled ||
+        byId(fixture, 'leaf-16')
+          ?.querySelector('button')
+          ?.getAttribute('aria-disabled') === 'true'
+    ).toBe(true);
+    expect(byId(fixture, 'leaf-explanation')?.textContent).toContain(
+      'at most 3'
+    );
+  });
+
+  describe('comparing', () => {
+    const compared = async () => {
+      const page = await setUp();
+      await press(page.fixture, 'compare');
+      return page;
+    };
+
+    it('names both variants with their steps', async () => {
+      const { fixture, lab } = await compared();
+      await report(fixture, lab, {
+        sides: { a: traced(SBVH), b: traced(BINNED, 359) },
+      });
+      expect(byId(fixture, 'label-a')?.textContent).toContain('36 steps');
+      expect(byId(fixture, 'label-b')?.textContent).toContain('359 steps');
+      expect(byId(fixture, 'numbers-sbvh-2-4')).not.toBeNull();
+      expect(byId(fixture, 'numbers-binned-2-4')).not.toBeNull();
+    });
+
+    it('changes only the chosen side', async () => {
+      const { fixture, lab } = await compared();
+      await press(fixture, 'side-b');
+      await press(fixture, 'builder-hploc');
+      expect(lab.last.variants).toMatchObject({
+        a: { builder: 'sbvh' },
+        b: { builder: 'hploc' },
+      });
+    });
+
+    it('moves the divider with the arrow keys, not the camera', async () => {
+      const { fixture, lab } = await compared();
+      const moves = lab.cameras.length;
+      const divider = byId(fixture, 'divider');
+      divider?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      );
+      await fixture.whenStable();
+      expect(lab.last.divider).toBeCloseTo(0.52);
+      expect(divider?.getAttribute('aria-valuenow')).toBe('52');
+      expect(lab.cameras).toHaveLength(moves);
+    });
+
+    it('drags the divider without turning the camera', async () => {
+      const { fixture, lab } = await compared();
+      const moves = lab.cameras.length;
+      const stage = byId(fixture, 'stage') as HTMLElement;
+      stage.getBoundingClientRect = () =>
+        ({ left: 100, top: 0, width: 400, height: 200 }) as DOMRect;
+      const divider = byId(fixture, 'divider');
+      const fire = (type: string, clientX: number) =>
+        divider?.dispatchEvent(
+          Object.assign(new MouseEvent(type, { clientX, bubbles: true }), {
+            pointerId: 1,
+          })
+        );
+      fire('pointerdown', 300);
+      fire('pointermove', 200);
+      fire('pointerup', 200);
+      fire('pointermove', 400);
+      await fixture.whenStable();
+      expect(lab.last.divider).toBeCloseTo(0.25);
+      expect(lab.cameras).toHaveLength(moves);
+    });
+
+    it('goes back to one variant when two do not fit, and says so', async () => {
+      const { fixture, lab } = await compared();
+      await report(fixture, lab, { compareProblem: 'No memory left.' });
+      expect(lab.last.compare).toBe(false);
+      expect(byId(fixture, 'divider')).toBeNull();
+      expect(byId(fixture, 'compare-problem')?.textContent).toContain(
+        'No memory left.'
+      );
+    });
   });
 
   it('says why the rays run on the CPU', async () => {

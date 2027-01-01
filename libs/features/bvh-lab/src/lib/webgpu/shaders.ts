@@ -1,8 +1,10 @@
+import { NodeWidth } from '../builders';
 import { HEATMAP_STOPS } from '../heatmap';
 import { LAYER_IDS } from '../layers';
 import { MATERIAL_LIST } from '../scene/materials';
 import { Vec3 } from '../scene/vec3';
 import { LIGHTING } from '../shade';
+import { walkShader } from './walks';
 
 /** Pixels a workgroup traces, across and down. */
 export const WORKGROUP_SIZE = 8;
@@ -40,121 +42,24 @@ fn pixelDirection(frame: Frame, pixel: vec2u) -> vec3f {
 }
 `;
 
-/**
- * Traces the primary and the shadow rays. The walk visits the nodes in the
- * same order as `traverse` in native/tinybvh.cpp, so both count the same.
- */
-export const TRACE_SHADER = /* wgsl */ `
+/** Traces the primary and the shadow rays through a tree of that width. */
+export const traceShader = (width: NodeWidth): string => /* wgsl */ `
 ${FRAME}
-struct Node {
-  leftMin: vec3f, left: u32,
-  leftMax: vec3f, right: u32,
-  rightMin: vec3f, unused0: u32,
-  rightMax: vec3f, unused1: u32,
-}
-
 @group(0) @binding(0) var<uniform> frame: Frame;
-@group(0) @binding(1) var<storage, read> nodes: array<Node>;
 @group(0) @binding(2) var<storage, read> slots: array<u32>;
 @group(0) @binding(3) var<storage, read> vertices: array<vec4f>;
 @group(0) @binding(4) var<storage, read_write> hits: array<Hit>;
+${walkShader(width)}
 
-const LEAF_BIT = 0x80000000u;
-const LEAF_COUNT_MASK = 127u;
-const LEAF_FIRST_MASK = 0xffffffu;
-const STACK_SIZE = 128u;
-const FAR = 1e30;
-const SMALLEST_DIRECTION = 1e-20;
-const SMALLEST_DETERMINANT = 1e-12;
+// keeps a shadow ray from hitting the triangle it starts on
 const SHADOW_OFFSET = 2e-3;
-
-fn inverse(d: f32) -> f32 {
-  if (abs(d) < SMALLEST_DIRECTION) {
-    return select(1.0, -1.0, d < 0.0) / SMALLEST_DIRECTION;
-  }
-  return 1.0 / d;
-}
-
-fn enterBox(low: vec3f, high: vec3f, origin: vec3f, inv: vec3f, closest: f32) -> f32 {
-  let a = (low - origin) * inv;
-  let b = (high - origin) * inv;
-  let n = min(a, b);
-  let f = max(a, b);
-  let enter = max(max(n.x, n.y), max(n.z, 0.0));
-  let leave = min(min(f.x, f.y), min(f.z, closest));
-  return select(FAR, enter, enter <= leave);
-}
-
-fn hitTriangle(triangle: u32, origin: vec3f, direction: vec3f) -> f32 {
-  let a = vertices[triangle * 3u].xyz;
-  let e1 = vertices[triangle * 3u + 1u].xyz - a;
-  let e2 = vertices[triangle * 3u + 2u].xyz - a;
-  let h = cross(direction, e2);
-  let determinant = dot(e1, h);
-  if (abs(determinant) < SMALLEST_DETERMINANT) { return FAR; }
-  let f = 1.0 / determinant;
-  let s = origin - a;
-  let u = f * dot(s, h);
-  if (u < 0.0 || u > 1.0) { return FAR; }
-  let q = cross(s, e1);
-  let v = f * dot(direction, q);
-  if (v < 0.0 || u + v > 1.0) { return FAR; }
-  let t = f * dot(e2, q);
-  return select(FAR, t, t > 0.0);
-}
-
-var<private> stack: array<u32, STACK_SIZE>;
 
 fn traverse(origin: vec3f, direction: vec3f, anyHit: bool) -> Hit {
   let inv = vec3f(inverse(direction.x), inverse(direction.y), inverse(direction.z));
-  var closest = FAR;
-  var slot = NO_HIT;
-  var steps = 0u;
-  var tests = 0u;
-  var stackSize = 0u;
-  var current = 0u;
-  loop {
-    if ((current & LEAF_BIT) != 0u) {
-      let count = (current >> 24u) & LEAF_COUNT_MASK;
-      let first = current & LEAF_FIRST_MASK;
-      for (var i = 0u; i < count; i++) {
-        tests++;
-        let t = hitTriangle(slots[first + i], origin, direction);
-        if (t < closest) {
-          closest = t;
-          slot = first + i;
-        }
-      }
-      if (anyHit && slot != NO_HIT) { break; }
-    } else {
-      steps++;
-      let node = nodes[current];
-      var near = node.left;
-      var far = node.right;
-      var nearEnter = enterBox(node.leftMin, node.leftMax, origin, inv, closest);
-      var farEnter = enterBox(node.rightMin, node.rightMax, origin, inv, closest);
-      if (nearEnter > farEnter) {
-        let enter = nearEnter;
-        nearEnter = farEnter;
-        farEnter = enter;
-        near = node.right;
-        far = node.left;
-      }
-      if (nearEnter < FAR) {
-        if (farEnter < FAR && stackSize < STACK_SIZE) {
-          stack[stackSize] = far;
-          stackSize++;
-        }
-        current = near;
-        continue;
-      }
-    }
-    if (stackSize == 0u) { break; }
-    stackSize--;
-    current = stack[stackSize];
-  }
-  let counters = min(steps, COUNTER_MAX) | (min(tests, COUNTER_MAX) << 16u);
-  return Hit(closest, slot, counters, 0u);
+  var walk = Walk(FAR, NO_HIT, 0u, 0u);
+  walkTree(&walk, origin, direction, inv, anyHit);
+  let counters = min(walk.steps, COUNTER_MAX) | (min(walk.tests, COUNTER_MAX) << 16u);
+  return Hit(walk.closest, walk.slot, counters, 0u);
 }
 
 @compute @workgroup_size(${WORKGROUP_SIZE}, ${WORKGROUP_SIZE})

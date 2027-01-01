@@ -1,76 +1,90 @@
 import {
   BUILDERS,
-  BuilderId,
   FrameStats,
-  LabState,
+  leafLimitOf,
+  SideState,
   TreeStats,
+  Variant,
+  variantKey,
 } from '@wolsok/feat-shared-bvh-lab';
 
-/** One builder's numbers for the view on show. */
+/** One variant's numbers for the view on show. */
 export interface VariantRow {
-  readonly builder: BuilderId;
+  /** `variantKey` */
+  readonly key: string;
+  readonly variant: Variant;
   readonly label: string;
+  readonly leafLimit: number;
   readonly tree: TreeStats;
   readonly frame: FrameStats;
+  /** every step tests all places of a node at once */
+  readonly boxTests: number;
   readonly raysPerSecond: number | null;
   /** this row's average steps as a share of the highest, for its bar */
   readonly share: number;
 }
 
 interface Measured {
+  readonly variant: Variant;
   readonly tree: TreeStats;
   readonly frame: FrameStats;
   readonly raysPerSecond: number | null;
 }
 
 /**
- * The builders tried on one view. Steps depend on where the camera stands,
- * so rows of another view (or scene, or leaf limit) would compare nothing:
- * a new view starts over.
+ * The variants tried on one view. Steps depend on where the camera stands, so
+ * rows of another view (or scene, or renderer) would compare nothing: a new
+ * view starts over.
  */
 export interface VariantHistory {
   readonly view: string;
-  readonly measured: Readonly<Partial<Record<BuilderId, Measured>>>;
+  readonly measured: readonly Measured[];
 }
 
-export const EMPTY_HISTORY: VariantHistory = { view: '', measured: {} };
+export const EMPTY_HISTORY: VariantHistory = { view: '', measured: [] };
 
 export function remember(
   history: VariantHistory,
   view: string,
-  builder: BuilderId,
-  { tree, frame, raysPerSecond }: LabState
+  { variant, tree, frame, raysPerSecond }: SideState
 ): VariantHistory {
   if (!tree || !frame) {
     return history;
   }
-  const measured = history.view === view ? history.measured : {};
+  const key = variantKey(variant);
+  const others = history.view === view ? history.measured : [];
   return {
     view,
-    measured: { ...measured, [builder]: { tree, frame, raysPerSecond } },
+    measured: [
+      ...others.filter((row) => variantKey(row.variant) !== key),
+      { variant, tree, frame, raysPerSecond },
+    ],
   };
 }
 
-/** The rows of `view` in the order of the builder list. */
+const builderIndex = ({ builder }: Variant): number =>
+  BUILDERS.findIndex(({ id }) => id === builder);
+
+/** The rows of `view`, by builder, then by boxes per node. */
 export function rowsOf(
   history: VariantHistory,
   view: string
 ): readonly VariantRow[] {
-  const measured = history.view === view ? history.measured : {};
-  const highest = Math.max(
-    ...Object.values(measured).map(({ frame }) => frame.averageSteps)
-  );
-  return BUILDERS.flatMap(({ id, label }) => {
-    const row = measured[id];
-    return row
-      ? [
-          {
-            ...row,
-            builder: id,
-            label,
-            share: row.frame.averageSteps / highest,
-          },
-        ]
-      : [];
-  });
+  const measured = history.view === view ? history.measured : [];
+  const highest = Math.max(...measured.map((row) => row.frame.averageSteps));
+  return [...measured]
+    .sort(
+      (a, b) =>
+        builderIndex(a.variant) - builderIndex(b.variant) ||
+        a.variant.width - b.variant.width ||
+        leafLimitOf(a.variant) - leafLimitOf(b.variant)
+    )
+    .map((row) => ({
+      ...row,
+      key: variantKey(row.variant),
+      label: BUILDERS[builderIndex(row.variant)].label,
+      leafLimit: leafLimitOf(row.variant),
+      boxTests: row.frame.averageSteps * row.variant.width,
+      share: row.frame.averageSteps / highest,
+    }));
 }
