@@ -11,6 +11,9 @@ image layers. The Angular page is `feat-lazy-bvh-lab`.
   licences and `manifest.json`. After a change to the wrapper run
   `node tools/tinybvh/build-wasm.mjs`; `--check` rebuilds and compares. CI
   compiles no C++, a spec compares the hashes with the manifest.
+- `ray/` follows one ray: the walks in `native/tinybvh.cpp` report to a recorder,
+  `readWalk` turns that into steps, `lookFromTheSide` finds a camera beside the
+  ray with nothing in the way, and `drawRays` draws the boxes over the picture.
 - Two pairs of files say the same in two languages and change together: the
   traversal in `native/tinybvh.cpp` and `webgpu/walks.ts` (one walk per layout), and the shading in
   `shade.ts` and `webgpu/shaders.ts`. `bvh-playground-webgpu.spec.ts` compares the numbers of every builder and the pixels of four layers.

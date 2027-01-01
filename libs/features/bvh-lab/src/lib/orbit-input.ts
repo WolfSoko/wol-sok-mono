@@ -6,8 +6,12 @@ export interface OrbitTarget {
   zoom(factor: number): void;
   /** a place on the stage, 0–1 from the top left, or null when it left */
   point(place: { readonly x: number; readonly y: number } | null): void;
+  /** a click or tap that was no drag, at the same kind of place */
+  pick(place: { readonly x: number; readonly y: number }): void;
 }
 
+/** A press that moves no further than this is a click; fingers are less steady. */
+const CLICK_REACH = { mouse: 5, touch: 12 };
 const RADIANS_PER_PIXEL = 0.006;
 const KEY_TURN = 0.08;
 const KEY_ZOOM = 1.1;
@@ -35,6 +39,8 @@ export function attachOrbitInput(
   target: OrbitTarget
 ): () => void {
   const pointers = new Map<number, Place>();
+  /** the press that may still become a click; null once it is a drag */
+  let click: Place | null = null;
   const listeners = new AbortController();
   const { signal } = listeners;
 
@@ -55,6 +61,7 @@ export function attachOrbitInput(
       }
       const place = { x: event.clientX, y: event.clientY };
       pointers.set(event.pointerId, place);
+      click = pointers.size === 1 ? place : null;
       // a finger cannot hover, so a tap asks too
       target.point(placeOn(stage, place));
       stage.setPointerCapture?.(event.pointerId);
@@ -69,6 +76,14 @@ export function attachOrbitInput(
       if (!before) {
         target.point(placeOn(stage, now));
         return;
+      }
+      if (click) {
+        const reach =
+          event.pointerType === 'touch' ? CLICK_REACH.touch : CLICK_REACH.mouse;
+        if (Math.hypot(now.x - click.x, now.y - click.y) <= reach) {
+          return;
+        }
+        click = null;
       }
       const apart = fingerDistance();
       pointers.set(event.pointerId, now);
@@ -86,15 +101,21 @@ export function attachOrbitInput(
     },
     { signal }
   );
-  for (const type of ['pointerup', 'pointercancel'] as const) {
-    stage.addEventListener(
-      type,
-      (event) => {
-        pointers.delete(event.pointerId);
-      },
-      { signal }
-    );
-  }
+  const release = (event: PointerEvent) => {
+    pointers.delete(event.pointerId);
+    click = null;
+  };
+  stage.addEventListener(
+    'pointerup',
+    (event) => {
+      if (click && pointers.has(event.pointerId)) {
+        target.pick(placeOn(stage, click));
+      }
+      release(event);
+    },
+    { signal }
+  );
+  stage.addEventListener('pointercancel', release, { signal });
   stage.addEventListener(
     'pointerleave',
     (event) => {

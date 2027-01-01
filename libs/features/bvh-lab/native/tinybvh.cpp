@@ -130,34 +130,77 @@ float hitTriangle(uint32_t triangle, const bvhvec3& o, const bvhvec3& d) {
   return t > 0 ? t : FAR;
 }
 
+// One thing that happens on a walk, mirrored by EVENT in src/lib/ray/ray-walk.ts.
+enum EventKind : uint32_t { NODE_READ, BOX_HIT, BOX_MISSED, LEAF_OPENED, TRIANGLE_TESTED };
+struct Event {
+  uint32_t kind;
+  uint32_t id;  // the node or leaf, or the triangle
+  float low[3], high[3];  // the box; for a triangle low[0] is its distance
+};
+static_assert(sizeof(Event) == 32, "EVENT_WORDS");
+
+// The walks report to a recorder. Tracing takes this one, which does nothing
+// and costs nothing; following one ray takes `Recorder`.
+struct NoRecorder {
+  void node(uint32_t) {}
+  void box(uint32_t, const bvhvec3&, const bvhvec3&, bool) {}
+  void leaf(uint32_t) {}
+  void triangle(uint32_t, float) {}
+};
+
+// Writes the events to `out`, or only counts them without one.
+struct Recorder {
+  Event* out = nullptr;
+  uint32_t count = 0;
+
+  void add(const Event& event) {
+    if (out) out[count] = event;
+    count++;
+  }
+  void node(uint32_t id) { add({NODE_READ, id, {}, {}}); }
+  void box(uint32_t id, const bvhvec3& low, const bvhvec3& high, bool hit) {
+    add({hit ? BOX_HIT : BOX_MISSED, id, {low.x, low.y, low.z}, {high.x, high.y, high.z}});
+  }
+  void leaf(uint32_t id) { add({LEAF_OPENED, id, {}, {}}); }
+  void triangle(uint32_t id, float distance) { add({TRIANGLE_TESTED, id, {distance}, {}}); }
+};
+
 // What a walk has found so far; `test` takes the triangle of a slot.
+template <typename Events>
 struct Walk {
   const bvhvec3 o, d;
   const uint32_t* slots;
+  Events& events;
   float closest = FAR;
   uint32_t slot = NO_HIT, steps = 0, tests = 0;
 
   void test(uint32_t candidate) {
     tests++;
     const float t = hitTriangle(slots[candidate], o, d);
+    events.triangle(slots[candidate], t);
     if (t < closest) closest = t, slot = candidate;
   }
 };
 
-void walk2(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
+template <typename Events>
+void walk2(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit) {
   uint32_t stack[STACK_SIZE], stackSize = 0, current = 0;
   while (true) {
     if (current & LEAF_BIT) {
       const uint32_t count = (current >> LEAF_COUNT_SHIFT) & LEAF_COUNT_MASK;
       const uint32_t first = current & LEAF_FIRST_MASK;
+      walk.events.leaf(current);
       for (uint32_t i = 0; i < count; i++) walk.test(first + i);
       if (anyHit && walk.slot != NO_HIT) return;
     } else {
       walk.steps++;
+      walk.events.node(current);
       const auto& node = side.wide2->bvhNode[current];
       uint32_t near = node.left, far = node.right;
       float nearEnter = enterBox(node.lmin, node.lmax, walk.o, inv, walk.closest);
       float farEnter = enterBox(node.rmin, node.rmax, walk.o, inv, walk.closest);
+      walk.events.box(node.left, node.lmin, node.lmax, nearEnter < FAR);
+      walk.events.box(node.right, node.rmin, node.rmax, farEnter < FAR);
       if (nearEnter > farEnter) tinybvh_swap(nearEnter, farEnter), tinybvh_swap(near, far);
       if (nearEnter < FAR) {
         if (farEnter < FAR && stackSize < STACK_SIZE) stack[stackSize++] = far;
@@ -175,12 +218,14 @@ uint32_t byteOf(uint32_t word, uint32_t index) { return (word >> (index * 8)) & 
 // BVH4_GPU: a node is 4 blocks; its leaves' triangles follow it, 3 blocks
 // each, and hold their slot where TinyBVH wrote the triangle's number.
 // Nearest child first; the triangles of a leaf are tested right away.
-void walk4(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
+template <typename Events>
+void walk4(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit) {
   const bvhvec4* data = side.wide4->bvh4Data;
   const uint32_t* words = (const uint32_t*)data;
   uint32_t stack[STACK_SIZE], stackSize = 0, current = 0;
   while (true) {
     walk.steps++;
+    walk.events.node(current);
     const uint32_t* node = words + current * 4;
     const bvhvec3 low(data[current]), extent(data[current + 1]);
     float enter[4];
@@ -190,7 +235,10 @@ void walk4(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
       if (child == 0) continue;
       const bvhvec3 from(float(byteOf(node[3], i)), float(byteOf(node[8], i)), float(byteOf(node[10], i)));
       const bvhvec3 to(float(byteOf(node[7], i)), float(byteOf(node[9], i)), float(byteOf(node[11], i)));
-      const float distance = enterBox(low + from * extent, low + to * extent, walk.o, inv, walk.closest);
+      const bvhvec3 boxLow = low + from * extent, boxHigh = low + to * extent;
+      const float distance = enterBox(boxLow, boxHigh, walk.o, inv, walk.closest);
+      // a leaf has no address of its own: it goes by its first triangle's
+      walk.events.box(child & LEAF_BIT ? LEAF_BIT | (current + (child & 0xffff)) : child, boxLow, boxHigh, distance < FAR);
       if (distance == FAR) continue;
       uint32_t place = count++;
       for (; place > 0 && enter[place - 1] > distance; place--) enter[place] = enter[place - 1], info[place] = info[place - 1];
@@ -199,9 +247,10 @@ void walk4(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
     uint32_t inner = 0;
     for (uint32_t i = 0; i < count; i++) {
       if (info[i] & LEAF_BIT) {
+        const uint32_t triangles = (info[i] >> 16) & 0x7fff, first = current + (info[i] & 0xffff);
+        walk.events.leaf(LEAF_BIT | first);
         // a hit in a nearer leaf may have made this one too far
         if (enter[i] > walk.closest) continue;
-        const uint32_t triangles = (info[i] >> 16) & 0x7fff, first = current + (info[i] & 0xffff);
         for (uint32_t t = 0; t < triangles; t++) walk.test(words[(first + t * BLOCKS_PER_TRIANGLE) * 4 + 3]);
         if (anyHit && walk.slot != NO_HIT) return;
       } else {
@@ -217,7 +266,8 @@ void walk4(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
 // BVH8_CWBVH after TinyBVH's kernel traverse_cwbvh.cl (MIT), itself after
 // Ylitie et al. 2017: the children are visited in the order of the ray's
 // octant. A group is a base address and a mask of children still to visit.
-void walk8(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
+template <typename Events>
+void walk8(const Side& side, Walk<Events>& walk, const bvhvec3& inv, bool anyHit) {
   const uint32_t* words = (const uint32_t*)side.wide8->bvh8Data;
   const float* floats = (const float*)side.wide8->bvh8Data;
   const uint32_t octant = 7 - ((walk.d.x < 0 ? 4 : 0) | (walk.d.y < 0 ? 2 : 0) | (walk.d.z < 0 ? 1 : 0));
@@ -232,6 +282,7 @@ void walk8(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
     const uint32_t place = (bit - 24) ^ octant;
     const uint32_t before = __builtin_popcount(inner & ~(0xffffffffu << place));
     walk.steps++;
+    walk.events.node(base + before);
     const uint32_t at = (base + before) * WIDE8_NODE_BLOCKS * 4;
     const uint32_t* node = words + at;
     const bvhvec3 low(floats[at], floats[at + 1], floats[at + 2]);
@@ -244,8 +295,17 @@ void walk8(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
       if (meta == 0) continue;
       const bvhvec3 from(float(byteOf(node[8 + word], lane)), float(byteOf(node[10 + word], lane)), float(byteOf(node[12 + word], lane)));
       const bvhvec3 to(float(byteOf(node[14 + word], lane)), float(byteOf(node[16 + word], lane)), float(byteOf(node[18 + word], lane)));
-      if (enterBox(low + from * extent, low + to * extent, walk.o, inv, walk.closest) == FAR) continue;
+      const bvhvec3 boxLow = low + from * extent, boxHigh = low + to * extent;
+      const bool entered = enterBox(boxLow, boxHigh, walk.o, inv, walk.closest) < FAR;
       const uint32_t index = meta & 31u;
+      // inner children stand in a row from the node's base, by their place
+      const bool isInner = index >= 24;
+      const uint32_t id = isInner ? node[4] + __builtin_popcount((node[3] >> 24) & ((1u << i) - 1))
+                                  : LEAF_BIT | (node[5] / BLOCKS_PER_TRIANGLE + index);
+      walk.events.box(id, boxLow, boxHigh, entered);
+      if (!entered) continue;
+      // its triangles are tested within this step
+      if (!isInner) walk.events.leaf(id);
       hits |= (meta >> 5) << (index >= 24 ? index ^ octant : index);
     }
     base = node[4];
@@ -263,14 +323,27 @@ void walk8(const Side& side, Walk& walk, const bvhvec3& inv, bool anyHit) {
   }
 }
 
-Hit traverse(const Side& side, const bvhvec3& o, const bvhvec3& d, bool anyHit) {
-  Walk walk{o, d, side.slots};
+template <typename Events>
+Hit follow(const Side& side, const bvhvec3& o, const bvhvec3& d, bool anyHit, Events& events) {
+  Walk<Events> walk{o, d, side.slots, events};
   const bvhvec3 inv(inverse(d.x), inverse(d.y), inverse(d.z));
   if (side.width == 2) walk2(side, walk, inv, anyHit);
   else if (side.width == 4) walk4(side, walk, inv, anyHit);
   else walk8(side, walk, inv, anyHit);
   return {walk.closest, walk.slot,
           tinybvh_min(walk.steps, COUNTER_MAX) | (tinybvh_min(walk.tests, COUNTER_MAX) << 16), 0};
+}
+
+Hit traverse(const Side& side, const bvhvec3& o, const bvhvec3& d, bool anyHit) {
+  NoRecorder nothing;
+  return follow(side, o, d, anyHit, nothing);
+}
+
+// Through the middle of a pixel, the same for a picture and for one ray.
+bvhvec3 pixelDirection(const Camera& camera, uint32_t width, uint32_t height, uint32_t x, uint32_t y) {
+  const float sx = (float(x) + 0.5f) / float(width) * 2.0f - 1.0f;
+  const float sy = 1.0f - (float(y) + 0.5f) / float(height) * 2.0f;
+  return tinybvh_normalize(vec(camera.forward) + sx * vec(camera.right) + sy * vec(camera.up));
 }
 
 void configure(BVHBuildSettings& settings, uint32_t builder) {
@@ -455,9 +528,7 @@ API void lab_trace(uint32_t index, const Camera* camera, uint32_t width, uint32_
   const bvhvec3 eye = vec(camera->eye), light = vec(camera->light);
   for (uint32_t y = firstRow; y < endRow; y++)
     for (uint32_t x = 0; x < width; x++) {
-      const float sx = (float(x) + 0.5f) / float(width) * 2.0f - 1.0f;
-      const float sy = 1.0f - (float(y) + 0.5f) / float(height) * 2.0f;
-      const bvhvec3 d = tinybvh_normalize(vec(camera->forward) + sx * vec(camera->right) + sy * vec(camera->up));
+      const bvhvec3 d = pixelDirection(*camera, width, height, x, y);
       Hit hit = traverse(sides[index], eye, d, false);
       if (hit.slot != NO_HIT) {
         const bvhvec3 start = eye + hit.distance * d + SHADOW_OFFSET * (light - d);
@@ -465,6 +536,16 @@ API void lab_trace(uint32_t index, const Camera* camera, uint32_t width, uint32_
       }
       *out++ = hit;
     }
+}
+
+// Follows the primary ray of one pixel and writes what happens to `out`.
+// Returns the number of events; without `out` it only counts them.
+API uint32_t lab_record(uint32_t index, const Camera* camera, uint32_t width, uint32_t height, uint32_t x, uint32_t y,
+                        Event* out) {
+  Recorder recorder;
+  recorder.out = out;
+  follow(sides[index], vec(camera->eye), pixelDirection(*camera, width, height, x, y), false, recorder);
+  return recorder.count;
 }
 
 // TinyBVH's own closest hit, for the specs to check lab_trace against.

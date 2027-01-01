@@ -8,7 +8,8 @@ import {
 } from '../builders';
 import { CAMERA_FLOATS } from '../camera';
 import { HIT_BYTES, HIT_WORDS } from '../hits';
-import { Mesh } from '../scene/mesh-builder';
+import { EVENT, EVENT_WORDS, RayPick, RecordedWalk } from '../ray/ray-walk';
+import { FLOATS_PER_TRIANGLE, Mesh } from '../scene/mesh-builder';
 import { Vec3 } from '../scene/vec3';
 
 /** Mirrors `enum Builder` in native/tinybvh.cpp. */
@@ -53,6 +54,15 @@ interface LabExports {
     endRow: number,
     out: number
   ) => void;
+  readonly lab_record: (
+    side: number,
+    camera: number,
+    width: number,
+    height: number,
+    x: number,
+    y: number,
+    out: number
+  ) => number;
   readonly lab_reference_distance: (
     side: number,
     origin: number,
@@ -184,6 +194,42 @@ export class TinyBvh {
         return this.copyWords(out, pixels * HIT_WORDS);
       })
     );
+  }
+
+  /** Everything that happens on the way of one pixel's ray, for `readWalk`. */
+  public record(side: SideId, pick: RayPick): RecordedWalk {
+    const { camera, width, height, x, y } = pick;
+    const index = SIDE_IDS.indexOf(side);
+    const events = this.withFloats(
+      camera.subarray(0, CAMERA_FLOATS),
+      (view) => {
+        const follow = (out: number) =>
+          this.lab.lab_record(index, view, width, height, x, y, out);
+        // the first time only to count, so that no walk is too long
+        const words = follow(0) * EVENT_WORDS;
+        return this.withMemory(words * 4, (out) => {
+          follow(out);
+          return this.copyWords(out, words);
+        });
+      }
+    );
+    return { events, corners: this.cornersIn(events) };
+  }
+
+  /** The corners of every triangle tested in `events`, in their order. */
+  private cornersIn(events: Uint32Array): Float32Array<ArrayBuffer> {
+    const { buffer } = this.lab.memory;
+    const vertices = new Float32Array(buffer, this.triangles?.pointer);
+    const corners: number[] = [];
+    for (let at = 0; at < events.length; at += EVENT_WORDS) {
+      if (events[at] === EVENT.triangleTested) {
+        for (let corner = 0; corner < 3; corner++) {
+          const from = events[at + 1] * FLOATS_PER_TRIANGLE + corner * 4;
+          corners.push(...vertices.subarray(from, from + 3));
+        }
+      }
+    }
+    return new Float32Array(corners);
   }
 
   /** TinyBVH's own closest hit: what the tracers are checked against. */

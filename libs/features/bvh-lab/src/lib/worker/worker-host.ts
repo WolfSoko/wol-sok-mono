@@ -1,3 +1,5 @@
+import { HitImage } from '../hits';
+import { lookFromTheSide } from '../ray/ray-view';
 import { PartSize } from '../renderer';
 import { buildTempleScene } from '../scene/temple-scene';
 import { TinyBvh } from '../wasm/tinybvh';
@@ -78,6 +80,20 @@ export class WorkerHost {
         return null;
       case 'labels':
         return bvh.labels(task.side, task.level);
+      case 'record':
+        return bvh.record(task.side, task.pick);
+      case 'look':
+        return lookFromTheSide(
+          task.aim,
+          task.current,
+          task.aspect,
+          (camera, size) =>
+            new HitImage(
+              size.width,
+              size.height,
+              bvh.trace('a', camera, size, 0, size.height)
+            )
+        );
       case 'trace':
         return this.trace(bvh, id, task);
     }
@@ -115,6 +131,12 @@ function buffersOf(result: TaskResults[WorkerTask['kind']]): ArrayBuffer[] {
   }
   if (result instanceof Uint32Array) {
     return [result.buffer];
+  }
+  if ('events' in result) {
+    return [result.events.buffer, result.corners.buffer];
+  }
+  if ('target' in result) {
+    return [];
   }
   return 'nodes' in result
     ? [result.nodes.buffer, result.slots.buffer]
