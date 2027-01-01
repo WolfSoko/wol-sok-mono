@@ -13,6 +13,10 @@ const TRACED_TIMEOUT_MS = 45_000;
 /** a layer without new rays is drawn well within this */
 const DRAW_MS = 300;
 
+/** boxes, leaf, steps, highest steps, box tests, triangle tests, then times */
+const STEPS_COLUMN = 2;
+const COUNTED_COLUMNS = 6;
+
 /** the BVH playground: its stage, layers, builders and numbers */
 export class BvhPlaygroundPage {
   public readonly canvas: Locator;
@@ -76,9 +80,17 @@ export class BvhPlaygroundPage {
     await this.page.getByTestId(`renderer-${id}`).click();
   }
 
-  /** The builder's row once its full image is there. */
-  public async numbersOf(builder: string): Promise<string[]> {
-    const row = this.page.getByTestId(`numbers-${builder}`);
+  /** How many boxes each node of the tree holds. */
+  public async chooseWidth(width: number): Promise<void> {
+    await this.page.getByTestId(`width-${width}`).click();
+  }
+
+  /**
+   * The row of a variant (builder, boxes per node, leaf limit) once its full
+   * image is there.
+   */
+  public async numbersOf(variant: string): Promise<string[]> {
+    const row = this.page.getByTestId(`numbers-${variant}`);
     await expect(row).toBeVisible({ timeout: TRACED_TIMEOUT_MS });
     // the row of a builder tried before is there while its tree is built anew
     await expect(this.page.getByTestId('progress')).toHaveCount(0, {
@@ -87,16 +99,18 @@ export class BvhPlaygroundPage {
     return row.getByRole('cell').allInnerTexts();
   }
 
-  /** Average steps, highest steps and triangle tests, builder by builder. */
-  public async numbersOfAll(
-    builders: readonly { readonly id: string; readonly name: string }[]
+  /** What the tracer counted for each builder, without the times. */
+  public async countsOfAll(
+    builders: readonly { readonly id: string; readonly name: string }[],
+    variant: string
   ): Promise<string[][]> {
-    const numbers: string[][] = [];
+    const counts: string[][] = [];
     for (const { id, name } of builders) {
       await this.chooseBuilder(name);
-      numbers.push((await this.numbersOf(id)).slice(0, 3));
+      const numbers = await this.numbersOf(`${id}-${variant}`);
+      counts.push(numbers.slice(0, COUNTED_COLUMNS));
     }
-    return numbers;
+    return counts;
   }
 
   /** What `read` gives for each layer, once the layer is drawn. */
@@ -128,8 +142,8 @@ export class BvhPlaygroundPage {
     });
   }
 
-  public async averageSteps(builder: string): Promise<number> {
-    const [steps] = await this.numbersOf(builder);
+  public async averageSteps(variant: string): Promise<number> {
+    const steps = (await this.numbersOf(variant))[STEPS_COLUMN];
     return Number(steps.replace(/,/g, ''));
   }
 
@@ -142,5 +156,28 @@ export class BvhPlaygroundPage {
     return this.canvas.evaluate((canvas: HTMLCanvasElement) =>
       canvas.toDataURL()
     );
+  }
+
+  public async compare(): Promise<void> {
+    await this.page
+      .getByRole('switch', { name: 'Compare two variants' })
+      .click();
+    await expect(this.page.getByTestId('divider')).toBeVisible();
+  }
+
+  /** Drags the divider to that place, 0–1 across the stage. */
+  public async dragDividerTo(place: number): Promise<void> {
+    const stage = this.page.getByTestId('stage');
+    await stage.scrollIntoViewIfNeeded();
+    const box = await stage.boundingBox();
+    const grip = await this.page.getByTestId('divider').boundingBox();
+    if (!box || !grip) {
+      throw new Error('the divider is not shown');
+    }
+    const y = grip.y + grip.height / 2;
+    await this.page.mouse.move(grip.x + grip.width / 2, y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(box.x + box.width * place, y, { steps: 5 });
+    await this.page.mouse.up();
   }
 }
