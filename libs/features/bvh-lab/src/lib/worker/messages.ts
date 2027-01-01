@@ -1,0 +1,46 @@
+import { BuilderId } from '../builders';
+import { FrameSize } from '../renderer';
+import { Mesh } from '../scene/mesh-builder';
+import { SceneRequest } from '../scene/temple-scene';
+import { BvhTree } from '../wasm/tinybvh';
+
+/** What the page asks of the worker. */
+export type WorkerTask =
+  | { readonly kind: 'load'; readonly scene: SceneRequest }
+  | {
+      readonly kind: 'build';
+      readonly builder: BuilderId;
+      readonly leafLimit: number;
+    }
+  | { readonly kind: 'labels'; readonly level: number }
+  | ({
+      readonly kind: 'trace';
+      readonly camera: Float32Array<ArrayBuffer>;
+    } & FrameSize);
+
+export interface TaskResults {
+  readonly load: Mesh;
+  readonly build: BvhTree;
+  readonly labels: Uint32Array<ArrayBuffer>;
+  /** milliseconds of tracing */
+  readonly trace: number;
+}
+
+export type WorkerRequest =
+  | { readonly kind: 'start'; readonly wasmUrl: string }
+  | { readonly kind: 'cancel'; readonly id: number }
+  | { readonly kind: 'task'; readonly id: number; readonly task: WorkerTask };
+
+export type WorkerAnswer =
+  | {
+      readonly kind: 'rows';
+      readonly id: number;
+      readonly firstRow: number;
+      readonly rows: Uint32Array<ArrayBuffer>;
+    }
+  | {
+      readonly kind: 'done';
+      readonly id: number;
+      readonly result: TaskResults[WorkerTask['kind']];
+    }
+  | { readonly kind: 'failed'; readonly id: number; readonly message: string };

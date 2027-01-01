@@ -1,0 +1,40 @@
+{
+  "tinybvh": {
+    "repository": "https://github.com/jbikker/tinybvh",
+    "version": "1.9.2",
+    "commit": "58439efd892f6738f7ffc4e7fcf3cd50ecb9a3b2",
+    "files": {
+      "tiny_bvh.h": "3e19ae7e4dd587d6392bf0fe61cc99efac765633ec1e565689a10a494495fdb7",
+      "tiny_bvh_base.h": "60b9ae208661f2ec6910049678499cb00abf74fb4c7b9aa7805ff9f83879e187",
+      "tiny_bvh_x86_float.h": "568cb93ff178e12a29e3c3be72f818190bb338f612ed08da3992ac1d356c0734",
+      "tiny_bvh_x86_double.h": "aed9ffa75a06f667ac33dd0d37c6f6f0860395db36c804e334d9e17734a58f5f",
+      "tiny_bvh_arm_float.h": "c6536e678bc12cb66751f77ffc939aac0b15a3fc4826beb6fc29d616fc601a86",
+      "tiny_bvh_arm_double.h": "941d0682af0c8cddc632b9284311b9b40d2bd83feeee8186059aa2a01a7075e0"
+    }
+  },
+  "emscripten": {
+    "version": "6.0.13",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-DNO_THREADED_BUILDS",
+      "-DNO_DOUBLE_PRECISION_SUPPORT",
+      "-msimd128",
+      "-mavx",
+      "-fno-exceptions",
+      "-fno-rtti",
+      "-sSTANDALONE_WASM",
+      "--no-entry",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sMAXIMUM_MEMORY=2GB",
+      "-sINITIAL_MEMORY=64MB"
+    ]
+  },
+  "source": {
+    "sha256": "888fea59afabf4642032f803133b4c4a1e4259c404c6146ca26d5809b14d9a7c"
+  },
+  "wasm": {
+    "sha256": "5bd4e89884ef83f3ce7b45909808d68e5f2499c371684719fccc57e4382fdddd",
+    "bytes": 227099
+  }
+}

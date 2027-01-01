@@ -90,6 +90,16 @@ export const APP_ROUTES: MainNavRoutes = [
     },
   },
   {
+    path: 'bvhPlayground',
+    loadComponent: () =>
+      import('@wolsok/feat-lazy-bvh-lab').then((m) => m.BvhLabComponent),
+    data: {
+      linkText: 'BVH ray tracing (TinyBVH, WebGPU)',
+      description:
+        'Fly through a ray-traced temple and see how a bounding volume hierarchy works: seven TinyBVH builders, steps per pixel as a heatmap, triangle tests, tree levels, depth and normals, on WebGPU or the CPU.',
+    },
+  },
+  {
     path: 'fluidSim',
     loadComponent: () =>
       import('@wolsok/feat-lazy-fluid-sim').then((m) => m.FluidSimComponent),

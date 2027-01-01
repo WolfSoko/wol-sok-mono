@@ -1,0 +1,63 @@
+@let settings = store.settings();
+<mat-button-toggle-group
+  class="layers"
+  aria-label="Image layer"
+  hideSingleSelectionIndicator
+  [value]="settings.layer"
+  (change)="store.update({ layer: $event.value })"
+>
+  @for (layer of layers; track layer.id) {
+    <mat-button-toggle
+      [value]="layer.id"
+      [attr.data-testid]="'layer-' + layer.id"
+    >
+      {{ layer.label }}
+    </mat-button-toggle>
+  }
+</mat-button-toggle-group>
+
+<p class="explanation" data-testid="layer-explanation">
+  {{ store.layer()?.explanation }}
+</p>
+
+<div class="tuning">
+  @if (settings.layer === "steps" || settings.layer === "tests") {
+    @let max =
+      settings.layer === "steps" ? settings.maxSteps : settings.maxTests;
+    <div class="legend" data-testid="legend">
+      <div class="scale" [style.background]="gradient"></div>
+      <div class="ticks">
+        <span>0</span>
+        <span>{{ max / 2 }}</span>
+        <span>
+          {{ max }} or more
+          {{ settings.layer === "steps" ? "steps" : "tests" }}
+        </span>
+      </div>
+    </div>
+    <feat-lazy-bvh-lab-slider
+      label="Brightest at"
+      [key]="settings.layer === 'steps' ? 'maxSteps' : 'maxTests'"
+      [value]="max"
+      (valueChange)="
+        set(settings.layer === 'steps' ? 'maxSteps' : 'maxTests', $event)
+      "
+    />
+  }
+  @if (settings.layer === "level") {
+    <feat-lazy-bvh-lab-slider
+      key="level"
+      label="Level"
+      [value]="settings.level"
+      (valueChange)="set('level', $event)"
+    />
+  }
+  @if (settings.layer !== "final") {
+    <feat-lazy-bvh-lab-slider
+      key="blend"
+      label="Over the final image"
+      [value]="settings.blend"
+      (valueChange)="set('blend', $event)"
+    />
+  }
+</div>

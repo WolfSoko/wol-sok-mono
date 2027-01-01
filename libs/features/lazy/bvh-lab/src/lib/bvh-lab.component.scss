@@ -1,0 +1,142 @@
+/* the numbers table and the layer bar must not widen the page on a phone */
+:host {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  contain: inline-size;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.intro p {
+  max-width: 75ch;
+}
+
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #08080d;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  &:fullscreen {
+    border-radius: 0;
+  }
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+.overlay {
+  position: absolute;
+  inset: 8px 8px auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+
+  button {
+    color: #fff;
+    background: rgb(0 0 0 / 45%);
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(0 0 0 / 65%);
+  font: var(--mat-sys-label-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  pointer-events: none;
+
+  .badge {
+    margin-inline-start: 8px;
+  }
+}
+
+.problem {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #fff;
+  background: rgb(0 0 0 / 80%);
+}
+
+.fallback {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 0;
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.hint {
+  font: var(--mat-sys-body-small);
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+}
+
+.credits {
+  margin-top: 24px;
+}
+
+@media (width < 1000px) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

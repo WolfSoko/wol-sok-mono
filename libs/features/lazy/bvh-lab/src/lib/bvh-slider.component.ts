@@ -1,0 +1,61 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+} from '@angular/core';
+import { MatSliderModule } from '@angular/material/slider';
+import { LAB_RANGES, LabNumberKey } from '@wolsok/feat-shared-bvh-lab';
+
+/** One number setting as a labelled slider that reports every move. */
+@Component({
+  selector: 'feat-lazy-bvh-lab-slider',
+  imports: [MatSliderModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <span>{{ label() }}</span>
+    <mat-slider [min]="range().min" [max]="range().max" [step]="range().step">
+      <input
+        #thumb
+        matSliderThumb
+        [attr.aria-label]="label()"
+        [attr.data-testid]="key()"
+        [value]="value()"
+        (input)="valueChange.emit(thumb.valueAsNumber)"
+      />
+    </mat-slider>
+    <span class="value">{{ shown() }}</span>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font: var(--mat-sys-label-large);
+    }
+    .value {
+      min-width: 4ch;
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+    mat-slider {
+      flex: 1;
+      min-width: 96px;
+      margin: 0;
+    }
+  `,
+})
+export class BvhSliderComponent {
+  public readonly key = input.required<LabNumberKey>();
+  public readonly label = input.required<string>();
+  public readonly value = input.required<number>();
+  public readonly valueChange = output<number>();
+
+  protected readonly range = computed(() => LAB_RANGES[this.key()]);
+  protected readonly shown = computed(() =>
+    this.range().max === 1
+      ? `${Math.round(this.value() * 100)} %`
+      : String(this.value())
+  );
+}

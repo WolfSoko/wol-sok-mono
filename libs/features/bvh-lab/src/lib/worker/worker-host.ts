@@ -1,0 +1,119 @@
+import { PartSize } from '../renderer';
+import { buildTempleScene } from '../scene/temple-scene';
+import { TinyBvh } from '../wasm/tinybvh';
+import {
+  TaskResults,
+  WorkerAnswer,
+  WorkerRequest,
+  WorkerTask,
+} from './messages';
+
+export type PostAnswer = (
+  answer: WorkerAnswer,
+  transfer: ArrayBuffer[]
+) => void;
+
+const FIRST_PART_ROWS = 8;
+
+/** Lets waiting messages in, such as a cancel. */
+const breathe = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve));
+
+/** The worker's side: one task after the other, a trace in parts. */
+export class WorkerHost {
+  private bvh: Promise<TinyBvh> | null = null;
+  private queue: Promise<void> = Promise.resolve();
+  private readonly cancelled = new Set<number>();
+
+  public constructor(
+    private readonly post: PostAnswer,
+    private readonly load: (url: string) => Promise<TinyBvh>
+  ) {}
+
+  public handle(request: WorkerRequest): void {
+    switch (request.kind) {
+      case 'start':
+        this.bvh = this.load(request.wasmUrl);
+        // a failure reaches the page with the first task
+        this.bvh.catch(() => undefined);
+        break;
+      case 'cancel':
+        this.cancelled.add(request.id);
+        break;
+      case 'task':
+        this.queue = this.queue.then(() => this.run(request.id, request.task));
+    }
+  }
+
+  private async run(id: number, task: WorkerTask): Promise<void> {
+    try {
+      const result = await this.perform(id, task);
+      this.post({ kind: 'done', id, result }, buffersOf(result));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.post({ kind: 'failed', id, message }, []);
+    } finally {
+      this.cancelled.delete(id);
+    }
+  }
+
+  private async perform(
+    id: number,
+    task: WorkerTask
+  ): Promise<TaskResults[WorkerTask['kind']]> {
+    if (!this.bvh) {
+      throw new Error('The worker was not started.');
+    }
+    const bvh = await this.bvh;
+    switch (task.kind) {
+      case 'load': {
+        const mesh = buildTempleScene(task.scene);
+        bvh.load(mesh);
+        return mesh;
+      }
+      case 'build':
+        return bvh.build(task.builder, task.leafLimit);
+      case 'labels':
+        return bvh.labels(task.level);
+      case 'trace':
+        return this.trace(bvh, id, task);
+    }
+  }
+
+  private async trace(
+    bvh: TinyBvh,
+    id: number,
+    task: Extract<WorkerTask, { kind: 'trace' }>
+  ): Promise<number> {
+    const part = new PartSize(FIRST_PART_ROWS);
+    let spent = 0;
+    for (let row = 0; row < task.height;) {
+      await breathe();
+      if (this.cancelled.has(id)) {
+        break;
+      }
+      const end = Math.min(task.height, row + part.rows);
+      const start = performance.now();
+      const rows = bvh.trace(task.camera, task, row, end);
+      const ms = performance.now() - start;
+      spent += ms;
+      this.post({ kind: 'rows', id, firstRow: row, rows }, [rows.buffer]);
+      part.adjust(end - row, ms);
+      row = end;
+    }
+    return spent;
+  }
+}
+
+/** Everything big is handed over, not copied. */
+function buffersOf(result: TaskResults[WorkerTask['kind']]): ArrayBuffer[] {
+  if (typeof result === 'number') {
+    return [];
+  }
+  if (result instanceof Uint32Array) {
+    return [result.buffer];
+  }
+  return 'nodes' in result
+    ? [result.nodes.buffer, result.slots.buffer]
+    : [result.vertices.buffer, result.attributes.buffer];
+}

@@ -1,0 +1,190 @@
+import { DecimalPipe } from '@angular/common';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import {
+  attachOrbitInput,
+  CAMERA_VIEWS,
+  LabState,
+  LICENSES_URL,
+  orbit,
+  OrbitCamera,
+  PixelHit,
+  zoom,
+} from '@wolsok/feat-shared-bvh-lab';
+import { BvhControlsComponent } from './bvh-controls.component';
+import { BVH_LAB_FACTORY, BvhLabHandle } from './bvh-lab-factory';
+import { BvhLayersComponent } from './bvh-layers.component';
+import { BvhNumbersComponent } from './bvh-numbers.component';
+import { BvhSettingsStore } from './bvh-settings.store';
+import { EMPTY_HISTORY, remember, rowsOf } from './variant-history';
+
+const STATUS_TEXT: Readonly<Record<LabState['status'], string>> = {
+  loading: 'Generating the scene …',
+  building: 'Building the tree …',
+  tracing: 'Tracing …',
+  ready: '',
+  failed: '',
+};
+
+/** The BVH playground: the ray-traced stage, its layers, builders and numbers. */
+@Component({
+  selector: 'feat-lazy-bvh-lab-page',
+  imports: [
+    BvhControlsComponent,
+    BvhLayersComponent,
+    BvhNumbersComponent,
+    DecimalPipe,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+  ],
+  providers: [BvhSettingsStore],
+  templateUrl: './bvh-lab.component.html',
+  styleUrl: './bvh-lab.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class BvhLabComponent {
+  protected readonly store = inject(BvhSettingsStore);
+  private readonly createLab = inject(BVH_LAB_FACTORY);
+  private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+  private readonly screen =
+    viewChild.required<ElementRef<HTMLElement>>('screen');
+
+  protected readonly views = CAMERA_VIEWS;
+  protected readonly licensesUrl = LICENSES_URL;
+  protected readonly canFullscreen =
+    globalThis.document?.fullscreenEnabled ?? false;
+
+  private readonly lab = signal<BvhLabHandle | null>(null);
+  private readonly camera = signal<OrbitCamera>(CAMERA_VIEWS[0].camera);
+  private readonly history = signal(EMPTY_HISTORY);
+  protected readonly state = signal<LabState | null>(null);
+  private recorded: LabState['frame'] = null;
+  protected readonly pixel = signal<PixelHit | null>(null);
+
+  /** Names what the numbers depend on besides the builder. */
+  private readonly view = computed(() => {
+    const { size, harp, leafLimit } = this.store.settings();
+    // the one in use, since "Auto" can change over from the GPU to the CPU
+    const renderer = this.state()?.renderer;
+    return JSON.stringify([this.camera(), size, harp, leafLimit, renderer]);
+  });
+  protected readonly rows = computed(() => rowsOf(this.history(), this.view()));
+  protected readonly statusText = computed(
+    () => STATUS_TEXT[this.state()?.status ?? 'loading']
+  );
+  protected readonly rendererName = computed(() => {
+    switch (this.state()?.renderer) {
+      case 'webgpu':
+        return 'WebGPU';
+      case 'cpu':
+        return 'CPU (WebAssembly)';
+      default:
+        return '…';
+    }
+  });
+
+  public constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => this.start(destroyRef));
+    effect(() => this.lab()?.updateSettings(this.store.settings()));
+    effect(() => {
+      this.lab()?.moveCamera(this.camera());
+      // the numbers under the pointer belong to the last view
+      this.pixel.set(null);
+    });
+  }
+
+  protected show(camera: OrbitCamera): void {
+    this.camera.set(camera);
+  }
+
+  protected restart(): void {
+    this.lab()?.restart();
+  }
+
+  protected fullscreen(): void {
+    void this.stage().nativeElement.requestFullscreen?.();
+  }
+
+  private start(destroyRef: DestroyRef): void {
+    const stage = this.stage().nativeElement;
+    const lab = this.createLab({
+      newCanvas: () => this.newCanvas(),
+      settings: this.store.settings(),
+      camera: this.camera(),
+      onState: (state) => this.receive(state),
+    });
+    destroyRef.onDestroy(() => lab.destroy());
+    destroyRef.onDestroy(
+      attachOrbitInput(stage, {
+        turn: (yaw, pitch) =>
+          this.camera.update((camera) => orbit(camera, yaw, pitch)),
+        zoom: (factor) => this.camera.update((camera) => zoom(camera, factor)),
+        point: (place) =>
+          this.pixel.set(place && lab.inspect(place.x, place.y)),
+      })
+    );
+    this.watchSize(stage, lab, destroyRef);
+    this.lab.set(lab);
+  }
+
+  private receive(state: LabState): void {
+    this.state.set(state);
+    if (state.status === 'loading' || state.status === 'building') {
+      // the numbers under the pointer belong to the last tree
+      this.pixel.set(null);
+    }
+    // a state can come twice, and by then another builder may be chosen
+    if (state.status === 'ready' && state.frame !== this.recorded) {
+      this.recorded = state.frame;
+      const { builder } = untracked(this.store.settings);
+      const view = untracked(this.view);
+      this.history.update((history) => remember(history, view, builder, state));
+    }
+  }
+
+  /** A canvas keeps its first kind of context, so each renderer gets its own. */
+  private newCanvas(): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.dataset['testid'] = 'bvh-canvas';
+    canvas.style.cssText = 'display:block;width:100%;height:100%';
+    this.screen().nativeElement.replaceChildren(canvas);
+    return canvas;
+  }
+
+  private watchSize(
+    stage: HTMLElement,
+    lab: BvhLabHandle,
+    destroyRef: DestroyRef
+  ): void {
+    const report = () => {
+      const ratio = globalThis.devicePixelRatio || 1;
+      lab.resize({
+        width: Math.round(stage.clientWidth * ratio),
+        height: Math.round(stage.clientHeight * ratio),
+      });
+    };
+    report();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(report);
+    observer.observe(stage);
+    destroyRef.onDestroy(() => observer.disconnect());
+  }
+}

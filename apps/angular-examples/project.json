@@ -46,6 +46,11 @@
             "input": "dist/libs/fib-wasm/",
             "output": "fib-wasm"
           },
+          {
+            "glob": "{tinybvh.wasm,LICENSES.txt}",
+            "input": "libs/features/bvh-lab/native",
+            "output": "tinybvh"
+          },
           "apps/angular-examples/src/favicon.ico",
           "apps/angular-examples/src/manifest.json",
           "apps/angular-examples/src/robots.txt",

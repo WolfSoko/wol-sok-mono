@@ -1,0 +1,12 @@
+{
+  "name": "feat-lazy-bvh-lab",
+  "version": "0.0.1",
+  "peerDependencies": {
+    "@angular/core": "22.3.4",
+    "@angular/material": "22.3.5",
+    "@wolsok/feat-shared-bvh-lab": "0.0.1",
+    "@wolsok/utils-browser-storage": "0.0.1"
+  },
+  "dependencies": {},
+  "sideEffects": false
+}

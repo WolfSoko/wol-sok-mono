@@ -19,7 +19,7 @@ const stack = new SpaStack(app, stackName, {
   noCacheFiles: ['remoteEntry.json', 'assets/federation.manifest*.json'],
   cacheOverrides: [
     {
-      files: ['fib-wasm/optimized.wasm'],
+      files: ['fib-wasm/optimized.wasm', 'tinybvh/tinybvh.wasm'],
       cacheControl: CacheControl.maxAge(Duration.days(1)),
       contentType: 'application/wasm',
     },
