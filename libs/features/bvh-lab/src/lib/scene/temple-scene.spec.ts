@@ -16,6 +16,9 @@ describe('buildTempleScene', () => {
     const medium = buildTempleScene({ size: 'medium', harp: true });
     expect(medium.triangleCount).toBeGreaterThan(480_000);
     expect(medium.triangleCount).toBeLessThan(600_000);
+    const large = buildTempleScene({ size: 'large', harp: true });
+    expect(large.triangleCount).toBeGreaterThan(900_000);
+    expect(large.triangleCount).toBeLessThan(1_100_000);
   });
 
   it('holds only finite coordinates', () => {

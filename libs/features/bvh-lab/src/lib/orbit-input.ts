@@ -46,6 +46,10 @@ export function attachOrbitInput(
   stage.addEventListener(
     'pointerdown',
     (event) => {
+      // capturing the pointer would take the click from the button
+      if (event.target instanceof Element && event.target.closest('button')) {
+        return;
+      }
       const place = { x: event.clientX, y: event.clientY };
       pointers.set(event.pointerId, place);
       // a finger cannot hover, so a tap asks too

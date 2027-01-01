@@ -56,7 +56,7 @@ Checked before building on the numbers (steps per ray, same view, 640×360):
 
 (The column without the harp also has at most 4 triangles per leaf; "-" was not measured.)
 
-The wrapper's configuration is right: TinyBVH's scalar reference builder behaves the same with 8 bins. The strings all pass the middle of the temple, so their centres share the same few bins. With only 8 bins per axis no cut looks worth its cost, and the builder leaves hundreds of strings in one huge leaf. With 32 bins the effect nearly disappears; TinyBVH's fast SIMD builder, which the page uses, always has 8. Cutting those leaves down to 4 then turns triangle tests into extra steps. Without the harp, binned SAH is among the best. The page says this at the builder and lets the visitor switch the harp off and choose the leaf limit (4, 16 or as built).
+The wrapper's configuration is right: TinyBVH's scalar reference builder behaves the same with 8 bins. The strings all pass the middle of the temple, so their centres share the same few bins. With only 8 bins per axis no cut looks worth its cost, and the builder leaves hundreds of strings in one huge leaf. With 32 bins the effect nearly disappears; TinyBVH's fast SIMD builder, which the page uses, always has 8. Cutting those leaves down to 4 then adds steps without saving triangle tests, since the strings' boxes overlap. Without the harp, binned SAH is among the best. The page says this at the builder and lets the visitor switch the harp off and choose the leaf limit (4, 16 or as built).
 
 ### Confirmed while building
 

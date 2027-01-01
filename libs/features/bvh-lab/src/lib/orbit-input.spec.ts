@@ -45,6 +45,21 @@ describe('attachOrbitInput', () => {
     expect(target.point).toHaveBeenLastCalledWith(null);
   });
 
+  it('leaves presses on a button to the button', () => {
+    const { stage, target } = setUp();
+    const capture = jest.fn();
+    stage.setPointerCapture = capture;
+    const button = stage.appendChild(document.createElement('button'));
+    button.dispatchEvent(
+      Object.assign(new MouseEvent('pointerdown', { bubbles: true }), {
+        pointerId: 1,
+      })
+    );
+    stage.dispatchEvent(pointer('pointermove', 1, 90, 40));
+    expect(capture).not.toHaveBeenCalled();
+    expect(target.turn).not.toHaveBeenCalled();
+  });
+
   it('zooms in when two fingers part, without turning', () => {
     const { stage, target } = setUp();
     stage.dispatchEvent(pointer('pointerdown', 1, 0, 0));

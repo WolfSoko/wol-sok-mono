@@ -7,7 +7,7 @@ import { WorkerClient } from './worker/worker-client';
 
 export interface CreateBvhLabOptions extends Omit<
   BvhLabOptions,
-  'worker' | 'renderers'
+  'startWorker' | 'renderers'
 > {
   /** puts a new canvas on the stage in place of the last one */
   readonly newCanvas: () => HTMLCanvasElement;
@@ -33,13 +33,12 @@ export function createBvhLab({
   newCanvas,
   ...options
 }: CreateBvhLabOptions): BvhLab {
-  const worker = new WorkerClient(startWorker(), wasmUrl());
   return new BvhLab({
     ...options,
-    worker,
+    startWorker: () => new WorkerClient(startWorker(), wasmUrl()),
     renderers: {
       webgpu: (onLost) => WebGpuRenderer.create(newCanvas(), onLost),
-      cpu: async () => new CpuRenderer(newCanvas(), worker),
+      cpu: async (_onLost, worker) => new CpuRenderer(newCanvas(), worker),
     },
   });
 }

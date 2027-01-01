@@ -58,7 +58,7 @@ export const BUILDERS: readonly BvhBuilder[] = [
     id: 'sbvh',
     label: 'SBVH (spatial splits)',
     explanation:
-      'May cut a triangle in two and list it in both halves, so long diagonal strings get small tight boxes. Needs more memory, and wins this scene clearly.',
+      'May cut a triangle in two and list it in both halves, so long diagonal strings get small tight boxes. Wins clearly as long as the harp is there; without it the others are as good.',
   },
 ];
 

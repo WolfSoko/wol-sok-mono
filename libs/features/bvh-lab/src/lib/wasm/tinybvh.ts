@@ -89,6 +89,7 @@ export class TinyBvh {
   public load(mesh: Mesh): void {
     if (this.triangles) {
       this.lab.lab_free(this.triangles.pointer);
+      this.triangles = null;
     }
     const pointer = this.allocate(mesh.vertices.byteLength);
     new Float32Array(this.lab.memory.buffer, pointer).set(mesh.vertices);

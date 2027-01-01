@@ -63,4 +63,16 @@ test.describe('BVH playground on the CPU', () => {
     // both stay in the table to compare
     expect(await bvh.averageSteps('sbvh')).toBe(sbvh);
   });
+
+  test('opens fullscreen with a real click on the stage’s button', async ({
+    page,
+    bvh,
+  }) => {
+    await bvh.open({ renderer: 'cpu' });
+    await bvh.numbersOf('sbvh');
+    await page.getByRole('button', { name: 'Fullscreen' }).click();
+    await expect
+      .poll(() => page.evaluate(() => document.fullscreenElement !== null))
+      .toBe(true);
+  });
 });

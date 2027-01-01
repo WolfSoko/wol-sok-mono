@@ -16,6 +16,9 @@ export interface WorkerPort {
   terminate(): void;
 }
 
+/** A task failed in the worker, or the worker itself did. */
+export class WorkerError extends Error {}
+
 type RowsListener = (firstRow: number, rows: Uint32Array) => void;
 
 interface Pending {
@@ -36,7 +39,7 @@ export class WorkerClient {
   ) {
     port.addEventListener('message', ({ data }) => this.receive(data));
     port.addEventListener('error', (event) =>
-      this.fail(new Error(event.message || 'The worker did not start.'))
+      this.fail(new WorkerError(event.message || 'The worker did not start.'))
     );
     port.postMessage({ kind: 'start', wasmUrl });
   }
@@ -62,7 +65,7 @@ export class WorkerClient {
 
   public destroy(): void {
     this.port.terminate();
-    this.fail(new Error('The playground was closed.'));
+    this.fail(new WorkerError('The playground was closed.'));
   }
 
   private receive(answer: WorkerAnswer): void {
@@ -78,7 +81,7 @@ export class WorkerClient {
     if (answer.kind === 'done') {
       pending.resolve(answer.result as never);
     } else {
-      pending.reject(new Error(answer.message));
+      pending.reject(new WorkerError(answer.message));
     }
   }
 

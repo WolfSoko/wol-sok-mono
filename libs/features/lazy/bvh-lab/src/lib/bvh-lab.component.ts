@@ -77,7 +77,9 @@ export class BvhLabComponent {
 
   /** Names what the numbers depend on besides the builder. */
   private readonly view = computed(() => {
-    const { size, harp, leafLimit, renderer } = this.store.settings();
+    const { size, harp, leafLimit } = this.store.settings();
+    // the one in use, since "Auto" can change over from the GPU to the CPU
+    const renderer = this.state()?.renderer;
     return JSON.stringify([this.camera(), size, harp, leafLimit, renderer]);
   });
   protected readonly rows = computed(() => rowsOf(this.history(), this.view()));

@@ -3,7 +3,7 @@ import { CAMERA_VIEWS, orbit } from './camera';
 import { HitImage } from './hits';
 import { FrameRequest, RendererKind, SceneRenderer } from './renderer';
 import { defaultSettings, LabSettings } from './settings';
-import { WorkerClient } from './worker/worker-client';
+import { WorkerClient, WorkerError } from './worker/worker-client';
 
 class FakeRenderer implements SceneRenderer {
   public readonly pixelBudget = 400;
@@ -12,6 +12,8 @@ class FakeRenderer implements SceneRenderer {
   /** holds a trace back until it is called */
   public release: (() => void) | null = null;
   public slow = false;
+  /** what the next trace fails with, as a lost GPU does */
+  public failure: Error | null = null;
 
   public constructor(public readonly kind: RendererKind) {}
 
@@ -26,6 +28,9 @@ class FakeRenderer implements SceneRenderer {
     this.requests.push(request);
     if (this.slow) {
       await new Promise<void>((resolve) => (this.release = resolve));
+    }
+    if (this.failure) {
+      throw this.failure;
     }
     return request.cancelled()
       ? null
@@ -59,6 +64,7 @@ function setUp(
     };
   };
   const worker = { run, destroy: jest.fn() } as unknown as WorkerClient;
+  const startWorker = jest.fn(() => worker);
   const states: LabState[] = [];
   const renderers: FakeRenderer[] = [];
   const lost: ((error: Error) => void)[] = [];
@@ -72,7 +78,7 @@ function setUp(
   };
   const first = { ...defaultSettings(), ...settings };
   const lab = new BvhLab({
-    worker,
+    startWorker,
     renderers: { webgpu: start('webgpu'), cpu: start('cpu') },
     settings: first,
     camera: CAMERA_VIEWS[0].camera,
@@ -80,6 +86,8 @@ function setUp(
   });
   return {
     lab,
+    worker,
+    startWorker,
     tasks,
     states,
     renderers,
@@ -222,15 +230,11 @@ describe('BvhLab', () => {
     expect(state()).toMatchObject({ renderer: 'cpu', fallback: null });
   });
 
-  it('reports a failed build and starts over on request', async () => {
-    const { lab, state, tasks } = setUp();
-    const run = jest.spyOn(
-      (lab as unknown as { worker: WorkerClient }).worker,
-      'run'
-    );
-    run.mockReturnValueOnce({
+  it('reports a failed build and starts over with a new worker', async () => {
+    const { lab, worker, startWorker, state, tasks } = setUp();
+    jest.spyOn(worker, 'run').mockReturnValueOnce({
       cancel: () => undefined,
-      result: Promise.reject(new Error('out of memory')) as never,
+      result: Promise.reject(new WorkerError('out of memory')) as never,
     });
     lab.resize({ width: 40, height: 20 });
     await settle();
@@ -241,7 +245,64 @@ describe('BvhLab', () => {
 
     lab.restart();
     await settle();
+    expect(worker.destroy).toHaveBeenCalledTimes(1);
+    expect(startWorker).toHaveBeenCalledTimes(2);
     expect(state()).toMatchObject({ status: 'ready', problem: null });
     expect(tasks).toEqual(['load', 'sbvh']);
+  });
+
+  it('traces again when the camera leaves and comes straight back', async () => {
+    const { lab, renderers, state } = setUp();
+    lab.resize({ width: 40, height: 20 });
+    await settle();
+    const [renderer] = renderers;
+    renderer.slow = true;
+    lab.resize({ width: 60, height: 20 });
+    await settle();
+    renderer.release?.(); // the preview
+    await settle();
+    expect(state().status).toBe('tracing');
+    // nothing to read while the picture is another one
+    expect(lab.inspect(0.5, 0.5)).toBeNull();
+
+    lab.resize({ width: 40, height: 20 });
+    renderer.slow = false;
+    renderer.release?.();
+    await settle();
+
+    const last = renderer.requests[renderer.requests.length - 1];
+    expect(last).toMatchObject({ width: 28, height: 14, readBack: true });
+    expect(state().status).toBe('ready');
+  });
+
+  it('goes on with the CPU when the GPU fails in the middle of a trace', async () => {
+    const { lab, renderers, state } = setUp();
+    lab.resize({ width: 40, height: 20 });
+    await settle();
+    renderers[0].failure = new Error('mapAsync was aborted');
+    lab.resize({ width: 60, height: 20 });
+    await settle();
+    expect(state()).toMatchObject({
+      status: 'ready',
+      renderer: 'cpu',
+      fallback: 'mapAsync was aborted',
+    });
+  });
+
+  it('takes the CPU when the GPU is lost while it starts', async () => {
+    const { lab, lost, state } = setUp();
+    lab.resize({ width: 40, height: 20 });
+    lost[0](new Error('gone early'));
+    await settle();
+    expect(state()).toMatchObject({ renderer: 'cpu', fallback: 'gone early' });
+  });
+
+  it('drops the note once the visitor picks the CPU', async () => {
+    const { lab, state, settings } = setUp({}, 'missing');
+    lab.resize({ width: 40, height: 20 });
+    await settle();
+    lab.updateSettings({ ...settings, renderer: 'cpu' });
+    await settle();
+    expect(state()).toMatchObject({ renderer: 'cpu', fallback: null });
   });
 });

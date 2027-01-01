@@ -24,7 +24,7 @@ One PR ("Part of #3556"), branch `3556-bvh-playground`, one commit per task, eac
 
 ## 4. Layers and builders as data
 
-- Files: `src/lib/builders.ts`, `src/lib/layers.ts`, `src/lib/heatmap.ts`, `src/lib/stats.ts`, `src/lib/settings.ts` (normalised like `FluidConfig`).
+- Files: `src/lib/builders.ts`, `src/lib/layers.ts`, `src/lib/heatmap.ts`, `src/lib/hits.ts` (hits and statistics), `src/lib/settings.ts` (normalised like `FluidConfig`).
 - Tests: legend values, colour scale ends, statistics, broken stored settings.
 - Commit: `feat(feat-shared-bvh-lab): builders, image layers and statistics`
 
@@ -36,7 +36,7 @@ One PR ("Part of #3556"), branch `3556-bvh-playground`, one commit per task, eac
 
 ## 6. WebGPU renderer
 
-- Files: `src/lib/webgpu/` (`traverse.wgsl.ts`, `layers.wgsl.ts`, `webgpu-renderer.ts`), `src/lib/create-renderer.ts` (GPU first, then CPU).
+- Files: `src/lib/webgpu/` (`shaders.ts`, `webgpu-renderer.ts`), `src/lib/bvh-lab.ts` (GPU first, then CPU).
 - Tests: fallback and device loss with fakes; before the page is built on it, a run on SwiftShader that compares every builder's hits and counters with the CPU's.
 - Commit: `feat(feat-shared-bvh-lab): WebGPU renderer`
 

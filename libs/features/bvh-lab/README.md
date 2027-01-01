@@ -12,7 +12,7 @@ image layers. The Angular page is `feat-lazy-bvh-lab`.
   compiles no C++, a spec compares the hashes with the manifest.
 - Two pairs of files say the same in two languages and change together: the
   traversal in `native/tinybvh.cpp` and `webgpu/shaders.ts`, and the shading in
-  `shade.ts` and `webgpu/shaders.ts`. The e2e test compares their results.
+  `shade.ts` and `webgpu/shaders.ts`. `bvh-playground-webgpu.spec.ts` compares the numbers of every builder and the pixels of four layers.
 
 Spec: `docs/specs/3556-angular-examples-bvh-playground-with-visualised-ray-tracing-tinybvh-cpu-and-webgpu.md`.
 

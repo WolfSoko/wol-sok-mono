@@ -2,7 +2,7 @@ import { cameraFloats, OrbitCamera } from './camera';
 import { FrameStats, HitImage, PixelHit } from './hits';
 import { fitSize, FrameSize, RendererKind, SceneRenderer } from './renderer';
 import { LabSettings } from './settings';
-import { WorkerClient } from './worker/worker-client';
+import { WorkerClient, WorkerError } from './worker/worker-client';
 
 export type LabStatus = 'loading' | 'building' | 'tracing' | 'ready' | 'failed';
 
@@ -32,11 +32,12 @@ export interface LabState {
 }
 
 export type RendererFactory = (
-  onLost: (error: Error) => void
+  onLost: (error: Error) => void,
+  worker: WorkerClient
 ) => Promise<SceneRenderer>;
 
 export interface BvhLabOptions {
-  readonly worker: WorkerClient;
+  readonly startWorker: () => WorkerClient;
   /** each call starts on a fresh canvas: one keeps its first kind of context */
   readonly renderers: Readonly<Record<RendererKind, RendererFactory>>;
   readonly settings: LabSettings;
@@ -86,7 +87,7 @@ const NOTHING_DONE: Done = {
  * during a build only the last one costs anything.
  */
 export class BvhLab {
-  private readonly worker: WorkerClient;
+  private worker: WorkerClient;
   private settings: LabSettings;
   private camera: OrbitCamera;
   private size: FrameSize = { width: 0, height: 0 };
@@ -102,7 +103,7 @@ export class BvhLab {
   private destroyed = false;
 
   public constructor(private readonly options: BvhLabOptions) {
-    this.worker = options.worker;
+    this.worker = options.startWorker();
     this.settings = options.settings;
     this.camera = options.camera;
   }
@@ -111,6 +112,7 @@ export class BvhLab {
     if (settings.renderer !== this.settings.renderer) {
       // choosing again is how the visitor retries a GPU that gave up
       this.gpuProblem = null;
+      this.show({ fallback: null });
     }
     this.settings = settings;
     this.wake();
@@ -140,8 +142,10 @@ export class BvhLab {
     return image.at(row * image.width + Math.floor(x * image.width));
   }
 
-  /** Starts over after a failure. */
+  /** Starts over after a failure, with a worker that has not seen it. */
   public restart(): void {
+    this.worker.destroy();
+    this.worker = this.options.startWorker();
     this.gpuProblem = null;
     this.done = { ...NOTHING_DONE };
     this.show({ ...START });
@@ -165,7 +169,7 @@ export class BvhLab {
     this.working = true;
     try {
       for (let job = this.nextJob(); job; job = this.nextJob()) {
-        await job();
+        await this.attempt(job);
       }
     } catch (error) {
       if (!this.destroyed) {
@@ -176,6 +180,21 @@ export class BvhLab {
       }
     } finally {
       this.working = false;
+    }
+  }
+
+  /**
+   * A GPU can fail in the middle of any job, often before it reports itself
+   * lost; the CPU takes over then too. The worker's errors are nobody's else.
+   */
+  private async attempt(job: () => Promise<void> | void): Promise<void> {
+    try {
+      await job();
+    } catch (error) {
+      if (this.renderer?.kind !== 'webgpu' || error instanceof WorkerError) {
+        throw error;
+      }
+      this.giveUpGpu(error);
     }
   }
 
@@ -244,13 +263,22 @@ export class BvhLab {
     this.image = null;
     this.done = { ...NOTHING_DONE };
     this.show({ status: 'loading', renderer: null, problem: null });
+    let started: SceneRenderer | null = null;
+    let lostEarly: Error | null = null;
+    const onLost = (error: Error) => {
+      if (!started) {
+        lostEarly = error;
+      } else if (this.renderer === started) {
+        this.giveUpGpu(error);
+      }
+    };
     try {
-      const renderer = await this.options.renderers[kind]((error) => {
-        if (this.renderer === renderer) {
-          this.giveUpGpu(error);
-        }
-      });
-      this.renderer = renderer;
+      started = await this.options.renderers[kind](onLost, this.worker);
+      if (lostEarly) {
+        started.destroy();
+        throw lostEarly;
+      }
+      this.renderer = started;
     } catch (error) {
       if (kind === 'cpu') {
         throw error;
@@ -323,6 +351,9 @@ export class BvhLab {
       quality === 'full'
         ? full
         : fitSize(full, full.width * full.height * PREVIEW_SHARE);
+    // from here on the canvas shows something else than the last full frame
+    this.done.frame = null;
+    this.image = null;
     if (quality === 'full') {
       this.show({ status: 'tracing' });
     }

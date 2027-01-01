@@ -3,7 +3,7 @@
 // a spec compares this file's hash with native/manifest.json.
 //
 // Besides the builders it holds the CPU ray tracer. Its traversal visits the
-// nodes in the same order as src/lib/webgpu/traverse.wgsl.ts, so both count
+// nodes in the same order as src/lib/webgpu/shaders.ts, so both count
 // the same steps; change them together.
 
 #define TINYBVH_IMPLEMENTATION

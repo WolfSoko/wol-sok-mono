@@ -1,5 +1,20 @@
+import { Page } from '@playwright/test';
 import { expect, test as base } from './fixtures/page-diagnostics';
 import { BvhPlaygroundPage } from './po/bvh-playground.page';
+
+/** layers whose pictures cover the hit, the shadow, the counters and the boxes */
+const COMPARED_LAYERS = ['final', 'steps', 'level', 'normals'];
+/** rounding may move a channel this far, of 255 */
+const ROUNDING = 2;
+const BUILDERS = [
+  { id: 'midpoint', name: 'Midpoint split' },
+  { id: 'binned', name: 'Binned SAH' },
+  { id: 'sweep', name: 'Full-sweep SAH' },
+  { id: 'hploc', name: 'H-PLOC' },
+  { id: 'bonsai', name: 'Bonsai' },
+  { id: 'optimized', name: 'Bonsai, optimised' },
+  { id: 'sbvh', name: 'SBVH (spatial splits)' },
+];
 
 /** the page object, and no script error in the page once a test is done */
 const test = base.extend<{ bvh: BvhPlaygroundPage }>({
@@ -28,9 +43,11 @@ test.use({
   },
 });
 
-test('counts the same steps and tests as the CPU', async ({ page, bvh }) => {
-  // headless Chromium loses the device when a canvas shows WebGPU, so the
-  // page draws into a texture of the same kind instead
+/**
+ * Headless Chromium loses the device when a canvas shows WebGPU, so the page
+ * draws into a texture instead, and `window.gpuPicture()` reads it back.
+ */
+async function drawOffscreen(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (
@@ -42,25 +59,76 @@ test('counts the same steps and tests as the CPU', async ({ page, bvh }) => {
         return original.call(this, kind as '2d', ...(rest as []));
       }
       let configuration: GPUCanvasConfiguration;
+      let texture: GPUTexture;
+      (window as unknown as { gpuPicture: unknown }).gpuPicture = async () => {
+        const { device, format } = configuration;
+        const { width, height } = texture;
+        const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
+        const buffer = device.createBuffer({
+          size: bytesPerRow * height,
+          usage: 0x1 | 0x8, // MAP_READ | COPY_DST
+        });
+        const encoder = device.createCommandEncoder();
+        encoder.copyTextureToBuffer(
+          { texture },
+          { buffer, bytesPerRow },
+          { width, height }
+        );
+        device.queue.submit([encoder.finish()]);
+        await buffer.mapAsync(0x1);
+        const bytes = new Uint8Array(buffer.getMappedRange());
+        const order = format === 'bgra8unorm' ? [2, 1, 0] : [0, 1, 2];
+        const colors: number[] = [];
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            for (const channel of order) {
+              colors.push(bytes[y * bytesPerRow + x * 4 + channel]);
+            }
+          }
+        }
+        return colors;
+      };
       return {
         configure: (given: GPUCanvasConfiguration) => (configuration = given),
         getCurrentTexture: () =>
-          configuration.device.createTexture({
+          (texture = configuration.device.createTexture({
             size: [this.width, this.height],
             format: configuration.format,
-            usage: 0x10, // RENDER_ATTACHMENT
-          }),
+            usage: 0x10 | 0x1, // RENDER_ATTACHMENT | COPY_SRC
+          })),
       };
     } as typeof original;
   });
+}
+
+test('traces and draws the same as the CPU', async ({ page, bvh }) => {
+  await drawOffscreen(page);
   await bvh.open({ renderer: 'webgpu' });
   await expect(bvh.rendererBadge).toHaveText('WebGPU');
-  const gpu = await bvh.numbersOf('sbvh');
+  const gpuNumbers = await bvh.numbersOfAll(BUILDERS);
+  const gpuPictures = await bvh.picturesOf(COMPARED_LAYERS, () =>
+    page.evaluate(() =>
+      (
+        window as unknown as { gpuPicture: () => Promise<number[]> }
+      ).gpuPicture()
+    )
+  );
 
   await bvh.chooseRenderer('cpu');
   await expect(bvh.rendererBadge).toHaveText('CPU (WebAssembly)');
-  const cpu = await bvh.numbersOf('sbvh');
+  // steps, highest steps and triangle tests of every builder
+  expect(await bvh.numbersOfAll(BUILDERS)).toEqual(gpuNumbers);
+  const cpuPictures = await bvh.picturesOf(COMPARED_LAYERS, () =>
+    bvh.canvasColors()
+  );
 
-  // average steps, highest steps, average triangle tests
-  expect(cpu.slice(0, 3)).toEqual(gpu.slice(0, 3));
+  COMPARED_LAYERS.forEach((layer, index) => {
+    const gpu = gpuPictures[index];
+    const cpu = cpuPictures[index];
+    expect(cpu, layer).toHaveLength(gpu.length);
+    const off = cpu.filter(
+      (color, at) => Math.abs(color - gpu[at]) > ROUNDING
+    ).length;
+    expect(off, `${layer}: channels that differ`).toBe(0);
+  });
 });

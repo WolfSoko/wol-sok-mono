@@ -10,6 +10,9 @@ const REMOTE_ENTRY = '/remoteEntry.json';
 /** building and tracing on a busy machine without a GPU */
 const TRACED_TIMEOUT_MS = 45_000;
 
+/** a layer without new rays is drawn well within this */
+const DRAW_MS = 300;
+
 /** the BVH playground: its stage, layers, builders and numbers */
 export class BvhPlaygroundPage {
   public readonly canvas: Locator;
@@ -72,6 +75,47 @@ export class BvhPlaygroundPage {
     const row = this.page.getByTestId(`numbers-${builder}`);
     await expect(row).toBeVisible({ timeout: TRACED_TIMEOUT_MS });
     return row.getByRole('cell').allInnerTexts();
+  }
+
+  /** Average steps, highest steps and triangle tests, builder by builder. */
+  public async numbersOfAll(
+    builders: readonly { readonly id: string; readonly name: string }[]
+  ): Promise<string[][]> {
+    const numbers: string[][] = [];
+    for (const { id, name } of builders) {
+      await this.chooseBuilder(name);
+      numbers.push((await this.numbersOf(id)).slice(0, 3));
+    }
+    return numbers;
+  }
+
+  /** What `read` gives for each layer, once the layer is drawn. */
+  public async picturesOf(
+    layers: readonly string[],
+    read: () => Promise<number[]>
+  ): Promise<number[][]> {
+    const pictures: number[][] = [];
+    for (const layer of layers) {
+      // from a layer that is never compared, so there is a change to wait for
+      await this.chooseLayer('triangles');
+      await this.page.waitForTimeout(DRAW_MS);
+      const before = JSON.stringify(await read());
+      await this.chooseLayer(layer);
+      await expect
+        .poll(async () => JSON.stringify(await read()) !== before)
+        .toBe(true);
+      pictures.push(await read());
+    }
+    return pictures;
+  }
+
+  /** The red, green and blue of the CPU's canvas, pixel by pixel. */
+  public canvasColors(): Promise<number[]> {
+    return this.canvas.evaluate((canvas: HTMLCanvasElement) => {
+      const { width, height } = canvas;
+      const data = canvas.getContext('2d')?.getImageData(0, 0, width, height);
+      return Array.from(data?.data ?? []).filter((_, index) => index % 4 < 3);
+    });
   }
 
   public async averageSteps(builder: string): Promise<number> {
