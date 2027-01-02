@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
@@ -19,6 +20,7 @@ import { UsageChartComponent } from './usage-chart.component';
 import {
   firstRecorded,
   newestRecorded,
+  stepStart,
   USAGE_FIGURES,
   USAGE_RANGES,
   type UsageFigure,
@@ -34,6 +36,9 @@ type UsageRead = 'loading' | 'failed' | UsageHistory;
 
 /** Up to this many points the time axis names the hour, not only the day. */
 const MAX_POINTS_WITH_HOURS = 48;
+
+/** How often the clock is read again, so a view left open notices midnight. */
+const CLOCK_TICK_MS = 60_000;
 
 /**
  * The usage history of the overview (#3531): the hourly snapshots of a date
@@ -76,10 +81,20 @@ export class UsageHistoryComponent {
     return history === null ? null : newestRecorded(history);
   });
 
-  /** Whether the charts end with a day that is not over yet. */
-  protected readonly hasOpenDay = computed(
-    () => this.isDaily() && this.newest() === this.range().points - 1
-  );
+  /** The clock the open day is judged by: read every minute and per answer. */
+  private readonly now = signal(Date.now());
+
+  /** Whether the newest point is the current UTC day, which is not over yet. */
+  protected readonly hasOpenDay = computed(() => {
+    const history = this.history();
+    const newest = this.newest();
+    return (
+      this.isDaily() &&
+      history !== null &&
+      newest !== null &&
+      history.times[newest] === stepStart(this.now(), 'day')
+    );
+  });
 
   /** The time picked, by its ms: a new snapshot moves the points. */
   private readonly pickedTime = signal<number | null>(null);
@@ -134,6 +149,8 @@ export class UsageHistoryComponent {
   });
 
   public constructor() {
+    const clock = setInterval(() => this.now.set(Date.now()), CLOCK_TICK_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(clock));
     effect((onCleanup) => {
       const range = this.range();
       this.reloads();
@@ -211,8 +228,11 @@ export class UsageHistoryComponent {
       connection,
       { start, live: range.step === 'hour' },
       {
-        next: (snapshots) =>
-          this.read.set(usageHistory(snapshots, range, Date.now())),
+        next: (snapshots) => {
+          const now = Date.now();
+          this.now.set(now);
+          this.read.set(usageHistory(snapshots, range, now));
+        },
         failed,
       }
     );

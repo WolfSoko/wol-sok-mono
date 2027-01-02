@@ -52,10 +52,15 @@ export interface UsageHistory {
 
 const STEP_MS = { hour: HOUR_MS, day: DAY_MS } as const;
 
+/** When the hour or the UTC day a time falls on begins. */
+export function stepStart(time: number, step: UsageRange['step']): number {
+  return Math.floor(time / STEP_MS[step]) * STEP_MS[step];
+}
+
 /** When each point of the range begins; the last is the running hour or day. */
 export function usageWindow(range: UsageRange, now: number): number[] {
   const step = STEP_MS[range.step];
-  const last = Math.floor(now / step) * step;
+  const last = stepStart(now, range.step);
   return Array.from(
     { length: range.points },
     (_, i) => last - (range.points - 1 - i) * step

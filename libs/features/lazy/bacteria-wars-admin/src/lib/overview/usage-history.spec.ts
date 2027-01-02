@@ -2,6 +2,7 @@ import { type AdminStats, parseAdminStats } from './admin-stats';
 import {
   firstRecorded,
   newestRecorded,
+  stepStart,
   type Snapshot,
   USAGE_RANGES,
   usageHistory,
@@ -19,6 +20,18 @@ const TODAY = Date.UTC(2026, 11, 27);
 const snapshot = (hour: number, figures: Partial<AdminStats>): Snapshot => ({
   hour,
   stats: parseAdminStats(figures) as AdminStats,
+});
+
+describe('stepStart', () => {
+  it.each(['hour', 'day'] as const)(
+    'is where the %s of a time begins',
+    (step) => {
+      const length = step === 'hour' ? HOUR : DAY;
+      expect(stepStart(TODAY, step)).toBe(TODAY);
+      expect(stepStart(TODAY + length - 1, step)).toBe(TODAY);
+      expect(stepStart(TODAY + length, step)).toBe(TODAY + length);
+    }
+  );
 });
 
 describe('usageWindow', () => {
