@@ -4,7 +4,7 @@
   "peerDependencies": {
     "@angular/common": "22.3.4",
     "@angular/core": "22.3.4",
-    "gpu.js": "2.24.1"
+    "gpu.js": "2.24.2"
   },
   "devDependencies": {
     "tslib": "2.5.2"
