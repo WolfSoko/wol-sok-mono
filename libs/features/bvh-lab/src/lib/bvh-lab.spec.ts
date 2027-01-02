@@ -836,6 +836,131 @@ describe('BvhLab', () => {
       const { lab } = await following();
       expect(await lab.lookAtRay(null, null)).toBe(CAMERA_VIEWS[2].camera);
     });
+
+    describe('when a camera job fails', () => {
+      const look = (lab: BvhLab) => lab.lookAtRay(null, null);
+      const free = (lab: BvhLab) => lab.leaveTheWall(CAMERA_VIEWS[0].camera);
+
+      /** The worker's next job fails once `fail` is called. */
+      const holdNextJob = (worker: WorkerClient) => {
+        let fail: (error: Error) => void = () => undefined;
+        jest.spyOn(worker, 'run').mockReturnValueOnce({
+          cancel: () => undefined,
+          result: new Promise((_, reject) => (fail = reject)) as never,
+        });
+        return () => fail(new WorkerError('no room to look'));
+      };
+
+      it.each([
+        ['look', look],
+        ['free', free],
+      ])('reports the fault of %s though nothing else runs', async (_, ask) => {
+        const { lab, worker, state } = await following();
+        expect(state().status).toBe('ready');
+        const fail = holdNextJob(worker);
+        const asked = ask(lab);
+        fail();
+        expect(await asked).toBeNull();
+        await settle();
+        expect(state()).toMatchObject({
+          status: 'failed',
+          problem: 'no room to look',
+        });
+      });
+
+      it('reports it although a frame is being traced', async () => {
+        const { lab, worker, state, renderers } = await following();
+        const [renderer] = renderers;
+        renderer.slow = true;
+        lab.resize({ width: 60, height: 20 });
+        await settle();
+        const fail = holdNextJob(worker);
+        const asked = look(lab);
+        fail();
+        await asked;
+        renderer.slow = false;
+        renderer.release?.();
+        await settle();
+        expect(state()).toMatchObject({
+          status: 'failed',
+          problem: 'no room to look',
+        });
+      });
+
+      it('goes on with one side while comparing', async () => {
+        const { lab, worker, startWorker, state } = await following({
+          compare: true,
+        });
+        const fail = holdNextJob(worker);
+        const asked = look(lab);
+        fail();
+        await asked;
+        await settle();
+        expect(state()).toMatchObject({
+          status: 'ready',
+          compareProblem: 'no room to look',
+          sides: { b: null },
+        });
+        expect(startWorker).toHaveBeenCalledTimes(2);
+      });
+
+      it('starts over after the fault', async () => {
+        const { lab, worker, state } = await following();
+        const fail = holdNextJob(worker);
+        const asked = look(lab);
+        fail();
+        await asked;
+        await settle();
+        expect(state().status).toBe('failed');
+        lab.restart();
+        await settle();
+        expect(state()).toMatchObject({ status: 'ready', problem: null });
+      });
+
+      it('stays quiet when the worker was replaced meanwhile', async () => {
+        const { lab, worker, startWorker, state, states } = await following();
+        startWorker.mockReturnValue(setUp().worker);
+        const fail = holdNextJob(worker);
+        const asked = look(lab);
+        states.length = 0;
+        lab.restart();
+        fail();
+        expect(await asked).toBeNull();
+        await settle();
+        expect(states.some(({ status }) => status === 'failed')).toBe(false);
+        expect(state().status).toBe('ready');
+      });
+
+      it('forgets a fault not yet reported when it starts over', async () => {
+        const { lab, worker, state, states, renderers } = await following();
+        const [renderer] = renderers;
+        renderer.slow = true;
+        lab.resize({ width: 60, height: 20 });
+        await settle();
+        const fail = holdNextJob(worker);
+        const asked = look(lab);
+        fail();
+        await asked;
+        states.length = 0;
+        lab.restart();
+        renderer.release?.();
+        await settle();
+        expect(states.some(({ status }) => status === 'failed')).toBe(false);
+        expect(state().status).toBe('ready');
+      });
+
+      it('stays quiet once the lab is closed', async () => {
+        const { lab, worker, states } = await following();
+        const fail = holdNextJob(worker);
+        const asked = look(lab);
+        states.length = 0;
+        lab.destroy();
+        fail();
+        expect(await asked).toBeNull();
+        await settle();
+        expect(states).toEqual([]);
+      });
+    });
   });
 
   describe('with the full light', () => {
