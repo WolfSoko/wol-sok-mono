@@ -836,6 +836,37 @@ describe('BvhLab', () => {
       const { lab } = await following();
       expect(await lab.lookAtRay(null, null)).toBe(CAMERA_VIEWS[2].camera);
     });
+
+    it.each([
+      ['look', (lab: BvhLab) => lab.lookAtRay(null, null)],
+      ['free', (lab: BvhLab) => lab.leaveTheWall(CAMERA_VIEWS[0].camera)],
+    ])('reports a fault of the %s job', async (_kind, ask) => {
+      const { lab, worker, state } = await following();
+      jest.spyOn(worker, 'run').mockReturnValueOnce({
+        cancel: () => undefined,
+        result: Promise.reject(new WorkerError('no room to look')) as never,
+      });
+      expect(await ask(lab)).toBeNull();
+      expect(state()).toMatchObject({
+        status: 'failed',
+        problem: 'no room to look',
+      });
+    });
+
+    it('stays quiet when the worker was replaced meanwhile', async () => {
+      const { lab, worker, state } = await following();
+      jest.spyOn(worker, 'run').mockReturnValueOnce({
+        cancel: () => undefined,
+        result: Promise.reject(
+          new WorkerError('The playground was closed.')
+        ) as never,
+      });
+      const looking = lab.lookAtRay(null, null);
+      lab.restart();
+      expect(await looking).toBeNull();
+      await settle();
+      expect(state().status).not.toBe('failed');
+    });
   });
 
   describe('with the full light', () => {

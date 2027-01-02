@@ -355,11 +355,11 @@ export class BvhLab {
     }
     const aspect = this.size.width / this.size.height;
     const aim = box ? aimAtBox(ray, box, aspect) : aimAtRay(ray, aspect);
+    const { worker } = this;
     try {
-      return await this.worker.run({ kind: 'look', aim, current, aspect })
-        .result;
-    } catch {
-      // whatever went wrong with the worker, the next job reports it
+      return await worker.run({ kind: 'look', aim, current, aspect }).result;
+    } catch (error) {
+      this.reportFault(worker, error);
       return null;
     }
   }
@@ -370,13 +370,26 @@ export class BvhLab {
    */
   public async leaveTheWall(camera: OrbitCamera): Promise<OrbitCamera | null> {
     const ray = this.state.ray?.ray;
+    const { worker } = this;
     try {
       return ray
-        ? await this.worker.run({ kind: 'free', ray, camera }).result
+        ? await worker.run({ kind: 'free', ray, camera }).result
         : null;
-    } catch {
+    } catch (error) {
+      this.reportFault(worker, error);
       return null;
     }
+  }
+
+  /** A fault of a camera job is the lab's, unless its worker was replaced. */
+  private reportFault(worker: WorkerClient, error: unknown): void {
+    if (this.destroyed || worker !== this.worker) {
+      return;
+    }
+    this.show({
+      status: 'failed',
+      problem: error instanceof Error ? error.message : String(error),
+    });
   }
 
   /** Starts over after a failure, with a worker that has not seen it. */
