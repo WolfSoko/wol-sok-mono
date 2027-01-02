@@ -2,8 +2,8 @@ import {
   SETTINGS,
   type SettingKey,
   type StoredDeviceSettings,
-} from '../settings/setting-table';
-import type { GameEvents } from './game-analytics';
+} from './setting-table';
+import type { GameEvents } from '../analytics/game-analytics';
 
 /**
  * The change of `key` from `before` to `after` to report - null for a

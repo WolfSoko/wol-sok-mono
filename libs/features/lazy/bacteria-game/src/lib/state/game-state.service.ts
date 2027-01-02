@@ -82,7 +82,7 @@ import { PlayerService } from './player.service';
 import { ProgressService } from '../progress.service';
 import { EvolutionService } from '../evolution.service';
 import type { OnlineMatchStart, OnlinePlay, SeatChange } from './online-play';
-import { MatchAnalytics, MatchState } from '../analytics/match-analytics';
+import { MatchAnalytics, MatchState } from './match-analytics';
 import {
   type MatchKind,
   type MatchRules,

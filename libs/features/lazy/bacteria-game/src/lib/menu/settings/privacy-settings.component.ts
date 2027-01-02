@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { StatsConsent } from '../../analytics/stats-consent.service';
+import { StatsConsent } from '../../stats-consent/stats-consent.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 
 /**

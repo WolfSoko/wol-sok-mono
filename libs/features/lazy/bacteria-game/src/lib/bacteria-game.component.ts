@@ -19,7 +19,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { WsThanosDirective } from '@wolsok/thanos';
 import { ElemResizedDirective } from '@wolsok/ui-kit';
 import { trackScreenViews } from './analytics/screen-views';
-import { reportUserProperties } from './analytics/user-properties';
+import { reportUserProperties } from './stage/user-properties';
 import {
   ArenaViewComponent,
   type GpuSelfTestResult,

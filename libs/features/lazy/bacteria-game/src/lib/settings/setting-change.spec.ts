@@ -1,4 +1,4 @@
-import type { StoredDeviceSettings } from '../settings/setting-table';
+import type { StoredDeviceSettings } from './setting-table';
 import { settingChange } from './setting-change';
 
 describe('settingChange', () => {
