@@ -29,9 +29,12 @@ never seen. Such a fault is to be handled like a fault of any other job.
    `destroy` reject the jobs in flight on purpose. The methods remember the
    worker they asked, and an error of another one than the current is ignored.
    A new worker also forgets a fault not yet thrown.
-3. **The fault is thrown once.** The job clears it before throwing, so a path
+3. **The fault waits for a scene, not for a stage.** `attempt` gives up side B
+   only once a scene is loaded, so a fault during a change of the renderer is
+   thrown after the load. A stage without a size does not hold it back.
+4. **The fault is thrown once.** The job clears it before throwing, so a path
    that recovers does not meet it again.
-4. **One helper for an error's text.** `error instanceof Error ? error.message
+5. **One helper for an error's text.** `error instanceof Error ? error.message
    : String(error)` stands twice in the file; both become `messageOf(error)`.
 
 ## Acceptance

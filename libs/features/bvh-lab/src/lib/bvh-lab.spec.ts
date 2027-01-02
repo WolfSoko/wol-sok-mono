@@ -904,6 +904,34 @@ describe('BvhLab', () => {
         expect(startWorker).toHaveBeenCalledTimes(2);
       });
 
+      it('goes on with one side when the renderer is changed meanwhile', async () => {
+        const { lab, worker, state, settings } = await following({
+          compare: true,
+        });
+        const fail = holdNextJob(worker);
+        const asked = look(lab);
+        lab.updateSettings({ ...settings, renderer: 'cpu' });
+        fail();
+        await asked;
+        await settle();
+        expect(state()).toMatchObject({
+          status: 'ready',
+          renderer: 'cpu',
+          compareProblem: 'no room to look',
+        });
+      });
+
+      it('reports it although the stage has no size', async () => {
+        const { lab, worker, state } = await following();
+        const fail = holdNextJob(worker);
+        const asked = look(lab);
+        lab.resize({ width: 0, height: 0 });
+        fail();
+        await asked;
+        await settle();
+        expect(state().status).toBe('failed');
+      });
+
       it('starts over after the fault', async () => {
         const { lab, worker, state } = await following();
         const fail = holdNextJob(worker);

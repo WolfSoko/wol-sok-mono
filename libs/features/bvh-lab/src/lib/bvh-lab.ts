@@ -510,12 +510,16 @@ export class BvhLab {
   private nextJob(): Job | null {
     const { done } = this;
     const { renderer, scene, look } = this.wanted;
-    if (this.destroyed || this.size.width === 0 || this.size.height === 0) {
+    if (this.destroyed) {
       return null;
     }
-    if (this.cameraFault) {
+    // a second side can only be given up for it once there is a scene
+    if (this.cameraFault && done.scene !== null) {
       const { error } = this.cameraFault;
       return () => this.throwCameraFault(error);
+    }
+    if (this.size.width === 0 || this.size.height === 0) {
+      return null;
     }
     if (done.renderer !== renderer) {
       return () => this.startRenderer(renderer);
@@ -537,7 +541,7 @@ export class BvhLab {
     );
   }
 
-  /** Once: a second side or a GPU may be given up for it, and the lab goes on. */
+  /** Cleared first, so that the lab does not meet it again once it goes on. */
   private throwCameraFault(error: unknown): never {
     this.cameraFault = null;
     throw error;
