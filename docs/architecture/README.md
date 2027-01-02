@@ -25,8 +25,8 @@ dependencies).
 
 ```mermaid
 flowchart TD
-  infra["Infrastructure (CDK)<br/>7 projects"]
-  apps["Apps<br/>14 projects"]
+  infra["Infrastructure (CDK, Terraform)<br/>8 projects"]
+  apps["Apps<br/>13 projects"]
   public["libs/public (published)<br/>4 projects"]
   features["libs/features<br/>26 projects"]
   shared["libs/shared<br/>10 projects"]
@@ -164,7 +164,7 @@ deploying an app). npm packages are not shown.
 
 ```mermaid
 flowchart LR
-  subgraph infra["Infrastructure (CDK)"]
+  subgraph infra["Infrastructure (CDK, Terraform)"]
     angular_examples_cdk["angular-examples-cdk"]
     bacteria_game_remote_cdk["bacteria-game-remote-cdk"]
     fourier_analysis_remote_cdk["fourier-analysis-remote-cdk"]
@@ -172,6 +172,7 @@ flowchart LR
     pacetrainer_cdk["pacetrainer-cdk"]
     portfolio_cdk["portfolio-cdk"]
     shader_examples_remote_cdk["shader-examples-remote-cdk"]
+    wol_sok_infra["wol-sok-infra"]
   end
   subgraph apps["Apps"]
     angular_examples["angular-examples"]
@@ -186,7 +187,6 @@ flowchart LR
     rollapolla_analog["rollapolla-analog"]
     shader_examples_remote["shader-examples-remote"]
     tools["tools"]
-    wol_sok_infra["wol-sok-infra"]
     ws_thanos_test_app["ws-thanos-test-app"]
   end
   subgraph public["libs/public (published)"]
@@ -619,7 +619,6 @@ flowchart LR
 | `tools-deploy`                           | other    | tools                                   | 0           | 1            | 1           |
 | `bacteria-wars-android`                  | apps     | type:android                            | 0           | 0            | –           |
 | `bacteria-wars-cinematic`                | apps     | type:blender                            | 0           | 0            | –           |
-| `wol-sok-infra`                          | apps     | infra-terraform                         | 0           | 0            | –           |
 
 ## Automated findings
 
