@@ -941,6 +941,14 @@ describe('GameStateService.playOnline', () => {
     expect(store.snapshot().online).toBeNull();
   });
 
+  it('fails loudly when an online match starts without online play', () => {
+    store.update({
+      online: { seat: 0, levelId: 'petri-dish', colors: ['orange', 'blue'] },
+    });
+
+    expect(() => service.start()).toThrow(/playOnline/);
+  });
+
   it('applies a change once when a later stage connects it again', () => {
     const play = stubPlay();
     service.playOnline(play);

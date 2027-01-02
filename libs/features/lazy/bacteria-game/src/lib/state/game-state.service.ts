@@ -169,6 +169,19 @@ export class GameStateService {
   }
 
   /**
+   * The online play an online match needs. Without {@link playOnline} having
+   * been called there is none: that is a wiring error, not a match to skip.
+   */
+  private connectedOnline(): OnlinePlay {
+    if (this.online === null) {
+      throw new Error(
+        'Online match without online play: the stage must call playOnline() first.'
+      );
+    }
+    return this.online;
+  }
+
+  /**
    * Runs the ticks of a display frame. The match may end in any of them;
    * the ones after that are not played, and not counted on the match clock.
    */
@@ -360,7 +373,7 @@ export class GameStateService {
     this.matchAnalytics.ended(outcome, this.matchState(), earnings);
     const recording = this.recorder.finish(outcome, this.playerService);
     if (state.online !== null) {
-      this.online?.countWin(winnerSeat(outcome.winner));
+      this.connectedOnline().countWin(winnerSeat(outcome.winner));
     }
     // One update, so the result and the award reach the readers together.
     this.gameStateStore.update({
@@ -882,7 +895,7 @@ export class GameStateService {
     // Online wins over a one-match setting still set (see `nextMatch`).
     const next = this.gameStateStore.nextMatch();
     if (next.kind === 'online') {
-      const match = this.online?.matchStart(next.seat) ?? null;
+      const match = this.connectedOnline().matchStart(next.seat);
       if (match === null) {
         return false;
       }
