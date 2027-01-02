@@ -188,6 +188,9 @@ type Quality = 'preview' | 'full';
 
 type Job = () => Promise<void> | void;
 
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
 /**
  * Keeps the picture up to date with the settings and the camera. It does one
  * job at a time and then looks what is missing next, so of ten changes made
@@ -215,6 +218,8 @@ export class BvhLab {
   private compareProblem: string | null = null;
   private lightProblem: string | null = null;
   private pick: RayPick | null = null;
+  /** of a job for the camera, until the next job throws it */
+  private cameraFault: { readonly error: unknown } | null = null;
   private destroyed = false;
 
   public constructor(private readonly options: BvhLabOptions) {
@@ -343,7 +348,7 @@ export class BvhLab {
   /**
    * The camera beside the followed ray, on all of it or close to `box`. It
    * keeps the angles of `current` unless something is in the way. Null when
-   * no ray is followed or the worker has been replaced meanwhile.
+   * no ray is followed or the worker failed or has been replaced meanwhile.
    */
   public async lookAtRay(
     box: Box | null,
@@ -355,11 +360,11 @@ export class BvhLab {
     }
     const aspect = this.size.width / this.size.height;
     const aim = box ? aimAtBox(ray, box, aspect) : aimAtRay(ray, aspect);
+    const { worker } = this;
     try {
-      return await this.worker.run({ kind: 'look', aim, current, aspect })
-        .result;
-    } catch {
-      // whatever went wrong with the worker, the next job reports it
+      return await worker.run({ kind: 'look', aim, current, aspect }).result;
+    } catch (error) {
+      this.reportCameraFault(worker, error);
       return null;
     }
   }
@@ -370,12 +375,27 @@ export class BvhLab {
    */
   public async leaveTheWall(camera: OrbitCamera): Promise<OrbitCamera | null> {
     const ray = this.state.ray?.ray;
-    try {
-      return ray
-        ? await this.worker.run({ kind: 'free', ray, camera }).result
-        : null;
-    } catch {
+    if (!ray) {
       return null;
+    }
+    const { worker } = this;
+    try {
+      return await worker.run({ kind: 'free', ray, camera }).result;
+    } catch (error) {
+      this.reportCameraFault(worker, error);
+      return null;
+    }
+  }
+
+  /**
+   * The camera's jobs run beside the others, whose loop would show its own
+   * status over the fault. So the loop throws it, and handles it like the
+   * fault of any other job. A replaced worker rejects its jobs on purpose.
+   */
+  private reportCameraFault(worker: WorkerClient, error: unknown): void {
+    if (worker === this.worker) {
+      this.cameraFault = { error };
+      this.wake();
     }
   }
 
@@ -417,6 +437,7 @@ export class BvhLab {
   private replaceWorker(): void {
     this.worker.destroy();
     this.worker = this.options.startWorker();
+    this.cameraFault = null;
     // its scene and trees are gone, and the CPU renderer holds on to the old one
     this.done.renderer = null;
   }
@@ -436,10 +457,7 @@ export class BvhLab {
       this.settle();
     } catch (error) {
       if (!this.destroyed) {
-        this.show({
-          status: 'failed',
-          problem: error instanceof Error ? error.message : String(error),
-        });
+        this.show({ status: 'failed', problem: messageOf(error) });
       }
     } finally {
       this.working = false;
@@ -492,7 +510,15 @@ export class BvhLab {
   private nextJob(): Job | null {
     const { done } = this;
     const { renderer, scene, look } = this.wanted;
-    if (this.destroyed || this.size.width === 0 || this.size.height === 0) {
+    if (this.destroyed) {
+      return null;
+    }
+    // a second side can only be given up for it once there is a scene
+    if (this.cameraFault && done.scene !== null) {
+      const { error } = this.cameraFault;
+      return () => this.throwCameraFault(error);
+    }
+    if (this.size.width === 0 || this.size.height === 0) {
       return null;
     }
     if (done.renderer !== renderer) {
@@ -513,6 +539,12 @@ export class BvhLab {
       (done.look === look ? null : () => this.draw()) ??
       this.nextLightJob()
     );
+  }
+
+  /** Cleared first, so that the lab does not meet it again once it goes on. */
+  private throwCameraFault(error: unknown): never {
+    this.cameraFault = null;
+    throw error;
   }
 
   private nextSideJob(
@@ -680,9 +712,8 @@ export class BvhLab {
 
   /** The CPU takes over; the reason shows on the page. */
   private giveUpGpu(error: unknown): void {
-    const reason = error instanceof Error ? error.message : String(error);
     // browsers may give no reason; without one the GPU would be tried again
-    this.gpuProblem = reason || 'The GPU stopped working.';
+    this.gpuProblem = messageOf(error) || 'The GPU stopped working.';
     this.wake();
   }
 
