@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [74.240.1](https://github.com/WolfSoko/wol-sok-mono/compare/v74.240.0...v74.240.1) (2027-01-02)
+
+### Bug Fixes
+
+* **feat-shared-bvh-lab:** report a fault of the BVH playground's camera jobs ([#3567](https://github.com/WolfSoko/wol-sok-mono/issues/3567)) ([9480917](https://github.com/WolfSoko/wol-sok-mono/commit/9480917276bad6af13443d1317735b6779c0ebe1)), closes [#3563](https://github.com/WolfSoko/wol-sok-mono/issues/3563), references [#3563](https://github.com/WolfSoko/wol-sok-mono/issues/3563)
+
+### Testing
+
+* **angular-examples:** give the e2e tests of the full light time on a busy agent ([#3562](https://github.com/WolfSoko/wol-sok-mono/issues/3562)) ([b0dedb9](https://github.com/WolfSoko/wol-sok-mono/commit/b0dedb9dd4bd291ead2e11293d07908bea703b37)), references [#3556](https://github.com/WolfSoko/wol-sok-mono/issues/3556)
+
 ## [74.240.0](https://github.com/WolfSoko/wol-sok-mono/compare/v74.239.0...v74.240.0) (2027-01-01)
 
 ### Features
